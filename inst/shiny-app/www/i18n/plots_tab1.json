@@ -1,0 +1,20 @@
+{
+  "translation": [
+
+     {
+      "en": "Chromatogram",
+      "ru": "Хроматограмма",
+      "tr": "Kromatogram"
+    },
+     {
+      "en": "Retention Time (min)",
+      "ru": "Время удерживания (мин)",
+      "tr": "Alıkonma zamanı (dk)"
+    },
+     {
+      "en": "Signal Intensity",
+      "ru": "Интенсивность сигнала",
+      "tr": "Sinyal"
+    }
+  ]
+}
