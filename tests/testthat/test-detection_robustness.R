@@ -609,3 +609,18 @@ test_that("The width/area filter message names a negative baseline when peaks wi
   r2 <- fix4p_run(chrom_detect(pos, rej = c(wd = 1e6, pa = NA, sn = NA, ht = NA), plotset = "none"))
   expect_identical(fix4p_msg(r2), "The peak width and peak area filters removed all peaks. Lower these thresholds (or switch them off) and run peak detection again.")
 })
+
+# --- a kept peak takes over the boundary of a rejected shoulder -----------------------------------------------
+
+test_that("a peak whose front shoulder is rejected by the width filter starts at the shoulder's start, not on its own flank", {
+  d <- lcqc::exlc1
+  q <- function(expr) suppressWarnings(suppressMessages({ out <- NULL; invisible(utils::capture.output(out <- expr)); out }))
+  det <- q(chrom_detect(d, vars = colnames(d)[1:2], plotset = "none"))          #default: automatic width filter
+  all <- q(chrom_detect(d, vars = colnames(d)[1:2], plotset = "none", rej = c(wd = NA, pa = NA, sn = NA, ht = NA)))
+  pe <- det$results$Peak_Extents; pa <- all$results$Peak_Extents
+  k <- which.min(abs(pe$rt_finmax - 16.72)); ka <- which.min(abs(pa$rt_finmax - 16.72))
+  skip_if(nrow(pa) <= nrow(pe) || pa$ptype[ka - 1] != "S", "the example no longer has a rejected front shoulder")
+  expect_equal(pe$rt_starts[k], pa$rt_starts[ka - 1])                            #the shoulder's start
+  expect_lt(d[[2]][pe$ind_starts[k]], 0.05 * d[[2]][pe$ind_finmax[k]])            #on the baseline, not on the flank
+  expect_equal(pe$rt_ends[k], pa$rt_ends[ka])                                    #the other boundary is unchanged
+})

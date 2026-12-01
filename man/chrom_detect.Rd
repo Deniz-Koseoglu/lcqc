@@ -98,7 +98,9 @@ All values default to \code{NA} (no filters are applied).}
 
 \item{rej_logic}{A \code{character} vector of length 2 specifying the logic to use for two rounds of peak filtering (\strong{pre-} and \strong{post-}classification).
 Possible values are \code{"OR"} or \code{"AND"}. Defaults to \code{rep("OR",2)}. A single value may also be provided, in which case the same logic will
-be applied for both rounds of peak filtering.}
+be applied for both rounds of peak filtering.
+When the second round rejects a shoulder or fused peak, the kept peak next to it takes over the outer boundary of the
+rejected peak if that boundary lies lower on the signal, so that the kept peak does not start or end on its own flank.}
 
 \item{zscore_pars}{Either \code{"default"} or a \code{list} of \code{numeric} vectors providing sequences of 3 parameters to use for \code{\link{z_optim}}.}
 

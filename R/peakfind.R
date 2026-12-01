@@ -232,6 +232,26 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   # 'rej_vec2' holds one flag per candidate peak ('sdmin'): drop the flags of the peaks removed above, so the flags match the rows
   rej_keep <- !rej_vec2[["results"]]
   if(length(sn_neg)>0) rej_keep <- rej_keep[-sn_neg]
+  #A kept peak takes over the outer boundary of a rejected shoulder or fused peak that shared a boundary with it, when
+  #that boundary lies lower on the signal: the kept peak then does not start (or end) on its own flank
+  if(any(!rej_keep) && any(rej_keep)) {
+    todo <- which(!rej_keep & peak_idres[,"ptype"] %in% c("S", "F") & !is.na(peak_idres[,"ind_starts"]) & !is.na(peak_idres[,"ind_ends"]))
+    repeat {
+      changed <- FALSE
+      for(r in todo) {
+        s <- peak_idres[r,"ind_starts"]; e <- peak_idres[r,"ind_ends"]
+        nx <- which(rej_keep & peak_idres[,"ind_starts"] %in% e)   #kept peak that starts where the rejected one ends
+        pv <- which(rej_keep & peak_idres[,"ind_ends"] %in% s)     #kept peak that ends where the rejected one starts
+        if(length(nx) == 1 && isTRUE(sig[s] < sig[e])) {
+          peak_idres[nx,"ind_starts"] <- s
+        } else if(length(pv) == 1 && isTRUE(sig[e] < sig[s])) {
+          peak_idres[pv,"ind_ends"] <- e
+        } else next
+        todo <- setdiff(todo, r); changed <- TRUE
+      }
+      if(!changed || !length(todo)) break
+    }
+  }
   peak_idres <- peak_idres[rej_keep,]
   #(when peaks with a top below zero were dropped above, a baseline below zero is the likely cause)
   if(nrow(peak_idres)==0) .detect_stop(if(length(sn_neg)>0) paste0("The peak width and peak area filters removed the peaks that were left after the peaks whose tops lie below zero ",
