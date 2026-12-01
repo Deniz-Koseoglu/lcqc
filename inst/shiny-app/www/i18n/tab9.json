@@ -227,7 +227,7 @@
     },
     {
       "en": "Chromatogram Aspect Ratio",
-      "ru": "Соотношение сторон хроматограммы",
+      "ru": "Соотн. сторон хромат.",
       "tr": "Kromatogram En Boy Oranı"
     },
     {
@@ -269,6 +269,141 @@
       "en": "2:5 or comma-separated",
       "ru": "2:5 или через запятую",
       "tr": "2:5 veya virgülle ayrılmış"
+    },
+    {
+      "en": "Select which type of chromatogram chart to include in the report.",
+      "ru": "Выберите, какой тип графика хроматограммы включить в отчёт.",
+      "tr": "Rapora dahil edilecek kromatogram grafiği türünü seçin."
+    },
+    {
+      "en": "Manually or interactively select specific peaks to include in the report. Enter a comma-separated list (e.g. 1,3,5), a range (e.g. 1:3), or the keyword 'all'.",
+      "ru": "Выберите конкретные пики для включения в отчёт вручную или интерактивно. Введите список через запятую (например, 1,3,5), диапазон (например, 1:3) или ключевое слово 'all'.",
+      "tr": "Rapora dahil edilecek belirli pikleri manuel olarak veya etkileşimli olarak seçin. Virgülle ayrılmış liste (örn. 1,3,5), aralık (örn. 1:3) veya 'all' anahtar kelimesini girin."
+    },
+    {
+      "en": "Comma-separated names of the peaks to display in the report. Order must match the peak indices selected above.",
+      "ru": "Имена пиков для отображения в отчёте, через запятую. Порядок должен соответствовать выбранным выше индексам пиков.",
+      "tr": "Raporda gösterilecek piklerin virgülle ayrılmış adları. Sıralama yukarıda seçilen pik indeksleriyle eşleşmelidir."
+    },
+    {
+      "en": "Comma-separated concentrations corresponding to the selected peaks. Order must match the peak indices selected above.",
+      "ru": "Концентрации, соответствующие выбранным пикам, через запятую. Порядок должен соответствовать выбранным выше индексам пиков.",
+      "tr": "Seçilen piklere karşılık gelen virgülle ayrılmış konsantrasyonlar. Sıralama yukarıda seçilen pik indeksleriyle eşleşmelidir."
+    },
+    {
+      "en": "Concentration units to display next to each value in the report (e.g. ppm, ug/mL, %).",
+      "ru": "Единицы измерения концентрации, отображаемые рядом с каждым значением в отчёте (например, ppm, мкг/мл, %).",
+      "tr": "Raporda her değerin yanında gösterilecek konsantrasyon birimleri (örn. ppm, µg/mL, %)."
+    },
+    {
+      "en": "Include Total Peak Analysis (TPA) plots in the generated report.",
+      "ru": "Включать в формируемый отчёт графики Total Peak Analysis (TPA).",
+      "tr": "Oluşturulan rapora Toplam Pik Analizi (TPA) grafiklerini dahil edin."
+    },
+    {
+      "en": "Include column-specific metrics (linear velocity, packing porosity, flow resistance, permeability, etc.) in the report.",
+      "ru": "Включать в отчёт специфичные для колонки метрики (линейная скорость, пористость насадки, гидравлическое сопротивление, проницаемость и т.д.).",
+      "tr": "Rapora kolona özgü metrikleri (doğrusal hız, paketleme gözenekliliği, akış direnci, geçirgenlik vb.) dahil edin."
+    },
+    {
+      "en": "Aspect ratio (height/width) of the chromatogram plot in the report. Lower values give a wider, shorter plot.",
+      "ru": "Соотношение сторон (высота/ширина) графика хроматограммы в отчёте. Меньшие значения дают более широкий и низкий график.",
+      "tr": "Rapordaki kromatogram grafiğinin en boy oranı (yükseklik/genişlik). Daha düşük değerler daha geniş ve kısa bir grafik verir."
+    },
+    {
+      "en": "Aspect ratio (height/width) of each TPA plot in the report. Lower values give a wider, shorter plot.",
+      "ru": "Соотношение сторон (высота/ширина) каждого графика TPA в отчёте. Меньшие значения дают более широкий и низкий график.",
+      "tr": "Rapordaki her TPA grafiğinin en boy oranı (yükseklik/genişlik). Daha düşük değerler daha geniş ve kısa bir grafik verir."
+    },
+    {
+      "en": "Point size of body text in the generated report. Valid range: 8-36 pt.",
+      "ru": "Размер шрифта основного текста в формируемом отчёте. Допустимый диапазон: 8-36 пт.",
+      "tr": "Oluşturulan rapordaki gövde metninin punto boyutu. Geçerli aralık: 8-36 pt."
+    },
+    {
+      "en": "Directory where the PDF report will be written. Use the Browse button to pick interactively, or paste a path manually.",
+      "ru": "Каталог, в который будет записан PDF-отчёт. Используйте кнопку Browse для интерактивного выбора или вставьте путь вручную.",
+      "tr": "PDF raporun yazılacağı dizin. Etkileşimli seçim için Browse düğmesini kullanın veya bir yolu manuel olarak yapıştırın."
+    },
+    {
+      "en": "Maximum of 2 Theoretical Plates metrics can be selected for the report.",
+      "ru": "Для отчёта можно выбрать не более 2 метрик теоретических тарелок.",
+      "tr": "Rapor için en fazla 2 teorik plaka metriği seçilebilir."
+    },
+    {
+      "en": "Reset",
+      "ru": "Сброс",
+      "tr": "Sıfırla"
+    },
+    {
+      "en": "Reset to working directory",
+      "ru": "Сбросить в рабочий каталог",
+      "tr": "Çalışma dizinine sıfırla"
+    },
+    {
+      "en": "names entered",
+      "ru": "имён введено",
+      "tr": "ad girildi"
+    },
+    {
+      "en": "concentrations entered",
+      "ru": "концентраций введено",
+      "tr": "derişim girildi"
+    },
+    {
+      "en": "Note: Some selected peaks are excluded:",
+      "ru": "Примечание: Некоторые выбранные пики исключены:",
+      "tr": "Not: Seçilen bazı pikler hariç tutuldu:"
+    },
+    {
+      "en": ". They will be omitted from the report.",
+      "ru": ". Они будут исключены из отчёта.",
+      "tr": ". Rapordan çıkarılacaklar."
+    },
+    {
+      "en": "No valid peaks selected for the report. Please check your peak indices and ensure peaks are not all excluded.",
+      "ru": "Для отчёта не выбраны действительные пики. Пожалуйста, проверьте индексы пиков и убедитесь, что не все пики исключены.",
+      "tr": "Rapor için geçerli pik seçilmedi. Lütfen pik indekslerinizi kontrol edin ve tüm piklerin hariç tutulmadığından emin olun."
+    },
+    {
+      "en": "Use the Visual Select button to choose specific peaks to include in the report. The selection will automatically exclude any manually filtered peaks.",
+      "ru": "Используйте кнопку «Визуальный выбор» для выбора конкретных пиков, которые будут включены в отчёт. Выбор автоматически исключит все вручную отфильтрованные пики.",
+      "tr": "Rapora dahil edilecek belirli pikleri seçmek için Görsel Seçim düğmesini kullanın. Seçim, manuel olarak filtrelenen pikleri otomatik olarak hariç tutacaktır."
+    },
+    {
+      "en": "Calculation start",
+      "ru": "Начало расчёта",
+      "tr": "Hesaplama başladı"
+    },
+    {
+      "en": "Units for peak concentrations (e.g. ppm, µg/mL)",
+      "ru": "Единицы измерения концентрации пиков (например, ppm, мкг/мл)",
+      "tr": "Pik konsantrasyonları için birimler (örn. ppm, µg/mL)"
+    },
+    {
+      "en": "Height/width ratio of the chromatogram plot",
+      "ru": "Соотношение высота/ширина графика хроматограммы",
+      "tr": "Kromatogram grafiğinin yükseklik/genişlik oranı"
+    },
+    {
+      "en": "Height/width ratio of TPA plots",
+      "ru": "Соотношение высота/ширина графиков TPA",
+      "tr": "TPA grafiklerinin yükseklik/genişlik oranı"
+    },
+    {
+      "en": "Folder for saving the PDF report",
+      "ru": "Папка для сохранения PDF-отчёта",
+      "tr": "PDF raporunun kaydedileceği klasör"
+    },
+    {
+      "en": "Select the chromatogram chart type for the report",
+      "ru": "Выберите тип графика хроматограммы для отчёта",
+      "tr": "Rapor için kromatogram grafik türünü seçin"
+    },
+    {
+      "en": "Select which type of chromatogram chart to include in the report.",
+      "ru": "Выберите, какой тип графика хроматограммы включить в отчёт.",
+      "tr": "Rapora dahil edilecek kromatogram grafik türünü seçin."
     }
   ]
 }

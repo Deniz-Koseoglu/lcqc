@@ -29,7 +29,9 @@ z_optim(
 \value{
 A list of length two containing the following elements:
 \describe{
-\item{\code{Peak_Limits}}{A 2-column \code{data.frame} containing the start and end indices of detected peaks along \code{x}.}
+\item{\code{Peak_Limits}}{A 2-column \code{data.frame} containing the start and end indices of detected peaks along \code{x}.
+It has no rows when none of the tested runs flags a peak region (e.g. a very short signal); the run with the lowest
+\code{lag} and \code{threshold} is then returned as \code{Best_ZScore_Run}.}
 \item{\code{Best_ZScore_Run}}{The results of the "best" z-score thresholding run, formatted as per the \code{\link{z_thres}} function.}
 }
 }

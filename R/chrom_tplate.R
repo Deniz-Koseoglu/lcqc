@@ -14,7 +14,7 @@
 #' European Pharmacopoeia (\code{"EP"}), inflection point width (\code{"inf"}), Area-Height (\code{"AH"}),
 #' Exponentially-Modified Gaussian (\code{"EMG"}), or \code{"all"} (default).
 #' @param pa \strong{Optional} \code{numeric} vector of peak areas of length equal to the examined number of peaks. Required if \code{method}
-#' includes \code{"AH"}.
+#' includes \code{"AH"}. A peak whose area is missing (\code{NA}), not finite, zero or negative gets \code{NA} for the AH values.
 #' @param len \strong{Optional} \code{numeric} column length (in mm). Defaults to \code{NA}. Required for calculation of HETP.
 #' @param dp \strong{Optional} \code{numeric} column stationary phase particle diameter (in µm). Required alongside \code{len} for
 #' calculation of reduced plate height \emph{h}.
@@ -32,7 +32,10 @@
 #' or given as a single peak index included in \code{which_peaks}. Required for calculation of separation impedance \emph{E}
 #' (see \strong{Details}).
 #' @param t0_mode The mode to use for calculation of dead time. One of: \code{"peak"} or \code{"manual"}, where \emph{t0} is taken
-#' directly as the time of specified peak maximum or given manually in minutes, respectively.
+#' directly as the time of specified peak maximum or given manually in minutes, respectively. The calculation stops if any peak
+#' elutes before \emph{t0}. Peak retention times are the accurate (fitted) apex times of \code{\link{dtprep}}; in \code{"peak"} mode
+#' \emph{t0} is taken on the same basis, so the dead-time peak itself never counts as eluting before \emph{t0}. A manual \emph{t0}
+#' equal to the raw apex time of a peak may lie slightly after that peak's accurate apex.
 #' @param imped_met A single \code{character} string specifying which method to use for calculation of Separation Impedance \emph{E}.
 #' One \strong{or more} of: \code{"all"} (default), \code{"indiv"} and/or \code{"univ"} . See \strong{Details}.
 #'
@@ -127,8 +130,8 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
   metacc <- c("all", "FW", "S5", "EP", "inf", "AH", "EMG")
   if(!any(metacc %in% method)) stop(paste0("Method must be one or more of: ", paste0("'", metacc, "'", collapse = ", "), "!"))
   if(any(method %in% "all")) method <- metacc[!metacc %in% "all"]
-  if(any(method %in% "AH") & any(is.na(pa))) stop("Peak Areas ('pa') must be provided if method 'AH' is selected!")
-  if(!any(is.na(pa)) & length(pa)!=nrow(input[["Peak_Extents"]])) stop("If a vector of peak areas ('pa') is provided, its length must equal the number of peaks!")
+  if(any(method %in% "AH") & all(is.na(pa))) stop("Peak Areas ('pa') must be provided if method 'AH' is selected!")
+  if(!all(is.na(pa)) & length(pa)!=nrow(input[["Peak_Extents"]])) stop("If a vector of peak areas ('pa') is provided, its length must equal the number of peaks!")
   if(is.numeric(which_peaks)) {
     if(max(which_peaks)>nrow(input[["Peak_Extents"]])) stop("At least one of the chosen peak indices exceeds the number of peaks in the input data!")
   }
@@ -152,7 +155,7 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
     else if(t0_mode=="peak" & (t0 > nrow(acc))) stop("The peak ID identifying t0 is outside of the input data range!")
     t_bckp <- t0
     if(t0_mode == "peak") t0 <- acc[t0,"rt_max"]
-    if(any(acc[,"rt_max"] < t0)) stop("At least one of the peaks elutes before t0!")
+    if(any(acc[,"rt_max"] < t0, na.rm = TRUE)) stop("At least one of the peaks elutes before t0!")
 
     #Convert t0 to seconds
     t0 <- t0*60
@@ -203,7 +206,7 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
         else if(j=="S5") 25*(tr/W044)^2
       else if(j=="EP") 5.545*(tr/W50)^2
       else if(j=="inf") 4*(tr/W60)^2
-      else if(j=="AH") 2*pi*((tr*H/pa[i]))^2
+      else if(j=="AH") { if(isTRUE(is.finite(pa[i]) && pa[i] > 0)) 2*pi*((tr*H/pa[i]))^2 else NA } #(no usable area: NA, not Inf)
       else if(j=="EMG") 41.7*((tr/W10)^2/((B10/A10)+1.25))
     }
 

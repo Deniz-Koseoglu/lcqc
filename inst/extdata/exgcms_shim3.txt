@@ -1,5 +1,5 @@
 [Header]
-Data File Name	C:\GCMSsolution\Data\PesticideTesting_07-12-2023\Data\SPESpike_2ppm_07-12-2023.qgd
+Data File Name	C:\GCMSsolution\Data\Example\Data\example_gcms_3.qgd
 Output Date	08/12/2023
 Output Time	05:48:45
 
@@ -15,7 +15,7 @@ Operator Name	Admin
 Analyzed	07/12/2023 21:45:11
 Type	Unknown
 Level	1
-Sample Name	SPESpike_2ppm_07-12-2023
+Sample Name	example_gcms_3
 Sample ID	
 ISTD Amount 1	1
 ISTD Amount 2	1
@@ -57,9 +57,9 @@ Injection Count	1
 Bar Code	
 
 [Original Files]
-Data File	C:\GCMSsolution\Data\PesticideTesting_07-12-2023\Data\SPESpike_2ppm_07-12-2023.qgd
-Method File	C:\GCMSsolution\Data\Main Methods\Pesticides_QUE-SPE_QC.qgm
-Batch File	C:\GCMSsolution\Data\PesticideTesting_07-12-2023\Batches\PesticideMix_CALIBRATION_07-12-2023.qgb
+Data File	C:\GCMSsolution\Data\Example\Data\example_gcms_3.qgd
+Method File	C:\GCMSsolution\Data\Example\Methods\example_gcms_method.qgm
+Batch File	C:\GCMSsolution\Data\Example\Batches\example_gcms_batch.qgb
 Report Format File	
 Tuning File	C:\GCMSsolution\System\Tune1\2023 02 02--2.qgt
 

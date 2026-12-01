@@ -3,7 +3,7 @@ intro_steps_current_tab1 <- function(i18n) {
     steps = list(
       list(
         element = "a[data-value='dimp']",
-        intro = i18n$t("This module is used for importing chromatographic data either as a simple two-column .CSV file or as part of a vendor-specific ASCII file (e.g. Shimadzu)."),
+        intro = i18n$t("This module is used for importing chromatographic data from an instrument file (Shimadzu .lcd/.gcd/.qgd binary files or .txt ASCII exports, or ANDI/AIA .cdf exports from any vendor) or from a simple two-column .CSV file."),
         position = "bottom"
       )
     ),
@@ -20,7 +20,7 @@ intro_steps_tab1_shimadzu_basic <- function(ns, i18n) {
     steps = list(
       list(
         element = paste0("#", ns("file1_div")),
-        intro = i18n$t("Click here to upload your Shimadzu ASCII text file containing chromatography data."),
+        intro = i18n$t("Click here to upload your instrument data file: Shimadzu .lcd, .gcd, .qgd or .txt, or an ANDI/AIA .cdf export."),
         position = "auto"
       ),
       list(
@@ -30,12 +30,12 @@ intro_steps_tab1_shimadzu_basic <- function(ns, i18n) {
       ),
       list(
         element = paste0("#", ns("chromatogramChoice_div")),
-        intro = i18n$t("After uploading your file, select the specific chromatogram you wish to analyze from this list. For GC-MS, you might see TIC or SIM chromatograms here."),
+        intro = i18n$t("After uploading your file, select the specific chromatogram you wish to analyze from this list. For HPLC-PDA files it lists one chromatogram per wavelength plus a Max Plot; for GC-MS, the TIC and any SIM or extracted-ion chromatograms."),
         position = "auto"
       ),
       list(
         element = paste0("#", ns("peakTableChoice_div")),
-        intro = i18n$t("Once a Gc-MS chromatogram is processed, all detected Peak Tables will be listed here for selection."),
+        intro = i18n$t("All peak tables found in the loaded file are listed here for selection. A chromatogram without a peak table of its own (for example the Max Plot) starts on 'No peak table'."),
         position = "auto"
       ),
       list(

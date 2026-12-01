@@ -45,8 +45,9 @@ for TPA.
 <br></br>
 #### Other basic options 
 **Peaks**
-: Allows the user to input one or more numeric values to specify peak indices which should be processed. A **Visual Select**
-option is also available for interactive peak selection.
+: Lists the indices of the peaks to be processed. After each new peak detection, and whenever the peaks excluded with
+Manual Peak Filtering in tab 4 change, the list is filled with the baseline-resolved peaks that are not excluded, and
+the earlier results of this tab are cleared. The peaks can be changed with **Visual Select** (interactive peak selection).
 
 **Determine critical width automatically**
 : A checkbox specifying whether or not the critical width parameter used for baseline correction should be estimated
@@ -65,3 +66,10 @@ methods include **Non-Linear Programming** and **Nelder-Mead**.
 
 **Resolution**
 : Increasing the resolution will result in more detailed output graphics. **Only relevant to TPA**.
+
+---
+
+#### References
+
+Wahab, M.F., Patel, D.C., Armstrong, D.W. (2017). 'Total Peak Shape Analysis: Detection and Quantitation of Concurrent Fronting, Tailing, and Their Effect on Asymmetry Measurements', *Journal of Chromatography A* **1509**, pp. 163-170. DOI: <https://doi.org/10.1016/j.chroma.2017.06.031>.
+

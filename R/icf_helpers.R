@@ -26,6 +26,7 @@
 #'
 #' @return A 4-column \code{data.frame} containing the peak height fraction(s) specified in \code{frac} (\code{"frac"}) with
 #' associated total width (\code{"W"}), left half-width (\code{"A"}), and right half-width (\code{"B"}).
+#' Widths that cannot be determined (e.g. no point of the peak lies above the height fraction of \code{accmax}) are \code{NA}.
 #'
 #' @seealso \code{\link{chrom_icf}}, \code{\link{chrom_tplate}}, \code{\link{chrom_asym}}, \code{\link{chrom_tpa}}, \code{\link{chrom_res}}
 #'
@@ -66,8 +67,8 @@ peak_hw <- function(input, vars = c("x","y"), accmax = NULL, frac = 0.15, resolv
 
   #Peak Half-Widths at specific height fraction(s)
   for(i in seq_along(frac)) {
-    #Check whether the minimum boundary is above 'frac'
-    if(any(frac_locs > frac[i]) & !frac_flag[i]) {
+    #Check whether the minimum boundary is above 'frac' (an unknown apex gives NA widths below)
+    if(isTRUE(any(frac_locs > frac[i])) & !frac_flag[i]) {
       res[[i]] <- c(frac[i], rep(NA, 3))
     } else {
       #Find the first and last points where signal is above 'frac'
@@ -78,13 +79,17 @@ peak_hw <- function(input, vars = c("x","y"), accmax = NULL, frac = 0.15, resolv
         maxd <- length(sig)-1
         thressig[c("start","end")] <- c(sig_l, sig_h)
       } else {
-        mind <- min(which(sig > thressig["start"]))
-        maxd <- max(which(sig > thressig["end"]))
+        #No point above the threshold (e.g. a peak apex far above the peak data): NA, no interpolation possible
+        above_start <- which(sig > thressig["start"])
+        above_end <- which(sig > thressig["end"])
+        mind <- if(length(above_start)>0) min(above_start) else NA
+        maxd <- if(length(above_end)>0) max(above_end) else NA
       }
 
       #Calculate half-widths as accurately as possible via linear interpolation
+      #A failed interpolation is retried once with ties = "ordered"; if it fails again, the width is not available (NA)
       ties_start <- ties_end <- mean
-      repeat {
+      for(attempt in 1:2) {
         rt_start <- try(approx(sig[c(mind-1,mind)], rt[c(mind-1,mind)], xout = thressig["start"], ties = ties_start)[["y"]], silent = TRUE)
         rt_end <- try(approx(sig[c(maxd,maxd+1)], rt[c(maxd,maxd+1)], xout = thressig["end"], ties = ties_end)[["y"]], silent = TRUE)
         errchk <- sapply(list(rt_start, rt_end), function(x) class(x) == "try-error")
@@ -93,6 +98,8 @@ peak_hw <- function(input, vars = c("x","y"), accmax = NULL, frac = 0.15, resolv
           if(errchk[2]) ties_end <- "ordered"
         } else break
       }
+      if(inherits(rt_start, "try-error")) rt_start <- NA_real_
+      if(inherits(rt_end, "try-error")) rt_end <- NA_real_
       W <- abs(rt_end-rt_start)
       hw_A <- abs(accmax[1] - rt_start)
       hw_B <- abs(accmax[1] - rt_end)
@@ -216,7 +223,7 @@ icf_GS <- function(H, center, sigma,
   #Model Peaks
   for(i in seq_along(result)) {
 
-    H_p <- pars[[i]][1]
+    H_p <- abs(pars[[i]][1]) #a peak cannot be negative
     center_p <- pars[[i]][2]
     sigma_p <- pars[[i]][3]
 
@@ -282,7 +289,7 @@ icf_EGH <- function(H, center, sigma, tau,
   #Model Peaks
   for(i in seq_along(result)) {
 
-    H_p <- pars[[i]][1]
+    H_p <- abs(pars[[i]][1]) #a peak cannot be negative
     center_p <- pars[[i]][2]
     sigma_p <- pars[[i]][3]
     tau_p <- pars[[i]][4]
@@ -303,13 +310,15 @@ icf_EGH <- function(H, center, sigma, tau,
 #' Builds an Exponentially-Modified Gaussian curve for up to 5 peaks to be used in conjunction with error calculation function \code{\link{emg_penalty}}.
 #' See \code{\link{chrom_icf}} for details.
 #'
-#' @param A,A2,A3,A4,A5 The peak area for 1-5 peaks.
-#' @param center,center2,center3,center4,center5 The retention time at peak maximum for 1-5 peaks.
-#' @param sigma,sigma2,sigma3,sigma4,sigma5 The standard deviation of the Gaussian component of the curve for 1-5 peaks.
-#' @param tau,tau2,tau3,tau4,tau5 The time constant of the truncated exponential component of the curve for 1-5 peaks.
+#' @param A,A2,A3,A4,A5 The peak area for 1-5 peaks (used as an absolute value: the curve is never negative).
+#' @param center,center2,center3,center4,center5 The centre of the Gaussian component of the curve for 1-5 peaks.
+#' @param sigma,sigma2,sigma3,sigma4,sigma5 The standard deviation of the Gaussian component of the curve for 1-5 peaks
+#' (used as an absolute value).
+#' @param tau,tau2,tau3,tau4,tau5 The time constant of the truncated exponential component of the curve for 1-5 peaks:
+#' positive for a tailing peak, negative for a fronting peak (the mirrored curve).
 #' @param t A \code{numeric} vector of peak retention times.
-#' @param variant The chosen expression variant of the EMG function as a \code{character} string (sometimes affects optimization stability).
-#' Current variants are \code{"emg1"} or \code{"emg2"}.
+#' @param variant Either \code{"emg1"} or \code{"emg2"}. Both give the same curve (the two ways of writing the EMG function
+#' shown in \code{\link{chrom_icf}} are mathematically equal); the argument is kept for compatibility.
 #'
 #' @return A \code{list} of \code{numeric} vectors of EMG curve modelled signal corresponding to and equal
 #' in length to retention time \code{t}.
@@ -353,20 +362,25 @@ icf_EMG <- function(A, center, sigma, tau,
   #Model Peaks
   for(i in seq_along(result)) {
 
-    A_p <- pars[[i]][1]
+    #The area and sigma are used as absolute values (a peak cannot be negative)
+    A_p <- abs(pars[[i]][1])
     center_p <- pars[[i]][2]
-    sigma_p <- pars[[i]][3]
+    sigma_p <- abs(pars[[i]][3])
     tau_p <- pars[[i]][4]
 
-    if(variant=="emg1") {
-      erf_exp <- (t-center_p)/(sqrt(2)*sigma_p) - sigma_p/(sqrt(2)*tau_p)
-      erf_res <- pchisq(2 * erf_exp^2, 1) * sign(erf_exp)
-      result[[i]] <- A_p/(2*tau_p)*exp(((sigma_p^2)/(2*tau_p^2))+(center_p-t)/sigma_p)*(1+erf_res)
-    } else if(variant=="emg2") {
-      qs <- (sigma_p/tau_p)^2/2 - (t-center_p)/tau_p
-      zs <- (t-center_p)/sigma_p - sigma_p/tau_p
-      Is <- pnorm(zs)
-      result[[i]] <- (A_p * exp(qs)*Is)/tau_p
+    #Both variants ('emg1', 'emg2') are the same curve: the exponentially modified Gaussian of area A in its standard
+    #form (e.g. Kalambet et al., 2011), A/tau*exp(0.5*(sigma/tau)^2 - (t-center)/tau)*P((t-center)/sigma - sigma/tau),
+    #evaluated in log space so that it cannot overflow. A negative tau gives the mirrored (fronting) curve.
+    #The curve is therefore never negative.
+    d <- if(isTRUE(tau_p < 0)) center_p - t else t - center_p
+    tau_a <- abs(tau_p)
+    if(!all(is.finite(c(A_p, center_p, sigma_p, tau_a))) || sigma_p == 0) {
+      result[[i]] <- rep(0, length(t))
+    } else if(tau_a < sigma_p*1e-5) {
+      #Negligible exponential component: the Gaussian limit
+      result[[i]] <- A_p/(sigma_p*sqrt(2*pi))*exp(-(d-tau_a)^2/(2*sigma_p^2))
+    } else {
+      result[[i]] <- A_p/tau_a*exp((sigma_p/tau_a)^2/2 - d/tau_a + pnorm(d/sigma_p - sigma_p/tau_a, log.p = TRUE))
     }
   }
   return(result)
@@ -434,7 +448,7 @@ icf_ETG <- function(H, tl, tt, kl, kt, laml, lamr, a, b,
   #Model Peaks
   for(i in seq_along(result)) {
 
-    H_p <- pars[[i]][1]
+    H_p <- abs(pars[[i]][1]) #a peak cannot be negative
     tl_p <- pars[[i]][2]
     tt_p <- pars[[i]][3]
     kl_p <- pars[[i]][4]
@@ -444,7 +458,9 @@ icf_ETG <- function(H, tl, tt, kl, kt, laml, lamr, a, b,
     a_p <- pars[[i]][8]
     b_p <- pars[[i]][9]
 
-    result[[i]] <- 2*H_p*exp(0.5)/((1+laml_p*exp(kl_p * (tl_p - t)))^a_p + (1 + lamr_p * exp(kt_p * (t - tt_p)))^b_p - 1)
+    den <- (1+laml_p*exp(kl_p * (tl_p - t)))^a_p + (1 + lamr_p * exp(kt_p * (t - tt_p)))^b_p - 1
+    #The curve is zero where the expression is not a positive finite number (a peak cannot be negative)
+    result[[i]] <- ifelse(is.finite(den) & den > 0, 2*H_p*exp(0.5)/den, 0)
   }
   return(result)
 }

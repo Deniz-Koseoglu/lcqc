@@ -1,7 +1,7 @@
 [Header]
 Application Name	LabSolutions
 Version	5.82
-Data File Name	C:\LabSolutions\Data\A Legan\Data\gcd files\data_before_FS19\LadderwithIS_nov_14.gcd
+Data File Name	C:\LabSolutions\Data\Example\Data\example_gc_1.gcd
 Output Date	4/15/2022
 Output Time	7:45:44 AM
 
@@ -17,8 +17,8 @@ Operator Name	Administrator
 Acquired	11/15/2018 12:20:51 PM
 Sample Type	0:Unknown
 Level	0
-Sample Name	ladder w/ IS
-Sample ID	ladder w/ IS
+Sample Name	example_gc_1
+Sample ID	example_gc_1
 ISTD Amount1	1
 ISTD Amount2	1
 ISTD Amount3	1
@@ -59,9 +59,9 @@ Injection Count	1
 Bar Code	
 
 [Original Files]
-Data File	C:\LabSolutions\Data\A Legan\data\LadderwithIS_nov_14.gcd
-Method File	C:\LabSolutions\Data\A Legan\AWL Nov 6 ladder.gcm
-Batch File	C:\LabSolutions\Data\A Legan\batch_AWL_nov14_overnight.gcb
+Data File	C:\LabSolutions\Data\Example\Data\example_gc_1.gcd
+Method File	C:\LabSolutions\Data\Example\Methods\example_gc_method.gcm
+Batch File	C:\LabSolutions\Data\Example\Batches\example_gc_batch.gcb
 Report Format File	C:\LabSolutions\System\DEFAULT.lsr
 
 [File Description]

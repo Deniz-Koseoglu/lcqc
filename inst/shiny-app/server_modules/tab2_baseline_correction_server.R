@@ -10,9 +10,9 @@ baseline_correction_server <- function(id, sync, config, i18n) { #config
     #Reactive version of i18n
     i18n_r <- reactive({i18n})
 
-    #Help buttons render
+    #Help buttons render (consolidated)
     observe_helpers(withMathJax = TRUE)
-    output$tab2_HELP <-  renderUI({ helper(shiny_tag = "", buttonLabel = i18n_r()$t("Okay"), content = i18n_r()$t("tab2_help_en"), type = "markdown", size = "l", style = "color:green; font-size:20px; vertical-align:top; margin-top: 0; margin-right: 3%;") })
+    register_help_buttons(output, i18n_r, list(tab2_HELP = "tab2_help_en"))
 
     #Update Dropdown lists
     bline_choices <- reactive({
@@ -24,26 +24,354 @@ baseline_correction_server <- function(id, sync, config, i18n) { #config
                             "Modified Polynomial Fit (ModPolyFit)")))
     })
 
-    output$baseline_method <- renderUI({
-      selectInput(ns("baseline_method"), i18n_r()$t("Baseline Correction Method"),
-                  choices = bline_choices(), selected = config$bline$method$selected)
+    # (Containers of server-rendered inputs are named '<input id>_ui': an
+    # output and an input must not share an HTML id.)
+    output$baseline_method_ui <- renderUI({
+      current <- isolate(input$baseline_method)
+      sel <- if (!is.null(current)) current else config$bline$method$selected
+      selectInput(ns("baseline_method"),
+                  label = label_tooltip_help(
+                    i18n_r()$t("Baseline Correction Method"),
+                    i18n_r()$t("Select baseline correction algorithm"),
+                    i18n_r()$t("Select the desired baseline correction method from the dropdown. Choose None to skip baseline correction."),
+                    i18n_r()$t("Baseline Correction Method")),
+                  choices = bline_choices(), selected = sel)
     })
 
     chang_choices <- reactive({
       setNames(c("linear", "cubic"), i18n_r()$t(c("Linear", "Cubic")))
     })
 
-    output$chang_fit <- renderUI({
+    output$chang_fit_ui <- renderUI({
+      current <- isolate(input$chang_fit)
+      sel <- if (!is.null(current)) current else config$bline$chang$fit
       selectInput(ns("chang_fit"),
-                  i18n$t("Fit Method"),
-                  choices = chang_choices(), selected = config$bline$chang$fit)
+                  label = label_tooltip_help(
+                    i18n_r()$t("Fit Method"),
+                    i18n_r()$t("Linear or cubic baseline fitting"),
+                    i18n_r()$t("Fitting method for the baseline: 'linear' for faster computation or 'cubic' for a more flexible fit."),
+                    i18n_r()$t("Fit Method")),
+                  choices = chang_choices(), selected = sel)
     })
 
+    # --- ALS parameter renderUI blocks ---
+    output$als_lambda_ui <- renderUI({
+      current <- isolate(input$als_lambda)
+      val <- if (!is.null(current)) current else config$bline$als$lambda
+      range_badge_input(ns, "als_lambda", i18n_r()$t("Lambda"),
+        value = val,
+        min_val = 0, max_val = 12, step = 0.1,
+        tooltip = i18n_r()$t("Lambda \u2014 ALS smoothing exponent (applied as 10^lambda). Higher values give smoother baselines. Valid range: 0-12."),
+        help = input_help(i18n_r()$t("Smoothing strength of the ALS algorithm. Higher values produce a smoother, more rigid baseline; lower values let the baseline follow the signal more closely. Typical settings sit around 4-9 for chromatograms. If the baseline starts absorbing real peaks, reduce this value; if it wiggles inside resolved peaks instead of staying straight, increase it."), title = i18n_r()$t("Lambda")))
+    })
+
+    output$als_p_ui <- renderUI({
+      current <- isolate(input$als_p)
+      val <- if (!is.null(current)) current else config$bline$als$p
+      range_badge_input(ns, "als_p", i18n_r()$t("p"),
+        value = val,
+        min_val = 0.001, max_val = 0.999, step = 0.001,
+        tooltip = i18n_r()$t("p \u2014 ALS asymmetry weight (positive). Smaller values pull the baseline below the signal more aggressively. Valid range: 0.001-0.999."),
+        help = input_help(i18n_r()$t("Asymmetric weighting of the ALS fit, which decides whether the baseline is pulled toward peaks above or below it. For normal positive peaks (signal above baseline), use a small value (around 0.001-0.01) so the baseline ignores the peak regions and stays low. For inverted peaks (signal dipping below the baseline), use a value near the upper end (around 0.99-0.999). A middle value gives an ordinary symmetric fit and is rarely useful for chromatograms."), title = i18n_r()$t("p")))
+    })
+
+    output$als_prec_ui <- renderUI({
+      current <- isolate(input$als_prec)
+      val <- if (!is.null(current)) current else config$bline$als$prec
+      range_badge_input(ns, "als_prec", i18n_r()$t("Precision"),
+        value = val,
+        min_val = 1e-12, max_val = 1, step = 0.00000001,
+        tooltip = i18n_r()$t("Precision \u2014 ALS convergence tolerance. Smaller values require tighter convergence. Valid range: 1e-12 to 1."),
+        help = input_help(i18n_r()$t("Set the Precision (error tolerance) required for the baseline correction algorithm to converge. Smaller values give higher precision but longer computation times."), title = i18n_r()$t("Precision")))
+    })
+
+    output$als_maxit_ui <- renderUI({
+      current <- isolate(input$als_maxit)
+      val <- if (!is.null(current)) current else config$bline$als$maxit
+      range_badge_input(ns, "als_maxit", i18n_r()$t("Max Iterations"),
+        value = val,
+        min_val = 1, max_val = 10000, step = 10,
+        tooltip = i18n_r()$t("Max Iterations \u2014 maximum number of ALS iterations before giving up if convergence is not reached. Valid range: 1-10000."),
+        help = input_help(i18n_r()$t("Set the maximum number of iterations. Increase this if the baseline does not converge properly."), title = i18n_r()$t("Max Iterations")))
+    })
+
+    output$als_rm_neg_ui <- renderUI({
+      current <- isolate(input$als_rm_neg)
+      val <- if (!is.null(current)) current else config$bline$als$rm_neg
+      checkboxInput(ns("als_rm_neg"),
+        label = label_with_tooltip(i18n_r()$t("Remove Negatives"), i18n_r()$t("Remove negative values from the corrected signal so the baseline does not sit above the original signal.")),
+        value = val)
+    })
+
+    # --- Chang parameter renderUI blocks ---
+    output$chang_threshold_ui <- renderUI({
+      current <- isolate(input$chang_threshold)
+      val <- if (!is.null(current)) current else config$bline$chang$threshold
+      range_badge_input(ns, "chang_threshold", i18n_r()$t("Threshold"),
+        value = val,
+        min_val = 0, max_val = 1, step = 0.05,
+        tooltip = i18n_r()$t("Threshold \u2014 baseline position relative to the noise component. 0 = noise floor, 1 = noise ceiling. Valid range: 0-1."),
+        help = input_help(i18n_r()$t("Where the Chang algorithm places the baseline within each segment's noise band. Values near 0 put the baseline at the bottom of the noise band (more aggressive correction — strips more from the signal). Values near 1 put it at the top (more conservative — leaves more of the low-amplitude signal alone). A value of 0.5 centres the baseline in the noise. Valid range: 0-1."), title = i18n_r()$t("Threshold")))
+    })
+
+    output$chang_alpha_ui <- renderUI({
+      current <- isolate(input$chang_alpha)
+      val <- if (!is.null(current)) current else config$bline$chang$alpha
+      range_badge_input(ns, "chang_alpha", i18n_r()$t("Alpha"),
+        value = val,
+        min_val = 0, max_val = 1, step = 0.05,
+        tooltip = i18n_r()$t("Alpha \u2014 high-pass filter coefficient. Values closer to 1 retain more low-frequency signal. Valid range: 0-1."),
+        help = input_help(i18n_r()$t("How aggressively the Chang algorithm separates slow baseline drift from peak content. Values near 1 keep more of the low-frequency content — the baseline follows slow drift closely. Values closer to 0 strip more low-frequency content, producing a flatter baseline at the risk of distorting broad peaks. A value near 0.95 works well for most chromatograms."), title = i18n_r()$t("Alpha")))
+    })
+
+    output$chang_bfrac_ui <- renderUI({
+      current <- isolate(input$chang_bfrac)
+      val <- if (!is.null(current)) current else config$bline$chang$bfrac
+      range_badge_input(ns, "chang_bfrac", i18n_r()$t("Baseline Fraction"),
+        value = val,
+        min_val = 0.01, max_val = 1, step = 0.05,
+        tooltip = i18n_r()$t("Baseline Fraction \u2014 fraction of low-intensity segments assumed to be baseline. Valid range: 0.01-1."),
+        help = input_help(i18n_r()$t("Fraction of low-intensity segments assumed to be part of the baseline."), title = i18n_r()$t("Baseline Fraction")))
+    })
+
+    output$chang_segments_ui <- renderUI({
+      current <- isolate(input$chang_segments)
+      val <- if (!is.null(current)) current else config$bline$chang$segments
+      range_badge_input(ns, "chang_segments", i18n_r()$t("Segments"),
+        value = val,
+        min_val = 2, step = 10,
+        tooltip = i18n_r()$t("Segments \u2014 number of segments to divide the filtered signal into. Upper bound = one tenth of the chromatogram length, so each segment is wide enough for a meaningful standard deviation. Valid range: 2 to N/10."),
+        help = input_help(i18n_r()$t("Number of segments to divide the filtered signal into for baseline calculation."), title = i18n_r()$t("Segments")))
+    })
+
+    output$chang_sig_window_ui <- renderUI({
+      current <- isolate(input$chang_sig_window)
+      val <- if (!is.null(current)) current else config$bline$chang$sig_window
+      range_badge_input(ns, "chang_sig_window", i18n_r()$t("Signal Window"),
+        value = val,
+        min_val = 1, step = 1,
+        tooltip = i18n_r()$t("Signal Window \u2014 width (in points) of the window placed around detected signal points. Upper bound = one tenth of the chromatogram length. Valid range: 1 to N/10."),
+        help = input_help(i18n_r()$t("Signal window size in data points, influencing how local features are considered."), title = i18n_r()$t("Signal Window")))
+    })
+
+    output$chang_rm_neg_ui <- renderUI({
+      current <- isolate(input$chang_rm_neg)
+      val <- if (!is.null(current)) current else config$bline$chang$rm_neg
+      checkboxInput(ns("chang_rm_neg"),
+        label = label_with_tooltip(i18n_r()$t("Remove Negatives"), i18n_r()$t("Remove negative values from the corrected signal so the baseline does not sit above the original signal.")),
+        value = val)
+    })
+
+    # --- ISREA parameter renderUI blocks ---
+    output$isrea_eta_ui <- renderUI({
+      current <- isolate(input$isrea_eta)
+      val <- if (!is.null(current)) current else config$bline$isrea$eta
+      range_badge_input(ns, "isrea_eta", i18n_r()$t("Eta"),
+        value = val,
+        min_val = 0.1, max_val = 10, step = 1,
+        tooltip = i18n_r()$t("Eta \u2014 ISREA convergence criterion. Lower values mean tighter convergence and more iterations. Valid range: 0.1-10."),
+        help = input_help(i18n_r()$t("Convergence tolerance for the ISREA algorithm. Smaller values make the algorithm work harder for a more precise baseline at the cost of more iterations. Larger values let it converge faster but with looser results. The default at the upper end of the range works for most chromatograms; only reduce it if the baseline appears under-converged."), title = i18n_r()$t("Eta")))
+    })
+
+    output$isrea_maxit_ui <- renderUI({
+      current <- isolate(input$isrea_maxit)
+      val <- if (!is.null(current)) current else config$bline$isrea$maxit
+      range_badge_input(ns, "isrea_maxit", i18n_r()$t("Max Iterations"),
+        value = val,
+        min_val = 1, max_val = 10000, step = 10,
+        tooltip = i18n_r()$t("Max Iterations \u2014 maximum number of ISREA iterations before giving up if convergence is not reached. Valid range: 1-10000."),
+        help = input_help(i18n_r()$t("Set the maximum number of iterations. Increase this if the baseline does not converge properly."), title = i18n_r()$t("Max Iterations")))
+    })
+
+    output$isrea_rm_neg_ui <- renderUI({
+      current <- isolate(input$isrea_rm_neg)
+      val <- if (!is.null(current)) current else config$bline$isrea$rm_neg
+      checkboxInput(ns("isrea_rm_neg"),
+        label = label_with_tooltip(i18n_r()$t("Remove Negatives"), i18n_r()$t("Remove negative values from the corrected signal so the baseline does not sit above the original signal.")),
+        value = val)
+    })
+
+    # --- Polynomial parameter renderUI blocks ---
+    output$poly_deg_ui <- renderUI({
+      current <- isolate(input$poly_deg)
+      val <- if (!is.null(current)) current else config$bline$poly$deg
+      range_badge_input(ns, "poly_deg", i18n_r()$t("Degree"),
+        value = val,
+        min_val = 1, max_val = 12, step = 1,
+        tooltip = i18n_r()$t("Degree \u2014 polynomial fit degree. Higher degrees fit more complex baselines but can become numerically unstable. Valid range: 1-12."),
+        help = input_help(i18n_r()$t("Degree of the polynomial used to model the baseline. Higher degrees fit more curvature — useful when the chromatogram has strong solvent gradient drift. Lower degrees fit simpler shapes and are more robust. Around 3-6 is typical for isocratic runs; 5-9 works better for gradient runs. Values above 12 risk numerical instability."), title = i18n_r()$t("Degree")))
+    })
+
+    output$poly_prec_ui <- renderUI({
+      current <- isolate(input$poly_prec)
+      val <- if (!is.null(current)) current else config$bline$poly$prec
+      range_badge_input(ns, "poly_prec", i18n_r()$t("Precision"),
+        value = val,
+        min_val = 1e-8, max_val = 1, step = 0.0001,
+        tooltip = i18n_r()$t("Precision \u2014 polynomial-fit convergence tolerance. Smaller values require tighter convergence. Valid range: 1e-8 to 1."),
+        help = input_help(i18n_r()$t("Set the Precision (error tolerance) required for the baseline correction algorithm to converge. Smaller values give higher precision but longer computation times."), title = i18n_r()$t("Precision")))
+    })
+
+    output$poly_maxit_ui <- renderUI({
+      current <- isolate(input$poly_maxit)
+      val <- if (!is.null(current)) current else config$bline$poly$maxit
+      range_badge_input(ns, "poly_maxit", i18n_r()$t("Max Iterations"),
+        value = val,
+        min_val = 1, max_val = 10000, step = 10,
+        tooltip = i18n_r()$t("Max Iterations \u2014 maximum number of polynomial-fit iterations before giving up if convergence is not reached. Valid range: 1-10000."),
+        help = input_help(i18n_r()$t("Set the maximum number of iterations. Increase this if the baseline does not converge properly."), title = i18n_r()$t("Max Iterations")))
+    })
+
+    output$poly_rm_neg_ui <- renderUI({
+      current <- isolate(input$poly_rm_neg)
+      val <- if (!is.null(current)) current else config$bline$poly$rm_neg
+      checkboxInput(ns("poly_rm_neg"),
+        label = label_with_tooltip(i18n_r()$t("Remove Negatives"), i18n_r()$t("Remove negative values from the corrected signal so the baseline does not sit above the original signal.")),
+        value = val)
+    })
 
     #Prevent Lazy-Loading (needed for saved settings to load correctly)
     outputOptions(output, "tab2_HELP", suspendWhenHidden = FALSE)
-    outputOptions(output, "baseline_method", suspendWhenHidden = FALSE)
-    outputOptions(output, "chang_fit", suspendWhenHidden = FALSE)
+    outputOptions(output, "baseline_method_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "chang_fit_ui", suspendWhenHidden = FALSE)
+    # ALS params
+    outputOptions(output, "als_lambda_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "als_p_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "als_prec_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "als_maxit_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "als_rm_neg_ui", suspendWhenHidden = FALSE)
+    # Chang params
+    outputOptions(output, "chang_threshold_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "chang_alpha_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "chang_bfrac_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "chang_segments_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "chang_sig_window_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "chang_rm_neg_ui", suspendWhenHidden = FALSE)
+    # ISREA params
+    outputOptions(output, "isrea_eta_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "isrea_maxit_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "isrea_rm_neg_ui", suspendWhenHidden = FALSE)
+    # Polynomial params
+    outputOptions(output, "poly_deg_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "poly_prec_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "poly_maxit_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "poly_rm_neg_ui", suspendWhenHidden = FALSE)
+
+    # Output-area gating: empty-state placeholder until the user
+    # clicks Calculate Baseline. The flag itself is flipped in
+    # baseline_data() below — NOT inside output$baseline_plot, since
+    # the plot is hidden by the conditionalPanel while ready=FALSE,
+    # which would suspend renderPlotly and create a chicken-and-egg
+    # deadlock.
+    output$tab2_ready <- reactive({
+      isTRUE(sync$baseline$completed)
+    })
+    outputOptions(output, "tab2_ready", suspendWhenHidden = FALSE)
+
+    # -----------------------------------------------------------------
+    # Range checks for all Advanced parameters across the 4 baseline
+    # correction methods. Bounds are documented inline in the UI module.
+    # Two of the Chang parameters have DYNAMIC upper bounds tied to the
+    # loaded chromatogram length: chang_segments and chang_sig_window
+    # both cap at floor(N/10) so segments stay wide enough for sensible
+    # standard-deviation estimates and signal windows are not the size
+    # of the entire chromatogram.
+    # -----------------------------------------------------------------
+    chrom_len_div10 <- reactive({
+      d <- sync$infile$chromatogram
+      if (is.null(d) || nrow(d) == 0) return(NA_real_)
+      as.integer(floor(nrow(d) / 10))
+    })
+
+    # --- ALS ---
+    is_als_lambda_valid <- register_range_check(input, output, session,
+      "als_lambda", min_val = 0, max_val = 12, i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Lambda"))
+    is_als_p_valid <- register_range_check(input, output, session,
+      "als_p", min_val = 0.001, max_val = 0.999, i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("p"))
+    is_als_prec_valid <- register_range_check(input, output, session,
+      "als_prec", min_val = 1e-12, max_val = 1, i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Precision"))
+    is_als_maxit_valid <- register_range_check(input, output, session,
+      "als_maxit", min_val = 1, max_val = 10000, i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Max Iterations"))
+
+    # --- Chang ---
+    is_chang_threshold_valid <- register_range_check(input, output, session,
+      "chang_threshold", min_val = 0, max_val = 1, i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Threshold"))
+    is_chang_alpha_valid <- register_range_check(input, output, session,
+      "chang_alpha", min_val = 0, max_val = 1, i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Alpha"))
+    is_chang_bfrac_valid <- register_range_check(input, output, session,
+      "chang_bfrac", min_val = 0.01, max_val = 1, i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Baseline Fraction"))
+    is_chang_segments_valid <- register_range_check(input, output, session,
+      "chang_segments", min_val = 2, max_val = chrom_len_div10, i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Segments"), allow_na = TRUE)
+    is_chang_sig_window_valid <- register_range_check(input, output, session,
+      "chang_sig_window", min_val = 1, max_val = chrom_len_div10, i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Signal Window"), allow_na = TRUE)
+
+    # --- ISREA ---
+    is_isrea_eta_valid <- register_range_check(input, output, session,
+      "isrea_eta", min_val = 0.1, max_val = 10, i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Eta"))
+    is_isrea_maxit_valid <- register_range_check(input, output, session,
+      "isrea_maxit", min_val = 1, max_val = 10000, i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Max Iterations"))
+
+    # --- Polynomial ---
+    is_poly_deg_valid <- register_range_check(input, output, session,
+      "poly_deg", min_val = 1, max_val = 12, i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Degree"))
+    is_poly_prec_valid <- register_range_check(input, output, session,
+      "poly_prec", min_val = 1e-8, max_val = 1, i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Precision"))
+    is_poly_maxit_valid <- register_range_check(input, output, session,
+      "poly_maxit", min_val = 1, max_val = 10000, i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Max Iterations"))
+
+    # Aggregate validity per method. The "None" method has no
+    # parameters so it's always OK. Other methods are gated only by
+    # the parameters relevant to them, so editing ALS values doesn't
+    # block the Calculate button when Chang is the active method.
+    bline_inputs_valid <- reactive({
+      m <- input$baseline_method
+      if (is.null(m) || m == "None") return(TRUE)
+      if (m == "als") {
+        return(is_als_lambda_valid() && is_als_p_valid() &&
+               is_als_prec_valid()  && is_als_maxit_valid())
+      }
+      if (m == "chang") {
+        return(is_chang_threshold_valid()  && is_chang_alpha_valid() &&
+               is_chang_bfrac_valid()      && is_chang_segments_valid() &&
+               is_chang_sig_window_valid())
+      }
+      if (m == "isrea") {
+        return(is_isrea_eta_valid() && is_isrea_maxit_valid())
+      }
+      if (m == "poly") {
+        return(is_poly_deg_valid()  && is_poly_prec_valid() &&
+               is_poly_maxit_valid())
+      }
+      TRUE
+    })
+
+    # Visually toggle the Calculate Baseline button in sync with the
+    # range checks. The Basic tab holds the button itself; the Advanced tab
+    # a copy that clicks it, in the wrapper toggled here. (The Skip buttons
+    # are shown only for 'None', which has no parameters to check.)
+    observe({
+      if (isTRUE(bline_inputs_valid())) {
+        shinyjs::enable("calculate_baseline")
+        shinyjs::enable("calculate_baseline_advanced_wrapper")
+      } else {
+        shinyjs::disable("calculate_baseline")
+        shinyjs::disable("calculate_baseline_advanced_wrapper")
+      }
+    })
 
     process_baseline_correction <- function(data, method, params) {
       if (is.null(data)) {
@@ -126,8 +454,27 @@ baseline_correction_server <- function(id, sync, config, i18n) { #config
         incProgress(0.8, detail = incProgress_styling(i18n_r()$t("Creating output")))
         sync$baseline$corrected_data <- result
         Sys.sleep(1)
+        # Flip the completion flag here, in the click path, BEFORE
+        # render. Previously this lived inside output$baseline_plot's
+        # renderPlotly — but the plot IS hidden by the new
+        # conditionalPanel until ready is TRUE, making this a
+        # chicken-and-egg deadlock.
+        if (!is.null(result) && is.data.frame(result) && "Time" %in% colnames(result)) {
+          sync$baseline$completed <- TRUE
+        }
         result
       })
+    })
+
+    # Always-active observer that "tickles" baseline_data so the
+    # eventReactive above actually executes on click. Without this,
+    # the conditionalPanel hides output$baseline_plot (the only
+    # downstream consumer) and Shiny never evaluates the
+    # eventReactive — meaning the click fires but the computation
+    # never runs. Reading the value here makes the eventReactive
+    # active independently of the plot's visibility.
+    observe({
+      baseline_data()
     })
 
 
@@ -142,7 +489,6 @@ baseline_correction_server <- function(id, sync, config, i18n) { #config
       if (!("Time" %in% colnames(baseline_data))) {
         return(NULL)
       }
-      sync$baseline$completed <- TRUE
 
       original_signal <- as.numeric(baseline_data[, "Original_Signal"])
       corrected_signal <- as.numeric(baseline_data[, "Corrected_Signal"])
@@ -174,29 +520,5 @@ baseline_correction_server <- function(id, sync, config, i18n) { #config
       cur_bline
     })
 
-    # Baseline Basic Intro
-    observeEvent(input$baseline_basic_intro, {
-      shinyjs::runjs(paste0("$('#baseline_options a[data-value=\"tab1_panel_basic\"]').tab('show');"))
-      shinyjs::delay(500, {
-        introjs(session, options = intro_steps_tab2_basic(ns, i18n))
-      })
-    })
-
-    # Baseline Advanced Intro
-    observeEvent(input$baseline_advanced_intro, {
-      shinyjs::runjs(paste0("$('#baseline_options a[data-value=\"tab_panel_advanced\"]').tab('show');"))
-      shinyjs::delay(500, {
-        # Determine which intro steps to use based on the current method selected
-        intro_steps <- switch(input$baseline_method,
-                              "none" = intro_steps_tab2_advanced_none(ns, i18n),
-                              "als" = intro_steps_tab2_advanced_als(ns, i18n),
-                              "chang" = intro_steps_tab2_advanced_chang(ns, i18n),
-                              "isrea" = intro_steps_tab2_advanced_isrea(ns, i18n),
-                              "poly" = intro_steps_tab2_advanced_poly(ns, i18n)
-        )
-
-        introjs(session, options = intro_steps)
-      })
-    })
-  })
+})
 }

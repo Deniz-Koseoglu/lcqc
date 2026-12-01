@@ -1,7 +1,7 @@
 [Header]
 Application Name	LabSolutions
 Version	5.117
-Data File Name	C:\LabSolutions\Data\SuperEx_13-09-2023\Data\TocopherolStnd_5ppm_13-09-2023.lcd
+Data File Name	C:\LabSolutions\Data\Example\Data\example_lc_4.lcd
 Output Date	12/7/2023
 Output Time	2:55:32 PM
 
@@ -17,7 +17,7 @@ Operator Name	user
 Acquired	9/14/2023 12:52:02 AM
 Sample Type	0:Unknown
 Level	0
-Sample Name	TocopherolStnd_5ppm_13-09-2023
+Sample Name	example_lc_4
 Sample ID	
 ISTD Amount1	1
 ISTD Amount2	1
@@ -57,9 +57,9 @@ Vial#	5
 Injection Volume	20
 
 [Original Files]
-Data File	C:\LabSolutions\Data\SuperEx_13-09-2023\Data\TocopherolStnd_5ppm_13-09-2023.lcd
-Method File	C:\LabSolutions\Data\Main Methods\TocopherolsAlphaGammaDelta_25-08-2023.lcm
-Batch File	C:\LabSolutions\Data\MetinSakiz_22-08-2023\Batches\MetinSakiz_Tocopherol-and-Quercetin_25-08-2023.lcb
+Data File	C:\LabSolutions\Data\Example\Data\example_lc_4.lcd
+Method File	C:\LabSolutions\Data\Example\Methods\example_lc_method.lcm
+Batch File	C:\LabSolutions\Data\Example\Batches\example_lc_batch.lcb
 Report Format File	C:\LabSolutions\System\DEFAULT.lsr
 
 [File Description]

@@ -76,6 +76,22 @@ logocond <- if(!any(params$clogo=="false")) TRUE else FALSE
 
 #TPA plots (2nd page)
 tpacond <- if(any(params$tpath=="false")) TRUE else FALSE #COUNTER-INTUITIVE!
+
+#Dynamic layout proportions based on column counts
+n_obs_cols <- length(mainmets)
+n_spec_cols <- length(spec)
+total_cols <- n_obs_cols + n_spec_cols
+obs_prop <- round(100 * n_obs_cols / total_cols)
+spec_prop <- 100 - obs_prop
+layout_str <- sprintf("[[1,1],[1,1],[1],[%d,%d],[%d,%d],[1],[1]]", obs_prop, spec_prop, obs_prop, spec_prop)
+
+# Calculate table widths in inches based on page geometry
+# Page: A4 = 210mm, margins: 12mm each side, text width = 186mm = 7.32 inches
+# Account for ~5% gap between layout columns
+page_text_width <- 7.32
+gap_fraction <- 0.02
+obs_width <- page_text_width * (obs_prop / 100) * (1 - gap_fraction)
+spec_width <- page_text_width * (spec_prop / 100) * (1 - gap_fraction)
 ```
 
 \cohead{\includegraphics[width=6cm]{"`r if(logocond) noquote("img/custom_logo.jpg") else noquote("img/sample_logo.jpg")`"}}
@@ -99,7 +115,7 @@ library(ggplot2)
 library(knitr)
 ```
 
-:::::::::::::: {layout="[[1,1],[1,1],[1],[57,43],[57,43],[1],[1]]" layout-valign="top"}
+:::::::::::::: {layout=`r layout_str` layout-valign="top"}
 ::: {#first}
 ## Product Information
 :::
@@ -108,10 +124,8 @@ library(knitr)
 ## Analytical Method
 :::
 
-::: {#third layout-valign = "top"}
-<!-- \vspace{-72pt} -->
-```{r, ft.align = "left", ft.valign = "top", ft.arraystretch = 1.3}
-#| layout-valign: bottom
+::: {#third}
+```{r, ft.align = "left", ft.arraystretch = 1.3}
 prodtbl <- tribble(~col1, ~col2,
                "Serial Number:", tpars[["sn"]],
                "Part Number:", tpars[["pn"]],
@@ -130,10 +144,8 @@ flextable(prodtbl) |>
 ```
 :::
 
-::: {#fourth layout-valign = "top"}
-<!-- \vspace{-13pt} -->
-```{r, ft.align = "left", ft.valign = "top", ft.arraystretch = 1.3}
-#| layout-valign: bottom
+::: {#fourth}
+```{r, ft.align = "left", ft.arraystretch = 1.3}
 mtbl <- tribble(~col1, ~col2,
                "Mobile Phase:", tpars[["mp"]],
                "Back Pressure:", tpars[["bp"]],
@@ -180,25 +192,23 @@ flextable(mtbl) |>
 ```{r ft.align = "left", ft.valign = "top", ft.arraystretch = 1.1}
 which_plate <- which(names(mainmets) %in% c("EP","AH","EMG", "S5"))
 which_sym <- which(names(mainmets) %in% c("Tf","As"))
-mainmets[which_plate] <- lapply(mainmets[which_plate], function(x) sapply(x, function(y) if(is.numeric(y)) round(y, digits = 0) else ""))
-mainmets[which_sym] <- lapply(mainmets[which_sym], function(x) sapply(x, function(y) if(is.numeric(y)) round(y, digits = 2) else ""))
+mainmets[which_plate] <- lapply(mainmets[which_plate], function(x) sapply(x, function(y) if(is.na(y)) "" else if(is.numeric(y)) round(y, digits = 0) else ""))
+mainmets[which_sym] <- lapply(mainmets[which_sym], function(x) sapply(x, function(y) if(is.na(y)) "" else if(is.numeric(y)) round(y, digits = 2) else ""))
 obstbl <- data.frame(mainmets)
+obs_col_width <- obs_width / ncol(obstbl)
 obsflex <- flextable(obstbl) |>
-  #delete_part("header") |>
-  #border_remove() |>
-  #width(1,1.5) |>
-  #width(2,3) |>
   fontsize(size=params$metfont, part = "all") |>
   line_spacing(space = 0.8, part = "body") |>
   valign(valign = "center", part = "all") |>
-  align(align = "center", part = "all")
+  align(align = "center", part = "all") |>
+  width(width = obs_col_width)
 
 if(length(which_plate)>0) {
      obsflex <- prepend_chunks(obsflex, i = 1, j = which_plate, part = "header", as_i("N "), as_chunk("(")) |>
        append_chunks(i = 1, j = which_plate, part = "header", as_chunk(")"))
   }
 if(length(which_sym)>0) obsflex <- italic(obsflex, i = 1, j = which_sym, part = "header")
-autofit(obsflex)
+obsflex
 ```
 :::
 
@@ -209,22 +219,20 @@ autofit(obsflex)
 which_plate <- which(names(spec) %in% c("EP","AH","EMG", "S5"))
 which_sym <- which(names(spec) %in% c("Tf","As"))
 spectbl <- data.frame(spec)
+spec_col_width <- spec_width / ncol(spectbl)
 specflex <- flextable(spectbl) |>
-  #delete_part("header") |>
-  #border_remove() |>
-  #width(1,1.5) |>
-  #width(2,3) |>
   fontsize(size=params$metfont, part = "all") |>
   line_spacing(space = 0.8, part = "body") |>
   valign(valign = "center", part = "all") |>
-  align(align = "center", part = "all")
+  align(align = "center", part = "all") |>
+  width(width = spec_col_width)
 
   if(length(which_plate)>0) {
      specflex <- prepend_chunks(specflex, i = 1, j = which_plate, part = "header", as_i("N "), as_chunk("(")) |>
        append_chunks(i = 1, j = which_plate, part = "header", as_chunk(")"))
   }
 if(length(which_sym)>0) specflex <- italic(specflex, i = 1, j = which_sym, part = "header")
-autofit(specflex)
+specflex
 ```
 :::
 
@@ -242,15 +250,31 @@ if (!excond) { # Only execute if extmets are provided
   extbl <- data.frame(extmets, check.names = FALSE)
   extbl <- round(extbl, 3)
 
+  # Translate column names if extmets_labels are provided in addpars
+  if (!is.null(addpars$extmets_labels)) {
+    # Track original column names for unit detection
+    orig_colnames <- colnames(extbl)
+    # Rename columns using translations
+    for (i in seq_along(colnames(extbl))) {
+      orig_name <- colnames(extbl)[i]
+      if (orig_name %in% names(addpars$extmets_labels)) {
+        colnames(extbl)[i] <- addpars$extmets_labels[[orig_name]]
+      }
+    }
+  } else {
+    orig_colnames <- colnames(extbl)
+  }
+
   exflex <- flextable(extbl) |>
     bold(part = "header") |>
     border_remove() |>
     valign(valign = "center", part = "all") |>
     align(align = "center", part = "all")
 
-  linvel <- which(colnames(extbl) %in% "Linear Velocity")
-  prm <- which(colnames(extbl) %in% "Permeability")
-  srm <- which(colnames(extbl) %in% "Specific Permeability")
+  # Find columns by original name (before translation) for unit appending
+  linvel <- which(orig_colnames %in% "Linear Velocity")
+  prm <- which(orig_colnames %in% "Permeability")
+  srm <- which(orig_colnames %in% "Specific Permeability")
 
   if(length(linvel)>0) exflex <- append_chunks(exflex, part = "header", i = 1, j = linvel, as_chunk(" (mm s"), as_sup("-1"), as_chunk(")"))
   if(length(prm)>0) exflex <- append_chunks(exflex, part = "header", i = 1, j = prm, as_chunk(" (mm"), as_sup("2"), as_chunk(" s"), as_sup("-1"), as_chunk(" bar"), as_sup("-1"), as_chunk(")"))

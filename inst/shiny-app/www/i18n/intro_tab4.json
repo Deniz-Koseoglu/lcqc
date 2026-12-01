@@ -69,6 +69,11 @@
       "en": "Specify the critical width used by FastChrom for baseline correction.",
       "ru": "Укажите критическую ширину, используемую FastChrom для коррекции базовой линии.",
       "tr": "FastChrom tarafından baz çizgisi düzeltmesi için kullanılan kritik genişliği belirtin."
+    },
+    {
+      "en": "Specify how the rejection filters are combined logically when determining which peaks to discard. Height and S/N ratio filters are applied before peak classification, while peak width and area filters are applied afterwards.",
+      "ru": "Укажите, как фильтры отклонения логически объединяются при определении пиков, которые следует отбросить. Фильтры по высоте и отношению сигнал/шум применяются до классификации пиков, а фильтры по ширине и площади пика — после неё.",
+      "tr": "Hangi piklerin atılacağı belirlenirken reddetme filtrelerinin mantıksal olarak nasıl birleştirileceğini belirtin. Yükseklik ve S/N oranı filtreleri pik sınıflandırmasından önce, pik genişliği ve alan filtreleri ise sonra uygulanır."
     }
   ]
 }

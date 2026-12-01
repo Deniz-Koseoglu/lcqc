@@ -3,9 +3,10 @@ export_server <- function(id, sync, export_button_input, i18n) {
     ns <- session$ns
 
     current_expath <- reactiveVal(getwd()) # Initialize reactive value for export path
+    restoring_path <- reactiveVal(FALSE)   # Flag to prevent overwriting during restore
 
     # Handle directory selection for export path
-    volumes <- c(Home = normalizePath("~"), shinyFiles::getVolumes()())
+    volumes <- c(Home = normalizePath("~"), lcqc_get_volumes())
     shinyDirChoose(input, "browse_export_path", roots = volumes, session = session)
 
     observeEvent(input$browse_export_path, {
@@ -17,16 +18,53 @@ export_server <- function(id, sync, export_button_input, i18n) {
       }
     })
 
-    # Update text input when export_path_rv changes
-    observe({
-      # req(current_expath()) # This req might be problematic if path is not yet set
-      updateTextInput(session, "export_path", value = current_expath())
-    })
+    # Save manually typed export path to the reactive value
+    # Only save if we're not in the middle of restoring the saved path
+    observeEvent(input$export_path, {
+      if (restoring_path()) return()  # Skip if we're restoring
+      typed_path <- input$export_path
+      if (!is.null(typed_path) && nzchar(typed_path) && typed_path != current_expath()) {
+        current_expath(typed_path)
+      }
+    }, ignoreInit = TRUE)
 
+    # Reset export path to working directory
+    observeEvent(input$reset_export_path, {
+      wd <- getwd()
+      current_expath(wd)
+      updateTextInput(session, "export_path", value = wd)
+    }, ignoreInit = TRUE)
+
+    # Disable Reset button when current path is already the working directory
+    observe({
+      # Normalize paths for comparison (handles trailing slashes, etc.)
+      current_path <- normalizePath(current_expath(), winslash = "/", mustWork = FALSE)
+      working_dir <- normalizePath(getwd(), winslash = "/", mustWork = FALSE)
+      is_at_wd <- identical(current_path, working_dir)
+      shinyjs::toggleState("reset_export_path", condition = !is_at_wd)
+    })
 
     # Observe the export button click from the main app to show the modal
     observeEvent(export_button_input(), { # Use the passed reactive input
+      # Set flag before showing modal to prevent the default value from overwriting saved path
+      restoring_path(TRUE)
       showModal(export_modal_ui("export", i18n)) # Pass namespaced ID for modal content
+      # Restore the saved export path after modal is shown
+      # Use a small delay to ensure the modal UI elements exist
+      shinyjs::delay(150, {
+        updateTextInput(session, "export_path", value = current_expath())
+        # Update Reset button state after path is restored
+        shinyjs::delay(50, {
+          current_path <- normalizePath(current_expath(), winslash = "/", mustWork = FALSE)
+          working_dir <- normalizePath(getwd(), winslash = "/", mustWork = FALSE)
+          is_at_wd <- identical(current_path, working_dir)
+          shinyjs::toggleState("reset_export_path", condition = !is_at_wd)
+        })
+        # Clear the flag after a bit more time to allow the update to complete
+        shinyjs::delay(100, {
+          restoring_path(FALSE)
+        })
+      })
     })
 
     # Reactive expression to determine which data types are available
@@ -44,8 +82,47 @@ export_server <- function(id, sync, export_button_input, i18n) {
       )
     })
 
-    # Render the dynamic checkbox group
+    # Select All / Deselect All button handlers
+    # These use JavaScript to check/uncheck the checkboxes since we're using
+    # custom HTML checkboxes rather than checkboxGroupInput
+    observeEvent(input$select_all_export, {
+      data_status <- available_data()
+      # Only select checkboxes that are available (not disabled)
+      available_keys <- names(data_status)[unlist(data_status)]
+      # Build JS array string manually
+      js_array <- paste0("[", paste0('"', available_keys, '"', collapse = ","), "]")
+      shinyjs::runjs(sprintf(
+        "(function(){
+          var checkboxes = document.querySelectorAll('input[name=\"%s\"]');
+          var availableKeys = %s;
+          checkboxes.forEach(function(cb) {
+            if (availableKeys.indexOf(cb.value) !== -1) {
+              cb.checked = true;
+            }
+          });
+          // Trigger Shiny input update
+          Shiny.setInputValue('%s', availableKeys, {priority: 'event'});
+        })();",
+        ns("export_data_selection"),
+        js_array,
+        ns("export_data_selection")
+      ))
+    }, ignoreInit = TRUE)
 
+    observeEvent(input$deselect_all_export, {
+      shinyjs::runjs(sprintf(
+        "(function(){
+          var checkboxes = document.querySelectorAll('input[name=\"%s\"]');
+          checkboxes.forEach(function(cb) {
+            cb.checked = false;
+          });
+          // Trigger Shiny input update with empty array
+          Shiny.setInputValue('%s', [], {priority: 'event'});
+        })();",
+        ns("export_data_selection"),
+        ns("export_data_selection")
+      ))
+    }, ignoreInit = TRUE)
 
     # Render the dynamic checkbox group
     output$export_data_selection_ui <- renderUI({

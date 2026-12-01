@@ -1,7 +1,7 @@
 [Header]
 Application Name	LabSolutions
 Version	5.117
-Data File Name	C:\LabSolutions\Data\COLUMN_QC\28-09-2023_C18\Data\Tanaka_MixA.lcd
+Data File Name	C:\LabSolutions\Data\Example\Data\example_lc_2.lcd
 Output Date	12/7/2023
 Output Time	2:49:47 PM
 
@@ -17,8 +17,8 @@ Operator Name	user
 Acquired	9/28/2023 2:29:17 PM
 Sample Type	0:Unknown
 Level	0
-Sample Name	Tanaka_MixA
-Sample ID	Tanaka_MixA
+Sample Name	example_lc_2
+Sample ID	example_lc_2
 ISTD Amount1	1
 ISTD Amount2	1
 ISTD Amount3	1
@@ -57,9 +57,9 @@ Vial#	1
 Injection Volume	10
 
 [Original Files]
-Data File	C:\LabSolutions\Data\COLUMN_QC\28-09-2023_C18\Data\Tanaka_MixA.lcd
-Method File	C:\LabSolutions\Data\Main Methods\Tanaka_mixAB_28-09-2023.lcm
-Batch File	C:\LabSolutions\Data\COLUMN_QC\28-09-2023_C18\Batches\C18_RefColumn_28-09-2023.lcb
+Data File	C:\LabSolutions\Data\Example\Data\example_lc_2.lcd
+Method File	C:\LabSolutions\Data\Example\Methods\example_lc_method.lcm
+Batch File	C:\LabSolutions\Data\Example\Batches\example_lc_batch.lcb
 Report Format File	C:\LabSolutions\System\DEFAULT.lsr
 
 [File Description]

@@ -103,7 +103,11 @@ fastchrom_bline <- function(inds = NA, sig, starts, ends, crit_w = 1, for_plot =
       #min_blw <- min_blw[which.min(min_blw[,"y"]),]
       #min_x <- min_blw[,"ind"]
       #min_y <- min_blw[,"y"]
-      min_ind <- which(pk_y-pk_bls == min(pk_y-pk_bls) & (!pk_y %in% lpt_vec))
+      #Exclude points the baseline already passes through by their INDEX (comparing intensities with indices could leave
+      #no candidate and loop forever); stop if no new point is left (guarantees termination)
+      pk_d <- pk_y-pk_bls
+      min_ind <- which(pk_d == min(pk_d) & !(seq_along(pk_y) %in% lpt_vec))
+      if(length(min_ind)==0) break
       lpt_vec <- if(length(lpt_vec)==0) min_ind else append(lpt_vec, min_ind)
       pk_bls <- approx(x = pk_x[unique(sort(c(1, lpt_vec, length(pk_x))))],
                        y = pk_y[unique(sort(c(1, lpt_vec, length(pk_y))))],

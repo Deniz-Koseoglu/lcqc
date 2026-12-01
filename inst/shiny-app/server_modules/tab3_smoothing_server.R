@@ -10,9 +10,9 @@ smoothing_server <- function(id, sync, config, i18n) {
     #Reactive version of i18n
     i18n_r <- reactive({i18n})
 
-    #Help buttons render
+    #Help buttons render (consolidated)
     observe_helpers(withMathJax = TRUE)
-    output$tab3_HELP <-  renderUI({ helper(shiny_tag = "", buttonLabel = i18n_r()$t("Okay"), content = i18n_r()$t("tab3_help_en"), type = "markdown", size = "l", style = "color:green; font-size:20px; vertical-align:top; margin-top: 0; margin-right: 3%;") })
+    register_help_buttons(output, i18n_r, list(tab3_HELP = "tab3_help_en"))
 
     #Update Dropdown lists
     sigsmooth_choices <- reactive({
@@ -24,24 +24,179 @@ smoothing_server <- function(id, sync, config, i18n) {
                             "Savitsky-Golay (Quartic)")))
     })
 
-    output$signal_smoothing_method <- renderUI({
-      selectInput(ns("signal_smoothing_method"), i18n$t("Signal Smoothing Method"),
-                  choices = sigsmooth_choices(), selected = config$smooth$signal_method)
+    # (Containers of server-rendered inputs are named '<input id>_ui': an
+    # output and an input must not share an HTML id.)
+    output$signal_smoothing_method_ui <- renderUI({
+      current <- isolate(input$signal_smoothing_method)
+      sel <- if (!is.null(current)) current else config$smooth$signal_method
+      selectInput(ns("signal_smoothing_method"),
+                  label = label_tooltip_help(
+                    i18n_r()$t("Signal Smoothing Method"),
+                    i18n_r()$t("Choose signal smoothing algorithm"),
+                    i18n_r()$t("Select a signal smoothing method. Options include None, Rectangular, Triangular, and two Savitzky-Golay filters. Your selection determines the smoothing algorithm applied."),
+                    i18n_r()$t("Signal Smoothing Method")),
+                  choices = sigsmooth_choices(), selected = sel)
     })
 
     dersmooth_choices <- reactive({
       setNames(c("None", "rect", "tri"), i18n_r()$t(c("None", "Rectangular", "Triangular")))
     })
 
-    output$deriv_smoothing_method <- renderUI({
-      selectInput(ns("deriv_smoothing_method"), i18n$t("Derivative Smoothing Method"),
-                  choices = dersmooth_choices(), selected = config$smooth$deriv_method)
+    output$deriv_smoothing_method_ui <- renderUI({
+      current <- isolate(input$deriv_smoothing_method)
+      sel <- if (!is.null(current)) current else config$smooth$deriv_method
+      selectInput(ns("deriv_smoothing_method"),
+                  label = label_tooltip_help(
+                    i18n_r()$t("Derivative Smoothing Method"),
+                    i18n_r()$t("Choose derivative smoothing algorithm"),
+                    i18n_r()$t("Select a derivative smoothing method. Options include None, Rectangular, or Triangular. Your selection determines the smoothing algorithm applied to derivative signals."),
+                    i18n_r()$t("Derivative Smoothing Method")),
+                  choices = dersmooth_choices(), selected = sel)
+    })
+
+    # --- Server-rendered inputs for dynamic i18n ---
+    output$basic_auto_smoothing_ui <- renderUI({
+      current <- isolate(input$basic_auto_smoothing)
+      val <- if (!is.null(current)) current else config$smooth$autosmooth
+      checkboxInput(ns("basic_auto_smoothing"),
+        label = label_with_tooltip(
+          i18n_r()$t("Automatically Estimate Smoothing Points and Passes"),
+          i18n_r()$t("Toggle this on to automatically estimate the optimal number of smoothing points and passes based on average peak width and other factors.")),
+        value = val)
+    })
+
+    output$smoothing_pts_ui <- renderUI({
+      current <- isolate(input$smoothing_pts)
+      val <- if (!is.null(current)) current else config$smooth$smoothing_pts$value
+      range_badge_input(
+        ns, "smoothing_pts", i18n_r()$t("Points"),
+        value = val,
+        min_val = 1, max_val = NA, step = 1,
+        tooltip = i18n_r()$t("Smoothing window width in data points"),
+        help = input_help(i18n_r()$t("Manually set the number of smoothing points (window width)."), title = i18n_r()$t("Points")))
+    })
+
+    output$smoothing_passes_ui <- renderUI({
+      current <- isolate(input$smoothing_passes)
+      val <- if (!is.null(current)) current else config$smooth$smoothing_passes$value
+      range_badge_input(
+        ns, "smoothing_passes", i18n_r()$t("Passes"),
+        value = val,
+        min_val = 1, max_val = 10, step = 1,
+        tooltip = i18n_r()$t("Number of times the smoothing filter is applied"),
+        help = input_help(i18n_r()$t("Manually set the number of smoothing passes (how many times the filter is applied)."), title = i18n_r()$t("Passes")))
+    })
+
+    output$start_smooth_pts_ui <- renderUI({
+      current <- isolate(input$start_smooth_pts)
+      val <- if (!is.null(current)) current else config$smooth$start_smooth$pts
+      range_badge_input(
+        ns, "start_smooth_pts", i18n_r()$t("Starting Points for Auto-Smoothing"),
+        value = val,
+        min_val = 1, max_val = NA, step = 1,
+        tooltip = i18n_r()$t("Initial window width for auto-smoothing estimation"),
+        help = input_help(i18n_r()$t("Starting number of smoothing points for auto-smoothing estimation."), title = i18n_r()$t("Starting Points for Auto-Smoothing")))
+    })
+
+    output$start_smooth_passes_ui <- renderUI({
+      current <- isolate(input$start_smooth_passes)
+      val <- if (!is.null(current)) current else config$smooth$start_smooth$passes
+      range_badge_input(
+        ns, "start_smooth_passes", i18n_r()$t("Starting Passes for Auto-Smoothing"),
+        value = val,
+        min_val = 1, max_val = 10, step = 1,
+        tooltip = i18n_r()$t("Initial number of filter passes for auto-smoothing estimation"),
+        help = input_help(i18n_r()$t("Starting number of smoothing passes for auto-smoothing estimation."), title = i18n_r()$t("Starting Passes for Auto-Smoothing")))
     })
 
     #Prevent Lazy-Loading (needed for saved settings to load correctly)
     outputOptions(output, "tab3_HELP", suspendWhenHidden = FALSE)
-    outputOptions(output, "signal_smoothing_method", suspendWhenHidden = FALSE)
-    outputOptions(output, "deriv_smoothing_method", suspendWhenHidden = FALSE)
+    outputOptions(output, "signal_smoothing_method_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "deriv_smoothing_method_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "basic_auto_smoothing_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "smoothing_pts_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "smoothing_passes_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "start_smooth_pts_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "start_smooth_passes_ui", suspendWhenHidden = FALSE)
+
+    # Output-area gating: empty-state placeholder until the user
+    # clicks Apply Smoothing (or Skip). Flag is flipped in the
+    # smoothed_data eventReactive, not in renderPlotly — see tab2
+    # for the rationale.
+    output$tab3_ready <- reactive({
+      isTRUE(sync$smoothing$completed)
+    })
+    outputOptions(output, "tab3_ready", suspendWhenHidden = FALSE)
+
+    # ---------------------------------------------------------------------
+    # Task 7: live range checks with green/red badges + debounced
+    # notifications + Apply-button gating.
+    #
+    # max_smooth_pts is reactive on chromatogram length: half of the
+    # number of points in the baseline-corrected data. While no data is
+    # loaded yet, we return NA which makes the badge show "?" and the
+    # validity reactive permits any positive value (the real check fires
+    # the moment data arrives).
+    # ---------------------------------------------------------------------
+    max_smooth_pts <- reactive({
+      d <- sync$baseline$corrected_data
+      if (is.null(d) || nrow(d) == 0) NA_integer_ else as.integer(floor(nrow(d) / 2))
+    })
+
+    is_smoothing_pts_valid <- register_range_check(
+      input, output, session,
+      input_id = "smoothing_pts",
+      min_val = 1, max_val = max_smooth_pts,
+      i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Points")
+    )
+    is_smoothing_passes_valid <- register_range_check(
+      input, output, session,
+      input_id = "smoothing_passes",
+      min_val = 1, max_val = 10,
+      i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Passes")
+    )
+    is_start_smooth_pts_valid <- register_range_check(
+      input, output, session,
+      input_id = "start_smooth_pts",
+      min_val = 1, max_val = max_smooth_pts,
+      i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Starting Points for Auto-Smoothing")
+    )
+    is_start_smooth_passes_valid <- register_range_check(
+      input, output, session,
+      input_id = "start_smooth_passes",
+      min_val = 1, max_val = 10,
+      i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Starting Passes for Auto-Smoothing")
+    )
+
+    # Combined validity: depends on which mode is currently active so
+    # we only block Apply when the RELEVANT inputs are out of range.
+    smoothing_inputs_valid <- reactive({
+      if (isTruthy(input$basic_auto_smoothing)) {
+        is_start_smooth_pts_valid() && is_start_smooth_passes_valid()
+      } else {
+        is_smoothing_pts_valid() && is_smoothing_passes_valid()
+      }
+    })
+
+    # Task 7: visually disable the "Apply Smoothing" button when any
+    # active-mode range check fails. Two wrapper divs (one per tab) are
+    # toggled — the "Skip" button is left alone because it doesn't use
+    # any of the numeric inputs. The button is also re-enabled the
+    # moment all inputs return to a valid state.
+    observe({
+      if (isTRUE(smoothing_inputs_valid())) {
+        shinyjs::enable(id = "apply_smoothing_basic_wrapper")
+        shinyjs::enable(id = "apply_smoothing_advanced_wrapper")
+      } else {
+        shinyjs::disable(id = "apply_smoothing_basic_wrapper")
+        shinyjs::disable(id = "apply_smoothing_advanced_wrapper")
+      }
+    })
+
 
     process_smoothing <- function(data, signal_method, deriv_method, pts, passes, start_smooth_pts, start_smooth_passes, baseline_params, basic_auto = FALSE, basic_start_pts = 7, basic_start_passes = 1) {
       if (is.null(data)) {
@@ -181,12 +336,24 @@ smoothing_server <- function(id, sync, config, i18n) {
     }
 
     smoothed_data <- eventReactive(input$apply_smoothing, {
+      # Task 7: block calculation when any active-mode range check fails.
+      # 'None' smoothing skips the numeric inputs entirely so we don't
+      # gate it. For all other methods, abort with a notification if any
+      # input is out of range.
+      if (!identical(input$signal_smoothing_method, "None") && !smoothing_inputs_valid()) {
+        showNotification(
+          i18n_r()$t("Cannot apply smoothing: one or more parameters are out of range."),
+          type = "error", duration = 4
+        )
+        return(NULL)
+      }
+
       corrected_data <- sync$baseline$corrected_data
       baseline_params <- sync$config$bline # Access baseline parameters from sync
 
       withProgress(message = incProgress_styling(i18n_r()$t("Applying Smoothing")), value = 0, {
 
-        incProgress(0.2, detail = incProgress_styling("Processing data"))
+        incProgress(0.2, detail = incProgress_styling(i18n_r()$t("Processing data")))
         result <- process_smoothing(
           data = corrected_data,
           signal_method = input$signal_smoothing_method,
@@ -202,6 +369,14 @@ smoothing_server <- function(id, sync, config, i18n) {
         )
         incProgress(0.8, detail = incProgress_styling(i18n_r()$t("Creating output")))
         Sys.sleep(1)
+        # Flip the completion flag here, in the click path, BEFORE
+        # render. Previously this lived inside output$smoothing_plot's
+        # renderPlotly — but the plot IS hidden by the new
+        # conditionalPanel until ready is TRUE, making this a
+        # chicken-and-egg deadlock.
+        if (!is.null(result)) {
+          sync$smoothing$completed <- TRUE
+        }
         result
       })
     })
@@ -231,7 +406,6 @@ smoothing_server <- function(id, sync, config, i18n) {
       req(smoothed_data())
 
       smoothed_data <- smoothed_data()
-      sync$smoothing$completed <- TRUE
 
       p <- plot_ly(data = smoothed_data, x = ~Time, y = ~Original_Signal, type = "scatter", mode = "lines", name = i18n_r()$t("Original Signal")) %>%
         add_trace(y = ~Corrected_Signal, name = i18n_r()$t("Corrected Signal")) %>%
@@ -268,20 +442,5 @@ smoothing_server <- function(id, sync, config, i18n) {
     outputOptions(output, "selected_signal_smoothing_method", suspendWhenHidden = FALSE)
     outputOptions(output, "selected_deriv_smoothing_method", suspendWhenHidden = FALSE)
 
-    # Smoothing Basic Intro
-    observeEvent(input$smoothing_basic_intro, {
-      shinyjs::runjs(paste0("$('#smooting_options a[data-value=\"tab3_panel_basic\"]').tab('show');"))
-      shinyjs::delay(500, {
-        introjs(session, options = intro_steps_tab3_basic(ns, i18n))
-      })
-    })
-
-    # Smoothing Advanced Intro
-    observeEvent(input$smoothing_advanced_intro, {
-      shinyjs::runjs(paste0("$('#smooting_options a[data-value=\"tab3_panel_advanced\"]').tab('show');"))
-      shinyjs::delay(500, {
-        introjs(session, options = intro_steps_tab3_advanced(ns, i18n, input))
-      })
-    })
-  })
+})
 }

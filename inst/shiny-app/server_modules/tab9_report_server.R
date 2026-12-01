@@ -10,9 +10,9 @@ report_server <- function(id, sync, config, i18n) {
     #Reactive version of i18n
     i18n_r <- reactive({i18n})
 
-    #Help buttons render
+    #Help buttons render (consolidated)
     observe_helpers(withMathJax = TRUE)
-    output$tab9_HELP <-  renderUI({ helper(shiny_tag = "", buttonLabel = i18n_r()$t("Okay"), content = i18n_r()$t("tab9_help_en"), type = "markdown", size = "l", style = "color:green; font-size:20px; vertical-align:top; margin-top: 0; margin-right: 3%;") })
+    register_help_buttons(output, i18n_r, list(tab9_HELP = "tab9_help_en"))
 
     #For table translation
     tablang <- reactive({
@@ -41,25 +41,426 @@ report_server <- function(id, sync, config, i18n) {
 
     #Render UI elements
     #Custom Logo upload
+    # (The output container has the id clogo_div, which the guided tour
+    # points at; the div inside has none. Containers of server-rendered
+    # inputs are named '<input id>_ui': an output and an input must not
+    # share an HTML id.)
     output$clogo_div <- renderUI({
       div(
-        id = ns("clogo_div"),
         fileInput(ns("clogo"), i18n_r()$t("Upload Custom Logo"), accept = c(".jpg", ".jpeg", ".png"),
                   ,buttonLabel = i18n_r()$t("Browse"), placeholder = i18n_r()$t("No file selected"))
       )
     })
 
-    output$peak_indices <- renderUI({
-      textInput(ns("peak_indices"), i18n$t("Enter Peak Indices"), value = NULL, placeholder = i18n_r()$t("2:5 or comma-separated")) #
+    output$peak_indices_ui <- renderUI({
+      # The peak indices input is read-only - users must use Visual Select
+      # to choose peaks. This prevents fragile manual entry and ensures
+      # excluded peaks are properly accounted for.
+      current <- isolate(input$peak_indices)
+      val <- if (!is.null(current)) current else NULL
+      tagList(
+        tags$label(
+          class = "control-label",
+          style = "display: flex; align-items: center; justify-content: space-between; gap: 8px;",
+          tags$span(i18n$t("Enter Peak Indices"),
+                    input_help(i18n_r()$t("Use the Visual Select button to choose specific peaks to include in the report. The selection will automatically exclude any manually filtered peaks."),
+                               title = i18n_r()$t("Enter Peak Indices"))),
+          tags$span(
+            style = "margin-left: auto;",
+            uiOutput(ns("peak_indices_badge"), inline = TRUE)
+          )
+        ),
+        textInput(
+          ns("peak_indices"),
+          label = NULL,
+          value = val,
+          placeholder = i18n_r()$t("Use Visual Select to choose peaks")
+        ),
+        # Disable the text input - Visual Select only
+        tags$script(HTML(sprintf("
+          $(document).ready(function() {
+            $('#%s').prop('readonly', true).css('background-color', '#f8f9fa');
+          });
+        ", ns("peak_indices"))))
+      )
+    })
+
+    # ---------------------------------------------------------------
+    # RANGE CHECKS + CONTEXTUAL ENABLE/DISABLE for this tab.
+    # Mirrors the patterns introduced in Performance Metrics (tab 8).
+    # ---------------------------------------------------------------
+    # Total peak count (ALL detected peaks, ignoring exclusions).
+    # Used for parsing peak indices since users enter original peak IDs.
+    n_total_peaks <- function() {
+      outs <- sync$peak_detection$outputs
+      if (is.null(outs) || is.null(outs$results$Peak_Extents)) return(NA_real_)
+      nrow(outs$results$Peak_Extents)
+    }
+
+    # Available peak count (excluding filtered peaks).
+    # Used for badge display to show how many peaks can still be selected.
+    n_peaks <- function() {
+      # Prefer integration output since it has filtered peaks
+      integ <- sync$integration$outputs
+      if (!is.null(integ) && !is.null(integ$integ_res)) {
+        return(nrow(integ$integ_res))
+      }
+      # Fallback to peak detection, excluding filtered peaks
+      outs <- sync$peak_detection$outputs
+      if (is.null(outs) || is.null(outs$results$Peak_Extents)) return(NA_real_)
+      excl <- sync$peak_detection$excluded_peaks
+      if (!is.null(excl) && length(excl) > 0) {
+        return(nrow(outs$results$Peak_Extents) - length(excl))
+      }
+      nrow(outs$results$Peak_Extents)
+    }
+
+    # Get the set of excluded peak IDs
+    excluded_peaks <- function() {
+      excl <- sync$peak_detection$excluded_peaks
+      if (is.null(excl)) integer(0) else excl
+    }
+
+    # Task 35 — "Enter Peak Indices" validation.
+    # parse_peak_indices() uses n_total_peaks() so users can enter original
+    # peak IDs. We then filter out excluded peaks. Returns TRUE if valid
+    # (and at least one non-excluded peak), FALSE if parse fails, NA if
+    # no input or no peaks detected.
+    is_peak_indices_valid <- reactive({
+      np_total <- n_total_peaks()
+      txt <- input$peak_indices
+      # Empty input is treated as "not yet specified" — neither valid
+      # nor a hard error. The downstream Generate Report path will
+      # require the user to provide indices anyway.
+      if (is.null(txt) || !nzchar(trimws(txt %||% ""))) return(NA)
+      # No peaks detected yet — cannot validate. Treat as NA so the
+      # badge shows the neutral "—" state, and the Generate Report
+      # button stays gated by the n_peaks > 0 condition further down.
+      if (is.na(np_total) || np_total < 1) return(NA)
+      out <- tryCatch(parse_peak_indices(txt, np_total), error = function(e) NULL)
+      if (is.null(out)) return(FALSE)
+      # Filter out excluded peaks and check if any remain
+      if (identical(out, "all")) {
+        excl <- excluded_peaks()
+        return(np_total - length(excl) > 0)
+      }
+      excl <- excluded_peaks()
+      valid_ids <- out[!out %in% excl]
+      length(valid_ids) > 0
+    })
+
+    # Local %||% to avoid the rlang dependency.
+    `%||%` <- function(a, b) if (is.null(a)) b else a
+
+    # Badge renderer for the peak-indices field.
+    # Format: "1–N (X left)" where N = total detected peaks and
+    # X = peaks still available to add to the selection.
+    # When peaks are excluded, shows "X peaks left" instead.
+    # Before peak detection: neutral "—". When the parsed selection
+    # is "all": X = 0 (everything used). When the input is empty:
+    # X = N. When parse fails: badge red, X falls back to N.
+    output$peak_indices_badge <- renderUI({
+      np <- n_peaks()  # This already accounts for excluded peaks
+      v  <- is_peak_indices_valid()
+      # Explicit dependency on input to ensure re-render on changes
+      txt <- input$peak_indices
+
+      # Check if there are excluded peaks
+      excl <- sync$peak_detection$excluded_peaks
+      has_excluded <- !is.null(excl) && length(excl) > 0
+
+      if (is.na(np) || np < 1) {
+        label <- "—"
+        left <- NA_integer_
+      } else {
+        used <- tryCatch({
+          out <- expected_peak_count()
+          if (is.na(out)) 0L else as.integer(out)
+        }, error = function(e) 0L)
+        left <- max(0L, as.integer(np) - used)
+
+        if (has_excluded) {
+          # Simplified format when peaks are excluded: "X peaks left"
+          label <- sprintf("%d %s", left, i18n_r()$t("peaks left"))
+        } else {
+          # Original format when no exclusions: "1-N (X left)"
+          label <- sprintf("1\u2013%d (%d %s)", as.integer(np), left,
+                           i18n_r()$t("left"))
+        }
+      }
+      # Color: green when valid and peaks left, red when invalid or 0 peaks left, grey when not ready
+      bg <- if (is.na(v) || is.na(left)) {
+        "#999"  # Grey - not ready
+      } else if (isFALSE(v) || left == 0L) {
+        "#d9534f"  # Red - invalid or no peaks left
+      } else {
+        "#5cb85c"  # Green - valid with peaks left
+      }
+      np_total <- n_total_peaks()
+      tooltip_str <- if (is.na(np) || is.na(np_total)) {
+        i18n_r()$t("Detect peaks first to enable peak selection.")
+      } else if (has_excluded) {
+        sprintf("%s %d %s",
+                i18n_r()$t("Some peaks are excluded."),
+                as.integer(np),
+                i18n_r()$t("peaks available for selection."))
+      } else {
+        paste0(
+          sprintf("%s 1\u2013%d. ", i18n_r()$t("Valid range:"), as.integer(np_total)),
+          i18n_r()$t("Number in parentheses shows how many peaks are still available.")
+        )
+      }
+      tags$span(
+        label,
+        title = tooltip_str,
+        style = paste0(
+          "display: inline-block; padding: 2px 8px; border-radius: 10px; ",
+          "background: ", bg, "; color: white; font-weight: bold; ",
+          "font-size: 11px; font-family: monospace; cursor: help;"
+        )
+      )
+    })
+
+    # Task 34 — Peak Names / Peak Concentrations completion trackers.
+    # Expected count comes from parsing the Peak Indices field (with
+    # the helper). Provided count comes from splitting the field's
+    # comma-separated content and counting non-empty trimmed tokens.
+    # The badge shows "provided/expected" with red-background when
+    # incomplete and green-background when satisfied. Neutral grey
+    # before peak detection.
+    expected_peak_count <- reactive({
+      np_total <- n_total_peaks()
+      np_avail <- n_peaks()
+      txt <- input$peak_indices
+      if (is.na(np_total) || np_total < 1) return(NA_integer_)
+      if (is.null(txt) || !nzchar(trimws(txt %||% ""))) return(NA_integer_)
+      # Parse using total peaks so original IDs work
+      out <- tryCatch(parse_peak_indices(txt, np_total), error = function(e) NULL)
+      if (is.null(out)) return(NA_integer_)
+      # "all" → all available (non-excluded) peaks
+      if (identical(out, "all")) return(as.integer(np_avail))
+      # Filter out excluded peaks and return count
+      excl <- excluded_peaks()
+      valid_ids <- out[!out %in% excl]
+      as.integer(length(valid_ids))
+    })
+
+    count_tokens <- function(txt) {
+      if (is.null(txt) || !nzchar(trimws(txt %||% ""))) return(0L)
+      parts <- strsplit(txt, ",", fixed = TRUE)[[1]]
+      parts <- trimws(parts)
+      sum(nzchar(parts))
+    }
+
+    render_tracker_badge <- function(provided, expected, suffix = "", tooltip_str = "") {
+      if (is.na(expected)) {
+        return(tags$span(
+          "—",
+          title = tooltip_str,
+          style = paste0(
+            "display: inline-block; padding: 2px 8px; border-radius: 10px; ",
+            "background: #999; color: white; font-weight: bold; ",
+            "font-size: 11px; font-family: monospace; cursor: help;"
+          )
+        ))
+      }
+      complete <- provided == expected
+      bg <- if (complete) "#5cb85c" else "#d9534f"
+      label <- if (nzchar(suffix)) {
+        sprintf("%d/%d %s", as.integer(provided), as.integer(expected), suffix)
+      } else {
+        sprintf("%d/%d", as.integer(provided), as.integer(expected))
+      }
+      tags$span(
+        label,
+        title = tooltip_str,
+        style = paste0(
+          "display: inline-block; padding: 2px 8px; border-radius: 10px; ",
+          "background: ", bg, "; color: white; font-weight: bold; ",
+          "font-size: 11px; font-family: monospace; cursor: help;"
+        )
+      )
+    }
+
+    output$pnms_tracker_badge <- renderUI({
+      exp <- expected_peak_count()
+      tip <- if (is.na(exp)) {
+        i18n_r()$t("Detect peaks and set Peak Indices to enable tracking.")
+      } else {
+        sprintf(i18n_r()$t(
+          "Provide a comma-separated name for each of the %d selected peaks. Badge shows provided / expected count."),
+          as.integer(exp))
+      }
+      render_tracker_badge(count_tokens(input$pnms), exp,
+                           suffix = i18n_r()$t("names entered"),
+                           tooltip_str = tip)
+    })
+    output$pconcs_tracker_badge <- renderUI({
+      exp <- expected_peak_count()
+      tip <- if (is.na(exp)) {
+        i18n_r()$t("Detect peaks and set Peak Indices to enable tracking.")
+      } else {
+        sprintf(i18n_r()$t(
+          "Provide a comma-separated concentration for each of the %d selected peaks. Badge shows provided / expected count."),
+          as.integer(exp))
+      }
+      render_tracker_badge(count_tokens(input$pconcs), exp,
+                           suffix = i18n_r()$t("concentrations entered"),
+                           tooltip_str = tip)
+    })
+
+    # Task 36 — Report Font Size range check (8..36).
+    is_fontsize_valid <- register_range_check(
+      input, output, session,
+      input_id = "fontsize",
+      min_val = 8, max_val = 36,
+      i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Report Font Size")
+    )
+
+    # Task 38 — contextually disable each Specification textInput
+    # when its paired Metric checkbox is unchecked, AND stash/restore
+    # the spec value so it's preserved across toggles.
+    #
+    # Two-part fix for the initial-load issue:
+    #   (a) The UI helper spec_input() in tab9_report_ui.R renders
+    #       the spec field empty + with the disabled attribute in
+    #       the initial HTML, so the field is correctly greyed-out
+    #       on tab open regardless of any observer-fire timing.
+    #   (b) The spec_stash reactiveValues is pre-populated with the
+    #       config-default values at server start, so when the user
+    #       first ticks a previously-FALSE checkbox the original
+    #       value is restored (rather than the empty value the UI
+    #       had rendered).
+    spec_stash <- reactiveValues(
+      metric_EP  = config$rpr$spec_EP,
+      metric_AH  = config$rpr$spec_AH,
+      metric_S5  = config$rpr$spec_S5,
+      metric_EMG = config$rpr$spec_EMG,
+      metric_As  = config$rpr$spec_As,
+      metric_Tf  = config$rpr$spec_Tf
+    )
+
+    local({
+      pairs <- list(
+        c(metric = "metric_EP",  spec = "spec_EP"),
+        c(metric = "metric_AH",  spec = "spec_AH"),
+        c(metric = "metric_S5",  spec = "spec_S5"),
+        c(metric = "metric_EMG", spec = "spec_EMG"),
+        c(metric = "metric_As",  spec = "spec_As"),
+        c(metric = "metric_Tf",  spec = "spec_Tf")
+      )
+      for (p in pairs) {
+        local({
+          mid <- p[["metric"]]
+          sid <- p[["spec"]]
+          observeEvent(input[[mid]], {
+            cur_val <- input[[sid]]
+            if (is.null(cur_val)) cur_val <- ""
+            if (isTRUE(input[[mid]])) {
+              # Checkbox checked: enable, clear our inline style,
+              # then restore the stashed value (which is pre-
+              # populated with the config default at module start,
+              # so the first-ever tick of a default-FALSE checkbox
+              # restores the original config value).
+              shinyjs::enable(sid)
+              shinyjs::runjs(sprintf(
+                "(function(){var el=document.getElementById('%s');if(el){el.disabled=false;el.classList.remove('shinyjs-disabled');el.style.backgroundColor='';el.style.pointerEvents='';el.style.opacity='';el.style.cursor='';}})();",
+                session$ns(sid)
+              ))
+              stashed <- spec_stash[[mid]]
+              if (!is.null(stashed) && nzchar(stashed)) {
+                updateTextInput(session, sid, value = stashed)
+              }
+            } else {
+              # Checkbox unchecked: stash, clear, apply all 4
+              # disable mechanisms via runjs so the runtime state
+              # matches the UI's initial-load state.
+              if (nzchar(cur_val)) {
+                spec_stash[[mid]] <- cur_val
+              }
+              updateTextInput(session, sid, value = "")
+              shinyjs::disable(sid)
+              shinyjs::runjs(sprintf(
+                "(function(){var el=document.getElementById('%s');if(el){el.disabled=true;el.classList.add('shinyjs-disabled');el.style.backgroundColor='#e9ecef';el.style.pointerEvents='none';el.style.opacity='0.65';el.style.cursor='not-allowed';}})();",
+                session$ns(sid)
+              ))
+            }
+          }, ignoreInit = FALSE)
+        })
+      }
+    })
+
+    # Enforce maximum of 2 Theoretical Plates metrics selected at once.
+    # The tplate_metrics vector lists the 4 checkbox input IDs.
+    # When a checkbox is ticked that would bring the total above 2,
+    # we immediately uncheck it and show a warning notification.
+    tplate_metrics <- c("metric_EP", "metric_AH", "metric_S5", "metric_EMG")
+
+    # Flag to prevent recursive triggering when we programmatically uncheck
+    tplate_updating <- reactiveVal(FALSE)
+
+    # Create observers for each Theoretical Plates metric checkbox
+    local({
+      for (mid in tplate_metrics) {
+        local({
+          metric_id <- mid
+          observeEvent(input[[metric_id]], {
+            # Skip if we're in the middle of a programmatic update
+            if (tplate_updating()) return()
+
+            # Only check when the checkbox is being turned ON
+            if (!isTRUE(input[[metric_id]])) return()
+
+            # Count currently selected Theoretical Plates metrics
+            selected_count <- sum(sapply(tplate_metrics, function(m) isTRUE(input[[m]])))
+
+            if (selected_count > 2) {
+              # Too many selected - uncheck this one and warn
+              tplate_updating(TRUE)
+              updateCheckboxInput(session, metric_id, value = FALSE)
+              showNotification(
+                i18n$t("Maximum of 2 Theoretical Plates metrics can be selected for the report."),
+                type = "warning",
+                duration = 4
+              )
+              # Reset flag after a short delay to allow the update to complete
+              shinyjs::delay(100, tplate_updating(FALSE))
+            }
+          }, ignoreInit = TRUE)
+        })
+      }
+    })
+
+    # Aggregate validity → Generate Report button.
+    # The button is enabled only when:
+    #   - peak detection has run (n_peaks ≥ 1)
+    #   - Peak Indices field parses successfully
+    #   - Report Font Size is in range
+    report_inputs_valid <- reactive({
+      np <- n_peaks()
+      if (is.na(np) || np < 1) return(FALSE)
+      isTRUE(is_peak_indices_valid()) && isTRUE(is_fontsize_valid())
+    })
+    observe({
+      shinyjs::toggleState("generate_report",
+                           condition = isTRUE(report_inputs_valid()))
     })
 
     #Output directory selection
     output$browse_expath_div <- renderUI({div(
-      id = ns("browse_expath_div"),
+      style = "display: flex; gap: 8px; align-items: center;",
       shinyDirButton(
         ns("browse_expath"), i18n_r()$t("Browse"),
         title = i18n_r()$t("Select export directory"),
         icon = icon("folder-open")
+      ),
+      actionButton(
+        ns("reset_expath"),
+        i18n_r()$t("Reset"),
+        class = "btn-default",
+        icon = icon("rotate-left"),
+        title = i18n_r()$t("Reset to working directory")
       )
     )})
 
@@ -71,9 +472,228 @@ report_server <- function(id, sync, config, i18n) {
       }  else setNames("Peak Integration", i18n_r()$t("Peak Integration"))
     })
 
-    output$which_chart <- renderUI({
-      selectInput(ns("which_chart"), i18n$t("Chart Selection"),
-                  choices = chart_names(), selected = config$rpr$which_chart)
+    output$which_chart_ui <- renderUI({
+      current <- isolate(input$which_chart)
+      sel <- if (!is.null(current)) current else config$rpr$which_chart
+      selectInput(ns("which_chart"),
+                  label = label_tooltip_help(
+                    i18n_r()$t("Chart Selection"),
+                    i18n_r()$t("Select the chromatogram chart type for the report"),
+                    i18n_r()$t("Select which type of chromatogram chart to include in the report."),
+                    i18n_r()$t("Chart Selection")),
+                  choices = chart_names(), selected = sel)
+    })
+
+    # --- Server-rendered inputs for i18n support ---
+
+    # Helper: tracker_input for server-side rendering
+    # (Mirrors the UI helper, but uses i18n_r()$t() for dynamic translation)
+    tracker_input_server <- function(sid, label_text, value, placeholder, help_text = NULL) {
+      label_children <- list(label_text)
+      if (!is.null(help_text)) label_children <- c(label_children, list(input_help(help_text, title = label_text)))
+      tagList(
+        tags$label(
+          class = "control-label",
+          style = "display: flex; align-items: center; justify-content: space-between; gap: 8px;",
+          do.call(tags$span, label_children),
+          tags$span(
+            style = "margin-left: auto;",
+            uiOutput(ns(paste0(sid, "_tracker_badge")), inline = TRUE)
+          )
+        ),
+        textInput(ns(sid), label = NULL, value = value, placeholder = placeholder)
+      )
+    }
+
+    # Helper: metric_checkbox for server-side rendering
+    # (Mirrors the UI helper, but uses i18n_r()$t() for dynamic translation)
+    metric_checkbox_server <- function(cid, label_text, value, tooltip_text) {
+      cb <- checkboxInput(ns(cid), label_text, value = value)
+      `%||%` <- function(a, b) if (is.null(a)) b else a
+      cb$attribs$style <- paste(cb$attribs$style %||% "", "margin: 0;")
+      cb$children <- lapply(cb$children, function(outer) {
+        if (inherits(outer, "shiny.tag") && identical(outer$attribs$class, "checkbox")) {
+          outer$attribs$style <- paste(outer$attribs$style %||% "", "margin: 0;")
+          outer$children <- lapply(outer$children, function(node) {
+            if (inherits(node, "shiny.tag") && identical(node$name, "label")) {
+              node$attribs$`data-has-tooltip` <- "true"
+              initial_text <- tryCatch({
+                flatten <- function(n) {
+                  if (inherits(n, "shiny.tag")) paste(unlist(lapply(n$children, flatten)), collapse = "")
+                  else if (is.list(n)) paste(unlist(lapply(n, flatten)), collapse = "")
+                  else as.character(n)
+                }
+                tt <- if (inherits(tooltip_text, "shiny.tag")) flatten(tooltip_text) else as.character(tooltip_text)
+                tt <- trimws(tt)
+                if (length(tt) != 1 || !nzchar(tt)) "" else tt
+              }, error = function(e) "")
+              node$attribs$title <- initial_text
+              node$attribs$style <- paste(node$attribs$style %||% "", "cursor: help; margin: 0; display: flex; align-items: center; gap: 4px;")
+              tooltip_node <- tags$span(
+                class = "lcqc-tooltip-source",
+                style = "display: none;",
+                tooltip_text
+              )
+              node$children <- c(node$children, list(tooltip_node))
+            }
+            node
+          })
+        }
+        outer
+      })
+      cb
+    }
+
+    output$pnms_ui <- renderUI({
+      current <- isolate(input$pnms)
+      val <- if (!is.null(current)) current else config$rpr$pnms
+      tracker_input_server("pnms", i18n_r()$t("Enter Peak Names"),
+        value = val,
+        placeholder = "Naphthalene,Anthracene,Caffeine,Benzene",
+        help_text = i18n_r()$t("Comma-separated names of the peaks to display in the report. Order must match the peak indices selected above."))
+    })
+
+    output$pconcs_ui <- renderUI({
+      current <- isolate(input$pconcs)
+      val <- if (!is.null(current)) current else config$rpr$pcons
+      tracker_input_server("pconcs", i18n_r()$t("Enter Peak Concentrations"),
+        value = val,
+        placeholder = "250,500,200,400",
+        help_text = i18n_r()$t("Comma-separated concentrations corresponding to the selected peaks. Order must match the peak indices selected above."))
+    })
+
+    output$tpars_unitc_ui <- renderUI({
+      current <- isolate(input$tpars_unitc)
+      val <- if (!is.null(current)) current else config$rpr$tpars_unitc
+      textInput(ns("tpars_unitc"),
+        label = label_tooltip_help(
+          i18n_r()$t("Concentration units"),
+          i18n_r()$t("Units for peak concentrations (e.g. ppm, µg/mL)"),
+          i18n_r()$t("Concentration units to display next to each value in the report (e.g. ppm, ug/mL, %)."),
+          i18n_r()$t("Concentration units")),
+        value = val, placeholder = "ppm")
+    })
+
+    output$metric_header_row_tplate_ui <- renderUI({
+      div(
+        style = "display: flex; align-items: center; gap: 10px; margin-bottom: 4px;",
+        div(style = "width: 60px; flex-shrink: 0;", tags$strong(i18n_r()$t("Metric"))),
+        div(style = "flex: 1;", tags$strong(i18n_r()$t("Specification")))
+      )
+    })
+
+    output$metric_header_row_asym_ui <- renderUI({
+      div(
+        style = "display: flex; align-items: center; gap: 10px; margin-bottom: 4px;",
+        div(style = "width: 60px; flex-shrink: 0;", tags$strong(i18n_r()$t("Metric"))),
+        div(style = "flex: 1;", tags$strong(i18n_r()$t("Specification")))
+      )
+    })
+
+    output$metric_EP_ui <- renderUI({
+      current <- isolate(input$metric_EP)
+      val <- if (!is.null(current)) current else config$rpr$metric_EP
+      metric_checkbox_server("metric_EP", "EP", val,
+        i18n_r()$t("EP — European Pharmacopoeia plate count. N = 5.54 × (tR / W½)² using the peak width at half height."))
+    })
+
+    output$metric_AH_ui <- renderUI({
+      current <- isolate(input$metric_AH)
+      val <- if (!is.null(current)) current else config$rpr$metric_AH
+      metric_checkbox_server("metric_AH", "AH", val,
+        i18n_r()$t("AH — Plate count using the Asymmetric Height method (peak width at 10% height with asymmetry correction)."))
+    })
+
+    output$metric_S5_ui <- renderUI({
+      current <- isolate(input$metric_S5)
+      val <- if (!is.null(current)) current else config$rpr$metric_S5
+      metric_checkbox_server("metric_S5", "S5", val,
+        i18n_r()$t("S5 — Plate count using sigma at 5σ peak width (statistical moments method)."))
+    })
+
+    output$metric_EMG_ui <- renderUI({
+      current <- isolate(input$metric_EMG)
+      val <- if (!is.null(current)) current else config$rpr$metric_EMG
+      metric_checkbox_server("metric_EMG", "EMG", val,
+        i18n_r()$t("EMG — Plate count from the Exponentially Modified Gaussian model (Foley-Dorsey)."))
+    })
+
+    output$metric_As_ui <- renderUI({
+      current <- isolate(input$metric_As)
+      val <- if (!is.null(current)) current else config$rpr$metric_As
+      metric_checkbox_server("metric_As", HTML("<i>A<sub>s</sub></i>"), val,
+        i18n_r()$t("As — USP asymmetry factor. (a + b) / 2a, measured at 5% peak height. Ideal range: 0.8 – 1.2."))
+    })
+
+    output$metric_Tf_ui <- renderUI({
+      current <- isolate(input$metric_Tf)
+      val <- if (!is.null(current)) current else config$rpr$metric_Tf
+      metric_checkbox_server("metric_Tf", HTML("<i>T<sub>f</sub></i>"), val,
+        i18n_r()$t("Tf — USP tailing factor. (a + b) / 2a, measured at 5% peak height by USP <621>. Ideal range: 0.8 – 1.2."))
+    })
+
+    output$add_tpa_ui <- renderUI({
+      current <- isolate(input$add_tpa)
+      val <- if (!is.null(current)) current else config$rpr$add_tpa
+      checkboxInput(ns("add_tpa"),
+        label_with_tooltip(i18n_r()$t("Include TPA Plots"), i18n_r()$t("Include Total Peak Analysis (TPA) plots in the generated report.")),
+        value = val)
+    })
+
+    output$add_addmets_ui <- renderUI({
+      current <- isolate(input$add_addmets)
+      val <- if (!is.null(current)) current else config$rpr$add_addmets
+      checkboxInput(ns("add_addmets"),
+        label_with_tooltip(i18n_r()$t("Add Additional Performance Metrics "), i18n_r()$t("Include column-specific metrics (linear velocity, packing porosity, flow resistance, permeability, etc.) in the report.")),
+        value = val)
+    })
+
+    output$asprat_ui <- renderUI({
+      current <- isolate(input$asprat)
+      val <- if (!is.null(current)) current else config$rpr$asprat
+      sliderInput(ns("asprat"),
+        label = label_tooltip_help(
+          i18n_r()$t("Chromatogram Aspect Ratio"),
+          i18n_r()$t("Height/width ratio of the chromatogram plot"),
+          i18n_r()$t("Aspect ratio (height/width) of the chromatogram plot in the report. Lower values give a wider, shorter plot."),
+          i18n_r()$t("Chromatogram Aspect Ratio")),
+        min = 0.1, max = 1.0, value = val, step = 0.05)
+    })
+
+    output$asprat_tpa_ui <- renderUI({
+      current <- isolate(input$asprat_tpa)
+      val <- if (!is.null(current)) current else config$rpr$asprat_tpa
+      sliderInput(ns("asprat_tpa"),
+        label = label_tooltip_help(
+          i18n_r()$t("TPA Plot Aspect Ratio"),
+          i18n_r()$t("Height/width ratio of TPA plots"),
+          i18n_r()$t("Aspect ratio (height/width) of each TPA plot in the report. Lower values give a wider, shorter plot."),
+          i18n_r()$t("TPA Plot Aspect Ratio")),
+        min = 0.1, max = 1.0, value = val, step = 0.05)
+    })
+
+    output$fontsize_ui <- renderUI({
+      current <- isolate(input$fontsize)
+      val <- if (!is.null(current)) current else config$rpr$fontsize
+      range_badge_input(
+        ns = ns, input_id = "fontsize",
+        label_text = i18n_r()$t("Report Font Size"),
+        value = val,
+        min_val = 8, max_val = 36, step = 1,
+        tooltip = i18n_r()$t("Report Font Size — point size of body text in the generated report. Valid range: 8-36 pt."),
+        help = input_help(i18n_r()$t("Point size of body text in the generated report. Valid range: 8-36 pt."), title = i18n_r()$t("Report Font Size")))
+    })
+
+    output$expath_ui <- renderUI({
+      current <- isolate(input$expath)
+      val <- if (!is.null(current)) current else config$rpr$expath
+      textInput(ns("expath"),
+        label = label_tooltip_help(
+          i18n_r()$t("Export Directory"),
+          i18n_r()$t("Folder for saving the PDF report"),
+          i18n_r()$t("Directory where the PDF report will be written. Use the Browse button to pick interactively, or paste a path manually."),
+          i18n_r()$t("Export Directory")),
+        value = val)
     })
 
     #Add "Peak Deconvolution" if respective data processing is completed
@@ -87,14 +707,14 @@ report_server <- function(id, sync, config, i18n) {
     #Add real-time conditional panel for TPA plot aspect ratio
     #Start hidden if checkbox is FALSE
     observe({
-      if (!input$add_tpa) {
+      if (isFALSE(input$add_tpa)) {
         shinyjs::hide("asprat_tpa_div")
       }
     })
 
     #Show/hide via ShinyJS
     observeEvent(input$add_tpa, {
-      if (input$add_tpa) {
+      if (isTRUE(input$add_tpa)) {
         shinyjs::show("asprat_tpa_div")
       } else shinyjs::hide("asprat_tpa_div")
     }, ignoreInit = FALSE)
@@ -112,44 +732,75 @@ report_server <- function(id, sync, config, i18n) {
     #Prevent Lazy-Loading (needed for saved settings to load correctly)
     outputOptions(output, "tab9_HELP", suspendWhenHidden = FALSE)
     outputOptions(output, "clogo_div", suspendWhenHidden = FALSE)
-    outputOptions(output, "peak_indices", suspendWhenHidden = FALSE)
+    outputOptions(output, "peak_indices_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "browse_expath_div", suspendWhenHidden = FALSE)
-    outputOptions(output, "which_chart", suspendWhenHidden = FALSE)
+    outputOptions(output, "which_chart_ui", suspendWhenHidden = FALSE)
+    # Server-rendered inputs for i18n support
+    outputOptions(output, "pnms_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "pconcs_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "tpars_unitc_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_header_row_tplate_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_header_row_asym_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_EP_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_AH_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_S5_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_EMG_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_As_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_Tf_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "add_tpa_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "add_addmets_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "asprat_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "asprat_tpa_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "fontsize_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "expath_ui", suspendWhenHidden = FALSE)
 
     #Continue processing
-    volumes <- c(Home = normalizePath("~"), shinyFiles::getVolumes()())
+    volumes <- c(Home = normalizePath("~"), lcqc_get_volumes())
 
     shinyDirChoose(input, "browse_expath", roots = volumes, session = session)
 
     observeEvent(input$browse_expath, {
       path <- parseDirPath(volumes, input$browse_expath) # flat character path
-
-
-
       updateTextInput(session, "expath", value = path)
+    })
+
+    # Reset export directory to working directory
+    observeEvent(input$reset_expath, {
+      updateTextInput(session, "expath", value = getwd())
     })
 
 
 
     # Reactive for selected peaks (indices) - using helper.R parse_peak_indices
+    # Users enter ORIGINAL peak IDs, so we parse against TOTAL peaks, then filter out excluded.
 
     selected_peak_indices <- reactive({
       req(sync$integration$outputs) # Need integrated data to get peak indices
 
-      all_peaks_indices <- sync$integration$outputs$integ_res[["peak"]]
+      # Available (non-excluded) peak IDs from integration
+      available_peaks <- sync$integration$outputs$integ_res[["peak"]]
+
+      # Total peak count for parsing (users enter original IDs)
+      np_total <- n_total_peaks()
+      if (is.na(np_total) || np_total < 1) {
+        return(available_peaks)  # Fallback to available peaks
+      }
+
+      # Excluded peaks for filtering
+      excl <- excluded_peaks()
 
       # Parse comma-separated numeric input for manual selection, handling ranges and "all"
       indices_str <- input$peak_indices
       if (nzchar(indices_str)) {
-        # Handle "all" case
+        # Handle "all" case - return all available (non-excluded) peaks
         if (tolower(trimws(indices_str)) == "all") {
-          return(all_peaks_indices)
+          return(available_peaks)
         }
 
         manual_indices <- tryCatch(
           {
-            # Use helper.R parse_peak_indices function
-            parsed_indices <- parse_peak_indices(indices_str, length(all_peaks_indices))
+            # Use helper.R parse_peak_indices function with TOTAL peak count
+            parsed_indices <- parse_peak_indices(indices_str, np_total)
             if (length(parsed_indices) == 0 && nzchar(indices_str)) {
               stop(i18n_r()$t("Invalid format for peak indices. Please use comma-separated numbers or ranges (e.g., '1,3:5,8') or 'all'."))
             }
@@ -162,10 +813,26 @@ report_server <- function(id, sync, config, i18n) {
         )
 
         if (!is.null(manual_indices) && length(manual_indices) > 0) {
-          # Validate indices are within the range of detected peaks
-          valid_indices <- manual_indices[manual_indices %in% all_peaks_indices]
-          if (length(valid_indices) != length(manual_indices)) {
-            invalid_indices <- manual_indices[!manual_indices %in% all_peaks_indices]
+          # Filter out excluded peaks
+          valid_indices <- manual_indices[!manual_indices %in% excl]
+
+          # Warn about excluded peaks that were in the selection
+          excluded_from_selection <- manual_indices[manual_indices %in% excl]
+          if (length(excluded_from_selection) > 0) {
+            showNotification(
+              paste(
+                i18n_r()$t("Note: Some selected peaks are excluded:"),
+                paste(excluded_from_selection, collapse = ", "),
+                i18n_r()$t(". They will be omitted from the report.")
+              ),
+              type = "warning"
+            )
+          }
+
+          # Also validate that remaining indices exist in available peaks
+          final_indices <- valid_indices[valid_indices %in% available_peaks]
+          if (length(final_indices) != length(valid_indices)) {
+            invalid_indices <- valid_indices[!valid_indices %in% available_peaks]
             showNotification(
               paste(
                 i18n_r()$t("Warning: Invalid peak indices entered:"), paste(invalid_indices, collapse = ", "),
@@ -174,12 +841,12 @@ report_server <- function(id, sync, config, i18n) {
               type = "warning"
             )
           }
-          valid_indices
+          final_indices
         } else {
           NULL # Return NULL if parsing failed or resulted in empty vector
         }
       } else {
-        all_peaks_indices # Return all peaks if input is empty
+        available_peaks # Return all available peaks if input is empty
       }
     })
 
@@ -306,12 +973,12 @@ report_server <- function(id, sync, config, i18n) {
     # Reactive for additional column metrics (`exmets`)
     selected_additional_metrics <- reactive({
       # Only return selected metrics if additional_metrics (ext) is available
-      if (is.null(sync$metrics$addmets_outputs) || !input$add_addmets) {
+      if (is.null(sync$metrics$addmets_outputs) || isFALSE(input$add_addmets)) {
         return(NULL) # If ext is not available or checkbox is unchecked, no exmets
       }
 
        selected_metrics <- c()
-       if (input$add_addmets) selected_metrics <- c("Linear Velocity", "Packing Porosity", "Flow Resistance", "Permeability")
+       if (isTRUE(input$add_addmets)) selected_metrics <- c("Linear Velocity", "Packing Porosity", "Flow Resistance", "Permeability")
        if (length(selected_metrics) == 0) {
          NULL # If no metrics are selected, return NULL
        } else {
@@ -326,9 +993,13 @@ report_server <- function(id, sync, config, i18n) {
     # --- Report Generation Logic ---
 
     observeEvent(input$generate_report, {
-      showNotification("Calculation start", type = "warning", duration = 10)
+      showNotification(i18n_r()$t("Calculation start"), type = "warning", duration = 10)
 
       chrom_plot <- if(input$which_chart == "Peak Integration") sync$integration$outputs$plot else if(input$which_chart == "Peak Deconvolution") sync$deconvolution$outputs$modplot$Modeled_Peaks
+      # Reset coordinate limits to show the full chromatogram (not zoomed to selected peaks)
+      if (!is.null(chrom_plot)) {
+        chrom_plot <- chrom_plot + ggplot2::coord_cartesian(xlim = NULL, ylim = NULL)
+      }
       if (is.null(chrom_plot)) {
         showNotification(i18n_r()$t("Integration data is missing. Please carry out integration first!"), type = "error", duration = 15)
         message(i18n_r()$t("DEBUG: ERROR - The chromatogram plotting data (chrom_plot) is NULL."))
@@ -408,6 +1079,15 @@ report_server <- function(id, sync, config, i18n) {
                                     y = i18n_r()$t("Signal")))
       )
 
+      # ---- Validate peak selection ------------------------------------------------
+      if (is.null(render_args$which_pks) || length(render_args$which_pks) == 0) {
+        showNotification(
+          i18n_r()$t("No valid peaks selected for the report. Please check your peak indices and ensure peaks are not all excluded."),
+          type = "error"
+        )
+        return()
+      }
+
       # ---- Add peak names / concentrations ---------------------------------------
       pnames <- selected_peak_names()
       pconcs <- selected_peak_concs()
@@ -424,6 +1104,7 @@ report_server <- function(id, sync, config, i18n) {
           type = "warning"
         )
         pnames <- NULL
+        render_args$pnms <- NA   # the names are left out, as the notice says
       }
 
       if (!is.null(pnames)) {
@@ -485,6 +1166,14 @@ report_server <- function(id, sync, config, i18n) {
             final_render_args$asprat_tpa <- render_args$asprat_tpa
             final_render_args$which_pks <- render_args$which_pks
             final_render_args$addpars <- render_args$addpars #ADDITIONAL TEXT PARAMETERS (FOR TRANSLATION)
+            # Add extmets translations for Column-Specific Metrics (as list for YAML serialization)
+            final_render_args$addpars$extmets_labels <- list(
+              `Linear Velocity` = i18n_r()$t("Linear Velocity"),
+              `Packing Porosity` = i18n_r()$t("Packing Porosity"),
+              `Flow Resistance` = i18n_r()$t("Flow Resistance"),
+              `Permeability` = i18n_r()$t("Permeability"),
+              `Specific Permeability` = i18n_r()$t("Specific Permeability")
+            )
 
             if (!is.null(render_args$pnms)) {
               final_render_args$pnms <- render_args$pnms
@@ -500,7 +1189,13 @@ report_server <- function(id, sync, config, i18n) {
             incProgress(0.4, detail = i18n_r()$t("Rendering..."))
 
             # Use do.call to call lcqc_render with the list of arguments
-            report_file_path <- do.call(lcqc::lcqc_render, final_render_args)
+            report_file_path <- withCallingHandlers(
+              do.call(lcqc::lcqc_render, final_render_args),
+              lcqc_report_no_tpa = function(w) {
+                showNotification(i18n_r()$t("No Total Peak Analysis (TPA) plots are available for the selected peaks, so the report was made without them. Run the Total Peak Analysis in the Peak Symmetry tab first."),
+                                 type = "warning", duration = 15)
+                invokeRestart("muffleWarning")
+              })
 
             incProgress(0.8, detail = "Finalizing...")
             Sys.sleep(1) # Simulate finalization time
@@ -520,221 +1215,66 @@ report_server <- function(id, sync, config, i18n) {
       })
     })
 
-    # Report Options Intro
-    observeEvent(input$report_options_intro, {
-      shinyjs::delay(500, {
-        introjs(session, options = intro_steps_tab9_report_options(ns, i18n))
-      })
-    })
-
-    # Metrics and Specifications Intro
-    observeEvent(input$metrics_specifications_intro, {
-      shinyjs::delay(500, {
-        introjs(session, options = intro_steps_tab9_metrics_specifications(ns, i18n))
-      })
-    })
-
-    # Report Content Intro
-    observeEvent(input$report_content_intro, {
-      shinyjs::delay(500, {
-        introjs(session, options = intro_steps_tab9_report_content(ns, i18n))
-      })
-    })
-
-    # --- Visual Select Peaks Modal Logic ---
+# --- Visual Select Peaks Modal Logic ---
 
     # Modal Observer (3-column layout, inspired by Tab 7)
     observeEvent(input$visual_select_peaks, {
       req(sync$peak_detection$outputs$results$Peak_Extents)
-
       peak_data <- sync$peak_detection$outputs$results$Peak_Extents
-      if (is.null(peak_data) || nrow(peak_data) == 0) {
-        showNotification(i18n_r()$t("No peaks detected. Please perform peak detection first."), type = "warning")
-        return()
-      }
+      max_peaks <- if (is.null(peak_data)) 0 else nrow(peak_data)
 
-      max_peaks <- nrow(peak_data)
-
-      # Parse current selections
-      current_indices <- tryCatch(parse_peak_indices(input$peak_indices, max_peaks), error = function(e) integer(0))
-      current_names <- if(nzchar(input$pnms)) strsplit(input$pnms, ",", fixed = TRUE)[[1]] else character(0)
-      current_concs <- if(nzchar(input$pconcs)) {
+      # Parse current selections from the main-page inputs.
+      current_indices <- tryCatch(parse_peak_indices(input$peak_indices, max_peaks),
+                                   error = function(e) integer(0))
+      current_names <- if (nzchar(input$pnms)) {
+        trimws(strsplit(input$pnms, ",", fixed = TRUE)[[1]])
+      } else character(0)
+      current_concs <- if (nzchar(input$pconcs)) {
         scan(text = input$pconcs, what = numeric(), sep = ",", quiet = TRUE)
       } else numeric(0)
 
-      showModal(modalDialog(
-        title = i18n$t("Visual Peak Selection with Names & Concentrations"),
-        size = "l", # Extra large for 3 columns
-        fluidRow(
-          # Column 1: Peak Information Table
-          column(6,
-                 h4(i18n$t("Peak Information")),
-                 DT::dataTableOutput(ns("modal_report_peak_table"))
-          ),
-          # Column 2: Checkboxes
-          column(2,
-                 h4(i18n$t("Select Peaks")),
-                 div(style = "max-height: 500px; overflow-y: scroll;",
-                     uiOutput(ns("modal_report_peaks_checkboxes"))
-                 )
-          ),
-          # Column 3: Dynamic Name/Conc Inputs
-          column(4,
-                 h4(i18n$t("Names & Concentrations")),
-                 div(style = "max-height: 500px; overflow-y: scroll;",
-                     uiOutput(ns("modal_report_dynamic_inputs"))
-                 )
+      # Get excluded peak row indices
+      excluded_rows <- integer(0)
+      excl <- sync$peak_detection$excluded_peaks
+      if (!is.null(excl) && length(excl) > 0 && !is.null(peak_data)) {
+        excluded_rows <- which(peak_data$peak %in% excl)
+      }
+
+      peak_picker_modal(
+        session = session, input = input, output = output,
+        i18n_r = i18n_r, tablang = tablang,
+        ns = ns,
+        title = i18n_r()$t("Visual Peak Selection with Names & Concentrations"),
+        peak_data = peak_data,
+        chromatogram_data = sync$peak_detection$outputs$results$Chromatogram,
+        mode = "report",
+        current = list(selection = current_indices,
+                       names = current_names,
+                       concs = current_concs),
+        excluded_rows = excluded_rows,
+        # Pull the concentration unit from the main-page input so the
+        # modal can show it as a suffix on each row's conc field.
+        conc_unit = input$tpars_unitc,
+        on_apply = function(selection, names, concs) {
+          # Always update the peak indices.
+          updateTextInput(session, "peak_indices",
+                          value = paste(selection, collapse = ","))
+          # Only push names if at least one is non-empty.
+          if (any(nzchar(names))) {
+            updateTextInput(session, "pnms", value = paste(names, collapse = ","))
+          }
+          # Only push concs if at least one is non-NA.
+          if (any(!is.na(concs))) {
+            concs_text <- paste(ifelse(is.na(concs), "", concs), collapse = ",")
+            updateTextInput(session, "pconcs", value = concs_text)
+          }
+          showNotification(
+            i18n_r()$t("Peak selection with names and concentrations applied successfully"),
+            type = "message"
           )
-        ),
-        uiOutput(ns("modal_report_validation_message")),
-        footer = tagList(
-          modalButton(i18n$t("Cancel")),
-          actionButton(ns("modal_report_apply"), i18n$t("Apply"), class = "btn-primary")
-        )
-      ))
-
-      # Render peak table (with RT, Area, Height, S/N columns)
-      #Prepare column names for modal data tables
-      modal_prettynames <- reactive({
-        c(i18n_r()$t("Peak"),
-          i18n_r()$t("RT (min)"),
-          i18n_r()$t("Area"),
-          i18n_r()$t("Signal/Noise"),
-          i18n_r()$t("Width"))
-      })
-
-      output$modal_report_peak_table <- DT::renderDataTable({
-        req(peak_data)
-
-        # Check if required columns exist
-        if (is.null(peak_data$peak) || is.null(peak_data$rt_sigmax)) {
-          return(DT::datatable(data.frame(Error = "Peak data columns not found"),
-                               options = list(language = tablang()),
-                               rownames = FALSE))
-        }
-
-        display_data <-  data.frame(
-          Peak = peak_data$peak,
-          RT = peak_data$rt_sigmax,
-          Area = peak_data$top_pa,
-          SN = peak_data$sn_ratio,
-          Width = peak_data$inf_wd
-        )
-
-        DT::datatable(display_data, colnames = modal_prettynames(),
-                      options = list(scrollY = "400px", paging = FALSE, searching = FALSE, language = tablang()),
-                      rownames = FALSE) %>%
-          formatRound(columns = c("RT", "Area", "SN", "Width"), digits = 2)
-      })
-
-      # Render checkboxes
-      output$modal_report_peaks_checkboxes <- renderUI({
-        labels <- sapply(1:max_peaks, function(i) {
-          sprintf(paste0(i18n_r()$t("Peak"), " %d"), peak_data$peak[i])
-        })
-        checkboxGroupInput(ns("modal_report_peaks_sel"), NULL,
-                           choices = setNames(1:max_peaks, labels),
-                           selected = if(length(current_indices) > 0) current_indices else NULL)
-      })
-    })
-
-    # Dynamic Inputs Observer - shows name/conc inputs only for selected peaks
-    observe({
-      req(input$modal_report_peaks_sel)
-
-      selected <- sort(as.numeric(input$modal_report_peaks_sel))
-
-      output$modal_report_dynamic_inputs <- renderUI({
-        if(length(selected) == 0) {
-          div(class = "alert alert-info",
-              icon("info-circle"),
-              i18n$t("Select peaks to enter names and concentrations"))
-        } else {
-          # Get current values for prepopulation (if any)
-          current_names <- if(!nzchar(input$pnms)) character(length(selected)) else {
-            existing <- trimws(strsplit(input$pnms, ",", fixed = TRUE)[[1]])
-            if(length(existing) >= length(selected)) existing[1:length(selected)] else existing
-          }
-          current_concs <- if(!nzchar(input$pconcs)) numeric(length(selected)) else {
-            existing <- scan(text = input$pconcs, what = numeric(), sep = ",", quiet = TRUE)
-            if(length(existing) >= length(selected)) existing[1:length(selected)] else existing
-          }
-
-          # Create inputs for each selected peak
-          inputs_list <- lapply(seq_along(selected), function(i) {
-            pk_idx <- selected[i]
-            name_val <- if(i <= length(current_names) && nzchar(current_names[i])) current_names[i] else ""
-            conc_val <- if(i <= length(current_concs) && !is.na(current_concs[i])) current_concs[i] else NA
-
-            div(style = "margin-bottom: 5px; padding: 5px; background-color: #f8f9fa; border-radius: 5px;",
-                tags$strong(sprintf(paste0(i18n_r()$t("Peak")," %d:"), pk_idx)),
-                fluidRow(
-                  column(6, textInput(ns(paste0("modal_name_", pk_idx)),
-                                      i18n_r()$t("Name"), value = name_val,
-                                      placeholder = "e.g., Caffeine")),
-                  column(6, numericInput(ns(paste0("modal_conc_", pk_idx)),
-                                         i18n_r()$t("Conc."), value = conc_val,
-                                         min = 0, step = 1))
-                )
-            )
-          })
-          do.call(tagList, inputs_list)
-        }
-      })
-    })
-
-    # Validation Observer
-    observe({
-      req(!is.null(input$modal_report_peaks_sel))
-      len <- length(input$modal_report_peaks_sel)
-
-      output$modal_report_validation_message <- renderUI({
-        if (len == 0) {
-          div(class = "alert alert-info",
-              icon("info-circle"),
-              i18n$t("Select at least one peak"))
-        } else {
-          div(class = "alert alert-success",
-              icon("check-circle"),
-              sprintf(i18n$t("Ready: %d peaks selected"), len))
-        }
-      })
-
-      valid <- len > 0
-      shinyjs::toggleState("modal_report_apply", condition = valid)
-    })
-
-    # Apply Observer - updates main inputs with selected indices, names and concentrations
-    observeEvent(input$modal_report_apply, {
-      selected <- sort(as.numeric(input$modal_report_peaks_sel))
-
-      # 1. Update peak indices
-      indices_text <- paste(selected, collapse = ",")
-      updateTextInput(session, "peak_indices", value = indices_text)
-
-      # 2. Collect and set names (only if at least one is provided and non-empty)
-      names_vals <- sapply(selected, function(pk_idx) {
-        val <- input[[paste0("modal_name_", pk_idx)]]
-        if(is.null(val) || !nzchar(trimws(val))) "" else trimws(val)
-      })
-      names_text <- paste(names_vals, collapse = ",")
-      if(any(nzchar(names_vals))) {
-        updateTextInput(session, "pnms", value = names_text)
-      }
-
-      # 3. Collect and set concentrations (only if at least one is provided and valid)
-      concs_vals <- sapply(selected, function(pk_idx) {
-        val <- input[[paste0("modal_conc_", pk_idx)]]
-        if(is.null(val) || is.na(val)) NA else val
-      })
-      if(any(!is.na(concs_vals))) {
-        # Replace NA with empty for display
-        concs_text <- paste(ifelse(is.na(concs_vals), "", concs_vals), collapse = ",")
-        updateTextInput(session, "pconcs", value = concs_text)
-      }
-
-      removeModal()
-      showNotification(i18n_r()$t("Peak selection with names and concentrations applied successfully"), type = "message")
+        },
+        picker_id_suffix = "report"
+      )
     })
 
     # Disable Visual Select button if no peaks detected
@@ -749,7 +1289,38 @@ report_server <- function(id, sync, config, i18n) {
       }
     })
 
+    # Update the selection when excluded peaks change, removing any now-excluded peaks
+    observeEvent(sync$peak_detection$excluded_peaks, {
+      req(sync$peak_detection$outputs)
+      cur <- input$peak_indices
+      if (is.null(cur) || !nzchar(cur)) return()
+
+      # Parse current selection
+      pe <- sync$peak_detection$outputs$results$Peak_Extents
+      max_peaks <- if (is.null(pe)) 0 else nrow(pe)
+      current_ids <- tryCatch(
+        parse_peak_indices(cur, max_peaks),
+        error = function(e) integer(0)
+      )
+      if (identical(current_ids, "all")) {
+        current_ids <- seq_len(max_peaks)
+      }
+
+      # Filter out excluded peaks from current selection
+      excl <- sync$peak_detection$excluded_peaks
+      if (!is.null(excl) && length(excl) > 0 && length(current_ids) > 0) {
+        new_ids <- current_ids[!current_ids %in% excl]
+        if (length(new_ids) != length(current_ids)) {
+          updateTextInput(session, "peak_indices",
+                          value = paste(new_ids, collapse = ","))
+        }
+      }
+    }, ignoreInit = TRUE, ignoreNULL = FALSE)
+
     # Disable report output checkboxes if respective results are not available
+    # (the flag of the metric, or 'all', AND the results themselves: 'is_all'
+    # is shared by the plate numbers and the column metrics, and results are
+    # cleared when another chromatogram is loaded)
     observe({
       metlst <- c(metrics = "EP", metrics = "AH", metrics = "S5", metrics = "EMG",
                   metrics = "linvel", metrics = "porosity", metrics = "flowres", metrics = "pabil", metrics = "spabil",
@@ -762,8 +1333,10 @@ report_server <- function(id, sync, config, i18n) {
         curcat <- if(catcond) "add" else c("metric", "spec")
         cond1 <- is.null(sync[[curname]][[paste0("is_",curmet)]])
         cond2 <- is.null(sync[[curname]][["is_all"]])
+        res_field <- if (curname == "symmetry") "outputs" else if (catcond) "addmets_outputs" else "tplate_outputs"
+        no_results <- is.null(sync[[curname]][[res_field]])
         fin_suffix <- if(catcond & curmet != "tpa") "addmets" else curmet
-        if(cond1 & cond2) {
+        if((cond1 & cond2) || no_results) {
           shinyjs::disable(paste0(curcat[1],"_",fin_suffix))
           if(!catcond) shinyjs::disable(paste0(curcat[2],"_",fin_suffix))
         } else {
@@ -773,11 +1346,5 @@ report_server <- function(id, sync, config, i18n) {
       }
     })
 
-    # Output Settings Intro
-    observeEvent(input$output_settings_intro, {
-      shinyjs::delay(500, {
-        introjs(session, options = intro_steps_tab9_output_settings(ns, i18n, input))
-      })
-    })
-  }) # Close moduleServer
+}) # Close moduleServer
 } # Close report_output_server

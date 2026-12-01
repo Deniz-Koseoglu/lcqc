@@ -25,9 +25,24 @@ settings_modal_ui <- function(id, i18n) {
         tabPanel(i18n$t("Import"),
                  wellPanel(
                    tags$h4(i18n$t("Import Settings from File")),
-                   uiOutput(ns("import_file")), # For dynamic translation of button labels
+                   uiOutput(ns("import_file_ui")), # For dynamic translation of button labels
                    #tags$hr(),
                    tags$h4(i18n$t("Select Modules to Import or Load Defaults")),
+                   # Select All / Deselect All — quick toggles that update
+                   # the checkbox group below. The state and the visible
+                   # checkboxes are kept in sync by paired observers in
+                   # settings_server.R.
+                   tags$div(
+                     style = "display: flex; gap: 8px; margin-bottom: 8px;",
+                     actionButton(ns("select_all_modules"),
+                                  i18n$t("Select All"),
+                                  class = "btn-default btn-sm",
+                                  icon = icon("check-double")),
+                     actionButton(ns("deselect_all_modules"),
+                                  i18n$t("Deselect All"),
+                                  class = "btn-default btn-sm",
+                                  icon = icon("xmark"))
+                   ),
                    uiOutput(ns("module_checkboxes")), # Dynamic checkboxes for module selection
                    #tags$hr(),
                    uiOutput(ns("import_buttons")) # Dynamic buttons for language reactivity

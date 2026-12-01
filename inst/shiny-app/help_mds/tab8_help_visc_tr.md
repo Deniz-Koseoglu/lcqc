@@ -361,3 +361,22 @@ Karışımların toplam viskozitesi $\eta_{total}$, **tamamen organik karışım
 $$\eta_{total} = \sum{F_{mol(i)}*\eta_i}$$
 
 **Organik-su karışımları** için, su molekülleri arasındaki güçlü etkileşimler nedeniyle Doğrusal Karışım Kuralı uygulanabilir değildir (Snyder et al., [1997](https://www.doi.org/10.1002/9781118592014.app2)). Bu nedenle, LCQC *şu anda* HPLC'deki en popüler iki sulu hareketli faz olan **Metanol-Su** ve **Asetonitril-Su** için çeşitli kaynaklardan elde edilen deneysel verilerin **bilinear interpolasyonu** yoluyla bu tür karışımların viskozitesini tahmin etmekle sınırlıdır (Snyder et al., [2009](https://doi.org/10.1002/9780470508183.app1); Thompson et al., [2006](https://doi.org/10.1016/j.chroma.2006.09.006); Teutenberg et al., [2009](https://doi.org/10.1016/j.chroma.2009.09.075); Wohlfarth & Wohlfahrt, [2001](https://www.doi.org/10.1007/10639275_6)).
+
+---
+
+#### Kaynakça
+
+García-Colín, L.S., del Castillo, L.F., Goldstein, P. (1989). 'Theoretical Basis for the Vogel-Fulcher-Tammann Equation', *Physical Review B* **40** (10), pp. 7040-7044. DOI: <https://doi.org/10.1103/PhysRevB.40.7040>.
+
+Silva, M., Vieira, B., Ottens, M. (2018). 'Preferential crystallization for the purification of similar hydrophobic polyphenols', *Journal of Chemical Technology & Biotechnology* **93** (7), pp. 1997-2010. DOI: <https://doi.org/10.1002/jctb.5526>.
+
+Snyder, L.R., Kirkland, J.J., Glajch, J.L. (1997). 'Appendix II: Properties of Solvent Used in HPLC', In: *Practical HPLC Method Development, Second Edition*, John Wiley & Sons, USA. DOI: <https://doi.org/10.1002/9781118592014.app2>.
+
+Snyder, L.R., Kirkland, J.J., Dolan, J.W. (2009). 'Appendix I: Properties of HPLC Solvents', In: *Introduction to Modern Liquid Chromatography*, pp. 879-886. DOI: <https://doi.org/10.1002/9780470508183.app1>.
+
+Teutenberg, T., Wiese, S., Wagner, P., Gmehling, J. (2009). 'High-temperature liquid chromatography. Part II: Determination of the viscosities of binary solvent mixtures - Implications for liquid chromatographic separations', *Journal of Chromatography A* **1216** (48), pp. 8470-8479. DOI: <https://doi.org/10.1016/j.chroma.2009.09.075>.
+
+Thompson, J.W., Kaiser, T.J., Jorgenson, J.W. (2006). 'Viscosity measurements of methanol-water and acetonitrile-water mixtures at pressures up to 3500 bar using a novel capillary time-of-flight viscometer', *Journal of Chromatography A* **1134** (1), pp. 201-209. DOI: <https://doi.org/10.1016/j.chroma.2006.09.006>.
+
+Wohlfarth, C., Wohlfahrt, B. (2001). '3 Mixtures of Water and Organic Compounds', In: *Landolt-Börnstein - Group IV Physical Chemistry, Volume 18A: Pure Organometallic and Organononmetallic Liquids, Binary Liquid Mixtures*, Springer-Verlag Berlin Heidelberg. DOI: <https://doi.org/10.1007/10639275_6>.
+

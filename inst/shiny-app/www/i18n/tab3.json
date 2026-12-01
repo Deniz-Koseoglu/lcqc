@@ -84,6 +84,71 @@
       "en": "Starting Passes for Auto-Smoothing",
       "ru": "Стартовое Количество Повторений",
       "tr": "Yumuşatma geçişlerin başlangıç sayısı"
+    },
+    {
+      "en": "Select a signal smoothing method. Options include None, Rectangular, Triangular, and two Savitzky-Golay filters. Your selection determines the smoothing algorithm applied.",
+      "ru": "Выберите метод сглаживания сигнала. Доступны: «Нет», «Прямоугольное», «Треугольное» и два фильтра Савицкого-Голая. Выбор определяет применяемый алгоритм.",
+      "tr": "Bir sinyal pürüzsüzleştirme yöntemi seçin. Seçenekler arasında None, Rectangular, Triangular ve iki Savitzky-Golay filtresi bulunur. Seçiminiz uygulanacak pürüzsüzleştirme algoritmasını belirler."
+    },
+    {
+      "en": "Select a derivative smoothing method. Options include None, Rectangular, or Triangular. Your selection determines the smoothing algorithm applied to derivative signals.",
+      "ru": "Выберите метод сглаживания производной. Доступны: «Нет», «Прямоугольное» или «Треугольное». Выбор определяет применяемый алгоритм сглаживания производных сигналов.",
+      "tr": "Bir türev pürüzsüzleştirme yöntemi seçin. Seçenekler None, Rectangular veya Triangular'dır. Seçiminiz türev sinyallere uygulanacak pürüzsüzleştirme algoritmasını belirler."
+    },
+    {
+      "en": "Manually set the number of smoothing points (window width).",
+      "ru": "Вручную установите количество точек сглаживания (ширину окна).",
+      "tr": "Pürüzsüzleştirme noktalarının sayısını (pencere genişliği) manuel olarak ayarlayın."
+    },
+    {
+      "en": "Manually set the number of smoothing passes (how many times the filter is applied).",
+      "ru": "Вручную установите количество проходов сглаживания (сколько раз применяется фильтр).",
+      "tr": "Pürüzsüzleştirme geçişlerinin sayısını (filtrenin kaç kez uygulanacağını) manuel olarak ayarlayın."
+    },
+    {
+      "en": "Starting number of smoothing points for auto-smoothing estimation.",
+      "ru": "Начальное число точек сглаживания для автоматической оценки.",
+      "tr": "Otomatik pürüzsüzleştirme tahmini için başlangıç pürüzsüzleştirme noktası sayısı."
+    },
+    {
+      "en": "Starting number of smoothing passes for auto-smoothing estimation.",
+      "ru": "Начальное число проходов сглаживания для автоматической оценки.",
+      "tr": "Otomatik pürüzsüzleştirme tahmini için başlangıç pürüzsüzleştirme geçişi sayısı."
+    },
+    {
+      "en": "Toggle this on to automatically estimate the optimal number of smoothing points and passes based on average peak width and other factors.",
+      "ru": "Включите, чтобы автоматически оценивать оптимальное число точек и проходов сглаживания на основе средней ширины пика и других факторов.",
+      "tr": "Ortalama pik genişliği ve diğer faktörlere göre optimum pürüzsüzleştirme noktası ve geçiş sayısını otomatik olarak tahmin etmek için bunu açın."
+    },
+    {
+      "en": "Smoothing window width in data points",
+      "ru": "Ширина окна сглаживания в точках данных",
+      "tr": "Veri noktalarında yumuşatma penceresi genişliği"
+    },
+    {
+      "en": "Number of times the smoothing filter is applied",
+      "ru": "Сколько раз применяется фильтр сглаживания",
+      "tr": "Yumuşatma filtresinin kaç kez uygulandığı"
+    },
+    {
+      "en": "Initial window width for auto-smoothing estimation",
+      "ru": "Начальная ширина окна для автоматической оценки сглаживания",
+      "tr": "Otomatik yumuşatma tahmini için başlangıç pencere genişliği"
+    },
+    {
+      "en": "Initial number of filter passes for auto-smoothing estimation",
+      "ru": "Начальное число проходов фильтра для автоматической оценки сглаживания",
+      "tr": "Otomatik yumuşatma tahmini için başlangıç filtre geçiş sayısı"
+    },
+    {
+      "en": "Choose signal smoothing algorithm",
+      "ru": "Выберите алгоритм сглаживания сигнала",
+      "tr": "Sinyal yumuşatma algoritmasını seçin"
+    },
+    {
+      "en": "Choose derivative smoothing algorithm",
+      "ru": "Выберите алгоритм сглаживания производной",
+      "tr": "Türev yumuşatma algoritmasını seçin"
     }
   ]
 }

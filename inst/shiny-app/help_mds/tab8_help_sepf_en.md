@@ -8,3 +8,7 @@ $j$, $\alpha$ can be calculated as a simple ratio of retention factors $k_i$ and
 
 $$ \alpha = k_j/k_i $$
 
+The retention factors need the dead time $t_0$. If it is taken from a peak, at least three peaks are needed after the
+dead-time peak; if it is entered in minutes, at least two peaks that elute after it are needed. A message says so when
+there are fewer. Next to the dead-time peak, a label shows the dead time that is used, to 3 decimals (the time of the
+top of that peak as it is fitted between the data points).

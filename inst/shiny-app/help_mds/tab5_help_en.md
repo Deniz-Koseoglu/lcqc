@@ -85,3 +85,16 @@ $$ PA = \sum{(x_{i+1}-x_i)\times(y_{i+1}+y_i)/2} $$
 
 The **Results Table** classifies the integration type for each peak as **PD** (Perpendicular Drop),
 **TS** (Tangent Skim), **ES** (Exponential Skim), or **GS** (Gaussian Skim).
+
+Peaks excluded with **Manual Peak Filtering** in tab **4. Peak Detection** are not integrated. Where an excluded peak
+lay between peaks of one group of unresolved peaks, the peaks on its two sides are treated as separate groups. When the
+excluded peaks change, the integration results are cleared and the integration has to be applied again.
+
+---
+
+#### References
+
+Johnsen, L.G., Skov, T., Houlberg, U., Bro, R. (2013). 'An automated method for baseline correction, peak finding and peak grouping in chromatographic data', *Analyst* **138** (12), pp. 3502-3511. DOI: <https://doi.org/10.1039/C3AN36276K>.
+
+Waters Corporation (2017). *Empower Software Data Acquisition and Processing Theory Guide*, document 715005481 (Rev. A). Available at: <https://support.waters.com/KB_Inf/Empower_Breeze/WKB57375_Empower_3_-_How_to_acquire_and_process_data>.
+

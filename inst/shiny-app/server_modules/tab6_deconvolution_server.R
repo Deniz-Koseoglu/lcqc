@@ -11,9 +11,17 @@ deconvolution_server <- function(id, sync, config, i18n) {
       #Reactive version of i18n
       i18n_r <- reactive({i18n})
 
-      #Help buttons render
+      # Text shown when a step stops with an error: lcqc's plain-language
+      # messages (class 'lcqc_detect_error') are shown on their own,
+      # translated; any other error after the translated 'prefix'.
+      error_text <- function(e, prefix) {
+        tr <- function(x) suppressWarnings(i18n_r()$t(x))
+        if (inherits(e, c("lcqc_detect_error", "lcqc_damaged_file"))) tr(conditionMessage(e)) else paste(tr(prefix), conditionMessage(e))
+      }
+
+      #Help buttons render (consolidated)
       observe_helpers(withMathJax = TRUE)
-      output$tab6_HELP <-  renderUI({ helper(shiny_tag = "", buttonLabel = i18n_r()$t("Okay"), content = i18n_r()$t("tab6_help_en"), type = "markdown", size = "l", style = "color:green; font-size:20px; vertical-align:top; margin-top: 0; margin-right: 3%;") })
+      register_help_buttons(output, i18n_r, list(tab6_HELP = "tab6_help_en"))
 
       #For table translation
       tablang <- reactive({
@@ -40,6 +48,85 @@ deconvolution_server <- function(id, sync, config, i18n) {
           ))
       })
 
+      # ---------------------------------------------------------------
+      # Critical Width range check (only meaningful when auto checkbox
+      # is OFF — conditionalPanel hides the input otherwise). Max bound
+      # is reactive on the chromatogram length from the most recent
+      # peak detection output.
+      # ---------------------------------------------------------------
+      crit_w_dec_max <- function() {
+        outs <- sync$peak_detection$outputs
+        if (is.null(outs) || is.null(outs$results$Chromatogram)) return(NA_real_)
+        floor(nrow(outs$results$Chromatogram) / 5)
+      }
+      is_manual_width_decon_valid <- register_range_check(
+        input, output, session,
+        input_id = "manual_width_decon",
+        min_val = 1, max_val = crit_w_dec_max,
+        i18n_r = i18n_r,
+        label_text = function() i18n_r()$t("Critical Width"),
+        allow_na = FALSE
+      )
+
+      deconvolution_inputs_valid <- reactive({
+        if (isTRUE(input$auto_crit_width_decon)) TRUE else is_manual_width_decon_valid()
+      })
+
+      # Check if there are peaks to deconvolve:
+      # If modres is FALSE (don't model baseline-resolved peaks) AND all
+      # remaining peaks (after exclusion) are baseline-resolved, there's
+      # nothing to deconvolve.
+      has_peaks_to_deconvolve <- reactive({
+        pe <- sync$peak_detection$outputs$results$Peak_Extents
+        if (is.null(pe) || nrow(pe) == 0) return(TRUE)  # Let other validation handle missing data
+
+        # Filter out excluded peaks
+        excl <- sync$peak_detection$excluded_peaks
+        if (!is.null(excl) && length(excl) > 0) {
+          pe <- pe[!pe$peak %in% excl, ]
+        }
+        if (nrow(pe) == 0) return(TRUE)  # No peaks left
+
+        # If modres is TRUE, we can deconvolve all peaks
+        if (isTRUE(input$deconvolution_modres)) return(TRUE)
+
+        # If modres is FALSE, check if there are any non-baseline-resolved peaks
+        if ("ptype" %in% colnames(pe)) {
+          n_non_baseline <- sum(pe$ptype != "B", na.rm = TRUE)
+          return(n_non_baseline > 0)
+        }
+
+        TRUE  # If no ptype column, assume there are peaks to deconvolve
+      })
+
+      # Visually toggle both Apply Deconvolution buttons (Basic + Advanced)
+      # in sync with the range check and peaks availability.
+      observe({
+        range_ok <- isTRUE(deconvolution_inputs_valid())
+        peaks_ok <- isTRUE(has_peaks_to_deconvolve())
+
+        if (range_ok && peaks_ok) {
+          shinyjs::enable(id = "apply_deconvolution_basic_wrapper")
+          shinyjs::enable(id = "apply_deconvolution_advanced_wrapper")
+        } else {
+          shinyjs::disable(id = "apply_deconvolution_basic_wrapper")
+          shinyjs::disable(id = "apply_deconvolution_advanced_wrapper")
+        }
+      })
+
+      # Show info message when Apply is disabled due to all peaks being baseline-resolved
+      output$deconvolution_no_peaks_info <- renderUI({
+        if (!isTRUE(has_peaks_to_deconvolve())) {
+          div(
+            class = "alert alert-info",
+            style = "margin-top: 10px; padding: 8px;",
+            icon("info-circle"),
+            " ",
+            i18n_r()$t("All remaining peaks are baseline-resolved. Enable 'Model baseline-resolved peaks' to proceed.")
+          )
+        }
+      })
+
       #Update Dropdown lists
       deconv_choices <- reactive({
         setNames(c("all", "gs", "emg", "egh", "etg"),
@@ -50,9 +137,16 @@ deconvolution_server <- function(id, sync, config, i18n) {
                               "Empirically-Transformed Gaussian (ETG)")))
       })
 
-      output$deconvolution_method <- renderUI({
-        selectInput(ns("deconvolution_method"), i18n$t("Deconvolution Method"),
-                    choices = deconv_choices(), selected = config$dconv$method$selected, multiple = TRUE)
+      output$deconvolution_method_ui <- renderUI({
+        current <- isolate(input$deconvolution_method)
+        sel <- if (!is.null(current)) current else config$dconv$method$selected
+        selectInput(ns("deconvolution_method"),
+                    label = label_tooltip_help(
+                      i18n_r()$t("Deconvolution Method"),
+                      i18n_r()$t("Peak shape model for deconvolution"),
+                      i18n_r()$t("Select one or more deconvolution methods. 'All Available' is recommended to automatically pick the best-performing model."),
+                      i18n_r()$t("Deconvolution Method")),
+                    choices = deconv_choices(), selected = sel, multiple = TRUE)
       })
 
 
@@ -65,60 +159,175 @@ deconvolution_server <- function(id, sync, config, i18n) {
                               "Simulated Annealing")))
       })
 
-      output$deconvolution_optmet <- renderUI({
-        selectizeInput(ns("deconvolution_optmet"), i18n$t("Optimization Method"),
+      output$deconvolution_optmet_ui <- renderUI({
+        current <- isolate(input$deconvolution_optmet)
+        sel <- if (!is.null(current)) current else config$dconv$optmet$selected
+        selectizeInput(ns("deconvolution_optmet"),
+                       label = label_tooltip_help(
+                         i18n_r()$t("Optimization Method"),
+                         i18n_r()$t("Algorithm for curve fitting"),
+                         i18n_r()$t("Choose the optimization method(s) used for iterative curve fitting during deconvolution."),
+                         i18n_r()$t("Optimization Method")),
                        choices = doptmet_choices(),
-                       selected = config$dconv$optmet$selected,
+                       selected = sel,
                        multiple = TRUE
         )
       })
 
+      # --- Inputs converted to server-rendered for i18n support ---
+
+      output$auto_crit_width_decon_ui <- renderUI({
+        current <- isolate(input$auto_crit_width_decon)
+        val <- if (!is.null(current)) current else config$dconv$manual_crit_d$value
+        checkboxInput(ns("auto_crit_width_decon"),
+                      label = label_with_tooltip(
+                        i18n_r()$t("Determine critical width automatically"),
+                        i18n_r()$t("Automatically compute the optimal critical width for deconvolution based on the chromatogram length.")
+                      ),
+                      value = val)
+      })
+
+      output$manual_width_decon_ui <- renderUI({
+        current <- isolate(input$manual_width_decon)
+        val <- if (!is.null(current)) current else config$dconv$crit_w$value
+        range_badge_input(
+          ns = ns,
+          input_id = "manual_width_decon",
+          label_text = i18n_r()$t("Critical Width"),
+          value = val,
+          min_val = 1,
+          max_val = crit_w_dec_max(),
+          step = 1,
+          tooltip = i18n_r()$t("Manual critical width used for deconvolution. Must be within the valid range.")
+        )
+      })
+
+      output$deconvolution_modres_ui <- renderUI({
+        current <- isolate(input$deconvolution_modres)
+        val <- if (!is.null(current)) current else config$dconv$modres$value
+        checkboxInput(ns("deconvolution_modres"),
+                      label = label_with_tooltip(
+                        i18n_r()$t("Model baseline-resolved peaks"),
+                        i18n_r()$t("Include baseline-resolved peaks in deconvolution. When disabled, only overlapping peaks are modelled.")
+                      ),
+                      value = val)
+      })
+
+      # (the values are the two EMG forms of the deconvolution, EMG1 and EMG2;
+      # see the help. Earlier the choices 'exact'/'approx' reached no model.)
+      output$deconvolution_reprs_emg_ui <- renderUI({
+        current <- isolate(input$deconvolution_reprs_emg)
+        sel <- if (!is.null(current)) current else config$dconv$reprs_emg$value
+        if (identical(sel, "exact")) sel <- "emg1"
+        if (identical(sel, "approx")) sel <- "emg2"
+        selectInput(ns("deconvolution_reprs_emg"),
+                    label = label_tooltip_help(
+                      i18n_r()$t("EMG Representation"),
+                      i18n_r()$t("Mathematical representation for EMG model"),
+                      i18n_r()$t("Select the mathematical representation used for the Exponentially-Modified Gaussian (EMG) peak model."),
+                      i18n_r()$t("EMG Representation")),
+                    choices = c("EMG1" = "emg1", "EMG2" = "emg2"),
+                    selected = sel)
+      })
+
       #Prevent Lazy-Loading (needed for saved settings to load correctly)
       outputOptions(output, "tab6_HELP", suspendWhenHidden = FALSE)
-      outputOptions(output, "deconvolution_method", suspendWhenHidden = FALSE)
-      outputOptions(output, "deconvolution_optmet", suspendWhenHidden = FALSE)
+      outputOptions(output, "deconvolution_method_ui", suspendWhenHidden = FALSE)
+      outputOptions(output, "deconvolution_optmet_ui", suspendWhenHidden = FALSE)
+      outputOptions(output, "auto_crit_width_decon_ui", suspendWhenHidden = FALSE)
+      outputOptions(output, "manual_width_decon_ui", suspendWhenHidden = FALSE)
+      outputOptions(output, "deconvolution_modres_ui", suspendWhenHidden = FALSE)
+      outputOptions(output, "deconvolution_reprs_emg_ui", suspendWhenHidden = FALSE)
 
-      #TURN OFF OUTPUT SUSPENSION (Avoids errors for objects Shiny sees as HIDDEN)
-      outputOptions(output, "deconvolution_optmet", suspendWhenHidden = FALSE)
+      # ------------------------------------------------------------
+      # Output-area gating: see tab4 server for the rationale.
+      # ------------------------------------------------------------
+      output$tab6_ready <- reactive({
+        isTRUE(sync$deconvolution$completed)
+      })
+      outputOptions(output, "tab6_ready", suspendWhenHidden = FALSE)
 
-      process_deconvolution <- function(data, method, crit_w, modres, optmet, reprs_emg) {
+      observe({
+        # See tab4 server for the rationale on the dual approach.
+        disabled <- !isTRUE(sync$deconvolution$completed)
+        if (disabled) {
+          shinyjs::addCssClass(id = "deconvolution_output_display",
+                               class = "lcqc-output-disabled",
+                               asis = FALSE)
+        } else {
+          shinyjs::removeCssClass(id = "deconvolution_output_display",
+                                  class = "lcqc-output-disabled",
+                                  asis = FALSE)
+        }
+        session$sendCustomMessage("lcqc_toggle_tabset_disabled", list(
+          id = ns("deconvolution_output_display"),
+          disabled = disabled
+        ))
+      })
+
+      # Plain message for a deconvolution that stopped with an unexpected
+      # error ('peaks' = the peak IDs of the peak group being fitted, if known).
+      decon_failed_text <- function(e, peaks = integer(0)) {
+        if (inherits(e, c("lcqc_detect_error", "lcqc_damaged_file"))) return(error_text(e, "Error during deconvolution:"))
+        if (length(peaks) > 0) {
+          sprintf(i18n_r()$t("Deconvolution failed for the peak group with peaks %s. Try other models or optimization methods, set the critical width manually, or exclude some of these peaks with Manual Peak Filtering in the Peak Detection tab."),
+                  paste(peaks, collapse = ", "))
+        } else {
+          i18n_r()$t("Deconvolution could not be completed. Try other models or optimization methods, set the critical width manually, or exclude problem peaks with Manual Peak Filtering in the Peak Detection tab.")
+        }
+      }
+
+      process_deconvolution <- function(data, method, crit_w, modres, optmet, reprs_emg, peak_ids = NULL) {
         if (is.null(data)) {
           showNotification(i18n_r()$t("No integration data available. Please perform integration first."), type = "warning")
           return(NULL)
         }
-        reprs_param <- c()
-        if ("emg" %in% method && !is.null(reprs_emg) && nchar(reprs_emg) > 0) {
-          reprs_param <- c(emg = reprs_emg)
-        } else if ("all" %in% method && !is.null(reprs_emg) && nchar(reprs_emg) > 0) {
-          reprs_param <- c(emg = reprs_emg)
-        }
+        # EMG representation: 'emg1' or 'emg2' (settings saved by earlier
+        # versions of the app may hold 'exact' / 'approx')
+        if (identical(reprs_emg, "exact")) reprs_emg <- "emg1"
+        if (identical(reprs_emg, "approx")) reprs_emg <- "emg2"
+        if (is.null(reprs_emg) || !reprs_emg %in% c("emg1", "emg2")) reprs_emg <- "emg1"
+        reprs_param <- c(emg = reprs_emg)
 
         # Use tryCatch to handle potential errors during the deconvolution process.
-
+        # The progress lines of the fit ('... peak group N ...') are kept, so
+        # that a failure can name the peaks of the group that failed.
+        icf_log <- character(0)
+        log_con <- textConnection("icf_log", "w", local = TRUE)
+        sink(log_con)
         processing_results <- tryCatch(
-          {
-            crit_w_val <- if (input$manual_width_decon == "auto" | isTRUE(input$auto_crit_width_decon)) "auto" else as.numeric(input$manual_width_decon)
+          withCallingHandlers(
+            {
+              crit_w_val <- if (isTRUE(input$auto_crit_width_decon)) "auto" else as.numeric(input$manual_width_decon)
 
-            chrom_icf(
-              input = data,
-              method = method,
-              crit_w = crit_w_val,
-              optmet = optmet,
-              reprs = reprs_param, # Pass the constructed reprs_param
-              modres = modres,
-              plotset = "make", # Always make the plot for display
-
-            )
-          },
-          error = function(e) {
-            error_msg <- paste("Error during deconvolution:", e$message)
-            showNotification(error_msg, type = "error", duration = NULL) # Show persistent error
-            NULL
-          },
-          warning = function(w) {
-            invokeRestart("muffleWarning") # Stops the warning from propagating further
-          }
+              chrom_icf(
+                input = data,
+                method = method,
+                crit_w = crit_w_val,
+                optmet = optmet,
+                reprs = reprs_param, # Pass the constructed reprs_param
+                modres = modres,
+                plotset = "make" # Always make the plot for display
+              )
+            },
+            warning = function(w) {
+              invokeRestart("muffleWarning") # Muffle warnings but let code continue
+            }
+          ),
+          error = function(e) e
         )
+        sink()
+        close(log_con)
+
+        if (inherits(processing_results, "error")) {
+          grp_line <- utils::tail(grep("peak group [0-9]+", icf_log, value = TRUE), 1)
+          grp <- if (length(grp_line)) suppressWarnings(as.numeric(sub(".*peak group ([0-9]+).*", "\\1", grp_line))) else NA
+          pe <- data$results$Peak_Extents
+          pks <- if (!is.na(grp) && !is.null(pe) && "group" %in% colnames(pe)) pe$peak[pe$group == grp] else integer(0)
+          if (length(pks) > 0 && !is.null(peak_ids)) pks <- peak_ids[pks]
+          showNotification(decon_failed_text(processing_results, pks), type = "error", duration = NULL) # Show persistent error
+          return(NULL)
+        }
 
         processing_results
       }
@@ -128,15 +337,96 @@ deconvolution_server <- function(id, sync, config, i18n) {
         stage
       }
 
-      # Event reactive to trigger deconvolution when apply_deconvolution is clicked
-      deconvoluted_data <- eventReactive(input$apply_deconvolution, {
+      # New peak detection results (or none, e.g. after another file was
+      # loaded): the deconvolution of the earlier peaks no longer applies.
+      # The outputs below are drawn from sync$deconvolution$outputs.
+      observeEvent(sync$peak_detection$outputs, {
+        sync$deconvolution$outputs <- NULL
+        sync$deconvolution$completed <- FALSE
+      }, ignoreNULL = FALSE, ignoreInit = TRUE)
+
+      # Manual Peak Filtering changed (another set of excluded peaks): the
+      # deconvolution was made for other peaks, so it no longer applies.
+      .last_excl_set <- integer(0)
+      observeEvent(sync$peak_detection$excluded_peaks, {
+        new_set <- sort(unique(as.integer(sync$peak_detection$excluded_peaks)))
+        if (identical(new_set, .last_excl_set)) return()
+        .last_excl_set <<- new_set
+        sync$deconvolution$outputs <- NULL
+        sync$deconvolution$completed <- FALSE
+      }, ignoreNULL = FALSE)
+
+      # Apply Deconvolution: an error never ends the session; it is shown as
+      # a notification and the tab is left without results.
+      observeEvent(input$apply_deconvolution, {
+        result <- tryCatch(apply_deconvolution_now(), error = function(e) {
+          if (inherits(e, "shiny.silent.error")) stop(e)
+          showNotification(decon_failed_text(e), type = "error", duration = NULL)
+          NULL
+        })
+        sync$deconvolution$outputs <- result
+        sync$deconvolution$completed <- !is.null(result)
+      })
+
+      # Runs the deconvolution for the Apply button (see above)
+      apply_deconvolution_now <- function() {
+        # Defensive guard. The wrapper-div disable above should prevent
+        # the click, but a savvy user could re-enable in DevTools or
+        # fire programmatically. Refuse outright if validity fails.
+        if (!isTRUE(deconvolution_inputs_valid())) {
+          showNotification(
+            i18n_r()$t("Cannot apply deconvolution: one or more parameters are out of range."),
+            type = "error", duration = 5
+          )
+          return(NULL)
+        }
+
         input_data_for_deconvolution <- sync$peak_detection$outputs
+
+        # Filter out excluded peaks from peak detection outputs
+        excl_peaks <- sync$peak_detection$excluded_peaks
+        original_peak_ids <- NULL
+        if (!is.null(excl_peaks) && length(excl_peaks) > 0 && !is.null(input_data_for_deconvolution)) {
+          if (!is.null(input_data_for_deconvolution$results$Peak_Extents)) {
+            pe <- input_data_for_deconvolution$results$Peak_Extents
+            # Filter to only include non-excluded peaks
+            input_data_for_deconvolution$results$Peak_Extents <- pe[!pe$peak %in% excl_peaks, ]
+            # Store original peak IDs for mapping back after deconvolution
+            original_peak_ids <- input_data_for_deconvolution$results$Peak_Extents$peak
+
+            # Also filter and re-index the Peaks list if it exists
+            if (!is.null(input_data_for_deconvolution$results$Peaks)) {
+              peaks_list <- input_data_for_deconvolution$results$Peaks
+              # Keep only peaks that were not excluded (names like "peak_1", "peak_3", etc.)
+              kept_peak_names <- paste0("peak_", original_peak_ids)
+              filtered_peaks <- peaks_list[names(peaks_list) %in% kept_peak_names]
+              # Rename to sequential peak IDs (peak_1, peak_2, peak_3, ...)
+              if (length(filtered_peaks) > 0) {
+                names(filtered_peaks) <- paste0("peak_", seq_along(filtered_peaks))
+              }
+              input_data_for_deconvolution$results$Peaks <- filtered_peaks
+            }
+
+            # Re-index peaks to be sequential (required for chrom_icf)
+            if (nrow(input_data_for_deconvolution$results$Peak_Extents) > 0) {
+              input_data_for_deconvolution$results$Peak_Extents$peak <- seq_len(nrow(input_data_for_deconvolution$results$Peak_Extents))
+            }
+
+            # Also re-index the group column to be sequential (in case entire groups were removed),
+            # and split a fused group where excluded peaks sat between kept peaks: the kept peaks
+            # on either side no longer share a boundary, so they cannot stay in one group
+            if ("group" %in% colnames(input_data_for_deconvolution$results$Peak_Extents) && length(original_peak_ids) > 0) {
+              old_groups <- pe$group[!pe$peak %in% excl_peaks]
+              input_data_for_deconvolution$results$Peak_Extents$group <- cumsum(c(TRUE, diff(old_groups) != 0 | diff(original_peak_ids) != 1))
+            }
+          }
+        }
 
         withProgress(message = incProgress_styling(i18n_r()$t("Applying Deconvolution")), value = 0, {
           incProgress(0.2, detail = incProgress_styling(i18n_r()$t("Preparing data")))
 
           method <- input$deconvolution_method
-          crit_w <- if (input$manual_width_decon == "auto" | isTRUE(input$auto_crit_width_decon)) "auto" else as.numeric(input$manual_width_decon)
+          crit_w <- if (isTRUE(input$auto_crit_width_decon)) "auto" else as.numeric(input$manual_width_decon)
           modres <- input$deconvolution_modres
           optmet <- input$deconvolution_optmet
           reprs_emg <- input$deconvolution_reprs_emg
@@ -149,11 +439,25 @@ deconvolution_server <- function(id, sync, config, i18n) {
             crit_w = crit_w,
             modres = modres,
             optmet = optmet,
-            reprs_emg = reprs_emg
-
+            reprs_emg = reprs_emg,
+            peak_ids = original_peak_ids
           )
           incProgress(0.8, detail = incProgress_styling(i18n_r()$t("Generating outputs")))
           Sys.sleep(1)
+
+          # Map sequential peak IDs back to original peak IDs if we filtered
+          if (!is.null(result) && !is.null(original_peak_ids)) {
+            # Map integ_res peak IDs - ensure indices are within bounds
+            if (!is.null(result$integ_res) && "peak" %in% colnames(result$integ_res)) {
+              peak_indices <- result$integ_res$peak
+              # Only map if all indices are valid (within bounds of original_peak_ids)
+              if (all(peak_indices >= 1 & peak_indices <= length(original_peak_ids))) {
+                result$integ_res$peak <- original_peak_ids[peak_indices]
+              }
+            }
+            # Store original_peak_ids in result for plot label mapping
+            result$original_peak_ids <- original_peak_ids
+          }
 
           if (!is.null(result)) {
             # Mark deconvolution as completed in sync
@@ -166,13 +470,7 @@ deconvolution_server <- function(id, sync, config, i18n) {
 
           result
         })
-      })
-
-      # Store the deconvoluted data in the sync object
-      observe({
-        # Store the full results object, which should contain plot, table data, and info
-        sync$deconvolution$outputs <- deconvoluted_data()
-      })
+      }
 
 
 
@@ -184,6 +482,10 @@ deconvolution_server <- function(id, sync, config, i18n) {
         if ("modplot" %in% names(results) && length(results$modplot) > 0) {
           plot_object <- results$modplot[[1]] # Take the first plot
           if (inherits(plot_object, "ggplot")) {
+            # Remove x-axis trimming to show full chromatogram
+            # The original plot may use coord_cartesian(xlim=...) to trim to peak regions
+            plot_object <- plot_object + coord_cartesian(xlim = NULL, ylim = NULL)
+
             p <- ggplotly(plot_object)
 
             # Translation mapping for deconvolution model types
@@ -213,7 +515,7 @@ deconvolution_server <- function(id, sync, config, i18n) {
 
             p %>%
               layout(
-                title = list(text = i18n_r()$t("Chromatogram with integration baselines")),
+                title = list(text = i18n_r()$t("Modeled Peak Groups")),
                 xaxis = list(title = i18n_r()$t("Time (min)")),
                 yaxis = list(title = i18n_r()$t("Signal (pre-processed)")),
                 legend = list(
@@ -243,27 +545,46 @@ deconvolution_server <- function(id, sync, config, i18n) {
         if ("modplot" %in% names(results) && length(results$modplot) > 1) {
           plot_object <- results$modplot[[2]] # Take the second plot
           if (inherits(plot_object, "ggplot")) {
-            #ggplotly()
-                p <- ggplotly(plot_object)
-                for (i in seq_along(p$x$data)) {
-                  if (!is.null(p$x$data[[i]]$name)) {
-                    # Transform "(model,1)" to "model"
-                    cleaned_name <- sub("^\\(\"?([^\",]+)\"?,\\s*\\d+\\)$", "\\1", p$x$data[[i]]$name)
-                    # Remove any lingering quotes, if present
-                    p$x$data[[i]]$name <- gsub("\"", "", cleaned_name)
+            # Remove x-axis trimming to show full chromatogram
+            # The original plot may use coord_cartesian(xlim=...) to trim to peak regions
+            plot_object <- plot_object + coord_cartesian(xlim = NULL, ylim = NULL)
+
+            p <- ggplotly(plot_object)
+
+            # Update peak ID labels in text traces to use original peak IDs
+            original_ids <- results$original_peak_ids
+            if (!is.null(original_ids)) {
+              for (i in seq_along(p$x$data)) {
+                trace <- p$x$data[[i]]
+                # Text traces from geom_text have mode "text"
+                if (!is.null(trace$mode) && grepl("text", trace$mode)) {
+                  # Update the text labels if they exist and match the count
+                  if (!is.null(trace$text) && length(trace$text) == length(original_ids)) {
+                    p$x$data[[i]]$text <- as.character(original_ids)
                   }
                 }
-                p %>%
-                    layout(title = list(text = i18n_r()$t("Chromatogram with integration baselines")),
-                           xaxis = list(title = i18n_r()$t("Time (min)")),
-                           yaxis = list(title = i18n_r()$t("Signal (pre-processed)")),
-                        legend = list(
-                            x = 0, # X position (0: left, 1: right)
-                            y = 1, # Y position (0: bottom, 1: top)
-                            xanchor = "right", # X-axis reference (right edge of legend aligns with x=1)
-                            yanchor = "top" # Y-axis reference (top edge of legend aligns with y=1)
-                        )
+              }
+            }
+
+            for (i in seq_along(p$x$data)) {
+              if (!is.null(p$x$data[[i]]$name)) {
+                # Transform "(model,1)" to "model"
+                cleaned_name <- sub("^\\(\"?([^\",]+)\"?,\\s*\\d+\\)$", "\\1", p$x$data[[i]]$name)
+                # Remove any lingering quotes, if present
+                p$x$data[[i]]$name <- gsub("\"", "", cleaned_name)
+              }
+            }
+            p %>%
+                layout(title = list(text = i18n_r()$t("Individual Modeled Peaks")),
+                       xaxis = list(title = i18n_r()$t("Time (min)")),
+                       yaxis = list(title = i18n_r()$t("Signal (pre-processed)")),
+                    legend = list(
+                        x = 0, # X position (0: left, 1: right)
+                        y = 1, # Y position (0: bottom, 1: top)
+                        xanchor = "right", # X-axis reference (right edge of legend aligns with x=1)
+                        yanchor = "top" # Y-axis reference (top edge of legend aligns with y=1)
                     )
+                )
           } else {
             print(i18n_r()$t("Warning: Expected ggplot object for plot 2, but 'modplot' element is not a ggplot object."))
             NULL # Return NULL if no valid plot object
@@ -313,7 +634,15 @@ deconvolution_server <- function(id, sync, config, i18n) {
                         ) # Use 'result' element
         } else if ("integ_res" %in% names(results)) {
 
-          dt <- DT::datatable(results$integ_res, extensions = "Buttons", colnames = deconv_prettynames(),
+          # Copy data and convert model type column to uppercase
+          table_data <- results$integ_res
+          # Find the model column (could be "model", "model_type", etc.)
+          model_col <- intersect(c("model", "model_type", "Model", "Model_Type"), names(table_data))
+          if (length(model_col) > 0) {
+            table_data[[model_col[1]]] <- toupper(table_data[[model_col[1]]])
+          }
+
+          dt <- DT::datatable(table_data, extensions = "Buttons", colnames = deconv_prettynames(),
                               options = list(dom = "Bfrtip", scrollX = TRUE, language = tablang(),
                                              buttons = list(
                                                list(extend = "copy", text = i18n_r()$t("Copy"), titleAttr = i18n_r()$t("Copy"),
@@ -355,7 +684,22 @@ deconvolution_server <- function(id, sync, config, i18n) {
             methods = list(icf = selected_icf_names)
           )
 
-          HTML(paste0("<h4>", i18n_r()$t("Deconvolution Summary Information"), "</h4><hr>", html_content))
+          # Add excluded peaks statement if any are excluded
+          excl <- sync$peak_detection$excluded_peaks
+          excluded_statement <- ""
+          if (!is.null(excl) && length(excl) > 0) {
+            pe <- sync$peak_detection$outputs$results$Peak_Extents
+            n_total <- if (!is.null(pe)) nrow(pe) else 0
+            n_excl <- length(excl)
+            excluded_statement <- sprintf(
+              "<p style='color: #856404; background: #fff3cd; padding: 8px; border-radius: 4px; margin-top: 10px;'><strong>%s:</strong> %s</p>",
+              i18n_r()$t("Manual Peak Filtering"),
+              sprintf(i18n_r()$t("%d of %d peaks were excluded prior to deconvolution (Peak IDs: %s)."),
+                      n_excl, n_total, paste(excl, collapse = ", "))
+            )
+          }
+
+          HTML(paste0("<h4>", i18n_r()$t("Deconvolution Summary Information"), "</h4><hr>", html_content, excluded_statement))
         } else {
           HTML(paste0("<p>", i18n_r()$t("Deconvolution completed, but no detailed summary information was provided in the results."), "</p>"))
         }
@@ -405,21 +749,6 @@ deconvolution_server <- function(id, sync, config, i18n) {
       #Prevent Lazy-Loading (needed for saved settings to load correctly)
       outputOptions(output, "selected_deconvolution_method_display", suspendWhenHidden = FALSE)
 
-      # Deconvolution Basic Intro
-      observeEvent(input$deconvolution_basic_intro, {
-        shinyjs::runjs(paste0("$('#", ns("deconvolution_options"), " a[data-value=\"tab6_panel_basic\"]').tab('show');"))
-        shinyjs::delay(500, {
-          introjs(session, options = intro_steps_tab6_basic(ns, i18n, input))
-        })
-      })
-
-      # Deconvolution Advanced Intro
-      observeEvent(input$deconvolution_advanced_intro, {
-        shinyjs::runjs(paste0("$('#", ns("deconvolution_options"), " a[data-value=\"tab6_panel_advanced\"]').tab('show');"))
-        shinyjs::delay(500, {
-          introjs(session, options = intro_steps_tab6_advanced(ns, i18n))
-        })
-      })
-    }
+}
   )
 }

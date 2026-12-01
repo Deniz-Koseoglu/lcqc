@@ -89,7 +89,16 @@ acc_inf <- function(inds = seq_along(xvals), xvals, yvals, sd, linfs, rinfs) {
   xouts <- unname(unlist(xouts))
 
   #Use the interpolated retention times to find corrected signal values via approx()
-  sigouts <- unlist(lapply(seq(length(xouts)), function(x) if(!is.data.frame(infs[[x]]) & all(is.na(infs[[x]]))) NA else approx(infs[[x]][,"x"], infs[[x]][,"y"], xout = xouts[x])[["y"]]))
+  #Guard against insufficient points for interpolation (approx requires at least 2 non-NA pairs)
+  sigouts <- unlist(lapply(seq(length(xouts)), function(x) {
+    inf_data <- infs[[x]]
+    # Check if data is valid for interpolation
+    if (!is.data.frame(inf_data) || nrow(inf_data) < 2) return(NA)
+    # Count non-NA pairs in x and y columns
+    valid_pairs <- sum(!is.na(inf_data[,"x"]) & !is.na(inf_data[,"y"]))
+    if (valid_pairs < 2) return(NA)
+    approx(inf_data[,"x"], inf_data[,"y"], xout = xouts[x])[["y"]]
+  }))
 
   finres <- cbind.data.frame(acc_x = xouts, acc_y = sigouts)
   finres <- split(finres, c(rep(1, nrow(finres)/2), rep(2, nrow(finres)/2)))

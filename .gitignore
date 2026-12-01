@@ -4,3 +4,10 @@
 .httr-oauth
 .DS_Store
 .quarto
+.claude/
+*.Rcheck/
+lcqc_*.tar.gz
+Rplots.pdf
+*.stackdump
+tests/testthat/_snaps/**/*.new.*
+tests/testthat/_problems/

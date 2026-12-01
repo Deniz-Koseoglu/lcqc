@@ -47,17 +47,120 @@ performance_metrics_server <- function(id, sync, config, i18n) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
+    # Helper to check if any peak IDs are excluded and warn user
+    .validate_peaks_not_excluded <- function(peak_ids, i18n_r) {
+      excl <- sync$peak_detection$excluded_peaks
+      if (is.null(excl) || length(excl) == 0) return(peak_ids)
+
+      excluded_in_input <- peak_ids[peak_ids %in% excl]
+      if (length(excluded_in_input) > 0) {
+        showNotification(
+          sprintf(i18n_r()$t("Warning: Peak(s) %s are excluded and will not be used in calculations."),
+                  paste(excluded_in_input, collapse = ", ")),
+          type = "warning", duration = 5
+        )
+        # Remove excluded peaks from input
+        peak_ids <- peak_ids[!peak_ids %in% excl]
+      }
+      peak_ids
+    }
+
     #Reactive version of i18n
     i18n_r <- reactive({i18n})
 
-    #Help buttons render
+    # Text shown when a calculation stops with an error: lcqc's plain-language
+    # messages (class 'lcqc_detect_error') are shown on their own,
+    # translated; any other error after the translated 'prefix'.
+    error_text <- function(e, prefix) {
+      tr <- function(x) suppressWarnings(i18n_r()$t(x))
+      if (inherits(e, c("lcqc_detect_error", "lcqc_damaged_file"))) tr(conditionMessage(e)) else paste(tr(prefix), conditionMessage(e))
+    }
+
+    # Runs the calculation of a Calculate button. An error never ends the
+    # session: it is shown as a notification, 'on_error' resets the
+    # metric's results and NULL is returned. (Shiny's own silent stops,
+    # e.g. req(), are passed on unchanged, after 'on_error': a Calculate
+    # that stopped never leaves the results of earlier settings shown.)
+    run_safely <- function(fun, prefix, on_error = NULL) {
+      tryCatch(fun(), error = function(e) {
+        if (inherits(e, "shiny.silent.error")) {
+          if (is.function(on_error)) on_error()
+          stop(e)
+        }
+        showNotification(error_text(e, prefix), type = "error", duration = 10)
+        if (is.function(on_error)) on_error()
+        NULL
+      })
+    }
+
+    # A numeric input that is empty (NULL) or blank (NA)
+    .is_missing_num <- function(x) is.null(x) || length(x) != 1 || is.na(x)
+
+    # Plain messages for resolution / separation / retention factor
+    # calculations with too few peaks (the dead-time peak is not counted).
+    .peak_count_msgs <- list(
+      res_peak = "Resolution needs at least three peaks after the dead-time peak. Select more peaks, or enter the dead time in minutes.",
+      sepf_peak = "Separation factors need at least three peaks after the dead-time peak. Select more peaks, or enter the dead time in minutes.",
+      res_manual = "Resolution needs at least two peaks that elute after the dead time.",
+      sepf_manual = "Separation factors need at least two peaks that elute after the dead time.",
+      retf_peak = "Retention factors need at least two peaks when the dead time is taken from a peak. Enter the dead time in minutes instead."
+    )
+
+    # Before a calculation: are there enough peaks, counted as the
+    # calculation counts them? If not, shows one plain message and returns
+    # it (NULL when there are enough peaks).
+    .too_few_peaks <- function(metric, p1, p2, t0_mode, t0) {
+      pe <- sync$peak_detection$outputs$results$Peak_Extents
+      if (is.null(pe) || identical(p1, "all") || identical(p2, "all")) return(NULL)
+      mode <- if (identical(t0_mode, "manual")) "manual" else "peak"
+      t0 <- suppressWarnings(as.numeric(t0))
+      key <- NULL
+      if (metric == "retf") {
+        if (mode == "peak" && nrow(pe) < 2) key <- "retf_peak"
+      } else {
+        if (length(t0) != 1 || is.na(t0) || length(p1) != length(p2)) return(NULL)
+        if (mode == "peak" && (t0 < 1 || t0 > nrow(pe))) return(NULL)   # (the calculation names that problem itself)
+        p1 <- as.integer(p1); p2 <- as.integer(p2)
+        rt <- if ("rt_finmax" %in% colnames(pe)) pe$rt_finmax else pe$rt_sigmax
+        # (peaks of pairs that start at or before the dead time are dropped)
+        keep <- if (mode == "peak") p1 > t0 else rt[match(p1, pe$peak)] > t0
+        keep[is.na(keep)] <- TRUE
+        n_left <- length(unique(c(p1[keep], p2[keep])))
+        if (mode == "peak" && n_left < 3) key <- paste0(metric, "_peak")
+        if (mode == "manual" && n_left < 2) key <- paste0(metric, "_manual")
+      }
+      if (is.null(key)) return(NULL)
+      msg <- i18n_r()$t(.peak_count_msgs[[key]])
+      showNotification(msg, type = "warning", duration = 10)
+      msg
+    }
+
+    # The same plain message if the calculation itself stops for too few
+    # peaks (e.g. peaks that elute just before a manual dead time).
+    .plain_peak_count_error <- function(metric, t0_mode, expr) {
+      withCallingHandlers(expr, error = function(e) {
+        m <- conditionMessage(e)
+        mode <- if (identical(t0_mode, "manual")) "manual" else "peak"
+        key <- if (grepl("^At least two peaks must be provided to calculate", m)) paste0(metric, "_", mode) else
+          if (grepl("^More than 2 total peaks must be present", m)) paste0(metric, "_peak") else
+            if (grepl("^Dead time t0 must be provided explicitly when only one peak", m)) "retf_peak" else NULL
+        if (!is.null(key) && !is.null(.peak_count_msgs[[key]])) {
+          stop(structure(class = c("lcqc_detect_error", "error", "condition"),
+                         list(message = .peak_count_msgs[[key]], call = NULL)))
+        }
+      })
+    }
+
+    #Help buttons render (consolidated)
     observe_helpers(withMathJax = TRUE)
-    output$tab8_tplate_HELP <-  renderUI({ helper(shiny_tag = "", buttonLabel = i18n_r()$t("Okay"), content = i18n_r()$t("tab8_help_tplate_en"), type = "markdown", size = "l", style = "color:green; font-size:20px; vertical-align:top; margin-top: 0; margin-right: 3%;") })
-    output$tab8_res_HELP <-  renderUI({ helper(shiny_tag = "", buttonLabel = i18n_r()$t("Okay"), content = i18n_r()$t("tab8_help_res_en"), type = "markdown", size = "l", style = "color:green; font-size:20px; vertical-align:top; margin-top: 0; margin-right: 3%;") })
-    output$tab8_retf_HELP <-  renderUI({ helper(shiny_tag = "", buttonLabel = i18n_r()$t("Okay"), content = i18n_r()$t("tab8_help_retf_en"), type = "markdown", size = "l", style = "color:green; font-size:20px; vertical-align:top; margin-top: 0; margin-right: 3%;") })
-    output$tab8_sepf_HELP <-  renderUI({ helper(shiny_tag = "", buttonLabel = i18n_r()$t("Okay"), content = i18n_r()$t("tab8_help_sepf_en"), type = "markdown", size = "l", style = "color:green; font-size:20px; vertical-align:top; margin-top: 0; margin-right: 3%;") })
-    output$tab8_addmets_HELP <-  renderUI({ helper(shiny_tag = "", buttonLabel = i18n_r()$t("Okay"), content = i18n_r()$t("tab8_help_addmets_en"), type = "markdown", size = "l", style = "color:green; font-size:20px; vertical-align:top; margin-top: 0; margin-right: 3%;") })
-    output$tab8_visc_HELP <-  renderUI({ helper(shiny_tag = "", buttonLabel = i18n_r()$t("Okay"), content = i18n_r()$t("tab8_help_visc_en"), type = "markdown", size = "l", style = "color:green; font-size:20px; vertical-align:top; margin-top: 0; margin-right: 3%;") })
+    register_help_buttons(output, i18n_r, list(
+      tab8_tplate_HELP  = "tab8_help_tplate_en",
+      tab8_res_HELP     = "tab8_help_res_en",
+      tab8_retf_HELP    = "tab8_help_retf_en",
+      tab8_sepf_HELP    = "tab8_help_sepf_en",
+      tab8_addmets_HELP = "tab8_help_addmets_en",
+      tab8_visc_HELP    = "tab8_help_visc_en"
+    ))
 
     #For table translation
     tablang <- reactive({
@@ -84,6 +187,301 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         ))
     })
 
+    # ---------------------------------------------------------------
+    # RANGE CHECKS for all numeric inputs in this tab.
+    #
+    # The pattern (introduced earlier on Peak Symmetry) is:
+    #   1. Define dynamic-bound helpers where the valid range depends
+    #      on the loaded chromatogram (e.g. max RT, peak count).
+    #   2. For each numericInput-turned-range_badge_input call
+    #      `register_range_check()` to wire up the badge + invalid
+    #      notification. Captured return value is a TRUE/FALSE
+    #      reactive ("inputs in range?").
+    #   3. Aggregate per-metric-group validity reactives.
+    #   4. Toggle the corresponding "Calculate" button enabled state.
+    # ---------------------------------------------------------------
+
+    # Consolidated peak bounds reactive - extracts all peak-related bounds
+    # in a single pass through Peak_Extents data. Returns a list with:
+    #   - n: total peak count
+    #   - n_minus_1: n-1 (for dead-time peak index upper bound)
+    #   - penultimate_rt: RT of penultimate peak (for dead-time minutes upper bound)
+    #   - max_width: maximum peak width (for critical width upper bound)
+    peak_bounds <- reactive({
+      outs <- sync$peak_detection$outputs
+      if (is.null(outs) || is.null(outs$results$Peak_Extents)) {
+        return(list(n = NA_real_, n_minus_1 = NA_real_, penultimate_rt = NA_real_, max_width = NA_real_))
+      }
+      pe <- outs$results$Peak_Extents
+      np <- nrow(pe)
+      if (is.null(np) || np == 0) {
+        return(list(n = NA_real_, n_minus_1 = NA_real_, penultimate_rt = NA_real_, max_width = NA_real_))
+      }
+
+      # n_minus_1: valid only if we have at least 2 peaks
+      n_minus_1 <- if (np > 1) np - 1 else NA_real_
+
+      # penultimate_rt: RT of the (n-1)th peak
+      penultimate_rt <- NA_real_
+      if (np >= 2) {
+        rt_col <- if ("rt_finmax" %in% colnames(pe)) pe$rt_finmax else if ("rt_sigmax" %in% colnames(pe)) pe$rt_sigmax else NULL
+        if (!is.null(rt_col)) {
+          val <- rt_col[np - 1]
+          if (!is.null(val) && is.finite(val)) penultimate_rt <- val
+        }
+      }
+
+      # max_width: maximum peak width from inf_wd column
+      max_width <- NA_real_
+      if ("inf_wd" %in% colnames(pe) && nrow(pe) > 0) {
+        mx <- suppressWarnings(max(pe$inf_wd, na.rm = TRUE))
+        if (is.finite(mx)) max_width <- mx
+      }
+
+      list(n = np, n_minus_1 = n_minus_1, penultimate_rt = penultimate_rt, max_width = max_width)
+    })
+
+    # Accessor functions for backwards compatibility with register_range_check()
+    penultimate_peak_rt <- function() peak_bounds()$penultimate_rt
+    n_peaks <- function() peak_bounds()$n
+    n_peaks_minus_1 <- function() peak_bounds()$n_minus_1
+    crit_w_perf_max <- function() peak_bounds()$max_width
+
+    # ---------------------------------------------------------------
+    # CONSOLIDATED RANGE CHECK REGISTRATION
+    #
+    # Configuration-driven approach to reduce repetition. Each entry
+    # specifies: input_id, min, max, and i18n label key.
+    # Dynamic bounds (functions) are passed directly.
+    # ---------------------------------------------------------------
+    range_check_config <- list(
+      # --- Theoretical Plates inputs ---
+      list(id = "tplate_len",          min = 5,     max = 300,                 label = "Column Length (mm)"),
+      list(id = "tplate_dp",           min = 1,     max = 10,                  label = "Particle Size (µm)"),
+      list(id = "tplate_deltap",       min = 1,     max = 1500,                label = "Back Pressure (bar)"),
+      list(id = "tplate_visc",         min = 0.1,   max = 10,                  label = "Mobile Phase Viscosity (mPas)"),
+      list(id = "tplate_t0_manual",    min = 0,     max = penultimate_peak_rt, label = "Dead Time (minutes)"),
+      list(id = "tplate_t0_peak_index",min = 1,     max = n_peaks_minus_1,     label = "Dead Time Peak"),
+      list(id = "tplate_crit_w",       min = 1,     max = crit_w_perf_max,     label = "Critical Width"),
+      # --- Resolution inputs ---
+      list(id = "res_ks_manual",       min = 0,     max = penultimate_peak_rt, label = "Dead Time (minutes)"),
+      list(id = "res_ks_peak_index",   min = 1,     max = n_peaks_minus_1,     label = "Dead Time Peak"),
+      list(id = "res_crit_w",          min = 1,     max = crit_w_perf_max,     label = "Critical Width"),
+      # --- Retention Factor inputs ---
+      list(id = "retf_t0_manual",      min = 0,     max = penultimate_peak_rt, label = "Dead Time (minutes)"),
+      list(id = "retf_t0_peak_index",  min = 1,     max = n_peaks_minus_1,     label = "Dead Time Peak"),
+      list(id = "retf_crit_w",         min = 1,     max = crit_w_perf_max,     label = "Critical Width"),
+      # --- Separation Factor inputs ---
+      list(id = "sepf_ks_manual",      min = 0,     max = penultimate_peak_rt, label = "Dead Time (minutes)"),
+      list(id = "sepf_ks_peak_index",  min = 1,     max = n_peaks_minus_1,     label = "Dead Time Peak"),
+      list(id = "sepf_crit_w",         min = 1,     max = crit_w_perf_max,     label = "Critical Width"),
+      # --- Additional Metrics inputs ---
+      list(id = "addmets_t0",          min = 0,     max = penultimate_peak_rt, label = "Dead Time (minutes)"),
+      list(id = "addmets_len",         min = 5,     max = 300,                 label = "Column Length (mm)"),
+      list(id = "addmets_flow",        min = 0.02,  max = 100,                 label = "Flow Rate (mL/min)"),
+      list(id = "addmets_id",          min = 0.075, max = 50,                  label = "Column Internal Diameter (mm)"),
+      list(id = "addmets_deltap",      min = 1,     max = 1500,                label = "Back Pressure (bar)"),
+      list(id = "addmets_visc",        min = 0.1,   max = 10,                  label = "Mobile Phase Viscosity (mPas)"),
+      list(id = "addmets_dp",          min = 1,     max = 10,                  label = "Particle Size (µm)")
+    )
+
+    # Register all range checks and store validity reactives in a named list
+    range_validity <- lapply(range_check_config, function(cfg) {
+      register_range_check(
+        input, output, session, cfg$id,
+        min_val = cfg$min,
+        max_val = cfg$max,
+        i18n_r = i18n_r,
+        label_text = function() i18n_r()$t(cfg$label)
+      )
+    })
+    names(range_validity) <- paste0("is_", sapply(range_check_config, `[[`, "id"), "_valid")
+
+    # Create individual validity accessors for backwards compatibility
+    is_tplate_len_valid         <- range_validity$is_tplate_len_valid
+    is_tplate_dp_valid          <- range_validity$is_tplate_dp_valid
+    is_tplate_deltap_valid      <- range_validity$is_tplate_deltap_valid
+    is_tplate_visc_valid        <- range_validity$is_tplate_visc_valid
+    is_tplate_t0_manual_valid   <- range_validity$is_tplate_t0_manual_valid
+    is_tplate_t0_peak_idx_valid <- range_validity$is_tplate_t0_peak_index_valid
+    is_tplate_crit_w_valid      <- range_validity$is_tplate_crit_w_valid
+    is_res_ks_manual_valid      <- range_validity$is_res_ks_manual_valid
+    is_res_ks_peak_idx_valid    <- range_validity$is_res_ks_peak_index_valid
+    is_res_crit_w_valid         <- range_validity$is_res_crit_w_valid
+    is_retf_t0_manual_valid     <- range_validity$is_retf_t0_manual_valid
+    is_retf_t0_peak_idx_valid   <- range_validity$is_retf_t0_peak_index_valid
+    is_retf_crit_w_valid        <- range_validity$is_retf_crit_w_valid
+    is_sepf_ks_manual_valid     <- range_validity$is_sepf_ks_manual_valid
+    is_sepf_ks_peak_idx_valid   <- range_validity$is_sepf_ks_peak_index_valid
+    is_sepf_crit_w_valid        <- range_validity$is_sepf_crit_w_valid
+    is_addmets_t0_valid         <- range_validity$is_addmets_t0_valid
+    is_addmets_len_valid        <- range_validity$is_addmets_len_valid
+    is_addmets_flow_valid       <- range_validity$is_addmets_flow_valid
+    is_addmets_id_valid         <- range_validity$is_addmets_id_valid
+    is_addmets_deltap_valid     <- range_validity$is_addmets_deltap_valid
+    is_addmets_visc_valid       <- range_validity$is_addmets_visc_valid
+    is_addmets_dp_valid         <- range_validity$is_addmets_dp_valid
+
+    # --- Peak-indices badges for the comma-separated peak-list
+    # textInputs (Resolution, Retention Factor, Separation Factor).
+    # Each badge shows "1–N (X left)" where N = n_peaks and X =
+    # remaining unclaimed peaks. When peaks are excluded, shows
+    # "X peaks left" instead (without the ID range).
+    # Validity reactives are returned but not wired into Apply-button
+    # gating: these inputs are auto-populated by the module and the
+    # user typically only edits them to narrow the selection, so a
+    # parse miss shouldn't block the whole panel. Badge colour still
+    # surfaces parse problems clearly.
+
+    # Reactive for count of available (non-excluded) peaks
+    n_available <- function() {
+      outs <- sync$peak_detection$outputs
+      if (is.null(outs) || is.null(outs$results$Peak_Extents)) return(NA_integer_)
+      n_total <- nrow(outs$results$Peak_Extents)
+      excl <- sync$peak_detection$excluded_peaks
+      if (!is.null(excl) && length(excl) > 0) {
+        return(as.integer(n_total - length(excl)))
+      }
+      as.integer(n_total)
+    }
+
+    register_peak_indices_badge(input, output, session,
+      "res_peaks1_manual",  n_peaks = n_peaks, i18n_r = i18n_r, n_available = n_available)
+    register_peak_indices_badge(input, output, session,
+      "res_peaks2_manual",  n_peaks = n_peaks, i18n_r = i18n_r, n_available = n_available)
+    register_peak_indices_badge(input, output, session,
+      "retf_peaks_manual",  n_peaks = n_peaks, i18n_r = i18n_r, n_available = n_available)
+    register_peak_indices_badge(input, output, session,
+      "sepf_peaks1_manual", n_peaks = n_peaks, i18n_r = i18n_r, n_available = n_available)
+    register_peak_indices_badge(input, output, session,
+      "sepf_peaks2_manual", n_peaks = n_peaks, i18n_r = i18n_r, n_available = n_available)
+
+    # Make peak-indices inputs read-only - users must use Visual Select or auto-generate
+    # This prevents fragile manual entry and ensures excluded peaks are properly handled.
+    observe({
+      shinyjs::disable("res_peaks1_manual")
+      shinyjs::disable("res_peaks2_manual")
+      shinyjs::disable("retf_peaks_manual")
+      shinyjs::disable("sepf_peaks1_manual")
+      shinyjs::disable("sepf_peaks2_manual")
+    })
+
+    # --- Viscosity panel ---
+    # Temperature bounds depend on the currently-selected mobile-phase
+    # components.
+    #   - For an aqueous binary mixture of MeOH + H2O OR MeCN + H2O,
+    #     the experimental interpolation table (visc_meoh_h2o /
+    #     visc_mecn_h2o) defines the valid T range.
+    #   - Otherwise the valid T range is the INTERSECTION of the Vogel
+    #     and DIPPR105 ranges for ALL selected components — i.e. the
+    #     highest T_min across all picks (most restrictive lower bound)
+    #     and the lowest T_max across all picks (most restrictive upper
+    #     bound).
+    # This mirrors the temperature check inside chrom_visc() itself.
+    visc_temp_bounds <- reactive({
+      solvs <- input$visc_which_solv
+      if (is.null(solvs) || length(solvs) == 0) {
+        return(list(min = NA_real_, max = NA_real_))
+      }
+      # These tables live in lcqc/R/sysdata.rda (internal data). They
+      # are accessed via lcqc::: so the lookup works from this Shiny
+      # module's source-file scope (which is the global env, not the
+      # package namespace).
+      vt_vogel    <- lcqc:::visc_vogel
+      vt_dippr105 <- lcqc:::visc_dippr105
+      vt_meoh_h2o <- lcqc:::visc_meoh_h2o
+      vt_mecn_h2o <- lcqc:::visc_mecn_h2o
+      # Aqueous binary special case
+      if (length(solvs) == 2 && "h2o" %in% solvs &&
+          (any(c("meoh", "mecn") %in% solvs))) {
+        aqmix_df <- if ("meoh" %in% solvs) vt_meoh_h2o else vt_mecn_h2o
+        trange <- range(aqmix_df[, "T_degC"], na.rm = TRUE)
+        return(list(min = trange[1], max = trange[2]))
+      }
+      # General case: intersection of Vogel + DIPPR105 ranges
+      id_list <- vt_vogel[, "Short_Name"]
+      t_min_vec <- c(); t_max_vec <- c()
+      for (s in solvs) {
+        rownum <- which(id_list == s)
+        if (length(rownum) == 0) next
+        t_min_vec <- c(t_min_vec,
+                       vt_vogel[rownum,    "T_min"],
+                       vt_dippr105[rownum, "T_min"])
+        t_max_vec <- c(t_max_vec,
+                       vt_vogel[rownum,    "T_max"],
+                       vt_dippr105[rownum, "T_max"])
+      }
+      if (length(t_min_vec) == 0) {
+        return(list(min = NA_real_, max = NA_real_))
+      }
+      list(min = max(t_min_vec, na.rm = TRUE),
+           max = min(t_max_vec, na.rm = TRUE))
+    })
+    visc_temp_min <- function() visc_temp_bounds()$min
+    visc_temp_max <- function() visc_temp_bounds()$max
+
+    is_visc_temp_valid <- register_range_check(input, output, session, "visc_temp",
+      min_val = visc_temp_min, max_val = visc_temp_max, i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Temperature (°C)"))
+
+    # ---- Per-group validity ----
+    # Each Apply (Calculate) button is enabled only when its group's
+    # inputs are all in range. The dead-time inputs are conditionally
+    # displayed (manual vs peak-index), so we use the mode flag to
+    # only enforce the active input.
+    tplate_inputs_valid <- reactive({
+      base <- isTRUE(is_tplate_len_valid()) &&
+              isTRUE(is_tplate_dp_valid()) &&
+              isTRUE(is_tplate_deltap_valid()) &&
+              isTRUE(is_tplate_visc_valid())
+      mode <- input$tplate_t0_mode
+      t0_ok <- if (identical(mode, "manual")) isTRUE(is_tplate_t0_manual_valid()) else
+               if (identical(mode, "peak"))   isTRUE(is_tplate_t0_peak_idx_valid()) else TRUE
+      # Critical Width is only enforced when the auto-mode checkbox is unchecked.
+      crit_ok <- if (isTRUE(input$auto_crit_width_tplate)) TRUE else isTRUE(is_tplate_crit_w_valid())
+      base && t0_ok && crit_ok
+    })
+    res_inputs_valid <- reactive({
+      mode <- input$res_t0_mode
+      t0_ok <- if (identical(mode, "manual")) isTRUE(is_res_ks_manual_valid()) else
+               if (identical(mode, "peak"))   isTRUE(is_res_ks_peak_idx_valid()) else TRUE
+      crit_ok <- if (isTRUE(input$auto_crit_width_res)) TRUE else isTRUE(is_res_crit_w_valid())
+      t0_ok && crit_ok
+    })
+    retf_inputs_valid <- reactive({
+      mode <- input$retf_t0_mode
+      t0_ok <- if (identical(mode, "manual")) isTRUE(is_retf_t0_manual_valid()) else
+               if (identical(mode, "peak"))   isTRUE(is_retf_t0_peak_idx_valid()) else TRUE
+      crit_ok <- if (isTRUE(input$auto_crit_width_retf)) TRUE else isTRUE(is_retf_crit_w_valid())
+      t0_ok && crit_ok
+    })
+    sepf_inputs_valid <- reactive({
+      mode <- input$sepf_t0_mode
+      t0_ok <- if (identical(mode, "manual")) isTRUE(is_sepf_ks_manual_valid()) else
+               if (identical(mode, "peak"))   isTRUE(is_sepf_ks_peak_idx_valid()) else TRUE
+      crit_ok <- if (isTRUE(input$auto_crit_width_sepf)) TRUE else isTRUE(is_sepf_crit_w_valid())
+      t0_ok && crit_ok
+    })
+    addmets_inputs_valid <- reactive({
+      isTRUE(is_addmets_t0_valid()) &&
+      isTRUE(is_addmets_len_valid()) &&
+      isTRUE(is_addmets_flow_valid()) &&
+      isTRUE(is_addmets_id_valid()) &&
+      isTRUE(is_addmets_deltap_valid()) &&
+      isTRUE(is_addmets_visc_valid()) &&
+      isTRUE(is_addmets_dp_valid())
+    })
+
+    # Toggle the five Calculate buttons + the Viscosity Calculate.
+    observe({
+      shinyjs::toggleState("apply_tplate",            condition = isTRUE(tplate_inputs_valid()))
+      shinyjs::toggleState("apply_resolution",        condition = isTRUE(res_inputs_valid()))
+      shinyjs::toggleState("apply_retention_factor",  condition = isTRUE(retf_inputs_valid()))
+      shinyjs::toggleState("apply_separation_factor", condition = isTRUE(sepf_inputs_valid()))
+      shinyjs::toggleState("apply_addmets",           condition = isTRUE(addmets_inputs_valid()))
+      shinyjs::toggleState("visc_calc",               condition = isTRUE(visc_inputs_valid()))
+    })
+
     #Update Dropdown lists
     #Theoretical plate method
     tplate_choices <- reactive({
@@ -97,9 +495,16 @@ performance_metrics_server <- function(id, sync, config, i18n) {
                             "Exponentially-Modified Gaussian")))
     })
 
-    output$tplate_method <- renderUI({
-      selectInput(ns("tplate_method"), i18n$t("Calculation Method"),
-                  choices = tplate_choices(), selected = config$perf$tplate$method$selected, multiple = TRUE)
+    output$tplate_method_ui <- renderUI({
+      current <- isolate(input$tplate_method)
+      sel <- if (!is.null(current)) current else config$perf$tplate$method$selected
+      selectInput(ns("tplate_method"),
+                  label = label_tooltip_help(
+                    i18n_r()$t("Calculation Method"),
+                    i18n_r()$t("Theoretical plates calculation algorithm"),
+                    i18n_r()$t("Select the method(s) for calculating theoretical plates: full peak width, half-width variants, or EMG-based."),
+                    i18n_r()$t("Calculation Method")),
+                  choices = tplate_choices(), selected = sel, multiple = TRUE)
     })
 
     #Impedance method
@@ -110,9 +515,16 @@ performance_metrics_server <- function(id, sync, config, i18n) {
                             "Universal")))
     })
 
-    output$tplate_imped_met <- renderUI({
-      selectInput(ns("tplate_imped_met"), i18n$t("Impedance Calculation Method"),
-                  choices = imped_choices(), selected = config$perf$tplate$imped_met$selected, multiple = TRUE)
+    output$tplate_imped_met_ui <- renderUI({
+      current <- isolate(input$tplate_imped_met)
+      sel <- if (!is.null(current)) current else config$perf$tplate$imped_met$selected
+      selectInput(ns("tplate_imped_met"),
+                  label = label_tooltip_help(
+                    i18n_r()$t("Impedance Calculation Method"),
+                    i18n_r()$t("Column impedance calculation algorithm"),
+                    i18n_r()$t("Select the column impedance calculation method: individual, universal, or all."),
+                    i18n_r()$t("Impedance Calculation Method")),
+                  choices = imped_choices(), selected = sel, multiple = TRUE)
     })
 
     #Resolution method
@@ -125,9 +537,16 @@ performance_metrics_server <- function(id, sync, config, i18n) {
                             "Fundamental Resolution Equation")))
     })
 
-    output$res_method <- renderUI({
-      selectInput(ns("res_method"), i18n$t("Calculation Method"),
-                  choices = res_choices(), selected = config$perf$res$method$selected, multiple = TRUE)
+    output$res_method_ui <- renderUI({
+      current <- isolate(input$res_method)
+      sel <- if (!is.null(current)) current else config$perf$res$method$selected
+      selectInput(ns("res_method"),
+                  label = label_tooltip_help(
+                    i18n_r()$t("Calculation Method"),
+                    i18n_r()$t("Resolution calculation algorithm"),
+                    i18n_r()$t("Select the method(s) for calculating resolution: full width, half-width variants, or the fundamental resolution equation."),
+                    i18n_r()$t("Calculation Method")),
+                  choices = res_choices(), selected = sel, multiple = TRUE)
     })
 
     #Additional metrics selection
@@ -141,9 +560,16 @@ performance_metrics_server <- function(id, sync, config, i18n) {
                             "Specific Permeability")))
     })
 
-    output$addmets_which_mets <- renderUI({
-      selectInput(ns("addmets_which_mets"), i18n$t("Metrics to Calculate"),
-                  choices = addmet_choices(), selected = config$perf$addmets$which_mets$selected, multiple = TRUE)
+    output$addmets_which_mets_ui <- renderUI({
+      current <- isolate(input$addmets_which_mets)
+      sel <- if (!is.null(current)) current else config$perf$addmets$which_mets$selected
+      selectInput(ns("addmets_which_mets"),
+                  label = label_tooltip_help(
+                    i18n_r()$t("Metrics to Calculate"),
+                    i18n_r()$t("Select column-specific metrics"),
+                    i18n_r()$t("Select which column-specific metrics to calculate: linear velocity, packing porosity, flow resistance, permeability, or specific permeability."),
+                    i18n_r()$t("Metrics to Calculate")),
+                  choices = addmet_choices(), selected = sel, multiple = TRUE)
     })
 
     #Viscosity solvents selection
@@ -164,10 +590,16 @@ performance_metrics_server <- function(id, sync, config, i18n) {
                             "Butanol")))
     })
 
-    output$visc_which_solv <- renderUI({
-      selectInput(ns("visc_which_solv"), i18n$t("Mobile phase components"),
-                  choices = visc_choices(), selected = config$perf$visc$which_solv$selected, multiple = TRUE)
-
+    output$visc_which_solv_ui <- renderUI({
+      current <- isolate(input$visc_which_solv)
+      sel <- if (!is.null(current)) current else config$perf$visc$which_solv$selected
+      selectInput(ns("visc_which_solv"),
+                  label = label_tooltip_help(
+                    i18n_r()$t("Mobile phase components"),
+                    i18n_r()$t("Select solvents in mobile phase"),
+                    i18n_r()$t("Choose the components present in the mobile phase. Their fractions are entered below and combined into a viscosity estimate using Vogel/DIPPR105 models (or experimental tables for binary aqueous mixtures)."),
+                    i18n_r()$t("Mobile phase components")),
+                  choices = visc_choices(), selected = sel, multiple = TRUE)
     })
 
     #Fraction type selection
@@ -178,9 +610,16 @@ performance_metrics_server <- function(id, sync, config, i18n) {
                             "Mole fraction")))
     })
 
-    output$visc_fractype <- renderUI({
-      selectInput(ns("visc_fractype"), i18n$t("Fraction Type"),
-                  choices = frac_choices(), selected = config$perf$visc$fractype$selected, multiple = FALSE)
+    output$visc_fractype_ui <- renderUI({
+      current <- isolate(input$visc_fractype)
+      sel <- if (!is.null(current)) current else config$perf$visc$fractype$selected
+      selectInput(ns("visc_fractype"),
+                  label = label_tooltip_help(
+                    i18n_r()$t("Fraction Type"),
+                    i18n_r()$t("Type of fraction for composition"),
+                    i18n_r()$t("Type of fraction used to specify mobile-phase composition: volume, mass, or mole fraction."),
+                    i18n_r()$t("Fraction Type")),
+                  choices = frac_choices(), selected = sel, multiple = FALSE)
     })
 
     #Dead time mode selection
@@ -190,10 +629,508 @@ performance_metrics_server <- function(id, sync, config, i18n) {
                             "Based on Peak")))
     })
 
-    output$tplate_t0_mode <- renderUI({selectInput(ns("tplate_t0_mode"), i18n$t("Dead Time (t0) Mode"), choices = dtmode_choices(), selected = config$perf$tplate$t0_mode$selected)})
-    output$res_t0_mode <- renderUI({selectInput(ns("res_t0_mode"), i18n$t("Dead Time (t0) Mode"), choices = dtmode_choices(), selected = config$perf$res$t0_mode$selected)})
-    output$retf_t0_mode <- renderUI({selectInput(ns("retf_t0_mode"), i18n$t("Dead Time (t0) Mode"), choices = dtmode_choices(), selected = config$perf$retf$t0_mode$selected)})
-    output$sepf_t0_mode <- renderUI({selectInput(ns("sepf_t0_mode"), i18n$t("Dead Time (t0) Mode"), choices = dtmode_choices(), selected = config$perf$sepf$t0_mode$selected)})
+    output$tplate_t0_mode_ui <- renderUI({
+      current <- isolate(input$tplate_t0_mode)
+      sel <- if (!is.null(current)) current else config$perf$tplate$t0_mode$selected
+      selectInput(ns("tplate_t0_mode"),
+        label = label_tooltip_help(
+          i18n_r()$t("Dead Time (t0) Mode"),
+          i18n_r()$t("Manual entry or peak-based t0"),
+          i18n_r()$t("How to specify the dead time (t0): enter it manually, or pick a detected peak whose retention time is t0."),
+          i18n_r()$t("Dead Time (t0) Mode")),
+        choices = dtmode_choices(), selected = sel)
+    })
+    output$res_t0_mode_ui <- renderUI({
+      current <- isolate(input$res_t0_mode)
+      sel <- if (!is.null(current)) current else config$perf$res$t0_mode$selected
+      selectInput(ns("res_t0_mode"),
+        label = label_tooltip_help(
+          i18n_r()$t("Dead Time (t0) Mode"),
+          i18n_r()$t("Manual entry or peak-based t0"),
+          i18n_r()$t("How to specify the dead time (t0): enter it manually, or pick a detected peak whose retention time is t0."),
+          i18n_r()$t("Dead Time (t0) Mode")),
+        choices = dtmode_choices(), selected = sel)
+    })
+    output$retf_t0_mode_ui <- renderUI({
+      current <- isolate(input$retf_t0_mode)
+      sel <- if (!is.null(current)) current else config$perf$retf$t0_mode$selected
+      selectInput(ns("retf_t0_mode"),
+        label = label_tooltip_help(
+          i18n_r()$t("Dead Time (t0) Mode"),
+          i18n_r()$t("Manual entry or peak-based t0"),
+          i18n_r()$t("How to specify the dead time (t0): enter it manually, or pick a detected peak whose retention time is t0."),
+          i18n_r()$t("Dead Time (t0) Mode")),
+        choices = dtmode_choices(), selected = sel)
+    })
+    output$sepf_t0_mode_ui <- renderUI({
+      current <- isolate(input$sepf_t0_mode)
+      sel <- if (!is.null(current)) current else config$perf$sepf$t0_mode$selected
+      selectInput(ns("sepf_t0_mode"),
+        label = label_tooltip_help(
+          i18n_r()$t("Dead Time (t0) Mode"),
+          i18n_r()$t("Manual entry or peak-based t0"),
+          i18n_r()$t("How to specify the dead time (t0): enter it manually, or pick a detected peak whose retention time is t0."),
+          i18n_r()$t("Dead Time (t0) Mode")),
+        choices = dtmode_choices(), selected = sel)
+    })
+
+    # --- Server-rendered inputs for i18n support (Theoretical Plates) ---
+
+    output$tplate_len_ui <- renderUI({
+      current <- isolate(input$tplate_len)
+      val <- if (!is.null(current)) current else config$perf$tplate$len$value
+      range_badge_input(
+        ns = ns, input_id = "tplate_len",
+        label_text = i18n_r()$t("Column Length (mm)"),
+        value = val,
+        min_val = 5, max_val = 300, step = 1,
+        tooltip = i18n_r()$t("Column Length (mm) — physical length of the HPLC column. Valid range: 5-300 mm."),
+        help = input_help(i18n_r()$t("Physical length of the HPLC column. Valid range: 5-300 mm."), title = i18n_r()$t("Column Length (mm)"))
+      )
+    })
+
+    output$tplate_dp_ui <- renderUI({
+      current <- isolate(input$tplate_dp)
+      val <- if (!is.null(current)) current else config$perf$tplate$dp$value
+      range_badge_input(
+        ns = ns, input_id = "tplate_dp",
+        label_text = i18n_r()$t("Particle Size (µm)"),
+        value = val,
+        min_val = 1, max_val = 10, step = 0.1,
+        tooltip = i18n_r()$t("Particle Size (µm) — stationary-phase particle diameter. Valid range: 1-10 µm."),
+        help = input_help(i18n_r()$t("Stationary-phase particle diameter. Valid range: 1-10 µm."), title = i18n_r()$t("Particle Size (µm)"))
+      )
+    })
+
+    output$tplate_show_widths_ui <- renderUI({
+      current <- isolate(input$tplate_show_widths)
+      val <- if (!is.null(current)) current else config$perf$tplate$show_widths$value
+      checkboxInput(ns("tplate_show_widths"),
+                    label = label_with_tooltip(
+                      i18n_r()$t("Show widths"),
+                      i18n_r()$t("Include peak half-widths and related measurements in the Theoretical Plates results table.")
+                    ),
+                    value = val)
+    })
+
+    output$auto_crit_width_tplate_ui <- renderUI({
+      current <- isolate(input$auto_crit_width_tplate)
+      val <- if (!is.null(current)) current else config$perf$tplate$manual_crit_tplate$value
+      checkboxInput(ns("auto_crit_width_tplate"),
+                    label = label_with_tooltip(
+                      i18n_r()$t("Determine critical width automatically"),
+                      i18n_r()$t("Choose whether the critical width used for Theoretical Plates should be determined automatically or entered manually.")
+                    ),
+                    value = val)
+    })
+
+    output$tplate_crit_w_ui <- renderUI({
+      current <- isolate(input$tplate_crit_w)
+      val <- if (!is.null(current)) current else config$perf$tplate$crit_w_tplate$value
+      range_badge_input(
+        ns = ns, input_id = "tplate_crit_w",
+        label_text = i18n_r()$t("Critical Width"),
+        value = val,
+        min_val = 1, max_val = crit_w_perf_max(),
+        step = 1,
+        tooltip = i18n_r()$t("Critical Width — smallest peak width (in chromatogram points) considered valid. Valid range: 1 to the maximum peak width from the Peak Table."),
+        help = input_help(i18n_r()$t("Manual critical width — smallest peak width (in chromatogram points) considered valid."), title = i18n_r()$t("Critical Width"))
+      )
+    })
+
+    output$tplate_deltap_ui <- renderUI({
+      current <- isolate(input$tplate_deltap)
+      val <- if (!is.null(current)) current else config$perf$tplate$deltap$value
+      range_badge_input(
+        ns = ns, input_id = "tplate_deltap",
+        label_text = i18n_r()$t("Back Pressure (bar)"),
+        value = val,
+        min_val = 1, max_val = 1500, step = 1,
+        tooltip = i18n_r()$t("Back Pressure (bar) — operating pressure of the column. Conventional HPLC: 50-400 bar; UHPLC may exceed 1000 bar"),
+        help = input_help(i18n_r()$t("Operating pressure of the column. Conventional HPLC: 50-400 bar; UHPLC may exceed 1000 bar."), title = i18n_r()$t("Back Pressure (bar)"))
+      )
+    })
+
+    output$tplate_visc_ui <- renderUI({
+      current <- isolate(input$tplate_visc)
+      val <- if (!is.null(current)) current else config$perf$tplate$visc$value
+      range_badge_input(
+        ns = ns, input_id = "tplate_visc",
+        label_text = i18n_r()$t("Mobile Phase Viscosity (mPas)"),
+        value = val,
+        min_val = 0.1, max_val = 10, step = 0.1,
+        tooltip = i18n_r()$t("Mobile Phase Viscosity (mPa·s) — viscosity of the mobile phase. Valid range: 0.1-10 mPa·s."),
+        help = input_help(i18n_r()$t("Viscosity of the mobile phase. Valid range: 0.1-10 mPa·s. Use the calculator button to compute this from a solvent blend."), title = i18n_r()$t("Mobile Phase Viscosity (mPas)"))
+      )
+    })
+
+    output$tplate_t0_manual_ui <- renderUI({
+      current <- isolate(input$tplate_t0_manual)
+      val <- if (!is.null(current)) current else config$perf$tplate$t0_manual$value
+      range_badge_input(
+        ns = ns, input_id = "tplate_t0_manual",
+        label_text = i18n_r()$t("Dead Time (minutes)"),
+        value = val,
+        min_val = 0, max_val = penultimate_peak_rt(),
+        step = 0.01,
+        tooltip = i18n_r()$t("Dead Time (minutes) — retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."),
+        help = input_help(i18n_r()$t("Retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."), title = i18n_r()$t("Dead Time (minutes)"))
+      )
+    })
+
+    output$tplate_t0_peak_index_ui <- renderUI({
+      current <- isolate(input$tplate_t0_peak_index)
+      val <- if (!is.null(current)) current else config$perf$tplate$t0_peak_index$value
+      range_badge_input(
+        ns = ns, input_id = "tplate_t0_peak_index",
+        label_text = i18n_r()$t("Dead Time Peak"),
+        value = val,
+        min_val = 1, max_val = n_peaks_minus_1(),
+        step = 1,
+        tooltip = i18n_r()$t("Dead Time Peak — index of the detected peak treated as the t0 marker. Must be in 1..(n_peaks − 1) so at least one real peak elutes after t0."),
+        help = input_help(i18n_r()$t("Index of the detected peak treated as the t0 marker. Must leave at least one real peak after t0."), title = i18n_r()$t("Dead Time Peak"))
+      )
+    })
+
+    # --- Server-rendered inputs for i18n support (Resolution) ---
+
+    output$res_peaks1_manual_ui <- renderUI({
+      current <- isolate(input$res_peaks1_manual)
+      val <- if (!is.null(current)) current else ""
+      peak_indices_input(
+        ns = ns, input_id = "res_peaks1_manual",
+        label_text = i18n_r()$t("Peaks 1"),
+        value = val,
+        placeholder = i18n_r()$t("Use Visual Select or Auto-generate"),
+        tooltip = i18n_r()$t("First peak in each resolution pair. Use Visual Select or Auto-generate pairs to choose peaks."),
+        help = input_help(i18n_r()$t("First peak in each resolution pair. Use Visual Select or Auto-generate pairs buttons to choose peaks."), title = i18n_r()$t("Peaks 1"))
+      )
+    })
+
+    output$res_peaks2_manual_ui <- renderUI({
+      current <- isolate(input$res_peaks2_manual)
+      val <- if (!is.null(current)) current else ""
+      peak_indices_input(
+        ns = ns, input_id = "res_peaks2_manual",
+        label_text = i18n_r()$t("Peaks 2"),
+        value = val,
+        placeholder = i18n_r()$t("Use Visual Select or Auto-generate"),
+        tooltip = i18n_r()$t("Second peak in each resolution pair. Use Visual Select or Auto-generate pairs to choose peaks."),
+        help = input_help(i18n_r()$t("Second peak in each resolution pair. Use Visual Select or Auto-generate pairs buttons to choose peaks."), title = i18n_r()$t("Peaks 2"))
+      )
+    })
+
+    output$res_ks_manual_ui <- renderUI({
+      current <- isolate(input$res_ks_manual)
+      val <- if (!is.null(current)) current else config$perf$res$ks_manual$value
+      range_badge_input(
+        ns = ns, input_id = "res_ks_manual",
+        label_text = i18n_r()$t("Dead Time (minutes)"),
+        value = val,
+        min_val = 0, max_val = penultimate_peak_rt(),
+        step = 0.01,
+        tooltip = i18n_r()$t("Dead Time (minutes) — retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."),
+        help = input_help(i18n_r()$t("Retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."), title = i18n_r()$t("Dead Time (minutes)"))
+      )
+    })
+
+    output$res_ks_peak_index_ui <- renderUI({
+      current <- isolate(input$res_ks_peak_index)
+      val <- if (!is.null(current)) current else config$perf$res$ks_peak_index$value
+      range_badge_input(
+        ns = ns, input_id = "res_ks_peak_index",
+        label_text = i18n_r()$t("Dead Time Peak"),
+        value = val,
+        min_val = 1, max_val = n_peaks_minus_1(),
+        step = 1,
+        tooltip = i18n_r()$t("Dead Time Peak — index of the detected peak treated as the t0 marker. Must be in 1..(n_peaks − 1) so at least one real peak elutes after t0."),
+        help = input_help(i18n_r()$t("Index of the detected peak treated as the t0 marker. Must leave at least one real peak after t0."), title = i18n_r()$t("Dead Time Peak"))
+      )
+    })
+
+    output$auto_crit_width_res_ui <- renderUI({
+      current <- isolate(input$auto_crit_width_res)
+      val <- if (!is.null(current)) current else config$perf$res$manual_crit_res$value
+      checkboxInput(ns("auto_crit_width_res"),
+                    label = label_with_tooltip(
+                      i18n_r()$t("Determine critical width automatically"),
+                      i18n_r()$t("Choose whether the critical width used for Resolution should be determined automatically or entered manually.")
+                    ),
+                    value = val)
+    })
+
+    output$res_crit_w_ui <- renderUI({
+      current <- isolate(input$res_crit_w)
+      val <- if (!is.null(current)) current else config$perf$res$crit_w_res$value
+      range_badge_input(
+        ns = ns, input_id = "res_crit_w",
+        label_text = i18n_r()$t("Critical Width"),
+        value = val,
+        min_val = 1, max_val = crit_w_perf_max(),
+        step = 1,
+        tooltip = i18n_r()$t("Critical Width — smallest peak width (in chromatogram points) considered valid. Valid range: 1 to the maximum peak width from the Peak Table."),
+        help = input_help(i18n_r()$t("Manual critical width — smallest peak width (in chromatogram points) considered valid."), title = i18n_r()$t("Critical Width"))
+      )
+    })
+
+    # --- Server-rendered inputs for i18n support (Retention Factor) ---
+
+    output$retf_t0_manual_ui <- renderUI({
+      current <- isolate(input$retf_t0_manual)
+      val <- if (!is.null(current)) current else config$perf$retf$t0_manual$value
+      range_badge_input(
+        ns = ns, input_id = "retf_t0_manual",
+        label_text = i18n_r()$t("Dead Time (minutes)"),
+        value = val,
+        min_val = 0, max_val = penultimate_peak_rt(),
+        step = 0.01,
+        tooltip = i18n_r()$t("Dead Time (minutes) — retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."),
+        help = input_help(i18n_r()$t("Retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."), title = i18n_r()$t("Dead Time (minutes)"))
+      )
+    })
+
+    output$retf_t0_peak_index_ui <- renderUI({
+      current <- isolate(input$retf_t0_peak_index)
+      val <- if (!is.null(current)) current else config$perf$retf$t0_peak_index$value
+      range_badge_input(
+        ns = ns, input_id = "retf_t0_peak_index",
+        label_text = i18n_r()$t("Dead Time Peak"),
+        value = val,
+        min_val = 1, max_val = n_peaks_minus_1(),
+        step = 1,
+        tooltip = i18n_r()$t("Dead Time Peak — index of the detected peak treated as the t0 marker. Must be in 1..(n_peaks − 1) so at least one real peak elutes after t0."),
+        help = input_help(i18n_r()$t("Index of the detected peak treated as the t0 marker. Must leave at least one real peak after t0."), title = i18n_r()$t("Dead Time Peak"))
+      )
+    })
+
+    output$retf_peaks_manual_ui <- renderUI({
+      current <- isolate(input$retf_peaks_manual)
+      val <- if (!is.null(current)) current else ""
+      peak_indices_input(
+        ns = ns, input_id = "retf_peaks_manual",
+        label_text = i18n_r()$t("Peaks"),
+        value = val,
+        placeholder = i18n_r()$t("Use Visual Select to choose peaks"),
+        tooltip = i18n_r()$t("Peak indices for which to compute Retention Factor (k'). Use Visual Select or Include all peaks buttons to choose peaks."),
+        help = input_help(i18n_r()$t("Peak indices for which to compute Retention Factor (k'). Use Visual Select or Include all peaks buttons to choose peaks."), title = i18n_r()$t("Peaks"))
+      )
+    })
+
+    output$auto_crit_width_retf_ui <- renderUI({
+      current <- isolate(input$auto_crit_width_retf)
+      val <- if (!is.null(current)) current else config$perf$retf$manual_crit_retf$value
+      checkboxInput(ns("auto_crit_width_retf"),
+                    label = label_with_tooltip(
+                      i18n_r()$t("Determine critical width automatically"),
+                      i18n_r()$t("Choose whether the critical width used for Retention Factor should be determined automatically or entered manually.")
+                    ),
+                    value = val)
+    })
+
+    output$retf_crit_w_ui <- renderUI({
+      current <- isolate(input$retf_crit_w)
+      val <- if (!is.null(current)) current else config$perf$retf$crit_w_retf$value
+      range_badge_input(
+        ns = ns, input_id = "retf_crit_w",
+        label_text = i18n_r()$t("Critical Width"),
+        value = val,
+        min_val = 1, max_val = crit_w_perf_max(),
+        step = 1,
+        tooltip = i18n_r()$t("Critical Width — smallest peak width (in chromatogram points) considered valid. Valid range: 1 to the maximum peak width from the Peak Table."),
+        help = input_help(i18n_r()$t("Manual critical width — smallest peak width (in chromatogram points) considered valid."), title = i18n_r()$t("Critical Width"))
+      )
+    })
+
+    # --- Server-rendered inputs for i18n support (Separation Factor) ---
+
+    output$sepf_peaks1_manual_ui <- renderUI({
+      current <- isolate(input$sepf_peaks1_manual)
+      val <- if (!is.null(current)) current else ""
+      peak_indices_input(
+        ns = ns, input_id = "sepf_peaks1_manual",
+        label_text = i18n_r()$t("Peaks 1"),
+        value = val,
+        placeholder = i18n_r()$t("Use Visual Select or Auto-generate"),
+        tooltip = i18n_r()$t("First peak in each separation pair. Use Visual Select or Auto-generate pairs to choose peaks."),
+        help = input_help(i18n_r()$t("First peak in each separation pair. Use Visual Select or Auto-generate pairs buttons to choose peaks."), title = i18n_r()$t("Peaks 1"))
+      )
+    })
+
+    output$sepf_peaks2_manual_ui <- renderUI({
+      current <- isolate(input$sepf_peaks2_manual)
+      val <- if (!is.null(current)) current else ""
+      peak_indices_input(
+        ns = ns, input_id = "sepf_peaks2_manual",
+        label_text = i18n_r()$t("Peaks 2"),
+        value = val,
+        placeholder = i18n_r()$t("Use Visual Select or Auto-generate"),
+        tooltip = i18n_r()$t("Second peak in each separation pair. Use Visual Select or Auto-generate pairs to choose peaks."),
+        help = input_help(i18n_r()$t("Second peak in each separation pair. Use Visual Select or Auto-generate pairs buttons to choose peaks."), title = i18n_r()$t("Peaks 2"))
+      )
+    })
+
+    output$sepf_ks_manual_ui <- renderUI({
+      current <- isolate(input$sepf_ks_manual)
+      val <- if (!is.null(current)) current else config$perf$sepf$ks_manual$value
+      range_badge_input(
+        ns = ns, input_id = "sepf_ks_manual",
+        label_text = i18n_r()$t("Dead Time (minutes)"),
+        value = val,
+        min_val = 0, max_val = penultimate_peak_rt(),
+        step = 0.01,
+        tooltip = i18n_r()$t("Dead Time (minutes) — retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."),
+        help = input_help(i18n_r()$t("Retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."), title = i18n_r()$t("Dead Time (minutes)"))
+      )
+    })
+
+    output$sepf_ks_peak_index_ui <- renderUI({
+      current <- isolate(input$sepf_ks_peak_index)
+      val <- if (!is.null(current)) current else config$perf$sepf$ks_peak_index$value
+      range_badge_input(
+        ns = ns, input_id = "sepf_ks_peak_index",
+        label_text = i18n_r()$t("Dead Time Peak"),
+        value = val,
+        min_val = 1, max_val = n_peaks_minus_1(),
+        step = 1,
+        tooltip = i18n_r()$t("Dead Time Peak — index of the detected peak treated as the t0 marker. Must be in 1..(n_peaks − 1) so at least one real peak elutes after t0."),
+        help = input_help(i18n_r()$t("Index of the detected peak treated as the t0 marker. Must leave at least one real peak after t0."), title = i18n_r()$t("Dead Time Peak"))
+      )
+    })
+
+    output$auto_crit_width_sepf_ui <- renderUI({
+      current <- isolate(input$auto_crit_width_sepf)
+      val <- if (!is.null(current)) current else config$perf$sepf$manual_crit_sepf$value
+      checkboxInput(ns("auto_crit_width_sepf"),
+                    label = label_with_tooltip(
+                      i18n_r()$t("Determine critical width automatically"),
+                      i18n_r()$t("Choose whether the critical width used for Separation Factor should be determined automatically or entered manually.")
+                    ),
+                    value = val)
+    })
+
+    output$sepf_crit_w_ui <- renderUI({
+      current <- isolate(input$sepf_crit_w)
+      val <- if (!is.null(current)) current else config$perf$sepf$crit_w_sepf$value
+      range_badge_input(
+        ns = ns, input_id = "sepf_crit_w",
+        label_text = i18n_r()$t("Critical Width"),
+        value = val,
+        min_val = 1, max_val = crit_w_perf_max(),
+        step = 1,
+        tooltip = i18n_r()$t("Critical Width — smallest peak width (in chromatogram points) considered valid. Valid range: 1 to the maximum peak width from the Peak Table."),
+        help = input_help(i18n_r()$t("Manual critical width — smallest peak width (in chromatogram points) considered valid."), title = i18n_r()$t("Critical Width"))
+      )
+    })
+
+    # --- Server-rendered inputs for i18n support (Additional Metrics) ---
+
+    output$addmets_t0_ui <- renderUI({
+      current <- isolate(input$addmets_t0)
+      val <- if (!is.null(current)) current else config$perf$addmets$t0$value
+      range_badge_input(
+        ns = ns, input_id = "addmets_t0",
+        label_text = i18n_r()$t("Dead Time (minutes)"),
+        value = val,
+        min_val = 0, max_val = penultimate_peak_rt(),
+        step = 0.01,
+        tooltip = i18n_r()$t("Dead Time (minutes) — retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."),
+        help = input_help(i18n_r()$t("Retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."), title = i18n_r()$t("Dead Time (minutes)"))
+      )
+    })
+
+    output$addmets_len_ui <- renderUI({
+      current <- isolate(input$addmets_len)
+      val <- if (!is.null(current)) current else config$perf$addmets$len$value
+      range_badge_input(
+        ns = ns, input_id = "addmets_len",
+        label_text = i18n_r()$t("Column Length (mm)"),
+        value = val,
+        min_val = 5, max_val = 300, step = 1,
+        tooltip = i18n_r()$t("Column Length (mm) — physical length of the HPLC column. Valid range: 5-300 mm."),
+        help = input_help(i18n_r()$t("Physical length of the HPLC column. Valid range: 5-300 mm."), title = i18n_r()$t("Column Length (mm)"))
+      )
+    })
+
+    output$addmets_flow_ui <- renderUI({
+      current <- isolate(input$addmets_flow)
+      val <- if (!is.null(current)) current else config$perf$addmets$flow$value
+      range_badge_input(
+        ns = ns, input_id = "addmets_flow",
+        label_text = i18n_r()$t("Flow Rate (mL/min)"),
+        value = val,
+        min_val = 0.02, max_val = 100, step = 0.01,
+        tooltip = i18n_r()$t("Flow Rate (mL/min) — mobile-phase flow rate. Valid range: 0.02-100 mL/min."),
+        help = input_help(i18n_r()$t("Mobile-phase flow rate. Valid range: 0.02-100 mL/min."), title = i18n_r()$t("Flow Rate (mL/min)"))
+      )
+    })
+
+    output$addmets_id_ui <- renderUI({
+      current <- isolate(input$addmets_id)
+      val <- if (!is.null(current)) current else config$perf$addmets$id$value
+      range_badge_input(
+        ns = ns, input_id = "addmets_id",
+        label_text = i18n_r()$t("Column Internal Diameter (mm)"),
+        value = val,
+        min_val = 0.075, max_val = 50, step = 0.025,
+        tooltip = i18n_r()$t("Column Internal Diameter (mm) — inner bore of the column. Valid range: 0.075-50 mm."),
+        help = input_help(i18n_r()$t("Inner bore of the column. Valid range: 0.075-50 mm."), title = i18n_r()$t("Column Internal Diameter (mm)"))
+      )
+    })
+
+    output$addmets_deltap_ui <- renderUI({
+      current <- isolate(input$addmets_deltap)
+      val <- if (!is.null(current)) current else config$perf$addmets$deltap$value
+      range_badge_input(
+        ns = ns, input_id = "addmets_deltap",
+        label_text = i18n_r()$t("Back Pressure (bar)"),
+        value = val,
+        min_val = 1, max_val = 1500, step = 1,
+        tooltip = i18n_r()$t("Back Pressure (bar) — operating pressure of the column. Conventional HPLC: 50-400 bar; UHPLC may exceed 1000 bar"),
+        help = input_help(i18n_r()$t("Operating pressure of the column. Conventional HPLC: 50-400 bar; UHPLC may exceed 1000 bar."), title = i18n_r()$t("Back Pressure (bar)"))
+      )
+    })
+
+    output$addmets_visc_ui <- renderUI({
+      current <- isolate(input$addmets_visc)
+      val <- if (!is.null(current)) current else config$perf$addmets$visc$value
+      range_badge_input(
+        ns = ns, input_id = "addmets_visc",
+        label_text = i18n_r()$t("Mobile Phase Viscosity (mPas)"),
+        value = val,
+        min_val = 0.1, max_val = 10, step = 0.1,
+        tooltip = i18n_r()$t("Mobile Phase Viscosity (mPa·s) — viscosity of the mobile phase. Valid range: 0.1-10 mPa·s."),
+        help = input_help(i18n_r()$t("Viscosity of the mobile phase. Valid range: 0.1-10 mPa·s. Use the calculator button to compute this from a solvent blend."), title = i18n_r()$t("Mobile Phase Viscosity (mPas)"))
+      )
+    })
+
+    output$addmets_dp_ui <- renderUI({
+      current <- isolate(input$addmets_dp)
+      val <- if (!is.null(current)) current else config$perf$addmets$dp$value
+      range_badge_input(
+        ns = ns, input_id = "addmets_dp",
+        label_text = i18n_r()$t("Particle Size (µm)"),
+        value = val,
+        min_val = 1, max_val = 10, step = 0.1,
+        tooltip = i18n_r()$t("Particle Size (µm) — stationary-phase particle diameter. Valid range: 1-10 µm."),
+        help = input_help(i18n_r()$t("Stationary-phase particle diameter. Valid range: 1-10 µm."), title = i18n_r()$t("Particle Size (µm)"))
+      )
+    })
+
+    # --- Server-rendered inputs for i18n support (Viscosity) ---
+
+    output$visc_temp_ui <- renderUI({
+      current <- isolate(input$visc_temp)
+      val <- if (!is.null(current)) current else 25
+      range_badge_input(
+        ns = ns, input_id = "visc_temp",
+        label_text = i18n_r()$t("Temperature (°C)"),
+        value = val,
+        min_val = visc_temp_min(), max_val = visc_temp_max(),
+        step = 1,
+        tooltip = i18n_r()$t("Temperature (°C) — mobile-phase temperature for viscosity calculation. The valid range is determined dynamically from the selected mobile-phase components (most restrictive intersection of their Vogel + DIPPR105 temperature ranges; for aqueous binary mixtures, the experimental interpolation table's range applies)."),
+        help = input_help(i18n_r()$t("Mobile-phase temperature for viscosity calculation. The valid range is determined dynamically from the selected mobile-phase components."), title = i18n_r()$t("Temperature (°C)"))
+      )
+    })
 
     #Prevent Lazy-Loading (needed for saved settings to load correctly)
     outputOptions(output, "tab8_tplate_HELP", suspendWhenHidden = FALSE)
@@ -203,31 +1140,332 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     outputOptions(output, "tab8_addmets_HELP", suspendWhenHidden = FALSE)
     outputOptions(output, "tab8_visc_HELP", suspendWhenHidden = FALSE)
 
-    outputOptions(output, "tplate_method", suspendWhenHidden = FALSE)
-    outputOptions(output, "tplate_imped_met", suspendWhenHidden = FALSE)
-    outputOptions(output, "res_method", suspendWhenHidden = FALSE)
-    outputOptions(output, "addmets_which_mets", suspendWhenHidden = FALSE)
-    outputOptions(output, "visc_which_solv", suspendWhenHidden = FALSE)
-    outputOptions(output, "visc_fractype", suspendWhenHidden = FALSE)
+    outputOptions(output, "tplate_method_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "tplate_imped_met_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "res_method_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "addmets_which_mets_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "visc_which_solv_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "visc_fractype_ui", suspendWhenHidden = FALSE)
 
-    outputOptions(output, "tplate_t0_mode", suspendWhenHidden = FALSE)
-    outputOptions(output, "res_t0_mode", suspendWhenHidden = FALSE)
-    outputOptions(output, "retf_t0_mode", suspendWhenHidden = FALSE)
-    outputOptions(output, "sepf_t0_mode", suspendWhenHidden = FALSE)
+    outputOptions(output, "tplate_t0_mode_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "res_t0_mode_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "retf_t0_mode_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "sepf_t0_mode_ui", suspendWhenHidden = FALSE)
 
+    # New server-rendered inputs outputOptions
+    outputOptions(output, "tplate_len_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "tplate_dp_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "tplate_show_widths_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "auto_crit_width_tplate_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "tplate_crit_w_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "tplate_deltap_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "tplate_visc_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "tplate_t0_manual_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "tplate_t0_peak_index_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "res_peaks1_manual_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "res_peaks2_manual_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "res_ks_manual_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "res_ks_peak_index_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "auto_crit_width_res_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "res_crit_w_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "retf_t0_manual_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "retf_t0_peak_index_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "retf_peaks_manual_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "auto_crit_width_retf_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "retf_crit_w_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "sepf_peaks1_manual_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "sepf_peaks2_manual_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "sepf_ks_manual_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "sepf_ks_peak_index_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "auto_crit_width_sepf_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "sepf_crit_w_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "addmets_t0_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "addmets_len_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "addmets_flow_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "addmets_id_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "addmets_deltap_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "addmets_visc_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "addmets_dp_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "visc_temp_ui", suspendWhenHidden = FALSE)
 
-    #Provide numeric peak values when peak selector input is set to "all"
-    observe({
-      req(sync$peak_detection$outputs)
-      peakdata <- sync$peak_detection$outputs$results$Peak_Extents
-      peaknum <- nrow(peakdata)
-      #peak_rts <- peakdata[,"rt_finmax"]
-      for(i in c("retf_peaks_manual", "sepf_peaks1_manual", "sepf_peaks2_manual", "res_peaks1_manual", "res_peaks2_manual")) {
-        peaks_def <- if(grepl("2",i)) paste0("2:",peaknum) else if(grepl("1",i)) paste0("1:", peaknum-1) else paste0("1:",peaknum)
-        if("all" %in% input[[i]]) {
-          updateTextInput(session, i, value = peaks_def)
+    # -------------------------------------------------------------------
+    # Dead Time Peak Display Renderers
+    #
+    # When the user selects a peak index for the dead time (t0), show the
+    # actual retention time inline next to the input. Uses ORIGINAL peak
+    # data (ALL detected peaks, not filtered by exclusions) because the
+    # dead time peak index refers to the overall peak table.
+    # -------------------------------------------------------------------
+    .get_original_peak_rt <- function(peak_index, fitted = NULL) {
+      outs <- sync$peak_detection$outputs
+      if (is.null(outs) || is.null(outs$results$Peak_Extents)) return(NA_real_)
+      pe <- outs$results$Peak_Extents
+      if (is.null(pe) || nrow(pe) == 0) return(NA_real_)
+      if (is.na(peak_index) || peak_index < 1 || peak_index > nrow(pe)) return(NA_real_)
+      # The calculations use the accurate (fitted) apex of the peak: show that
+      if (length(fitted) == nrow(pe) && !is.na(fitted[peak_index])) return(fitted[peak_index])
+      rt_col <- if ("rt_finmax" %in% colnames(pe)) pe$rt_finmax else pe$rt_sigmax
+      rt_col[peak_index]
+    }
+
+    # Accurate (fitted) apex retention times of the peaks of a peak
+    # detection, exactly as the calculations get them (lcqc::dtprep, which
+    # keeps its recent results, so a later Calculate reuses this work).
+    .fitted_rt <- function(det, crit_w = "auto") {
+      if (is.null(det) || is.null(det$results)) return(NULL)
+      tryCatch({
+        rt <- NULL
+        utils::capture.output(rt <- suppressWarnings(lcqc::dtprep(det, crit_w = crit_w))$acc_tops[, "rt_max"])
+        rt
+      }, error = function(e) NULL)
+    }
+    .crit_w_of <- function(auto_flag, value) if (isTRUE(auto_flag)) "auto" else as.numeric(value)
+
+    # The peak detection with the manually excluded peaks removed, as given to
+    # the plate calculation (peaks renumbered 1..n; a fused group is split
+    # where excluded peaks sat between kept peaks, because the kept peaks
+    # on either side no longer share a boundary). 'ids' = original peak IDs
+    # of the kept peaks (NULL when nothing is excluded).
+    .filtered_detection <- function(det, excl_peaks) {
+      ids <- NULL
+      if (!is.null(excl_peaks) && length(excl_peaks) > 0 && !is.null(det) && !is.null(det$results$Peak_Extents)) {
+        pe <- det$results$Peak_Extents
+        kept <- !pe$peak %in% excl_peaks
+        det$results$Peak_Extents <- pe[kept, ]
+        ids <- det$results$Peak_Extents$peak
+        if (!is.null(det$results$Peaks)) {
+          filtered_peaks <- det$results$Peaks[names(det$results$Peaks) %in% paste0("peak_", ids)]
+          if (length(filtered_peaks) > 0) names(filtered_peaks) <- paste0("peak_", seq_along(filtered_peaks))
+          det$results$Peaks <- filtered_peaks
+        }
+        if (nrow(det$results$Peak_Extents) > 0) {
+          det$results$Peak_Extents$peak <- seq_len(nrow(det$results$Peak_Extents))
+          if ("group" %in% colnames(pe)) {
+            og <- pe$group[kept]
+            det$results$Peak_Extents$group <- cumsum(c(TRUE, diff(og) != 0 | diff(ids) != 1))
+          }
         }
       }
+      list(det = det, ids = ids)
+    }
+
+    # Dead time (minutes) that Theoretical Plates use for 'Dead Time Peak'
+    # = idx: the fitted apex of that peak in the (filtered) peak list given
+    # to the calculation, or, if the user excluded the dead-time peak, its
+    # fitted apex in the full peak list (passed as a manual dead time).
+    .tplate_dead_time <- function(idx) {
+      outs <- sync$peak_detection$outputs
+      pe <- outs$results$Peak_Extents
+      if (is.null(pe) || is.null(idx) || is.na(idx) || idx < 1 || idx > nrow(pe)) return(NA_real_)
+      crit <- .crit_w_of(input$auto_crit_width_tplate, input$tplate_crit_w)
+      f <- .filtered_detection(outs, sync$peak_detection$excluded_peaks)
+      kept_ids <- if (is.null(f$ids)) pe$peak else f$ids
+      pos <- match(pe$peak[idx], kept_ids)
+      rt <- if (!is.na(pos)) .fitted_rt(f$det, crit)[pos] else .fitted_rt(outs, crit)[idx]
+      if (length(rt) == 1 && !is.na(rt)) rt else .get_original_peak_rt(idx)
+    }
+
+    # Badge style for the "t0 = X min" display next to the Dead Time Peak
+    # input. Sized to the Bootstrap 3 .form-control height (34px) and the
+    # text vertically centred, so that when bottom-aligned to the input
+    # in its flex row the badge spans the SAME vertical band as the input
+    # field (matching top and bottom edges) rather than sitting shorter
+    # and appearing offset.
+    .dead_time_badge_style <- "font-size: 13px; padding: 0 10px; white-space: nowrap; height: 34px; display: inline-flex; align-items: center; line-height: 1; box-sizing: border-box;"
+
+    # Each badge shows the dead time exactly as its calculation will use it
+    # (the accurate, fitted apex; 3 decimals as in the summary text).
+    output$tplate_t0_peak_display <- renderUI({
+      idx <- input$tplate_t0_peak_index
+      if (is.null(idx) || is.na(idx) || idx < 1) return(NULL)
+      rt <- .tplate_dead_time(idx)
+      if (is.na(rt)) return(NULL)
+      tags$span(
+        class = "badge badge-success",
+        style = .dead_time_badge_style,
+        sprintf("t\u2080 = %.3f %s", rt, i18n_r()$t("min"))
+      )
+    })
+
+    output$retf_t0_peak_display <- renderUI({
+      idx <- input$retf_t0_peak_index
+      if (is.null(idx) || is.na(idx) || idx < 1) return(NULL)
+      rt <- .get_original_peak_rt(idx, .fitted_rt(sync$peak_detection$outputs, .crit_w_of(input$auto_crit_width_retf, input$retf_crit_w)))
+      if (is.na(rt)) return(NULL)
+      tags$span(
+        class = "badge badge-success",
+        style = .dead_time_badge_style,
+        sprintf("t\u2080 = %.3f %s", rt, i18n_r()$t("min"))
+      )
+    })
+
+    # (Resolution and separation factors take the dead time from the
+    # retention-factor step, which always uses the automatic critical width.)
+    output$res_ks_peak_display <- renderUI({
+      idx <- input$res_ks_peak_index
+      if (is.null(idx) || is.na(idx) || idx < 1) return(NULL)
+      rt <- .get_original_peak_rt(idx, .fitted_rt(sync$peak_detection$outputs, "auto"))
+      if (is.na(rt)) return(NULL)
+      tags$span(
+        class = "badge badge-success",
+        style = .dead_time_badge_style,
+        sprintf("t\u2080 = %.3f %s", rt, i18n_r()$t("min"))
+      )
+    })
+
+    output$sepf_ks_peak_display <- renderUI({
+      idx <- input$sepf_ks_peak_index
+      if (is.null(idx) || is.na(idx) || idx < 1) return(NULL)
+      rt <- .get_original_peak_rt(idx, .fitted_rt(sync$peak_detection$outputs, "auto"))
+      if (is.na(rt)) return(NULL)
+      tags$span(
+        class = "badge badge-success",
+        style = .dead_time_badge_style,
+        sprintf("t\u2080 = %.3f %s", rt, i18n_r()$t("min"))
+      )
+    })
+
+    # Prevent lazy-loading for dead time displays
+    outputOptions(output, "tplate_t0_peak_display", suspendWhenHidden = FALSE)
+    outputOptions(output, "retf_t0_peak_display", suspendWhenHidden = FALSE)
+    outputOptions(output, "res_ks_peak_display", suspendWhenHidden = FALSE)
+    outputOptions(output, "sepf_ks_peak_display", suspendWhenHidden = FALSE)
+
+    # Helper: vector of ALL peak IDs (1..N). Performance metrics
+    # (Resolution, Separation Factor, Retention Factor) are valid for
+    # ANY peak, not just baseline-resolved ones — unlike Peak Symmetry
+    # which requires baseline resolution for TPA modelling. Peaks
+    # eluting before the dead-time t0 are filtered out internally by
+    # the underlying R functions (chrom_res, chrom_sepf, chrom_retf);
+    # see the capture.output wrappers around those calls for the user
+    # notification when filtering occurs.
+    .all_peak_ids <- function() {
+      outs <- sync$peak_detection$outputs
+      if (is.null(outs) || is.null(outs$results$Peak_Extents)) return(integer(0))
+      # Return actual peak IDs from the peak column, filtered to exclude excluded peaks
+      pe <- outs$results$Peak_Extents
+      excl <- sync$peak_detection$excluded_peaks
+      ids <- pe$peak
+      if (!is.null(excl) && length(excl) > 0) {
+        ids <- ids[!ids %in% excl]
+      }
+      ids
+    }
+
+    # Auto-populate peaks fields with all peak IDs once peak detection
+    # has completed. For single-list fields (retf), this is the full
+    # list. For paired-list fields (res_peaks1/2 + sepf_peaks1/2),
+    # this is sequential adjacent pairs: peaks1 = ids[1:(n-1)],
+    # peaks2 = ids[2:n].
+    # Only fires when the field is empty or contains the legacy "all"
+    # sentinel — won't overwrite explicit user edits.
+    observe({
+      req(sync$peak_detection$outputs)
+      # Also take reactive dependency on excluded_peaks so we update when peaks are excluded
+      excl <- sync$peak_detection$excluded_peaks
+      ids <- .all_peak_ids()
+      if (length(ids) == 0) return()
+
+      # Single-list field (Retention Factor).
+      cur <- input$retf_peaks_manual
+      if (is.null(cur) || !nzchar(cur) || identical(trimws(cur), "all")) {
+        updateTextInput(session, "retf_peaks_manual",
+                        value = paste(ids, collapse = ","))
+      }
+
+      # Paired-list fields. Sequential adjacent pairs of all peaks.
+      if (length(ids) >= 2) {
+        p1 <- paste(ids[-length(ids)], collapse = ",")
+        p2 <- paste(ids[-1],           collapse = ",")
+        for (id_pair in list(c("res_peaks1_manual", "res_peaks2_manual"),
+                             c("sepf_peaks1_manual", "sepf_peaks2_manual"))) {
+          cur1 <- input[[id_pair[1]]]; cur2 <- input[[id_pair[2]]]
+          stale1 <- is.null(cur1) || !nzchar(cur1) || identical(trimws(cur1), "all")
+          stale2 <- is.null(cur2) || !nzchar(cur2) || identical(trimws(cur2), "all")
+          if (stale1) updateTextInput(session, id_pair[1], value = p1)
+          if (stale2) updateTextInput(session, id_pair[2], value = p2)
+        }
+      }
+    })
+
+    # Manual Peak Filtering changed (another set of excluded peaks): the
+    # plate, resolution, retention and separation results were made for
+    # other peaks, so they are cleared, and every peak list is rebuilt from
+    # the current peak detection minus the excluded peaks (re-included peaks
+    # come back). Res/sepf get sequential pairs of the available peaks.
+    .last_excl_set <- integer(0)
+    observeEvent(sync$peak_detection$excluded_peaks, {
+      new_set <- sort(unique(as.integer(sync$peak_detection$excluded_peaks)))
+      if (identical(new_set, .last_excl_set)) return()
+      .last_excl_set <<- new_set
+      clear_peak_metrics()
+      req(sync$peak_detection$outputs)
+
+      # Get available (non-excluded) peak IDs
+      ids <- .all_peak_ids()
+      updateTextInput(session, "retf_peaks_manual", value = paste(ids, collapse = ","))
+
+      # Regenerate sequential pairs for paired-list fields
+      # This maintains the proper pair relationship: peaks1[i] pairs with peaks2[i]
+      p1 <- if (length(ids) >= 2) paste(ids[-length(ids)], collapse = ",") else ""
+      p2 <- if (length(ids) >= 2) paste(ids[-1],           collapse = ",") else ""
+      for (fid in c("res_peaks1_manual", "sepf_peaks1_manual")) updateTextInput(session, fid, value = p1)
+      for (fid in c("res_peaks2_manual", "sepf_peaks2_manual")) updateTextInput(session, fid, value = p2)
+    }, ignoreInit = FALSE, ignoreNULL = FALSE, priority = -1)
+
+    # Run a function that may emit a "peaks removed due to eluting earlier
+    # than t0" message to stdout. Capture the message, and if found,
+    # surface as a Shiny notification. Returns the function's value.
+    #
+    # The underlying R functions (chrom_res, chrom_sepf, chrom_retf) use
+    # cat() to print this notice — captured here so the user sees it in
+    # the UI rather than only in the R console. Errors propagate normally.
+    .with_t0_filter_notice <- function(fn) {
+      out_lines <- character(0)
+      val <- withCallingHandlers(
+        {
+          out_lines <<- utils::capture.output(res <- fn(), type = "output")
+          res
+        },
+        # If the underlying function uses message() instead of cat(), also
+        # capture that. Most use cat() but we want to be thorough.
+        message = function(m) {
+          out_lines <<- c(out_lines, conditionMessage(m))
+          invokeRestart("muffleMessage")
+        }
+      )
+      pat <- "([0-9]+)\\s+peaks?\\s+were\\s+removed\\s+due\\s+to\\s+eluting\\s+earlier\\s+than\\s+t0"
+      hit <- grep(pat, out_lines, value = TRUE, ignore.case = TRUE)
+      if (length(hit) > 0) {
+        # Pull the integer count from the first match.
+        m <- regmatches(hit[1], regexec(pat, hit[1], ignore.case = TRUE))[[1]]
+        n_removed <- if (length(m) >= 2) suppressWarnings(as.integer(m[2])) else NA
+        msg <- if (!is.na(n_removed)) {
+          sprintf(i18n_r()$t("%d peak(s) were excluded because they elute before the dead time (t0)."),
+                  n_removed)
+        } else {
+          i18n_r()$t("Some peaks were excluded because they elute before the dead time (t0).")
+        }
+        showNotification(msg, type = "warning", duration = 6)
+      }
+      val
+    }
+
+    # Restores the full list of peak IDs on demand.
+    observeEvent(input$retf_peaks_all_btn, {
+      req(sync$peak_detection$outputs)
+      ids <- .all_peak_ids()
+      if (length(ids) == 0) {
+        showNotification(i18n_r()$t("No peaks available."),
+                         type = "warning", duration = 4)
+        return()
+      }
+      updateTextInput(session, "retf_peaks_manual",
+                      value = paste(ids, collapse = ","))
+      showNotification(
+        sprintf(i18n_r()$t("Included %d peak(s)."), length(ids)),
+        type = "message", duration = 3
+      )
     })
 
       # observe({
@@ -357,9 +1595,105 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     #Begin main processing
     rv <- reactiveValues(
       tplate_calculated = FALSE,
-      addmets_calculated = FALSE
+      addmets_calculated = FALSE,
+      # New per-metric completion flags introduced for the empty-state
+      # gating (Task 4). Set to TRUE inside each metric's apply-click
+      # path (NOT inside the render bodies — those get suspended by
+      # the conditionalPanel and would deadlock the flag-flip).
+      res_calculated = FALSE,
+      retf_calculated = FALSE,
+      sepf_calculated = FALSE,
+      visc_calculated = FALSE
     )
-    res_results <- eventReactive(input$apply_resolution, {
+
+    # ----------------------------------------------------------------
+    # Empty-state gating: per-metric *_ready output flags feed the
+    # conditionalPanels that switch each metric panel between its
+    # empty-state placeholder and its real outputs (information +
+    # results table). The flags reflect the rv$<metric>_calculated
+    # boolean which is flipped in each metric's apply-click path
+    # (see the eventReactives / observeEvents below).
+    # ----------------------------------------------------------------
+    output$tplate_ready  <- reactive({ isTRUE(rv$tplate_calculated)  })
+    output$res_ready     <- reactive({ isTRUE(rv$res_calculated)     })
+    output$retf_ready    <- reactive({ isTRUE(rv$retf_calculated)    })
+    output$sepf_ready    <- reactive({ isTRUE(rv$sepf_calculated)    })
+    output$addmets_ready <- reactive({ isTRUE(rv$addmets_calculated) })
+    output$visc_ready    <- reactive({ isTRUE(rv$visc_calculated)    })
+    outputOptions(output, "tplate_ready",  suspendWhenHidden = FALSE)
+    outputOptions(output, "res_ready",     suspendWhenHidden = FALSE)
+    outputOptions(output, "retf_ready",    suspendWhenHidden = FALSE)
+    outputOptions(output, "sepf_ready",    suspendWhenHidden = FALSE)
+    outputOptions(output, "addmets_ready", suspendWhenHidden = FALSE)
+    outputOptions(output, "visc_ready",    suspendWhenHidden = FALSE)
+
+    # Every NEW peak detection result (or none, e.g. after another file was
+    # loaded): the plate, resolution, retention and separation results of
+    # the earlier peaks no longer apply, and the peak lists are refilled
+    # from the new peaks. Low priority: it runs after Peak Detection has
+    # reset its excluded peaks for the new result. (Column-specific metrics
+    # and viscosity do not depend on the peaks and are kept.)
+    clear_peak_metrics <- function() {
+      rv$tplate_calculated <- FALSE
+      rv$res_calculated <- FALSE
+      rv$retf_calculated <- FALSE
+      rv$sepf_calculated <- FALSE
+      for (nm in c("tplate_outputs", "res_outputs", "retf_outputs", "sepf_outputs")) sync$metrics[[nm]] <- NULL
+      for (tpmet in c("FW", "S5", "EP", "inf", "AH", "EMG")) sync$metrics[[paste0("is_", tpmet)]] <- NULL
+      # 'is_all' is shared with the column-specific metrics
+      if (!(isTRUE(rv$addmets_calculated) && "all" %in% input$addmets_which_mets)) sync$metrics$is_all <- NULL
+    }
+    observeEvent(sync$peak_detection$outputs, {
+      clear_peak_metrics()
+      ids <- .all_peak_ids()
+      updateTextInput(session, "retf_peaks_manual", value = paste(ids, collapse = ","))
+      p1 <- if (length(ids) >= 2) paste(ids[-length(ids)], collapse = ",") else ""
+      p2 <- if (length(ids) >= 2) paste(ids[-1], collapse = ",") else ""
+      for (fid in c("res_peaks1_manual", "sepf_peaks1_manual")) updateTextInput(session, fid, value = p1)
+      for (fid in c("res_peaks2_manual", "sepf_peaks2_manual")) updateTextInput(session, fid, value = p2)
+    }, ignoreNULL = FALSE, ignoreInit = TRUE, priority = -1)
+
+    # Results cleared elsewhere (e.g. when another file is loaded): hide them
+    observeEvent(sync$metrics$tplate_outputs, {
+      if (is.null(sync$metrics$tplate_outputs)) rv$tplate_calculated <- FALSE
+    }, ignoreNULL = FALSE, ignoreInit = TRUE)
+    observeEvent(sync$metrics$completed, {
+      if (isFALSE(sync$metrics$completed) && isTRUE(rv$tplate_calculated)) {
+        rv$tplate_calculated <- FALSE
+        sync$metrics$tplate_outputs <- NULL
+      }
+    }, ignoreInit = TRUE)
+    observeEvent(sync$metrics$res_outputs, {
+      if (is.null(sync$metrics$res_outputs)) rv$res_calculated <- FALSE
+    }, ignoreNULL = FALSE, ignoreInit = TRUE)
+    observeEvent(sync$metrics$retf_outputs, {
+      if (is.null(sync$metrics$retf_outputs)) rv$retf_calculated <- FALSE
+    }, ignoreNULL = FALSE, ignoreInit = TRUE)
+    observeEvent(sync$metrics$sepf_outputs, {
+      if (is.null(sync$metrics$sepf_outputs)) rv$sepf_calculated <- FALSE
+    }, ignoreNULL = FALSE, ignoreInit = TRUE)
+    observeEvent(sync$metrics$addmets_outputs, {
+      if (is.null(sync$metrics$addmets_outputs)) rv$addmets_calculated <- FALSE
+    }, ignoreNULL = FALSE, ignoreInit = TRUE)
+
+    # Tickler observers: force each metric's eventReactive to
+    # actually execute on click. Without these, the only consumers
+    # of e.g. res_results() are the gated information_text / results_table
+    # renders, which become SUSPENDED-WHILE-HIDDEN by the
+    # conditionalPanel — and a suspended consumer never reads the
+    # eventReactive, so its body never runs, so rv$res_calculated
+    # never flips, so the placeholder never hides. Chicken-and-egg.
+    # Reading the result here (no-op assignment) keeps the
+    # eventReactive active independently of render visibility.
+    observe({ invisible(res_results())     })
+    observe({ invisible(retf_results())    })
+    observe({ invisible(sepf_results())    })
+    observe({ invisible(addmets_results()) })
+    observe({ invisible(visc_res())        })
+    # tplate uses observeEvent (not eventReactive) so the click body
+    # always fires regardless of consumer state. No tickler needed.
+
+    res_results <- eventReactive(input$apply_resolution, run_safely(function() {
       req(sync$peak_detection$outputs)
 
       input_data <- sync$peak_detection$outputs
@@ -370,7 +1704,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       res_peaks1_val <- tryCatch(
         parse_peak_indices(input$res_peaks1_manual, max_peaks),
         error = function(e) {
-          showNotification(paste(i18n_r()$t("Peaks 1 error:", e$message)), type = "error")
+          showNotification(paste(i18n_r()$t("Peaks 1 error:"), e$message), type = "error")
           req(FALSE)
         }
       )
@@ -399,35 +1733,44 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         c(input$res_ks_peak_index, "peak") # Format as c(1, "peak") for Peak mode
       }
 
-      # Prepare crit_w input
-      res_crit_w_val <- if (input$res_crit_w == "auto") "auto" else as.numeric(input$res_crit_w)
+      # Prepare crit_w input: the checkbox is now the single source of
+      # truth for auto-mode (the textInput → range_badge_input change
+      # means the input value is always numeric).
+      res_crit_w_val <- if (isTRUE(input$auto_crit_width_res)) "auto" else as.numeric(input$res_crit_w)
 
-        tryCatch(
-          {
+      # Too few peaks: one plain message instead of the calculation's own
+      if (!is.null(.too_few_peaks("res", res_peaks1_val, res_peaks2_val, input$res_t0_mode, res_ks_val[1]))) {
+        rv$res_calculated <- FALSE
+        sync$metrics$res_outputs <- NULL
+        return(NULL)
+      }
 
-            withProgress(message = i18n_r()$t("Calculating Resolution"), value = 0, {
-            incProgress(0.2, detail = i18n_r()$t("Preparing inputs"))
-            incProgress(0.5, detail = i18n_r()$t("Performing calculation"))
-            result <- chrom_res(
-              input = input_data,
-              peaks1 = res_peaks1_val,
-              peaks2 = res_peaks2_val,
-              method = input$res_method,
-              ks = res_ks_val,
-              crit_w = res_crit_w_val,
-              verbose_res = FALSE
-            )
-            incProgress(0.8, detail = i18n_r()$t("Formatting results"))
-            sync$metrics$res_outputs <- result
-            result
-          })
-        },
-        error = function(e) {
-          showNotification(paste(i18n_r()$t("Error calculating resolution:"), e$message), type = "error")
-          NULL
-        }
-      )
-    })
+      # (an error reaches run_safely below, which shows it and clears the old results)
+      withProgress(message = i18n_r()$t("Calculating Resolution"), value = 0, {
+        incProgress(0.2, detail = i18n_r()$t("Preparing inputs"))
+        incProgress(0.5, detail = i18n_r()$t("Performing calculation"))
+        result <- .with_t0_filter_notice(function() .plain_peak_count_error("res", input$res_t0_mode, chrom_res(
+          input = input_data,
+          peaks1 = res_peaks1_val,
+          peaks2 = res_peaks2_val,
+          method = input$res_method,
+          ks = res_ks_val,
+          crit_w = res_crit_w_val,
+          verbose_res = FALSE
+        )))
+        incProgress(0.8, detail = i18n_r()$t("Formatting results"))
+        sync$metrics$res_outputs <- result
+        # Flip the completion flag here so the conditionalPanel
+        # gating output$res_information_text / output$res_results_table
+        # can reveal them. Lives in the click path (eventReactive
+        # body) so it fires when the user actually clicks Apply.
+        if (!is.null(result)) rv$res_calculated <- TRUE
+        result
+      })
+    }, "Error calculating resolution:", on_error = function() {
+      rv$res_calculated <- FALSE
+      sync$metrics$res_outputs <- NULL
+    }))
 
     output$res_information_text <- renderUI({
       req(res_results())
@@ -439,7 +1782,22 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         methods = list(resolution = selected_res_names)
       )
 
-      HTML(paste0("<h4>", i18n_r()$t("Resolution Summary Information"), "</h4><hr>", html_content))
+      # Add excluded peaks statement if any are excluded
+      excl <- sync$peak_detection$excluded_peaks
+      excluded_statement <- ""
+      if (!is.null(excl) && length(excl) > 0) {
+        pe <- sync$peak_detection$outputs$results$Peak_Extents
+        n_total <- if (!is.null(pe)) nrow(pe) else 0
+        n_excl <- length(excl)
+        excluded_statement <- sprintf(
+          "<p style='color: #856404; background: #fff3cd; padding: 8px; border-radius: 4px; margin-top: 10px;'><strong>%s:</strong> %s</p>",
+          i18n_r()$t("Manual Peak Filtering"),
+          sprintf(i18n_r()$t("%d of %d peaks were excluded (Peak IDs: %s)."),
+                  n_excl, n_total, paste(excl, collapse = ", "))
+        )
+      }
+
+      HTML(paste0("<h4>", i18n_r()$t("Resolution Summary Information"), "</h4><hr>", html_content, excluded_statement))
     })
 
     #Output results table for Resolution
@@ -488,7 +1846,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     })
 
 
-    retf_results <- eventReactive(input$apply_retention_factor, {
+    retf_results <- eventReactive(input$apply_retention_factor, run_safely(function() {
       req(sync$peak_detection$outputs)
 
       input_data <- sync$peak_detection$outputs
@@ -515,37 +1873,56 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       )
 
       # Prepare crit_w input
-      retf_crit_w_val <- if (input$retf_crit_w == "auto") "auto" else as.numeric(input$retf_crit_w)
+      retf_crit_w_val <- if (isTRUE(input$auto_crit_width_retf)) "auto" else as.numeric(input$retf_crit_w)
 
-      tryCatch(
-        {
+      # Too few peaks: one plain message instead of the calculation's own
+      if (!is.null(.too_few_peaks("retf", retf_peaks_val, NULL, input$retf_t0_mode, retf_t0_val))) {
+        rv$retf_calculated <- FALSE
+        sync$metrics$retf_outputs <- NULL
+        return(NULL)
+      }
 
-          withProgress(message = i18n_r()$t("Calculating Retention Factors"), value = 0, {
-            incProgress(0.2, detail = i18n_r()$t("Preparing inputs"))
-            incProgress(0.5, detail = i18n_r()$t("Performing calculation"))
-            result <- chrom_retf(
-              input = input_data,
-              t0_mode = input$retf_t0_mode,
-              t0 = retf_t0_val,
-              peaks = retf_peaks_val,
-              crit_w = retf_crit_w_val
-            )
-            incProgress(0.8, detail = i18n_r()$t("Formatting results"))
-            sync$metrics$retf_outputs <- result
-            result
-          })
-        },
-        error = function(e) {
-          showNotification(paste(i18n_r()$t("Error calculating retention factors:"), e$message), type = "error")
-          NULL
-        }
-      )
-    })
+      # (an error reaches run_safely below, which shows it and clears the old results)
+      withProgress(message = i18n_r()$t("Calculating Retention Factors"), value = 0, {
+        incProgress(0.2, detail = i18n_r()$t("Preparing inputs"))
+        incProgress(0.5, detail = i18n_r()$t("Performing calculation"))
+        result <- .with_t0_filter_notice(function() .plain_peak_count_error("retf", input$retf_t0_mode, chrom_retf(
+          input = input_data,
+          t0_mode = input$retf_t0_mode,
+          t0 = retf_t0_val,
+          peaks = retf_peaks_val,
+          crit_w = retf_crit_w_val
+        )))
+        incProgress(0.8, detail = i18n_r()$t("Formatting results"))
+        sync$metrics$retf_outputs <- result
+        if (!is.null(result)) rv$retf_calculated <- TRUE
+        result
+      })
+    }, "Error calculating retention factors:", on_error = function() {
+      rv$retf_calculated <- FALSE
+      sync$metrics$retf_outputs <- NULL
+    }))
 
     output$retf_information_text <- renderUI({
       req(retf_results())
       html_content <- translate_info(retf_results()$information, i18n_r())
-      HTML(paste0("<h4>", i18n_r()$t("Retention Factor Summary Information"), "</h4><hr>", html_content))
+
+      # Add excluded peaks statement if any are excluded
+      excl <- sync$peak_detection$excluded_peaks
+      excluded_statement <- ""
+      if (!is.null(excl) && length(excl) > 0) {
+        pe <- sync$peak_detection$outputs$results$Peak_Extents
+        n_total <- if (!is.null(pe)) nrow(pe) else 0
+        n_excl <- length(excl)
+        excluded_statement <- sprintf(
+          "<p style='color: #856404; background: #fff3cd; padding: 8px; border-radius: 4px; margin-top: 10px;'><strong>%s:</strong> %s</p>",
+          i18n_r()$t("Manual Peak Filtering"),
+          sprintf(i18n_r()$t("%d of %d peaks were excluded (Peak IDs: %s)."),
+                  n_excl, n_total, paste(excl, collapse = ", "))
+        )
+      }
+
+      HTML(paste0("<h4>", i18n_r()$t("Retention Factor Summary Information"), "</h4><hr>", html_content, excluded_statement))
     })
 
     #Output results table for Retention Factors
@@ -589,7 +1966,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     })
 
 
-    sepf_results <- eventReactive(input$apply_separation_factor, {
+    sepf_results <- eventReactive(input$apply_separation_factor, run_safely(function() {
       req(sync$peak_detection$outputs)
 
       input_data <- sync$peak_detection$outputs
@@ -600,7 +1977,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       sepf_peaks1_val <- tryCatch(
         parse_peak_indices(input$sepf_peaks1_manual, max_peaks),
         error = function(e) {
-          showNotification(paste("Peaks 1 error:", e$message), type = "error")
+          showNotification(paste(i18n_r()$t("Peaks 1 error:"), e$message), type = "error")
           req(FALSE)
         }
       )
@@ -616,7 +1993,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
 
       # Validate equal lengths
       if (length(sepf_peaks1_val) != length(sepf_peaks2_val)) {
-        showNotification("Peaks 1 and Peaks 2 must have equal length!", type = "error")
+        showNotification(i18n_r()$t("Peaks 1 and Peaks 2 must have equal length!"), type = "error")
         req(FALSE)
       }
 
@@ -630,37 +2007,56 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       }
 
       # Prepare crit_w input
-      sepf_crit_w_val <- if (input$sepf_crit_w == "auto") "auto" else as.numeric(input$sepf_crit_w)
+      sepf_crit_w_val <- if (isTRUE(input$auto_crit_width_sepf)) "auto" else as.numeric(input$sepf_crit_w)
 
+      # Too few peaks: one plain message instead of the calculation's own
+      if (!is.null(.too_few_peaks("sepf", sepf_peaks1_val, sepf_peaks2_val, input$sepf_t0_mode, sepf_ks_val[1]))) {
+        rv$sepf_calculated <- FALSE
+        sync$metrics$sepf_outputs <- NULL
+        return(NULL)
+      }
 
-      tryCatch(
-        {
-          withProgress(message = i18n_r()$t("Calculating Separation Factors"), value = 0, {
-            incProgress(0.2, detail = i18n_r()$t("Preparing inputs"))
-            incProgress(0.5, detail = i18n_r()$t("Performing calculation"))
-            result <- chrom_sepf(
-              input = input_data,
-              peaks1 = sepf_peaks1_val,
-              peaks2 = sepf_peaks2_val,
-              ks = sepf_ks_val,
-              crit_w = sepf_crit_w_val
-            )
-            incProgress(0.8, detail = "Formatting results")
-            sync$metrics$sepf_outputs <- result
-            result
-          })
-        },
-        error = function(e) {
-          showNotification(paste(i18n_r()$t("Error calculating separation factors:"), e$message), type = "error")
-          NULL
-        }
-      )
-    })
+      # (an error reaches run_safely below, which shows it and clears the old results)
+      withProgress(message = i18n_r()$t("Calculating Separation Factors"), value = 0, {
+        incProgress(0.2, detail = i18n_r()$t("Preparing inputs"))
+        incProgress(0.5, detail = i18n_r()$t("Performing calculation"))
+        result <- .with_t0_filter_notice(function() .plain_peak_count_error("sepf", input$sepf_t0_mode, chrom_sepf(
+          input = input_data,
+          peaks1 = sepf_peaks1_val,
+          peaks2 = sepf_peaks2_val,
+          ks = sepf_ks_val,
+          crit_w = sepf_crit_w_val
+        )))
+        incProgress(0.8, detail = i18n_r()$t("Formatting results"))
+        sync$metrics$sepf_outputs <- result
+        if (!is.null(result)) rv$sepf_calculated <- TRUE
+        result
+      })
+    }, "Error calculating separation factors:", on_error = function() {
+      rv$sepf_calculated <- FALSE
+      sync$metrics$sepf_outputs <- NULL
+    }))
 
     output$sepf_information_text <- renderUI({
       req(sepf_results())
       html_content <- translate_info(sepf_results()$information, i18n_r())
-      HTML(paste0("<h4>", i18n_r()$t("Separation Factor Summary Information"), "</h4><hr>", html_content))
+
+      # Add excluded peaks statement if any are excluded
+      excl <- sync$peak_detection$excluded_peaks
+      excluded_statement <- ""
+      if (!is.null(excl) && length(excl) > 0) {
+        pe <- sync$peak_detection$outputs$results$Peak_Extents
+        n_total <- if (!is.null(pe)) nrow(pe) else 0
+        n_excl <- length(excl)
+        excluded_statement <- sprintf(
+          "<p style='color: #856404; background: #fff3cd; padding: 8px; border-radius: 4px; margin-top: 10px;'><strong>%s:</strong> %s</p>",
+          i18n_r()$t("Manual Peak Filtering"),
+          sprintf(i18n_r()$t("%d of %d peaks were excluded (Peak IDs: %s)."),
+                  n_excl, n_total, paste(excl, collapse = ", "))
+        )
+      }
+
+      HTML(paste0("<h4>", i18n_r()$t("Separation Factor Summary Information"), "</h4><hr>", html_content, excluded_statement))
     })
 
     #Output results table for Separation Factors
@@ -706,12 +2102,42 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     })
 
 
+    # Theoretical Plates 'Calculate'. An error never ends the session: it is
+    # shown as a notification and the panel is left without results.
+    # A Calculate that cannot run (a message says why) or fails leaves no
+    # results of earlier settings behind.
+    clear_tplate <- function() {
+      rv$tplate_calculated <- FALSE
+      sync$metrics$tplate_outputs <- NULL
+    }
     observeEvent(input$apply_tplate, {
-      req(sync$peak_detection$outputs)
-      req(sync$integration$outputs)
+      done <- run_safely(apply_tplate_now, "Error calculating theoretical plates:", on_error = clear_tplate)
+      if (is.null(done)) clear_tplate()
+    })
+
+    apply_tplate_now <- function() {
+      if (is.null(sync$peak_detection$outputs)) {
+        showNotification(i18n_r()$t("No peak detection data available. Please perform peak detection first."), type = "warning")
+        return(NULL)
+      }
+      if (is.null(sync$integration$outputs)) {
+        showNotification(i18n_r()$t("No integration data available. Please perform integration first."), type = "warning")
+        return(NULL)
+      }
 
       current_peak_data <- sync$peak_detection$outputs
       current_peak_areas <- sync$integration$outputs
+
+      # Store ORIGINAL unfiltered peak data for dead time peak index lookup
+      # Dead Time Peak Index should reference ALL detected peaks, not just non-excluded ones
+      original_peak_data <- sync$peak_detection$outputs
+
+      # Filter out excluded peaks from peak detection outputs (renumbered, fused
+      # groups split at the excluded peaks; see .filtered_detection). This
+      # ensures the peaks match the integration results.
+      filtered <- .filtered_detection(current_peak_data, sync$peak_detection$excluded_peaks)
+      current_peak_data <- filtered$det
+      original_peak_ids <- filtered$ids
 
       # Prepare which_peaks - ALWAYS "all" now that the UI input is removed
       which_peaks_arg <- "all"
@@ -720,47 +2146,70 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       pa_arg <- NA
       # Check for "all" case BEFORE which_peaks_arg is potentially converted to a numeric vector
       if ("AH" %in% input$tplate_method || "all" %in% input$tplate_method) {
-        req(current_peak_areas) # pa required for AH method
         # Since which_peaks_arg is always "all", pa_arg will be the areas of all peaks
         pa_arg <- current_peak_areas$integ_res$pa
+        # The integration must cover the same peaks, by peak ID (e.g. not made
+        # before other peaks were excluded or included again)
+        ids_now <- if (is.null(original_peak_ids)) current_peak_data$results$Peak_Extents$peak else original_peak_ids
+        if (length(pa_arg) != length(ids_now) ||
+            !identical(as.integer(current_peak_areas$integ_res$peak), as.integer(ids_now))) {
+          showNotification(i18n_r()$t("The peak areas from the Integration tab no longer match the peaks. Please apply the integration again."),
+                           type = "warning", duration = 8)
+          return(NULL)
+        }
       }
 
 
       # Prepare t0 argument
+      # IMPORTANT: Dead Time Peak Index refers to ALL detected peaks, not just non-excluded ones.
+      # The dead-time peak is passed to chrom_tplate in 'peak' mode, by its position in the
+      # (possibly filtered and re-indexed) peak list, so that t0 and the retention times of the
+      # peaks come from the same (fitted) apex: the dead-time peak can never 'elute before t0'
+      # itself. A dead-time peak that was excluded is not in that list: its fitted apex in the
+      # ORIGINAL peak data is passed as a manual t0 (the time the 't0 =' badge shows).
       t0_arg <- NA
+      t0_mode_arg <- input$tplate_t0_mode  # May be overridden below
+      dead_peak_id <- NULL
       if (input$tplate_t0_mode == "manual") {
         t0_arg <- input$tplate_t0_manual
       } else { # t0_mode == "peak"
-        # Check if t0_peak_index is a valid peak index
+        # Check if t0_peak_index is a valid peak index against ORIGINAL (unfiltered) peaks
         t0_peak_index <- input$tplate_t0_peak_index
-        if (t0_peak_index > nrow(current_peak_data$results$Peak_Extents) || t0_peak_index < 1) {
+        original_pe <- original_peak_data$results$Peak_Extents
+        if (is.null(t0_peak_index) || is.na(t0_peak_index) || t0_peak_index > nrow(original_pe) || t0_peak_index < 1) {
           showNotification(i18n_r()$t("Invalid dead time peak index for Theoretical Plates."), type = "error")
           return(NULL)
         }
-        # The function expects the peak index for t0 when t0_mode is "peak"
-        t0_arg <- t0_peak_index
+        dead_peak_id <- original_pe$peak[t0_peak_index]
+        kept_ids <- if (is.null(original_peak_ids)) current_peak_data$results$Peak_Extents$peak else original_peak_ids
+        dead_pos <- match(dead_peak_id, kept_ids)
+        if (!is.na(dead_pos)) {
+          t0_arg <- dead_pos
+          t0_mode_arg <- "peak"
+        } else {
+          t0_arg <- .tplate_dead_time(t0_peak_index)
+          t0_mode_arg <- "manual"
+        }
       }
 
 
       # Check for required inputs for impedance calculation if 'indiv' or 'univ' is selected
+      # (explicit checks, so that a blank field gives its message instead of a silent stop)
       imped_met_selected <- input$tplate_imped_met
       calculate_impedance <- "all" %in% imped_met_selected || "indiv" %in% imped_met_selected || "univ" %in% imped_met_selected
 
       if (calculate_impedance) {
-        req(input$tplate_deltap, input$tplate_visc)
-        if (is.na(input$tplate_deltap) || is.na(input$tplate_visc)) {
+        if (.is_missing_num(input$tplate_deltap) || .is_missing_num(input$tplate_visc)) {
           showNotification(i18n_r()$t("Back pressure and mobile phase viscosity are required for Separation Impedance calculation."), type = "warning")
           return(NULL)
         }
         if (input$tplate_t0_mode == "manual") {
-          req(input$tplate_t0_manual)
-          if (is.na(input$tplate_t0_manual)) {
+          if (.is_missing_num(input$tplate_t0_manual)) {
             showNotification(i18n_r()$t("Dead time (t0) is required for Separation Impedance calculation when in manual mode."), type = "warning")
             return(NULL)
           }
         } else { # t0_mode == "peak"
-          req(input$tplate_t0_peak_index)
-          if (is.na(input$tplate_t0_peak_index)) {
+          if (.is_missing_num(input$tplate_t0_peak_index)) {
             showNotification(i18n_r()$t("Dead time (t0) peak index is required for Separation Impedance calculation when in peak mode."), type = "warning")
             return(NULL)
           }
@@ -769,40 +2218,71 @@ performance_metrics_server <- function(id, sync, config, i18n) {
 
 
       # Check for required inputs for HETP and h calculation if len or dp are provided
-      calculate_h_h <- !is.na(input$tplate_len) || !is.na(input$tplate_dp)
+      calculate_h_h <- !.is_missing_num(input$tplate_len) || !.is_missing_num(input$tplate_dp)
       if (calculate_h_h) {
-        req(input$tplate_len, input$tplate_dp)
-        if (is.na(input$tplate_len)) {
+        if (.is_missing_num(input$tplate_len)) {
           showNotification(i18n_r()$t("Column length is required for HETP and h calculation."), type = "warning")
           return(NULL)
         }
-        if (is.na(input$tplate_dp)) {
+        if (.is_missing_num(input$tplate_dp)) {
           showNotification(i18n_r()$t("Particle diameter is required for HETP calculation."), type = "warning")
           return(NULL)
         }
       }
 
 
-      tplate_results <- chrom_tplate(
+      tplate_results <- withCallingHandlers(chrom_tplate(
         input = current_peak_data,
         method = input$tplate_method,
         pa = pa_arg,
-        len = input$tplate_len,
-        dp = input$tplate_dp,
+        len = if (.is_missing_num(input$tplate_len)) NA else input$tplate_len,
+        dp = if (.is_missing_num(input$tplate_dp)) NA else input$tplate_dp,
         show_widths = input$tplate_show_widths,
-        crit_w = ifelse(input$tplate_crit_w == "auto", "auto", as.numeric(input$tplate_crit_w)),
+        crit_w = if (isTRUE(input$auto_crit_width_tplate)) "auto" else as.numeric(input$tplate_crit_w),
         which_peaks = which_peaks_arg, # which_peaks is now always "all"
-        deltap = input$tplate_deltap,
-        visc = input$tplate_visc,
+        deltap = if (.is_missing_num(input$tplate_deltap)) NA else input$tplate_deltap,
+        visc = if (.is_missing_num(input$tplate_visc)) NA else input$tplate_visc,
         t0 = t0_arg,
-        t0_mode = input$tplate_t0_mode,
+        t0_mode = t0_mode_arg,  # Resolved mode ('peak' by position, or "manual" for an excluded dead-time peak)
         imped_met = input$tplate_imped_met
-      )
+      ), error = function(e) {
+        # A peak that elutes before the dead time: a plain message instead of the function's own
+        if (identical(conditionMessage(e), "At least one of the peaks elutes before t0!")) {
+          stop(structure(class = c("lcqc_detect_error", "error", "condition"), list(
+            message = "At least one peak elutes before the dead time (t0). Choose a dead time before all peaks, or exclude the earlier peaks with Manual Peak Filtering in the Peak Detection tab.",
+            call = NULL)))
+        }
+      })
+
+      # The information names the dead-time peak by its position in the list given
+      # to chrom_tplate; name it by its peak ID as in the rest of the app.
+      if (!is.null(dead_peak_id) && identical(t0_mode_arg, "peak") && !is.null(tplate_results$information)) {
+        tplate_results$information <- sub("retention time of peak [0-9.]+ \\(", paste0("retention time of peak ", dead_peak_id, " ("),
+                                          tplate_results$information)
+      }
+
+      # Map sequential peak IDs back to original peak IDs if we filtered
+      if (!is.null(tplate_results) && !is.null(original_peak_ids) && !is.null(tplate_results$results)) {
+        if ("peak" %in% colnames(tplate_results$results)) {
+          peak_indices <- tplate_results$results$peak
+          # Only map if all indices are valid (within bounds of original_peak_ids)
+          if (all(peak_indices >= 1 & peak_indices <= length(original_peak_ids))) {
+            tplate_results$results$peak <- original_peak_ids[peak_indices]
+          }
+        }
+      }
+
+      # Flip the completion flag here, in the click path. Previously
+      # this lived inside output$tplate_information_text's renderUI —
+      # but once we gate that output behind a conditionalPanel for
+      # the empty-state placeholder, the render is suspended-while-
+      # hidden and the flag never flips. Chicken-and-egg deadlock.
+      if (!is.null(tplate_results)) {
+        rv$tplate_calculated <- TRUE
+        sync$metrics$tplate_outputs <- tplate_results
+      }
 
       output$tplate_information_text <- renderUI({
-        sync$metrics$tplate_outputs <- tplate_results
-        rv$tplate_calculated <- TRUE
-
         req(tplate_results)
 
         selected_tplate_names <- get_selected_names(input$tplate_method, tplate_choices())
@@ -813,7 +2293,22 @@ performance_metrics_server <- function(id, sync, config, i18n) {
           methods = list(tplate = selected_tplate_names)
         )
 
-        HTML(paste0("<h4>", i18n_r()$t("Theoretical Plates Summary Information"), "</h4><hr>", html_content))
+        # Add excluded peaks statement if any are excluded
+        excl <- sync$peak_detection$excluded_peaks
+        excluded_statement <- ""
+        if (!is.null(excl) && length(excl) > 0) {
+          pe <- sync$peak_detection$outputs$results$Peak_Extents
+          n_total <- if (!is.null(pe)) nrow(pe) else 0
+          n_excl <- length(excl)
+          excluded_statement <- sprintf(
+            "<p style='color: #856404; background: #fff3cd; padding: 8px; border-radius: 4px; margin-top: 10px;'><strong>%s:</strong> %s</p>",
+            i18n_r()$t("Manual Peak Filtering"),
+            sprintf(i18n_r()$t("%d of %d peaks were excluded (Peak IDs: %s)."),
+                    n_excl, n_total, paste(excl, collapse = ", "))
+          )
+        }
+
+        HTML(paste0("<h4>", i18n_r()$t("Theoretical Plates Summary Information"), "</h4><hr>", html_content, excluded_statement))
       })
 
       #Output results table for Theoretical Plates
@@ -901,9 +2396,10 @@ performance_metrics_server <- function(id, sync, config, i18n) {
           formatRound(columns = colgroup3, digits = 0) %>%
           formatRound(columns = all_other_cols, digits = 0)
       })
-    })
+      TRUE # (calculated; NULL above means 'could not calculate')
+    }
 
-    addmets_results <- eventReactive(input$apply_addmets, {
+    addmets_results <- eventReactive(input$apply_addmets, run_safely(function() {
       req(sync$peak_detection$outputs)
 
       input_data <- sync$peak_detection$outputs
@@ -914,51 +2410,50 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       # Check for inputs required by any selected metric (excluding 'all')
       calculate_any <- "all" %in% selected_metrics || any(selected_metrics %in% c("linvel", "porosity", "flowres", "pabil", "spabil"))
 
+      # (a missing value gives its message; the earlier results are cleared)
       if (calculate_any) {
-        req(input$addmets_t0, input$addmets_len)
-        if (is.na(input$addmets_t0) || is.na(input$addmets_len)) {
+        if (.is_missing_num(input$addmets_t0) || .is_missing_num(input$addmets_len)) {
           showNotification(i18n_r()$t("Dead time and Column length are required."), type = "warning")
+          rv$addmets_calculated <- FALSE
+          sync$metrics$addmets_outputs <- NULL
           return(NULL)
         }
 
         if ("porosity" %in% selected_metrics || "flowres" %in% selected_metrics || "pabil" %in% selected_metrics || "spabil" %in% selected_metrics || "all" %in% selected_metrics) {
-          req(input$addmets_flow, input$addmets_id, input$addmets_deltap, input$addmets_visc, input$addmets_dp)
-          if (is.na(input$addmets_flow) || is.na(input$addmets_id) || is.na(input$addmets_deltap) || is.na(input$addmets_visc) || is.na(input$addmets_dp)) {
+          if (any(vapply(list(input$addmets_flow, input$addmets_id, input$addmets_deltap, input$addmets_visc, input$addmets_dp), .is_missing_num, logical(1)))) {
             showNotification(i18n_r()$t("Flow rate, Column Internal Diameter, Back Pressure, Mobile Phase Viscosity, and Particle Size are required for the selected metrics."), type = "warning")
+            rv$addmets_calculated <- FALSE
+            sync$metrics$addmets_outputs <- NULL
             return(NULL)
           }
         }
       }
 
 
-      tryCatch(
-        {
-          withProgress(message = i18n_r()$t("Calculating Additional Metrics"), value = 0, {
-            incProgress(0.2, detail = i18n_r()$t("Preparing inputs"))
-            incProgress(0.5, detail = i18n_r()$t("Performing calculation"))
-            result <- chrom_addmets(
-              which_mets = selected_metrics,
-              t0 = input$addmets_t0,
-              len = input$addmets_len,
-              flow = input$addmets_flow,
-              id = input$addmets_id,
-              deltap = input$addmets_deltap,
-              visc = input$addmets_visc,
-              dp = input$addmets_dp
-            )
-            incProgress(0.8, detail = i18n_r()$t("Formatting results"))
-            rv$addmets_calculated <- TRUE
-            sync$metrics$addmets_outputs <- result
+      # (an error reaches run_safely below, which shows it and clears the old results)
+      withProgress(message = i18n_r()$t("Calculating Additional Metrics"), value = 0, {
+        incProgress(0.2, detail = i18n_r()$t("Preparing inputs"))
+        incProgress(0.5, detail = i18n_r()$t("Performing calculation"))
+        result <- chrom_addmets(
+          which_mets = selected_metrics,
+          t0 = input$addmets_t0,
+          len = input$addmets_len,
+          flow = input$addmets_flow,
+          id = input$addmets_id,
+          deltap = input$addmets_deltap,
+          visc = input$addmets_visc,
+          dp = input$addmets_dp
+        )
+        incProgress(0.8, detail = i18n_r()$t("Formatting results"))
+        rv$addmets_calculated <- TRUE
+        sync$metrics$addmets_outputs <- result
 
-            result
-          })
-        },
-        error = function(e) {
-          showNotification(paste(i18n_r()$t("Error calculating additional metrics:"), e$message), type = "error")
-          NULL
-        }
-      )
-    })
+        result
+      })
+    }, "Error calculating additional metrics:", on_error = function() {
+      rv$addmets_calculated <- FALSE
+      sync$metrics$addmets_outputs <- NULL
+    }))
 
     output$addmets_information_text <- renderUI({
       req(addmets_results())
@@ -1017,26 +2512,155 @@ performance_metrics_server <- function(id, sync, config, i18n) {
                     )
     })
 
-    # DYNAMIC VOSCOSITY
-    ## Dynamically create fraction inputs
+    # DYNAMIC VISCOSITY
+    ## Dynamically create fraction inputs using range_badge_input so
+    ## each one gets an inline 0..1 badge. Per Task 30 each fraction
+    ## must be > 0 and ≤ 1; the badge enforces ≤ 1, and the aggregate
+    ## visc_fractions_all_positive() reactive below enforces > 0.
     output$viscfrac_inputs <- renderUI({
       req(input$visc_which_solv)
       solvs <- visc_choices()
       solvnames <- names(solvs)
-      lapply(seq_along(input$visc_which_solv), function(i) {
-        numericInput(
-          inputId = paste0(ns("frac_"), i),
-          label   = paste0(i18n_r()$t("Fraction"), " (", solvnames[solvs %in% input$visc_which_solv[i]], ")"),
-          value   = 1/length(input$visc_which_solv),
-          min     = 0,
-          max     = 1,
-          step    = 0.01
+      n <- length(input$visc_which_solv)
+      # Round the initial value to 3 d.p. so the number rendered in
+      # the input field is clean (e.g. "0.333" rather than R's full
+      # double-precision representation "0.333333333333333"). The 3
+      # d.p. precision is enough for the downstream calculations and
+      # matches the user's expectation. The total sum check tolerates
+      # the small deviation introduced (1/3 × 3 = 0.999 ≠ 1.000) — see
+      # visc_total_tolerance() for the 3+-component case.
+      init_val <- round(1 / n, 5)
+      lapply(seq_len(n), function(i) {
+        range_badge_input(
+          ns,
+          input_id = paste0("frac_", i),
+          label_text = paste0(i18n_r()$t("Fraction"), " (",
+                              solvnames[solvs %in% input$visc_which_solv[i]], ")"),
+          value = init_val,
+          min_val = 0, max_val = 1, step = 0.01,
+          tooltip = i18n_r()$t("Fraction — proportion of this component in the mobile phase. Must be greater than 0 and ≤ 1. All fractions across components must sum to 1 (small rounding tolerated for 3+ components).")
         )
       })
     })
 
+    # Register range checks for each fraction input as the input set
+    # changes. The set of frac_<i> IDs is dynamic, so we track which
+    # IDs have already been registered (in a reactiveVal) to avoid
+    # double-registration. Validity reactives are stored in a list
+    # so the aggregate validity reactive can iterate over them.
+    visc_frac_validity <- reactiveValues()
+    visc_registered_fracs <- reactiveVal(integer(0))
+    observe({
+      req(input$visc_which_solv)
+      n <- length(input$visc_which_solv)
+      already <- visc_registered_fracs()
+      need <- setdiff(seq_len(n), already)
+      for (i in need) {
+        local({
+          idx <- i
+          fid <- paste0("frac_", idx)
+          visc_frac_validity[[fid]] <- register_range_check(
+            input, output, session,
+            input_id = fid,
+            min_val = 0, max_val = 1,
+            i18n_r = i18n_r,
+            label_text = function() i18n_r()$t("Fraction")
+          )
+        })
+      }
+      if (length(need) > 0) visc_registered_fracs(union(already, need))
+    })
+
+    # Live sum of the currently-active fraction inputs.
+    visc_total_sum <- reactive({
+      solvs <- input$visc_which_solv
+      if (is.null(solvs) || length(solvs) == 0) return(NA_real_)
+      n <- length(solvs)
+      vals <- vapply(seq_len(n), function(i) {
+        v <- input[[paste0("frac_", i)]]
+        if (is.null(v) || !is.finite(suppressWarnings(as.numeric(v)))) NA_real_ else as.numeric(v)
+      }, numeric(1))
+      if (any(is.na(vals))) return(NA_real_)
+      sum(vals)
+    })
+
+    # Helper to mimic rlang::`%||%` without adding a dependency.
+    `%||%` <- function(a, b) if (is.null(a)) b else a
+
+    # Tolerance for the sum-equals-1 check. For 3+ components we
+    # accept slightly larger error because 1/3 × 3 rounds.
+    visc_total_tolerance <- reactive({
+      n <- length(input$visc_which_solv %||% character(0))
+      if (n >= 3) 0.01 else 1e-6
+    })
+
+    # Render the "Total" badge. Green when sum ≤ 1 (with tolerance),
+    # red when sum > 1 (out of range).
+    output$visc_total_badge <- renderUI({
+      total <- visc_total_sum()
+      if (is.na(total)) {
+        return(tags$span(
+          "—",
+          style = paste0(
+            "display: inline-block; min-width: 44px; padding: 3px 10px; ",
+            "border-radius: 12px; background: #999; color: white; ",
+            "font-weight: bold; text-align: center;"
+          )
+        ))
+      }
+      tol <- visc_total_tolerance()
+      over <- total > 1 + tol
+      bg <- if (over) "#d9534f" else "#5cb85c"  # red / green
+      tags$span(
+        sprintf("%.3f", total),
+        style = paste0(
+          "display: inline-block; min-width: 44px; padding: 3px 10px; ",
+          "border-radius: 12px; background: ", bg, "; color: white; ",
+          "font-weight: bold; text-align: center; font-family: monospace;"
+        )
+      )
+    })
+
+    # Equalize button: distribute fractions evenly to 1/n. The
+    # downstream Calculate path tolerates the rounding error for n≥3
+    # (see visc_res's `shiny::validate` block).
+    observeEvent(input$visc_equalize, {
+      req(input$visc_which_solv)
+      n <- length(input$visc_which_solv)
+      if (n < 1) return()
+      eq_val <- round(1 / n, 5)
+      for (i in seq_len(n)) {
+        updateNumericInput(session, paste0("frac_", i), value = eq_val)
+      }
+    })
+
+    # Aggregate validity: ALL fractions must be > 0 and ≤ 1 (the
+    # range-check badge catches ≤ 1; this enforces strict > 0), AND
+    # the total must not exceed 1 (with tolerance), AND visc_temp
+    # must be in its dynamic range.
+    visc_fractions_all_positive <- reactive({
+      solvs <- input$visc_which_solv
+      if (is.null(solvs) || length(solvs) == 0) return(FALSE)
+      n <- length(solvs)
+      vals <- vapply(seq_len(n), function(i) {
+        v <- input[[paste0("frac_", i)]]
+        if (is.null(v)) NA_real_ else suppressWarnings(as.numeric(v))
+      }, numeric(1))
+      all(!is.na(vals) & vals > 0 & vals <= 1)
+    })
+    visc_total_ok <- reactive({
+      total <- visc_total_sum()
+      if (is.na(total)) return(FALSE)
+      total <= 1 + visc_total_tolerance()
+    })
+    visc_inputs_valid <- reactive({
+      isTRUE(is_visc_temp_valid()) &&
+      isTRUE(visc_fractions_all_positive()) &&
+      isTRUE(visc_total_ok())
+    })
+
     ## Perform calculation
-    visc_res <- eventReactive(input$visc_calc, {
+    visc_res <- eventReactive(input$visc_calc, run_safely(function() {
       req(input$visc_temp)
       req(input$visc_which_solv)
       req(input$frac_1)
@@ -1044,21 +2668,39 @@ performance_metrics_server <- function(id, sync, config, i18n) {
 
       # Collect fractions
       fracs <- sapply(seq_along(input$visc_which_solv), function(x) input[[paste0("frac_", x)]])
-      #cat(fracs)
-       shiny::validate(
-         need(ifelse(length(fracs) != 3, abs(sum(fracs) - 1) < 1e-6, abs(sum(fracs) - 1) < 0.01),
-              i18n_r()$t("Fractions must sum to exactly 1.")),
-         need(length(fracs) == length(input$visc_which_solv),
-              i18n_r()$t("Each component must have a fraction."))
-       )
 
-      chrom_visc(
+      shiny::validate(
+        need(length(fracs) == length(input$visc_which_solv),
+             i18n_r()$t("Each component must have a fraction."))
+      )
+
+      # chrom_visc() does a STRICT equality check (sum(fracs) != 1) which
+      # is brittle against floating-point: 0.33333 × 3 = 0.99999, never
+      # exactly 1. To avoid the gating error the user already enforces
+      # (badge tolerance, Calculate-button gate, etc.), we normalize the
+      # fractions here so they sum to exactly 1 by dividing each by the
+      # current sum — but ONLY when the existing sum is already close
+      # to 1 (within visc_total_tolerance()). Outside the tolerance we
+      # let chrom_visc throw, since the user's input is genuinely off.
+      tot <- sum(fracs)
+      tol <- visc_total_tolerance()
+      shiny::validate(
+        need(is.finite(tot) && abs(tot - 1) <= tol,
+             i18n_r()$t("Fractions must sum to 1."))
+      )
+      # Snap to exact 1 by uniform scaling. Preserves the relative
+      # ratios the user typed.
+      if (tot != 1) fracs <- fracs / tot
+
+      res <- chrom_visc(
         ids       = input$visc_which_solv,
         fracs     = fracs,
         frac_type = input$visc_fractype,
         temp      = input$visc_temp
       )
-    })
+      if (!is.null(res)) rv$visc_calculated <- TRUE
+      res
+    }, "Error calculating viscosity:", on_error = function() rv$visc_calculated <- FALSE))
 
     # Viscosity Results table
     visc_prettynames <- reactive({
@@ -1144,339 +2786,169 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         i18n_r()$t("Width"))
     })
 
-    # Resolution Modal Observers
+    # Resolution Modal Observer — delegates to the shared
+    # peak_picker_modal() helper.
     observeEvent(input$res_peaks_modal_btn, {
       req(sync$peak_detection$outputs)
       peak_data <- sync$peak_detection$outputs$results$Peak_Extents
-      if (is.null(peak_data) || nrow(peak_data) == 0) {
-        showNotification(i18n_r()$t("No peaks detected. Please perform peak detection first."), type = "warning")
-        return(NULL)
+      max_peaks <- if (is.null(peak_data)) 0 else nrow(peak_data)
+
+      current_p1 <- tryCatch(parse_peak_indices(input$res_peaks1_manual, max_peaks),
+                              error = function(e) integer(0))
+      current_p2 <- tryCatch(parse_peak_indices(input$res_peaks2_manual, max_peaks),
+                              error = function(e) integer(0))
+
+      # Get excluded peak row indices
+      excluded_rows <- integer(0)
+      excl <- sync$peak_detection$excluded_peaks
+      if (!is.null(excl) && length(excl) > 0 && !is.null(peak_data)) {
+        excluded_rows <- which(peak_data$peak %in% excl)
       }
 
-      max_peaks <- nrow(peak_data)
-      current_peaks1_selection <- tryCatch(
-        parse_peak_indices(input$res_peaks1_manual, max_peaks),
-        error = function(e) integer(0) # Handle parsing errors for initial selection
+      peak_picker_modal(
+        session = session, input = input, output = output,
+        i18n_r = i18n_r, tablang = tablang,
+        ns = ns,
+        title = i18n_r()$t("Select Peaks for Resolution"),
+        peak_data = peak_data,
+        chromatogram_data = sync$peak_detection$outputs$results$Chromatogram,
+        mode = "paired",
+        current = list(peaks1 = current_p1, peaks2 = current_p2),
+        excluded_rows = excluded_rows,
+        on_apply = function(peaks1, peaks2) {
+          updateTextInput(session, "res_peaks1_manual",
+                          value = paste(peaks1, collapse = ","))
+          updateTextInput(session, "res_peaks2_manual",
+                          value = paste(peaks2, collapse = ","))
+        },
+        picker_id_suffix = "resolution"
       )
-      current_peaks2_selection <- tryCatch(
-        parse_peak_indices(input$res_peaks2_manual, max_peaks),
-        error = function(e) integer(0)
-      )
-
-      showModal(modalDialog(
-        title = i18n$t("Select Peaks for Resolution"),
-        size = "l",
-        fluidRow(
-          column(8,
-            h4(i18n$t("Peak Information")),
-            DT::dataTableOutput(ns("modal_res_peak_table"))
-          ),
-          column(4,
-            h4(i18n$t("Peaks 1 (Earlier-Eluting)")),
-            div(style = "max-height: 200px; overflow-y: scroll;",
-                uiOutput(ns("modal_res_peaks1_checkboxes"))
-            ),
-            h4(i18n$t("Peaks 2 (Later-Eluting)")),
-            div(style = "max-height: 200px; overflow-y: scroll;",
-                uiOutput(ns("modal_res_peaks2_checkboxes"))
-            )
-          )
-        ),
-        uiOutput(ns("modal_res_validation_message")),
-        footer = tagList(
-          modalButton(i18n$t("Cancel")),
-          actionButton(ns("modal_res_apply"), i18n$t("Apply"), class = "btn-primary")
-        )
-      ))
-
-      #Output results table for Modal Results
-
-      #Render table for Resolution
-      output$modal_res_peak_table <- DT::renderDataTable({
-        req(peak_data)
-        # Select and rename important columns for modal display
-        modal_cols <- data.frame(
-          Peak = peak_data$peak,
-          RT = peak_data$rt_sigmax,
-          Area = peak_data$top_pa,
-          SN = peak_data$sn_ratio,
-          Width = peak_data$inf_wd
-        )
-
-        DT::datatable(modal_cols, colnames = modal_prettynames(),
-                      options = list(scrollY = "400px", paging = FALSE, searching = FALSE, language = tablang()),
-                      rownames = FALSE) %>%
-          formatRound(columns = c("RT", "Area", "SN", "Width"), digits = 2)
-      })
-
-      output$modal_res_peaks1_checkboxes <- renderUI({
-        labels <- sapply(1:max_peaks, function(i) {
-          sprintf(paste0(i18n_r()$t("Peak")," %d"), peak_data$peak[i])
-        })
-        checkboxGroupInput(ns("modal_res_peaks1_sel"), NULL,
-                           choices = setNames(1:max_peaks, labels),
-                           selected = current_peaks1_selection)
-      })
-
-      output$modal_res_peaks2_checkboxes <- renderUI({
-        labels <- sapply(1:max_peaks, function(i) {
-          sprintf(paste0(i18n_r()$t("Peak")," %d"), peak_data$peak[i])
-        })
-        checkboxGroupInput(ns("modal_res_peaks2_sel"), NULL,
-                           choices = setNames(1:max_peaks, labels),
-                           selected = current_peaks2_selection)
-      })
-    })
-
-    # Live validation for Resolution modal
-    observe({
-      req(input$modal_res_peaks1_sel, input$modal_res_peaks2_sel)
-      len1 <- length(input$modal_res_peaks1_sel)
-      len2 <- length(input$modal_res_peaks2_sel)
-
-      output$modal_res_validation_message <- renderUI({
-        if (len1 == 0 || len2 == 0) {
-          div(class = "alert alert-info",
-              icon("info-circle"), i18n$t("Select at least one peak from each group"))
-        } else if (len1 != len2) {
-          div(class = "alert alert-warning",
-              icon("exclamation-triangle"),
-              sprintf(i18n$t("Unequal selection: %d vs %d peaks. Must be equal!"), len1, len2))
-        } else {
-          div(class = "alert alert-success",
-              icon("check-circle"),
-              sprintf(i18n$t("Ready: Will create %d peak pairs"), len1))
-        }
-      })
-
-      # Toggle Apply button state
-      valid <- len1 > 0 && len1 == len2
-      shinyjs::toggleState("modal_res_apply", condition = valid)
-    })
-
-    # Apply logic for Resolution modal
-    observeEvent(input$modal_res_apply, {
-      new_text1 <- paste(input$modal_res_peaks1_sel, collapse = ",")
-      new_text2 <- paste(input$modal_res_peaks2_sel, collapse = ",")
-
-      updateTextInput(session, "res_peaks1_manual", value = new_text1)
-      updateTextInput(session, "res_peaks2_manual", value = new_text2)
-
-      removeModal()
     })
 
 
-    # Separation Factor Modal Observers
+    # Separation Factor Modal Observer — delegates to the shared helper.
     observeEvent(input$sepf_peaks_modal_btn, {
       req(sync$peak_detection$outputs)
       peak_data <- sync$peak_detection$outputs$results$Peak_Extents
-      if (is.null(peak_data) || nrow(peak_data) == 0) {
-        showNotification(i18n_r()$t("No peaks detected. Please perform peak detection first."), type = "warning")
-        return(NULL)
+      max_peaks <- if (is.null(peak_data)) 0 else nrow(peak_data)
+
+      current_p1 <- tryCatch(parse_peak_indices(input$sepf_peaks1_manual, max_peaks),
+                              error = function(e) integer(0))
+      current_p2 <- tryCatch(parse_peak_indices(input$sepf_peaks2_manual, max_peaks),
+                              error = function(e) integer(0))
+
+      # Get excluded peak row indices
+      excluded_rows <- integer(0)
+      excl <- sync$peak_detection$excluded_peaks
+      if (!is.null(excl) && length(excl) > 0 && !is.null(peak_data)) {
+        excluded_rows <- which(peak_data$peak %in% excl)
       }
 
-      max_peaks <- nrow(peak_data)
-      current_peaks1_selection <- tryCatch(
-        parse_peak_indices(input$sepf_peaks1_manual, max_peaks),
-        error = function(e) integer(0)
+      peak_picker_modal(
+        session = session, input = input, output = output,
+        i18n_r = i18n_r, tablang = tablang,
+        ns = ns,
+        title = i18n_r()$t("Select Peaks for Separation Factor"),
+        peak_data = peak_data,
+        chromatogram_data = sync$peak_detection$outputs$results$Chromatogram,
+        mode = "paired",
+        current = list(peaks1 = current_p1, peaks2 = current_p2),
+        excluded_rows = excluded_rows,
+        on_apply = function(peaks1, peaks2) {
+          updateTextInput(session, "sepf_peaks1_manual",
+                          value = paste(peaks1, collapse = ","))
+          updateTextInput(session, "sepf_peaks2_manual",
+                          value = paste(peaks2, collapse = ","))
+        },
+        picker_id_suffix = "sepfactor"
       )
-      current_peaks2_selection <- tryCatch(
-        parse_peak_indices(input$sepf_peaks2_manual, max_peaks),
-        error = function(e) integer(0)
-      )
-
-      showModal(modalDialog(
-        title = i18n$t("Select Peaks for Separation Factor"),
-        size = "l",
-        fluidRow(
-          column(8,
-            h4(i18n$t("Peak Information")),
-            DT::dataTableOutput(ns("modal_sepf_peak_table"))
-          ),
-          column(4,
-            h4(i18n$t("Peaks 1 (Earlier-Eluting)")),
-            div(style = "max-height: 200px; overflow-y: scroll;",
-                uiOutput(ns("modal_sepf_peaks1_checkboxes"))
-            ),
-            h4(i18n$t("Peaks 2 (Later-Eluting)")),
-            div(style = "max-height: 200px; overflow-y: scroll;",
-                uiOutput(ns("modal_sepf_peaks2_checkboxes"))
-            )
-          )
-        ),
-        uiOutput(ns("modal_sepf_validation_message")),
-        footer = tagList(
-          modalButton(i18n$t("Cancel")),
-          actionButton(ns("modal_sepf_apply"), i18n$t("Apply"), class = "btn-primary")
-        )
-      ))
-
-      #Output results table for Modal Results
-      output$modal_sepf_peak_table <- DT::renderDataTable({
-        req(peak_data)
-        # Select and rename important columns for modal display
-        modal_cols <- data.frame(
-          Peak = peak_data$peak,
-          RT = peak_data$rt_sigmax,
-          Area = peak_data$top_pa,
-          SN = peak_data$sn_ratio,
-          Width = peak_data$inf_wd
-        )
-
-        DT::datatable(modal_cols, colnames = modal_prettynames(),
-                      options = list(scrollY = "400px", paging = FALSE, searching = FALSE, language = tablang()),
-                      rownames = FALSE) %>%
-          formatRound(columns = c("RT", "Area", "SN", "Width"), digits = 2)
-      })
-
-      output$modal_sepf_peaks1_checkboxes <- renderUI({
-        labels <- sapply(1:max_peaks, function(i) {
-          sprintf(paste0(i18n_r()$t("Peak")," %d"), peak_data$peak[i])
-        })
-        checkboxGroupInput(ns("modal_sepf_peaks1_sel"), NULL,
-                           choices = setNames(1:max_peaks, labels),
-                           selected = current_peaks1_selection)
-      })
-
-      output$modal_sepf_peaks2_checkboxes <- renderUI({
-        labels <- sapply(1:max_peaks, function(i) {
-          sprintf(paste0(i18n_r()$t("Peak")," %d"), peak_data$peak[i])
-        })
-        checkboxGroupInput(ns("modal_sepf_peaks2_sel"), NULL,
-                           choices = setNames(1:max_peaks, labels),
-                           selected = current_peaks2_selection)
-      })
-    })
-
-    # Live validation for Separation Factor modal
-    observe({
-      req(input$modal_sepf_peaks1_sel, input$modal_sepf_peaks2_sel)
-      len1 <- length(input$modal_sepf_peaks1_sel)
-      len2 <- length(input$modal_sepf_peaks2_sel)
-
-      output$modal_sepf_validation_message <- renderUI({
-        if (len1 == 0 || len2 == 0) {
-          div(class = "alert alert-info",
-              icon("info-circle"), i18n$t("Select at least one peak from each group"))
-        } else if (len1 != len2) {
-          div(class = "alert alert-warning",
-              icon("exclamation-triangle"),
-              sprintf(i18n$t("Unequal selection: %d vs %d peaks. Must be equal!"), len1, len2))
-        } else {
-          div(class = "alert alert-success",
-              icon("check-circle"),
-              sprintf(i18n$t("Ready: Will create %d peak pairs"), len1))
-        }
-      })
-
-      valid <- len1 > 0 && len1 == len2
-      shinyjs::toggleState("modal_sepf_apply", condition = valid)
-    })
-
-    # Apply logic for Separation Factor modal
-    observeEvent(input$modal_sepf_apply, {
-      new_text1 <- paste(input$modal_sepf_peaks1_sel, collapse = ",")
-      new_text2 <- paste(input$modal_sepf_peaks2_sel, collapse = ",")
-
-      updateTextInput(session, "sepf_peaks1_manual", value = new_text1)
-      updateTextInput(session, "sepf_peaks2_manual", value = new_text2)
-
-      removeModal()
     })
 
 
     # Retention Factor Modal Observers
+    # Retention Factor Modal Observer — delegates to the shared helper.
+    # Single-selector mode.
     observeEvent(input$retf_peaks_modal_btn, {
       req(sync$peak_detection$outputs)
       peak_data <- sync$peak_detection$outputs$results$Peak_Extents
-      if (is.null(peak_data) || nrow(peak_data) == 0) {
-        showNotification(i18n_r()$t("No peaks detected. Please perform peak detection first."), type = "warning")
-        return(NULL)
-      }
+      max_peaks <- if (is.null(peak_data)) 0 else nrow(peak_data)
 
-      max_peaks <- nrow(peak_data)
-      current_peaks_selection <- tryCatch(
+      current_sel <- tryCatch(
         parse_peak_indices(input$retf_peaks_manual, max_peaks),
         error = function(e) integer(0)
       )
 
-      showModal(modalDialog(
-        title = i18n$t("Select Peaks for Retention Factor"),
-        size = "l",
-        fluidRow(
-          column(8,
-            h4(i18n$t("Peak Information")),
-            DT::dataTableOutput(ns("modal_retf_peak_table"))
-          ),
-          column(4,
-            h4(i18n$t("Peak Selection")),
-            div(style = "max-height: 400px; overflow-y: scroll;",
-                uiOutput(ns("modal_retf_peaks_checkboxes"))
-            )
-          )
-        ),
-        uiOutput(ns("modal_retf_validation_message")),
-        footer = tagList(
-          modalButton(i18n$t("Cancel")),
-          actionButton(ns("modal_retf_apply"), i18n$t("Apply"), class = "btn-primary")
+      # Get excluded peak row indices
+      excluded_rows <- integer(0)
+      excl <- sync$peak_detection$excluded_peaks
+      if (!is.null(excl) && length(excl) > 0 && !is.null(peak_data)) {
+        excluded_rows <- which(peak_data$peak %in% excl)
+      }
+
+      peak_picker_modal(
+        session = session, input = input, output = output,
+        i18n_r = i18n_r, tablang = tablang,
+        ns = ns,
+        title = i18n_r()$t("Select Peaks for Retention Factor"),
+        peak_data = peak_data,
+        chromatogram_data = sync$peak_detection$outputs$results$Chromatogram,
+        mode = "single",
+        current = list(selection = current_sel),
+        excluded_rows = excluded_rows,
+        on_apply = function(selection) {
+          updateTextInput(session, "retf_peaks_manual",
+                          value = paste(selection, collapse = ","))
+        },
+        picker_id_suffix = "retfactor"
+      )
+    })
+
+
+    # Auto-generate pairs handlers (Resolution + Separation Factor).
+    # Generates sequential adjacent pairs: peaks1 = ids[1:(n-1)], peaks2 = ids[2:n].
+    # E.g. for 5 non-excluded peaks with IDs 1,2,4,5,6: pairs (1,2), (2,4), (4,5), (5,6).
+    # Uses .all_peak_ids() to exclude any manually filtered peaks.
+    observeEvent(input$res_auto_pairs_btn, {
+      req(sync$peak_detection$outputs)
+      ids <- .all_peak_ids()
+      n <- length(ids)
+      if (n < 2) {
+        showNotification(
+          i18n_r()$t("Need at least two peaks to auto-generate pairs."),
+          type = "warning"
         )
-      ))
+        return()
+      }
+      updateTextInput(session, "res_peaks1_manual",
+                      value = paste(ids[-length(ids)], collapse = ","))
+      updateTextInput(session, "res_peaks2_manual",
+                      value = paste(ids[-1], collapse = ","))
+      showNotification(
+        sprintf(i18n_r()$t("Auto-generated %d sequential peak pairs."), n - 1),
+        type = "message", duration = 3
+      )
+    })
 
-      #Output results table for Modal Results
-      output$modal_retf_peak_table <- DT::renderDataTable({
-        req(peak_data)
-        # Select and rename important columns for modal display
-        modal_cols <- data.frame(
-          Peak = peak_data$peak,
-          RT = peak_data$rt_sigmax,
-          Area = peak_data$top_pa,
-          SN = peak_data$sn_ratio,
-          Width = peak_data$inf_wd
+    observeEvent(input$sepf_auto_pairs_btn, {
+      req(sync$peak_detection$outputs)
+      ids <- .all_peak_ids()
+      n <- length(ids)
+      if (n < 2) {
+        showNotification(
+          i18n_r()$t("Need at least two peaks to auto-generate pairs."),
+          type = "warning"
         )
-
-        DT::datatable(modal_cols, colnames = modal_prettynames(),
-                      options = list(scrollY = "400px", paging = FALSE, searching = FALSE, language = tablang()),
-                      rownames = FALSE) %>%
-          formatRound(columns = c("RT", "Area", "SN", "Width"), digits = 2)
-      })
-
-      output$modal_retf_peaks_checkboxes <- renderUI({
-        labels <- sapply(1:max_peaks, function(i) {
-          sprintf(paste0(i18n_r()$t("Peak")," %d"), peak_data$peak[i])
-        })
-        checkboxGroupInput(ns("modal_retf_peaks_sel"), NULL,
-                           choices = setNames(1:max_peaks, labels),
-                           selected = current_peaks_selection)
-      })
+        return()
+      }
+      updateTextInput(session, "sepf_peaks1_manual",
+                      value = paste(ids[-length(ids)], collapse = ","))
+      updateTextInput(session, "sepf_peaks2_manual",
+                      value = paste(ids[-1], collapse = ","))
+      showNotification(
+        sprintf(i18n_r()$t("Auto-generated %d sequential peak pairs."), n - 1),
+        type = "message", duration = 3
+      )
     })
-
-    # Live validation for Retention Factor modal
-    observe({
-      req(input$modal_retf_peaks_sel)
-      len <- length(input$modal_retf_peaks_sel)
-
-      output$modal_retf_validation_message <- renderUI({
-        if (len == 0) {
-          div(class = "alert alert-info",
-              icon("info-circle"), i18n$t("Select at least one peak"))
-        } else {
-          div(class = "alert alert-success",
-              icon("check-circle"),
-              sprintf(i18n$t("Ready: %d peaks selected"), len))
-        }
-      })
-
-      valid <- len > 0
-      shinyjs::toggleState("modal_retf_apply", condition = valid)
-    })
-
-    # Apply logic for Retention Factor modal
-    observeEvent(input$modal_retf_apply, {
-      new_text <- paste(input$modal_retf_peaks_sel, collapse = ",")
-      updateTextInput(session, "retf_peaks_manual", value = new_text)
-      removeModal()
-    })
-
 
     # Edge case: No peaks detected
     observe({
@@ -1485,10 +2957,16 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         disable("res_peaks_modal_btn")
         disable("retf_peaks_modal_btn")
         disable("sepf_peaks_modal_btn")
+        disable("res_auto_pairs_btn")
+        disable("sepf_auto_pairs_btn")
+        disable("retf_peaks_resolved_btn"); disable("retf_peaks_all_btn")
       } else {
         enable("res_peaks_modal_btn")
         enable("retf_peaks_modal_btn")
         enable("sepf_peaks_modal_btn")
+        enable("res_auto_pairs_btn")
+        enable("sepf_auto_pairs_btn")
+        enable("retf_peaks_resolved_btn"); enable("retf_peaks_all_btn")
       }
     })
 
@@ -1525,52 +3003,15 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       }
     })
 
-    # Theoretical Plates Intro
-    observeEvent(input$tplate_intro, {
-      shinyjs::runjs(paste0("$('#", ns("navlist"), " a[data-value=\"", i18n$t("Theoretical Plates"), "\"]').tab('show');"))
-      shinyjs::delay(500, {
-        introjs(session, options = intro_steps_tab8_tplate(ns, i18n, input))
-      })
+    # Calculator buttons next to the Mobile Phase Viscosity inputs
+    # (Theoretical Plates panel and Column-Specific Metrics panel).
+    # Navigate to Viscosity Calculation tab using updateNavlistPanel
+    # with the explicit "visc" value defined in the UI tabPanels.
+    observeEvent(input$open_visc_calc_tplate, {
+      updateNavlistPanel(session, "navlist", selected = "visc")
     })
-
-    # Resolution Intro
-    observeEvent(input$res_intro, {
-      shinyjs::runjs(paste0("$('#", ns("navlist"), " a[data-value=\"", i18n$t("Resolution"), "\"]').tab('show');"))
-      shinyjs::delay(500, {
-        introjs(session, options = intro_steps_tab8_res(ns, i18n, input))
-      })
-    })
-
-    # Retention Factor Intro
-    observeEvent(input$retf_intro, {
-      shinyjs::runjs(paste0("$('#", ns("navlist"), " a[data-value=\"", i18n$t("Retention Factor (k)"), "\"]').tab('show');"))
-      shinyjs::delay(500, {
-        introjs(session, options = intro_steps_tab8_retf(ns, i18n, input))
-      })
-    })
-
-    # Separation Factor Intro
-    observeEvent(input$sepf_intro, {
-      shinyjs::runjs(paste0("$('#", ns("navlist"), " a[data-value=\"", i18n$t("Separation Factor"), "\"]').tab('show');"))
-      shinyjs::delay(500, {
-        introjs(session, options = intro_steps_tab8_sepf(ns, i18n, input))
-      })
-    })
-
-    # Additional Metrics Intro
-    observeEvent(input$addmets_intro, {
-      shinyjs::runjs(paste0("$('#", ns("navlist"), " a[data-value=\"", i18n$t("Column-Specific Metrics"), "\"]').tab('show');"))
-      shinyjs::delay(500, {
-        introjs(session, options = intro_steps_tab8_addmets(ns, i18n))
-      })
-    })
-
-    # Viscosity Calculation Intro
-    observeEvent(input$visc_intro, {
-      shinyjs::runjs(paste0("$('#", ns("navlist"), " a[data-value=\"", i18n$t("Viscosity Calculation"), "\"]').tab('show');"))
-      shinyjs::delay(500, {
-        introjs(session, options = intro_steps_tab8_visc(ns, i18n))
-      })
+    observeEvent(input$open_visc_calc_addmets, {
+      updateNavlistPanel(session, "navlist", selected = "visc")
     })
 
   }) # End moduleServer

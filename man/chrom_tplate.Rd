@@ -28,7 +28,7 @@ European Pharmacopoeia (\code{"EP"}), inflection point width (\code{"inf"}), Are
 Exponentially-Modified Gaussian (\code{"EMG"}), or \code{"all"} (default).}
 
 \item{pa}{\strong{Optional} \code{numeric} vector of peak areas of length equal to the examined number of peaks. Required if \code{method}
-includes \code{"AH"}.}
+includes \code{"AH"}. A peak whose area is missing (\code{NA}), not finite, zero or negative gets \code{NA} for the AH values.}
 
 \item{len}{\strong{Optional} \code{numeric} column length (in mm). Defaults to \code{NA}. Required for calculation of HETP.}
 
@@ -55,7 +55,10 @@ or given as a single peak index included in \code{which_peaks}. Required for cal
 (see \strong{Details}).}
 
 \item{t0_mode}{The mode to use for calculation of dead time. One of: \code{"peak"} or \code{"manual"}, where \emph{t0} is taken
-directly as the time of specified peak maximum or given manually in minutes, respectively.}
+directly as the time of specified peak maximum or given manually in minutes, respectively. The calculation stops if any peak
+elutes before \emph{t0}. Peak retention times are the accurate (fitted) apex times of \code{\link{dtprep}}; in \code{"peak"} mode
+\emph{t0} is taken on the same basis, so the dead-time peak itself never counts as eluting before \emph{t0}. A manual \emph{t0}
+equal to the raw apex time of a peak may lie slightly after that peak's accurate apex.}
 
 \item{imped_met}{A single \code{character} string specifying which method to use for calculation of Separation Impedance \emph{E}.
 One \strong{or more} of: \code{"all"} (default), \code{"indiv"} and/or \code{"univ"} . See \strong{Details}.}

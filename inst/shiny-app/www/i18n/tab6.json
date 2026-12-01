@@ -77,7 +77,7 @@
     },
     {
       "en": "Basics",
-      "tr": "Temeller",
+      "tr": "Temel",
       "ru": "Основы"
     },
     {
@@ -126,6 +126,21 @@
       "ru": "Моделированные Пики"
     },
     {
+      "en": "Plots",
+      "tr": "Grafikler",
+      "ru": "Графики"
+    },
+    {
+      "en": "Modeled Peak Groups",
+      "tr": "Modellenmiş Pik Grupları",
+      "ru": "Моделированные Группы Пиков"
+    },
+    {
+      "en": "Individual Modeled Peaks",
+      "tr": "Bireysel Modellenmiş Pikler",
+      "ru": "Индивидуальные Моделированные Пики"
+    },
+    {
       "en": "Results Table",
       "tr": "Sonuç Tablosu",
       "ru": "Таблица Результатов"
@@ -134,6 +149,91 @@
       "en": "Summary Information",
       "tr": "Özet Bilgiler",
       "ru": "Сводная Информация"
+    },
+    {
+      "en": "Select one or more deconvolution methods. 'All Available' is recommended to automatically pick the best-performing model.",
+      "ru": "Выберите один или несколько методов деконволюции. Для автоматического выбора лучшей модели рекомендуется «Все доступные».",
+      "tr": "Bir veya daha fazla dekonvolüsyon yöntemi seçin. En iyi performans gösteren modeli otomatik olarak seçmek için 'All Available' önerilir."
+    },
+    {
+      "en": "Choose whether the critical width used for deconvolution should be determined automatically or entered manually.",
+      "ru": "Выберите, определять критическую ширину для деконволюции автоматически или вручную.",
+      "tr": "Dekonvolüsyon için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
+    },
+    {
+      "en": "Manual value for the critical width used to define peak groups for deconvolution.",
+      "ru": "Ручное значение критической ширины, используемое для определения групп пиков при деконволюции.",
+      "tr": "Dekonvolüsyon için pik gruplarını tanımlamak amacıyla kullanılan kritik genişlik için manuel değer."
+    },
+    {
+      "en": "Enable this option to apply deconvolution to peaks that are already baseline-resolved.",
+      "ru": "Включите эту опцию, чтобы применять деконволюцию к пикам, уже разделённым по базовой линии.",
+      "tr": "Bu seçeneği, taban çizgisi ile zaten ayrılmış olan piklere dekonvolüsyon uygulamak için etkinleştirin."
+    },
+    {
+      "en": "Choose the optimization method(s) used for iterative curve fitting during deconvolution.",
+      "ru": "Выберите метод(ы) оптимизации для итеративной подгонки кривой при деконволюции.",
+      "tr": "Dekonvolüsyon sırasında yinelemeli eğri uydurma için kullanılan optimizasyon yöntemini/yöntemlerini seçin."
+    },
+    {
+      "en": "Select how Exponentially-Modified Gaussian (EMG) peaks are represented in the deconvolution model.",
+      "ru": "Выберите способ представления экспоненциально-модифицированных гауссовских (EMG) пиков в модели деконволюции.",
+      "tr": "Dekonvolüsyon modelinde Üstel-Değiştirilmiş Gauss (EMG) piklerinin nasıl temsil edileceğini seçin."
+    },
+    {
+      "en": "%d of %d peaks were excluded prior to deconvolution (Peak IDs: %s).",
+      "ru": "%d из %d пиков были исключены перед деконволюцией (ID пиков: %s).",
+      "tr": "%d adet pik (toplam %d), dekonvolüsyondan önce hariç tutuldu (Pik ID'leri: %s)."
+    },
+    {
+      "en": "All remaining peaks are baseline-resolved. Enable 'Model baseline-resolved peaks' to proceed.",
+      "ru": "Все оставшиеся пики разделены по базовой линии. Включите 'Моделировать пики разрешённые по базовой линии' для продолжения.",
+      "tr": "Kalan tüm pikler taban çizgisi ile ayrılmış. Devam etmek için 'Tam Çözünürlüklü Pikleri Modelle' seçeneğini etkinleştirin."
+    },
+    {
+      "en": "EMG peak representation method for deconvolution",
+      "ru": "Метод представления пиков EMG для деконволюции",
+      "tr": "Dekonvolüsyon için EMG pik temsil yöntemi"
+    },
+    {
+      "en": "Peak shape model for deconvolution",
+      "ru": "Модель формы пика для деконволюции",
+      "tr": "Dekonvolüsyon için pik şekli modeli"
+    },
+    {
+      "en": "Algorithm for curve fitting",
+      "ru": "Алгоритм аппроксимации кривых",
+      "tr": "Eğri uydurma algoritması"
+    },
+    {
+      "en": "Automatically compute the optimal critical width for deconvolution based on the chromatogram length.",
+      "ru": "Автоматически рассчитать оптимальную критическую ширину для деконволюции на основе длины хроматограммы.",
+      "tr": "Kromatogram uzunluğuna göre dekonvolüsyon için optimal kritik genişliği otomatik olarak hesapla."
+    },
+    {
+      "en": "Manual critical width used for deconvolution. Must be within the valid range.",
+      "ru": "Ручная критическая ширина для деконволюции. Значение должно быть в допустимом диапазоне.",
+      "tr": "Dekonvolüsyon için kullanılan manuel kritik genişlik. Geçerli aralık içinde olmalıdır."
+    },
+    {
+      "en": "Include baseline-resolved peaks in deconvolution. When disabled, only overlapping peaks are modelled.",
+      "ru": "Включать в деконволюцию пики, разрешённые по базовой линии. При отключении моделируются только перекрывающиеся пики.",
+      "tr": "Taban çizgisi ile ayrılmış pikleri dekonvolüsyona dahil et. Devre dışı bırakıldığında yalnızca örtüşen pikler modellenir."
+    },
+    {
+      "en": "Mathematical representation for EMG model",
+      "ru": "Математическое представление модели EMG",
+      "tr": "EMG modeli için matematiksel temsil"
+    },
+    {
+      "en": "EMG Representation",
+      "ru": "Представление EMG",
+      "tr": "EMG Temsili"
+    },
+    {
+      "en": "Select the mathematical representation used for the Exponentially-Modified Gaussian (EMG) peak model.",
+      "ru": "Выберите математическое представление, используемое для модели экспоненциально-модифицированного гауссова (EMG) пика.",
+      "tr": "Üstel-Değiştirilmiş Gauss (EMG) pik modeli için kullanılan matematiksel temsili seçin."
     }
   ]
 }

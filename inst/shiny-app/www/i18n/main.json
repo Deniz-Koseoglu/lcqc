@@ -1,6 +1,11 @@
 {
   "translation": [
     {
+      "en": "About LCQC",
+      "ru": "О программе LCQC",
+      "tr": "LCQC Hakkında"
+    },
+    {
       "en": "Okay",
       "ru": "Окей",
       "tr": "Tamam"
@@ -306,9 +311,9 @@
       "tr": "Sıcaklık (°C)"
     },
     {
-      "en": "This field shows the currently imported data (.CSV/.TXT) and/or settings (.JSON) file.",
-      "ru": "В этом поле показан текущий импортированный файл данных (.CSV/.TXT) и/или настроек (.JSON).",
-      "tr": "Bu alan şu anda içe aktarılan veri (.CSV/.TXT) ve/veya ayarlar (.JSON) dosyasını gösterir."
+      "en": "This field shows the currently imported data file and/or settings (.JSON) file.",
+      "ru": "В этом поле показан текущий импортированный файл данных и/или файл настроек (.JSON).",
+      "tr": "Bu alan, şu anda içe aktarılan veri dosyasını ve/veya ayarlar (.JSON) dosyasını gösterir."
     },
     {
       "en": "This module allows for modular export of all data (currently only in English).",
@@ -316,9 +321,9 @@
       "tr": "Bu modül, tüm verilerin modüler dışa aktarımına izin verir (şu anda yalnızca İngilizce)."
     },
     {
-      "en": "This module is used for importing chromatographic data either as a simple two-column .CSV file or as part of a vendor-specific ASCII file (e.g. Shimadzu).",
-      "ru": "Этот модуль используется для импорта хроматографических данных либо в виде простого двухстолбцового CSV-файла, либо как часть ASCII-файла конкретного производителя (например, Shimadzu).",
-      "tr": "Bu modül, kromatografik verileri basit iki sütunlu bir .CSV dosyası olarak veya satıcıya özgü bir ASCII dosyasının (örn. Shimadzu) parçası olarak içe aktarmak için kullanılır."
+      "en": "This module is used for importing chromatographic data from an instrument file (Shimadzu .lcd/.gcd/.qgd binary files or .txt ASCII exports, or ANDI/AIA .cdf exports from any vendor) or from a simple two-column .CSV file.",
+      "ru": "Этот модуль используется для импорта хроматографических данных из файла прибора (бинарные файлы Shimadzu .lcd/.gcd/.qgd или ASCII-экспорт .txt, либо экспорт ANDI/AIA .cdf любого производителя) или из простого двухстолбцового CSV-файла.",
+      "tr": "Bu modül, kromatografik verileri bir cihaz dosyasından (Shimadzu .lcd/.gcd/.qgd ikili dosyaları veya .txt ASCII çıktıları ya da herhangi bir üreticinin ANDI/AIA .cdf çıktıları) veya basit iki sütunlu bir .CSV dosyasından içe aktarmak için kullanılır."
     },
     {
       "en": "This module saves or loads processing settings (i.e. methods).",
@@ -369,6 +374,786 @@
       "en": "°C",
       "ru": "°C",
       "tr": "°C"
+    },
+    {
+      "en": "Valid range:",
+      "ru": "Допустимый диапазон:",
+      "tr": "Geçerli aralık:"
+    },
+    {
+      "en": "Value out of range.",
+      "ru": "Значение вне диапазона.",
+      "tr": "Değer aralık dışında."
+    },
+    {
+      "en": "Cannot apply smoothing: one or more parameters are out of range.",
+      "ru": "Невозможно применить сглаживание: один или несколько параметров вне допустимого диапазона.",
+      "tr": "Yumuşatma uygulanamıyor: bir veya daha fazla parametre aralık dışında."
+    },
+    {
+      "en": "Cannot apply peak detection: one or more parameters are out of range.",
+      "ru": "Невозможно применить обнаружение пиков: один или несколько параметров вне допустимого диапазона.",
+      "tr": "Pik algılama uygulanamıyor: bir veya daha fazla parametre aralık dışında."
+    },
+    {
+      "en": "Cannot apply integration: one or more parameters are out of range.",
+      "ru": "Невозможно применить интегрирование: один или несколько параметров вне допустимого диапазона.",
+      "tr": "İntegrasyon uygulanamıyor: bir veya daha fazla parametre aralık dışında."
+    },
+    {
+      "en": "Cannot apply deconvolution: one or more parameters are out of range.",
+      "ru": "Невозможно применить деконволюцию: один или несколько параметров вне допустимого диапазона.",
+      "tr": "Dekonvolüsyon uygulanamıyor: bir veya daha fazla parametre aralık dışında."
+    },
+    {
+      "en": "Cannot apply peak symmetry: one or more parameters are out of range.",
+      "ru": "Невозможно применить анализ симметрии пиков: один или несколько параметров вне допустимого диапазона.",
+      "tr": "Pik simetri analizi uygulanamıyor: bir veya daha fazla parametre aralık dışında."
+    },
+    {
+      "en": "Pair",
+      "ru": "Пара",
+      "tr": "Çift"
+    },
+    {
+      "en": "Select",
+      "ru": "Выбор",
+      "tr": "Seç"
+    },
+    {
+      "en": "Select at least one peak.",
+      "ru": "Выберите хотя бы один пик.",
+      "tr": "En az bir pik seçin."
+    },
+    {
+      "en": "For each peak you wish to pair, enter the IDs of its partner peaks in the Pair column (comma-separated).",
+      "ru": "Для каждого пика, который требуется объединить в пару, введите идентификаторы пиков-партнёров в столбце «Пара» (через запятую).",
+      "tr": "Eşleştirmek istediğiniz her pik için, Çift sütununa ortak piklerinin ID'lerini virgülle ayırarak girin."
+    },
+    {
+      "en": "Comma-separated peak IDs to pair with this peak (e.g. 3,5)",
+      "ru": "Через запятую: идентификаторы пиков для объединения с этим пиком (напр., 3,5)",
+      "tr": "Bu pikle eşleştirilecek pik ID'leri (virgülle ayrılmış, örn. 3,5)"
+    },
+    {
+      "en": "Invalid pair entry: %s",
+      "ru": "Недопустимая запись пары: %s",
+      "tr": "Geçersiz çift girişi: %s"
+    },
+    {
+      "en": "No valid pairs defined yet.",
+      "ru": "Действительные пары ещё не определены.",
+      "tr": "Henüz geçerli çift tanımlanmadı."
+    },
+    {
+      "en": "Include all resolved peaks",
+      "ru": "Включить все разделённые пики",
+      "tr": "Çözünmüş tüm pikleri dahil et"
+    },
+    {
+      "en": "Include all peaks",
+      "ru": "Включить все пики",
+      "tr": "Tüm pikleri dahil et"
+    },
+    {
+      "en": "No baseline-resolved peaks available.",
+      "ru": "Нет доступных базисно-разделённых пиков.",
+      "tr": "Taban çizgisinde ayrılmış pik mevcut değil."
+    },
+    {
+      "en": "No peaks available.",
+      "ru": "Пики недоступны.",
+      "tr": "Mevcut pik yok."
+    },
+    {
+      "en": "Included %d baseline-resolved peak(s).",
+      "ru": "Включено базисно-разделённых пиков: %d.",
+      "tr": "%d taban çizgisinde ayrılmış pik dahil edildi."
+    },
+    {
+      "en": "Included %d peak(s).",
+      "ru": "Включено пиков: %d.",
+      "tr": "%d pik dahil edildi."
+    },
+    {
+      "en": "%d peak(s) were excluded because they elute before the dead time (t0).",
+      "ru": "Исключено пиков, элюирующих до мёртвого времени (t0): %d.",
+      "tr": "Ölü zaman (t0) öncesinde elüe olduğu için %d pik hariç tutuldu."
+    },
+    {
+      "en": "Some peaks were excluded because they elute before the dead time (t0).",
+      "ru": "Некоторые пики исключены, так как элюируют до мёртвого времени (t0).",
+      "tr": "Bazı pikler ölü zaman (t0) öncesinde elüe olduğu için hariç tutuldu."
+    },
+    {
+      "en": "Peak not eligible (not baseline-resolved)",
+      "ru": "Пик не подходит (не базисно разделён)",
+      "tr": "Pik uygun değil (taban çizgisinde ayrılmamış)"
+    },
+    {
+      "en": "Peak excluded via Manual Peak Filtering",
+      "ru": "Пик исключён через ручную фильтрацию пиков",
+      "tr": "Pik manuel pik filtreleme ile hariç tutuldu"
+    },
+    {
+      "en": "Auto-generate pairs",
+      "ru": "Авто-создание пар",
+      "tr": "Çiftleri otomatik oluştur"
+    },
+    {
+      "en": "Need at least two peaks to auto-generate pairs.",
+      "ru": "Для автоматического создания пар требуется не менее двух пиков.",
+      "tr": "Çiftleri otomatik oluşturmak için en az iki pik gereklidir."
+    },
+    {
+      "en": "Auto-generated %d sequential peak pairs.",
+      "ru": "Автоматически создано последовательных пар пиков: %d.",
+      "tr": "%d sıralı pik çifti otomatik olarak oluşturuldu."
+    },
+    {
+      "en": "Ready: %d peak pair(s) defined.",
+      "ru": "Готово: определено пар пиков: %d.",
+      "tr": "Hazır: %d pik çifti tanımlandı."
+    },
+    {
+      "en": "Select peaks from the table to enter names and concentrations.",
+      "ru": "Выберите пики в таблице, чтобы ввести названия и концентрации.",
+      "tr": "İsim ve konsantrasyon girmek için tablodan pik seçin."
+    },
+    {
+      "en": "Concentration",
+      "ru": "Концентрация",
+      "tr": "Konsantrasyon"
+    },
+    {
+      "en": "Name",
+      "ru": "Название",
+      "tr": "İsim"
+    },
+    {
+      "en": "Show Peak IDs",
+      "ru": "Показать ID пиков",
+      "tr": "Pik Kimliklerini Göster"
+    },
+    {
+      "en": "Hide Peak IDs",
+      "ru": "Скрыть ID пиков",
+      "tr": "Pik Kimliklerini Gizle"
+    },
+    {
+      "en": "Chromatogram data not available — showing peak markers only.",
+      "ru": "Данные хроматограммы недоступны — отображаются только маркеры пиков.",
+      "tr": "Kromatogram verileri mevcut değil — yalnızca pik işaretleri gösteriliyor."
+    },
+    {
+      "en": "Delete All",
+      "ru": "Удалить все",
+      "tr": "Tümünü Sil"
+    },
+    {
+      "en": "Are you sure you want to delete all pairs? This cannot be undone.",
+      "ru": "Удалить все пары? Это действие невозможно отменить.",
+      "tr": "Tüm çiftleri silmek istediğinizden emin misiniz? Bu işlem geri alınamaz."
+    },
+    {
+      "en": "All pairs cleared.",
+      "ru": "Все пары удалены.",
+      "tr": "Tüm çiftler silindi."
+    },
+    {
+      "en": "Critical Width — smallest peak width (in chromatogram points) considered valid; baseline regions are calculated using this as the minimum peak-width threshold",
+      "ru": "Критическая ширина — наименьшая ширина пика (в точках хроматограммы), считающаяся допустимой; используется как минимальный пороговый параметр ширины пика при расчёте базовой линии",
+      "tr": "Kritik Genişlik — geçerli sayılan en küçük pik genişliği (kromatogram noktası cinsinden); taban çizgisi bölgeleri bu değer minimum pik-genişliği eşiği olarak alınarak hesaplanır"
+    },
+    {
+      "en": "Select All",
+      "ru": "Выбрать всё",
+      "tr": "Tümünü Seç"
+    },
+    {
+      "en": "Deselect All",
+      "ru": "Снять выбор со всего",
+      "tr": "Tüm Seçimi Kaldır"
+    },
+    {
+      "en": "Pairs Assignment",
+      "ru": "Назначение пар",
+      "tr": "Çift Atamaları"
+    },
+    {
+      "en": "Add Pair",
+      "ru": "Добавить пару",
+      "tr": "Çift Ekle"
+    },
+    {
+      "en": "Remove Pair",
+      "ru": "Удалить пару",
+      "tr": "Çifti Kaldır"
+    },
+    {
+      "en": "Remove this pair",
+      "ru": "Удалить эту пару",
+      "tr": "Bu çifti kaldır"
+    },
+    {
+      "en": "Toggle pair markers",
+      "ru": "Переключить маркеры пары",
+      "tr": "Çift işaretçilerini değiştir"
+    },
+    {
+      "en": "Peak 1",
+      "ru": "Пик 1",
+      "tr": "Pik 1"
+    },
+    {
+      "en": "Peak 2",
+      "ru": "Пик 2",
+      "tr": "Pik 2"
+    },
+    {
+      "en": "Chromatogram",
+      "ru": "Хроматограмма",
+      "tr": "Kromatogram"
+    },
+    {
+      "en": "Signal",
+      "ru": "Сигнал",
+      "tr": "Sinyal"
+    },
+    {
+      "en": "Intensity",
+      "ru": "Интенсивность",
+      "tr": "Yoğunluk"
+    },
+    {
+      "en": "Retention Time (min)",
+      "ru": "Время удерживания (мин)",
+      "tr": "Alıkonma Süresi (dk)"
+    },
+    {
+      "en": "RT",
+      "ru": "ВУ",
+      "tr": "AS"
+    },
+    {
+      "en": "Pair %d",
+      "ru": "Пара %d",
+      "tr": "Çift %d"
+    },
+    {
+      "en": "Pair %d (%d-%d)",
+      "ru": "Пара %d (%d-%d)",
+      "tr": "Çift %d (%d-%d)"
+    },
+    {
+      "en": "Define at least one pair with two distinct peaks.",
+      "ru": "Определите хотя бы одну пару из двух разных пиков.",
+      "tr": "İki farklı pikten oluşan en az bir çift tanımlayın."
+    },
+    {
+      "en": "One or more pair rows are incomplete or invalid (same peak in both columns).",
+      "ru": "Одна или несколько строк пары не заполнены или недопустимы (один и тот же пик в обоих столбцах).",
+      "tr": "Bir veya daha fazla çift satırı eksik veya geçersiz (her iki sütunda da aynı pik)."
+    },
+    {
+      "en": "Duplicate pairs detected. Each pair must be unique.",
+      "ru": "Обнаружены повторяющиеся пары. Каждая пара должна быть уникальной.",
+      "tr": "Yinelenen çiftler tespit edildi. Her çift benzersiz olmalıdır."
+    },
+    {
+      "en": "Maximum %d pairs supported.",
+      "ru": "Поддерживается не более %d пар.",
+      "tr": "En fazla %d çift desteklenir."
+    },
+    {
+      "en": "Column Length (mm) — physical length of the HPLC column. Valid range: 5-300 mm.",
+      "ru": "Длина колонки (мм) — физическая длина ВЭЖХ-колонки. Допустимый диапазон: 5-300 мм.",
+      "tr": "Kolon Uzunluğu (mm) — HPLC kolonun fiziksel uzunluğu. Geçerli aralık: 5-300 mm."
+    },
+    {
+      "en": "Particle Size (µm) — stationary-phase particle diameter. Valid range: 1-10 µm.",
+      "ru": "Размер частиц (мкм) — диаметр частиц неподвижной фазы. Допустимый диапазон: 1-10 мкм.",
+      "tr": "Partikül Boyutu (µm) — sabit faz partikül çapı. Geçerli aralık: 1-10 µm."
+    },
+    {
+      "en": "Back Pressure (bar) — operating pressure of the column. Conventional HPLC: 50-400 bar; UHPLC may exceed 1000 bar",
+      "ru": "Давление на выходе (бар) — рабочее давление колонки. Обычная ВЭЖХ: 50-400 бар; УВЭЖХ может превышать 1000 бар",
+      "tr": "Geri Basınç (bar) — kolon işletim basıncı. Konvansiyonel HPLC: 50-400 bar; UHPLC 1000 bar'ı aşabilir"
+    },
+    {
+      "en": "Mobile Phase Viscosity (mPa·s) — viscosity of the mobile phase. Valid range: 0.1-10 mPa·s.",
+      "ru": "Вязкость подвижной фазы (мПа·с) — вязкость подвижной фазы. Допустимый диапазон: 0,1-10 мПа·с.",
+      "tr": "Mobil Faz Viskozitesi (mPa·s) — mobil faz viskozitesi. Geçerli aralık: 0,1-10 mPa·s."
+    },
+    {
+      "en": "Dead Time (minutes) — retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak.",
+      "ru": "Мёртвое время (минуты) — время удерживания неудерживаемого маркера (t0). Сверху ограничено временем удерживания предпоследнего обнаруженного пика.",
+      "tr": "Ölü Zaman (dakika) — alıkonulmamış belirleyicinin alıkonma süresi (t0). Yukarıdan tespit edilmiş sondan bir önceki pikin alıkonma süresi ile sınırlıdır."
+    },
+    {
+      "en": "Dead Time Peak — index of the detected peak treated as the t0 marker. Must be in 1..(n_peaks − 1) so at least one real peak elutes after t0.",
+      "ru": "Пик мёртвого времени — индекс обнаруженного пика, используемого как маркер t0. Должен быть в диапазоне 1..(n_пиков − 1), чтобы хотя бы один реальный пик элюировал после t0.",
+      "tr": "Ölü Zaman Piki — t0 belirleyicisi olarak kullanılan tespit edilmiş pikin indeksi. 1..(n_pik − 1) aralığında olmalıdır; böylece t0'dan sonra en az bir gerçek pik elüe eder."
+    },
+    {
+      "en": "Flow Rate (mL/min) — mobile-phase flow rate. Valid range: 0.02-100 mL/min.",
+      "ru": "Скорость потока (мл/мин) — скорость потока подвижной фазы. Допустимый диапазон: 0,02-100 мл/мин.",
+      "tr": "Akış Hızı (mL/dk) — mobil faz akış hızı. Geçerli aralık: 0,02-100 mL/dk."
+    },
+    {
+      "en": "Column Internal Diameter (mm) — inner bore of the column. Valid range: 0.075-50 mm.",
+      "ru": "Внутренний диаметр колонки (мм) — внутренний диаметр колонки. Допустимый диапазон: 0,075-50 мм.",
+      "tr": "Kolon İç Çapı (mm) — kolon iç çapı. Geçerli aralık: 0,075-50 mm."
+    },
+    {
+      "en": "Temperature (°C) — mobile-phase temperature for viscosity calculation. The valid range is determined dynamically from the selected mobile-phase components (most restrictive intersection of their Vogel + DIPPR105 temperature ranges; for aqueous binary mixtures, the experimental interpolation table's range applies).",
+      "ru": "Температура (°C) — температура подвижной фазы для расчёта вязкости. Допустимый диапазон определяется динамически по выбранным компонентам (наиболее ограничительное пересечение их диапазонов Vogel и DIPPR105; для водно-органических бинарных смесей применяется диапазон экспериментальной таблицы интерполяции).",
+      "tr": "Sıcaklık (°C) — viskozite hesaplaması için mobil faz sıcaklığı. Geçerli aralık seçilen mobil faz bileşenlerine göre dinamik olarak belirlenir (bileşenlerin Vogel + DIPPR105 sıcaklık aralıklarının en kısıtlayıcı kesişimi; sulu ikili karışımlar için deneysel interpolasyon tablosunun aralığı geçerlidir)."
+    },
+    {
+      "en": "Critical Width — smallest peak width (in chromatogram points) considered valid. Valid range: 1 to the maximum peak width from the Peak Table.",
+      "ru": "Критическая ширина — наименьшая ширина пика (в точках хроматограммы), считающаяся допустимой. Допустимый диапазон: от 1 до максимальной ширины пика из таблицы пиков.",
+      "tr": "Kritik Genişlik — geçerli sayılan en küçük pik genişliği (kromatogram noktası cinsinden). Geçerli aralık: 1 ile Pik Tablosundaki maksimum pik genişliği arasında."
+    },
+    {
+      "en": "Total Fraction",
+      "ru": "Сумма долей",
+      "tr": "Toplam Fraksiyon"
+    },
+    {
+      "en": "Equalize",
+      "ru": "Уравнять",
+      "tr": "Eşitle"
+    },
+    {
+      "en": "Fraction — proportion of this component in the mobile phase. Must be greater than 0 and ≤ 1. All fractions across components must sum to 1 (small rounding tolerated for 3+ components).",
+      "ru": "Доля — доля данного компонента в подвижной фазе. Должна быть больше 0 и не превышать 1. Сумма всех долей должна быть равна 1 (для 3+ компонентов допускается небольшая погрешность округления).",
+      "tr": "Fraksiyon — bu bileşenin mobil fazdaki oranı. 0'dan büyük ve ≤ 1 olmalıdır. Tüm bileşenlerin fraksiyonları toplamı 1 olmalıdır (3+ bileşen için küçük yuvarlama toleransı vardır)."
+    },
+    {
+      "en": "Fractions must sum to 1.",
+      "ru": "Сумма долей должна равняться 1.",
+      "tr": "Fraksiyonların toplamı 1 olmalıdır."
+    },
+    {
+      "en": "Report Font Size — point size of body text in the generated report. Valid range: 8-36 pt.",
+      "ru": "Размер шрифта отчёта — размер шрифта основного текста в pt в генерируемом отчёте. Допустимый диапазон: 8-36 pt.",
+      "tr": "Rapor Yazı Boyutu — oluşturulan rapordaki gövde metninin punto boyutu. Geçerli aralık: 8-36 pt."
+    },
+    {
+      "en": "Metric",
+      "ru": "Метрика",
+      "tr": "Metrik"
+    },
+    {
+      "en": "Value",
+      "ru": "Значение",
+      "tr": "Değer"
+    },
+    {
+      "en": "Units",
+      "ru": "Единицы",
+      "tr": "Birimler"
+    },
+    {
+      "en": "Specification",
+      "ru": "Спецификация",
+      "tr": "Spesifikasyon"
+    },
+    {
+      "en": "EP — European Pharmacopoeia plate count. N = 5.54 × (tR / W½)² using the peak width at half height.",
+      "ru": "EP — число теоретических тарелок по Европейской фармакопее. N = 5,54 × (tR / W½)² по ширине пика на половине высоты.",
+      "tr": "EP — Avrupa Farmakopesi teorik tabaka sayısı. N = 5,54 × (tR / W½)², yarı yükseklikteki pik genişliği kullanılarak."
+    },
+    {
+      "en": "AH — Plate count using the Asymmetric Height method (peak width at 10% height with asymmetry correction).",
+      "ru": "AH — число тарелок по методу асимметричной высоты (ширина пика на 10% высоты с поправкой на асимметрию).",
+      "tr": "AH — Asimetrik Yükseklik yöntemi ile tabaka sayısı (10% yükseklikte pik genişliği, asimetri düzeltmesi ile)."
+    },
+    {
+      "en": "S5 — Plate count using sigma at 5σ peak width (statistical moments method).",
+      "ru": "S5 — число тарелок по сигме при ширине пика в 5σ (метод статистических моментов).",
+      "tr": "S5 — 5σ pik genişliğinde sigma kullanılarak tabaka sayısı (istatistiksel momentler yöntemi)."
+    },
+    {
+      "en": "EMG — Plate count from the Exponentially Modified Gaussian model (Foley-Dorsey).",
+      "ru": "EMG — число тарелок по модели экспоненциально модифицированной гауссианы (Foley-Dorsey).",
+      "tr": "EMG — Üstel Modifiye Gaussian modelinden tabaka sayısı (Foley-Dorsey)."
+    },
+    {
+      "en": "As — USP asymmetry factor. (a + b) / 2a, measured at 5% peak height. Ideal range: 0.8 – 1.2.",
+      "ru": "As — фактор асимметрии USP. (a + b) / 2a, измеряется на 5% высоты пика. Идеальный диапазон: 0,8 – 1,2.",
+      "tr": "As — USP asimetri faktörü. (a + b) / 2a, %5 pik yüksekliğinde ölçülür. İdeal aralık: 0,8 – 1,2."
+    },
+    {
+      "en": "Tf — USP tailing factor. (a + b) / 2a, measured at 5% peak height by USP <621>. Ideal range: 0.8 – 1.2.",
+      "ru": "Tf — фактор хвостования USP. (a + b) / 2a, измеряется на 5% высоты пика согласно USP <621>. Идеальный диапазон: 0,8 – 1,2.",
+      "tr": "Tf — USP kuyruklanma faktörü. (a + b) / 2a, USP <621>'e göre %5 pik yüksekliğinde ölçülür. İdeal aralık: 0,8 – 1,2."
+    },
+    {
+      "en": "left",
+      "ru": "осталось",
+      "tr": "kaldı"
+    },
+    {
+      "en": "Liquid-chromatography quality-control software for analytical-method development and report generation.",
+      "ru": "Программное обеспечение для контроля качества жидкостной хроматографии: разработка аналитических методов и формирование отчётов.",
+      "tr": "Sıvı kromatografisi kalite kontrol yazılımı: analitik yöntem geliştirme ve rapor oluşturma."
+    },
+    {
+      "en": "Developer:",
+      "ru": "Разработчик:",
+      "tr": "Geliştirici:"
+    },
+    {
+      "en": "Company:",
+      "ru": "Компания:",
+      "tr": "Şirket:"
+    },
+    {
+      "en": "Website:",
+      "ru": "Сайт:",
+      "tr": "Web Sitesi:"
+    },
+    {
+      "en": "Contact:",
+      "ru": "Контакт:",
+      "tr": "İletişim:"
+    },
+    {
+      "en": "All rights reserved.",
+      "ru": "Все права защищены.",
+      "tr": "Tüm hakları saklıdır."
+    },
+    {
+      "en": "Close",
+      "ru": "Закрыть",
+      "tr": "Kapat"
+    },
+    {
+      "en": "Manual Amplitude Threshold — fixed signal-intensity cutoff for peak detection. Valid range: 0 to the maximum signal value in the loaded chromatogram.",
+      "ru": "Ручной порог амплитуды — фиксированный порог интенсивности сигнала для обнаружения пиков. Допустимый диапазон: от 0 до максимального значения сигнала в загруженной хроматограмме.",
+      "tr": "Manuel Genlik Eşiği — pik tespiti için sabit sinyal yoğunluğu kesim değeri. Geçerli aralık: 0 ile yüklü kromatogramdaki maksimum sinyal değeri arasında."
+    },
+    {
+      "en": "Peaks 1",
+      "ru": "Пики 1",
+      "tr": "Pikler 1"
+    },
+    {
+      "en": "Peaks 2",
+      "ru": "Пики 2",
+      "tr": "Pikler 2"
+    },
+    {
+      "en": "Peak indices to model. Enter a comma-separated list (e.g. 1,3,5), a range (e.g. 1:3), or the keyword 'all'.",
+      "ru": "Индексы пиков для моделирования. Введите список через запятую (например, 1,3,5), диапазон (например, 1:3) или слово 'all'.",
+      "tr": "Modellenecek pik indeksleri. Virgülle ayrılmış liste (örn. 1,3,5), aralık (örn. 1:3) veya 'all' anahtar kelimesini girin."
+    },
+    {
+      "en": "First peak in each resolution pair. Enter a comma-separated list (e.g. 1,3,5), a range (e.g. 1:3), or the keyword 'all'.",
+      "ru": "Первый пик в каждой паре разрешения. Введите список через запятую (например, 1,3,5), диапазон (например, 1:3) или слово 'all'.",
+      "tr": "Her çözünürlük çiftindeki ilk pik. Virgülle ayrılmış liste (örn. 1,3,5), aralık (örn. 1:3) veya 'all' anahtar kelimesini girin."
+    },
+    {
+      "en": "Second peak in each resolution pair. Enter a comma-separated list (e.g. 2,4,6), a range (e.g. 2:4), or the keyword 'all'. Must have the same number of entries as Peaks 1.",
+      "ru": "Второй пик в каждой паре разрешения. Введите список через запятую (например, 2,4,6), диапазон (например, 2:4) или слово 'all'. Должно содержать столько же записей, сколько в «Пики 1».",
+      "tr": "Her çözünürlük çiftindeki ikinci pik. Virgülle ayrılmış liste (örn. 2,4,6), aralık (örn. 2:4) veya 'all' anahtar kelimesini girin. Pikler 1 ile aynı sayıda kayıt içermelidir."
+    },
+    {
+      "en": "Peak indices for which to compute Retention Factor (k'). Enter a comma-separated list (e.g. 1,3,5), a range (e.g. 1:3), or the keyword 'all'.",
+      "ru": "Индексы пиков, для которых вычисляется фактор удерживания (k'). Введите список через запятую (например, 1,3,5), диапазон (например, 1:3) или слово 'all'.",
+      "tr": "Tutulma Faktörü (k') hesaplanacak pik indeksleri. Virgülle ayrılmış liste (örn. 1,3,5), aralık (örn. 1:3) veya 'all' anahtar kelimesini girin."
+    },
+    {
+      "en": "First peak in each separation pair. Enter a comma-separated list (e.g. 1,3,5), a range (e.g. 1:3), or the keyword 'all'.",
+      "ru": "Первый пик в каждой паре разделения. Введите список через запятую (например, 1,3,5), диапазон (например, 1:3) или слово 'all'.",
+      "tr": "Her ayrım çiftindeki ilk pik. Virgülle ayrılmış liste (örn. 1,3,5), aralık (örn. 1:3) veya 'all' anahtar kelimesini girin."
+    },
+    {
+      "en": "Second peak in each separation pair. Enter a comma-separated list (e.g. 2,4,6), a range (e.g. 2:4), or the keyword 'all'. Must have the same number of entries as Peaks 1.",
+      "ru": "Второй пик в каждой паре разделения. Введите список через запятую (например, 2,4,6), диапазон (например, 2:4) или слово 'all'. Должно содержать столько же записей, сколько в «Пики 1».",
+      "tr": "Her ayrım çiftindeki ikinci pik. Virgülle ayrılmış liste (örn. 2,4,6), aralık (örn. 2:4) veya 'all' anahtar kelimesini girin. Pikler 1 ile aynı sayıda kayıt içermelidir."
+    },
+    {
+      "en": "Number in parentheses shows how many peaks are still available.",
+      "ru": "Число в скобках показывает, сколько пиков ещё доступно.",
+      "tr": "Parantez içindeki sayı kaç pikin hâlâ kullanılabilir olduğunu gösterir."
+    },
+    {
+      "en": "Detect peaks first to enable peak selection.",
+      "ru": "Сначала обнаружьте пики, чтобы включить выбор пиков.",
+      "tr": "Pik seçimini etkinleştirmek için önce pikleri tespit edin."
+    },
+    {
+      "en": "Detect peaks and set Peak Indices to enable tracking.",
+      "ru": "Обнаружьте пики и установите «Индексы пиков», чтобы включить отслеживание.",
+      "tr": "Takibi etkinleştirmek için pikleri tespit edin ve «Pik İndeksleri» değerini ayarlayın."
+    },
+    {
+      "en": "Provide a comma-separated name for each of the %d selected peaks. Badge shows provided / expected count.",
+      "ru": "Укажите через запятую название для каждого из %d выбранных пиков. Бейдж показывает количество указанных / ожидаемых.",
+      "tr": "Seçili %d pikin her biri için virgülle ayrılmış bir ad girin. Rozet, girilen / beklenen sayısını gösterir."
+    },
+    {
+      "en": "Provide a comma-separated concentration for each of the %d selected peaks. Badge shows provided / expected count.",
+      "ru": "Укажите через запятую концентрацию для каждого из %d выбранных пиков. Бейдж показывает количество указанных / ожидаемых.",
+      "tr": "Seçili %d pikin her biri için virgülle ayrılmış bir konsantrasyon girin. Rozet, girilen / beklenen sayısını gösterir."
+    },
+    {
+      "en": "Not filtered",
+      "ru": "Не фильтруется",
+      "tr": "Filtrelenmedi"
+    },
+    {
+      "en": "FastChrom critical width — minimum number of consecutive baseline points used to detect baseline-over-signal regions during FastChrom baseline correction. Valid range: 0 (no correction) to one fifth of the chromatogram length.",
+      "ru": "Критическая ширина FastChrom — минимальное число последовательных точек базовой линии для обнаружения областей, где базовая линия превышает сигнал, во время коррекции FastChrom. Допустимый диапазон: 0 (без коррекции) до одной пятой длины хроматограммы.",
+      "tr": "FastChrom kritik genişliği — FastChrom temel çizgi düzeltmesi sırasında temel çizginin sinyalin üzerinde olduğu bölgeleri tespit etmek için kullanılan ardışık temel çizgi noktalarının minimum sayısı. Geçerli aralık: 0 (düzeltme yok) ile kromatogram uzunluğunun beşte biri arasında."
+    },
+    {
+      "en": "Open Viscosity Calculation panel",
+      "ru": "Открыть панель «Расчёт вязкости»",
+      "tr": "Viskozite Hesaplama panelini aç"
+    },
+    {
+      "en": "Eta",
+      "ru": "Эта",
+      "tr": "Eta"
+    },
+    {
+      "en": "Lambda — ALS smoothing exponent (applied as 10^lambda). Higher values give smoother baselines. Valid range: 0-12.",
+      "ru": "Лямбда — экспонента сглаживания ALS (применяется как 10^lambda). Большие значения дают более гладкие базовые линии. Допустимый диапазон: 0-12.",
+      "tr": "Lambda — ALS yumuşatma üssü (10^lambda olarak uygulanır). Daha yüksek değerler daha pürüzsüz temel çizgiler verir. Geçerli aralık: 0-12."
+    },
+    {
+      "en": "p — ALS asymmetry weight (positive). Smaller values pull the baseline below the signal more aggressively. Valid range: 0.001-0.999.",
+      "ru": "p — весовой коэффициент асимметрии ALS (положительный). Меньшие значения сильнее тянут базовую линию ниже сигнала. Допустимый диапазон: 0.001-0.999.",
+      "tr": "p — ALS asimetri ağırlığı (pozitif). Daha küçük değerler temel çizgiyi sinyalin altına daha agresif şekilde çeker. Geçerli aralık: 0.001-0.999."
+    },
+    {
+      "en": "Precision — ALS convergence tolerance. Smaller values require tighter convergence. Valid range: 1e-12 to 1.",
+      "ru": "Точность — допуск сходимости ALS. Меньшие значения требуют более жёсткой сходимости. Допустимый диапазон: 1e-12 до 1.",
+      "tr": "Hassasiyet — ALS yakınsama toleransı. Daha küçük değerler daha sıkı yakınsama gerektirir. Geçerli aralık: 1e-12 ile 1 arasında."
+    },
+    {
+      "en": "Max Iterations — maximum number of ALS iterations before giving up if convergence is not reached. Valid range: 1-10000.",
+      "ru": "Макс. итераций — максимальное число итераций ALS до прекращения, если сходимость не достигнута. Допустимый диапазон: 1-10000.",
+      "tr": "Maks. İterasyon — yakınsama sağlanmazsa vazgeçilmeden önceki maksimum ALS iterasyonu sayısı. Geçerli aralık: 1-10000."
+    },
+    {
+      "en": "Threshold — baseline position relative to the noise component. 0 = noise floor, 1 = noise ceiling. Valid range: 0-1.",
+      "ru": "Порог — положение базовой линии относительно шумовой составляющей. 0 = пол шума, 1 = потолок шума. Допустимый диапазон: 0-1.",
+      "tr": "Eşik — gürültü bileşenine göre temel çizginin konumu. 0 = gürültü tabanı, 1 = gürültü tavanı. Geçerli aralık: 0-1."
+    },
+    {
+      "en": "Alpha — high-pass filter coefficient. Values closer to 1 retain more low-frequency signal. Valid range: 0-1.",
+      "ru": "Альфа — коэффициент фильтра высоких частот. Значения ближе к 1 сохраняют больше низкочастотного сигнала. Допустимый диапазон: 0-1.",
+      "tr": "Alfa — yüksek geçiren filtre katsayısı. 1'e yakın değerler daha fazla düşük frekanslı sinyali korur. Geçerli aralık: 0-1."
+    },
+    {
+      "en": "Baseline Fraction — fraction of low-intensity segments assumed to be baseline. Valid range: 0.01-1.",
+      "ru": "Доля базовой линии — доля сегментов с низкой интенсивностью, считающихся базовой линией. Допустимый диапазон: 0.01-1.",
+      "tr": "Temel Çizgi Oranı — temel çizgi olarak kabul edilen düşük yoğunluklu segmentlerin oranı. Geçerli aralık: 0.01-1."
+    },
+    {
+      "en": "Segments — number of segments to divide the filtered signal into. Upper bound = one tenth of the chromatogram length, so each segment is wide enough for a meaningful standard deviation. Valid range: 2 to N/10.",
+      "ru": "Сегменты — число сегментов, на которые разбивается отфильтрованный сигнал. Верхняя граница = одна десятая длины хроматограммы, чтобы каждый сегмент был достаточно широк для осмысленного стандартного отклонения. Допустимый диапазон: от 2 до N/10.",
+      "tr": "Segmentler — filtrelenmiş sinyalin bölündüğü segment sayısı. Üst sınır = kromatogram uzunluğunun onda biri, böylece her segment anlamlı bir standart sapma için yeterince geniş olur. Geçerli aralık: 2 ile N/10 arasında."
+    },
+    {
+      "en": "Signal Window — width (in points) of the window placed around detected signal points. Upper bound = one tenth of the chromatogram length. Valid range: 1 to N/10.",
+      "ru": "Окно сигнала — ширина (в точках) окна, размещённого вокруг обнаруженных точек сигнала. Верхняя граница = одна десятая длины хроматограммы. Допустимый диапазон: от 1 до N/10.",
+      "tr": "Sinyal Penceresi — tespit edilen sinyal noktaları etrafına yerleştirilen pencerenin genişliği (nokta cinsinden). Üst sınır = kromatogram uzunluğunun onda biri. Geçerli aralık: 1 ile N/10 arasında."
+    },
+    {
+      "en": "Eta — ISREA convergence criterion. Lower values mean tighter convergence and more iterations. Valid range: 0.1-10.",
+      "ru": "Эта — критерий сходимости ISREA. Меньшие значения означают более жёсткую сходимость и большее число итераций. Допустимый диапазон: 0.1-10.",
+      "tr": "Eta — ISREA yakınsama ölçütü. Daha düşük değerler daha sıkı yakınsama ve daha fazla iterasyon anlamına gelir. Geçerli aralık: 0.1-10."
+    },
+    {
+      "en": "Max Iterations — maximum number of ISREA iterations before giving up if convergence is not reached. Valid range: 1-10000.",
+      "ru": "Макс. итераций — максимальное число итераций ISREA до прекращения, если сходимость не достигнута. Допустимый диапазон: 1-10000.",
+      "tr": "Maks. İterasyon — yakınsama sağlanmazsa vazgeçilmeden önceki maksimum ISREA iterasyonu sayısı. Geçerli aralık: 1-10000."
+    },
+    {
+      "en": "Degree — polynomial fit degree. Higher degrees fit more complex baselines but can become numerically unstable. Valid range: 1-12.",
+      "ru": "Степень — степень полиномиальной аппроксимации. Более высокие степени описывают более сложные базовые линии, но могут становиться численно неустойчивыми. Допустимый диапазон: 1-12.",
+      "tr": "Derece — polinom uyum derecesi. Daha yüksek dereceler daha karmaşık temel çizgilere uyar ancak sayısal olarak kararsız hale gelebilir. Geçerli aralık: 1-12."
+    },
+    {
+      "en": "Precision — polynomial-fit convergence tolerance. Smaller values require tighter convergence. Valid range: 1e-8 to 1.",
+      "ru": "Точность — допуск сходимости полиномиальной аппроксимации. Меньшие значения требуют более жёсткой сходимости. Допустимый диапазон: 1e-8 до 1.",
+      "tr": "Hassasiyet — polinom uyum yakınsama toleransı. Daha küçük değerler daha sıkı yakınsama gerektirir. Geçerli aralık: 1e-8 ile 1 arasında."
+    },
+    {
+      "en": "Max Iterations — maximum number of polynomial-fit iterations before giving up if convergence is not reached. Valid range: 1-10000.",
+      "ru": "Макс. итераций — максимальное число итераций полиномиальной аппроксимации до прекращения, если сходимость не достигнута. Допустимый диапазон: 1-10000.",
+      "tr": "Maks. İterasyon — yakınsama sağlanmazsa vazgeçilmeden önceki maksimum polinom uyum iterasyonu sayısı. Geçerli aralık: 1-10000."
+    },
+    {
+      "en": "Output data will appear here",
+      "ru": "Здесь появятся выходные данные",
+      "tr": "Çıktı verisi burada görünecek"
+    },
+    {
+      "en": "Load a chromatogram on the File Data Import tab to begin.",
+      "ru": "Загрузите хроматограмму на вкладке «Импорт файлов данных», чтобы начать.",
+      "tr": "Başlamak için Dosya Veri İçe Aktarma sekmesinden bir kromatogram yükleyin."
+    },
+    {
+      "en": "Click \"Apply Peak Detection\" to generate output.",
+      "ru": "Нажмите «Применить обнаружение пиков», чтобы создать вывод.",
+      "tr": "Çıktı oluşturmak için \"Pik Tespitini Uygula\" düğmesine tıklayın."
+    },
+    {
+      "en": "Click \"Apply Integration\" to generate output.",
+      "ru": "Нажмите «Применить интегрирование», чтобы создать вывод.",
+      "tr": "Çıktı oluşturmak için \"Entegrasyonu Uygula\" düğmesine tıklayın."
+    },
+    {
+      "en": "Click \"Apply Deconvolution\" to generate output.",
+      "ru": "Нажмите «Применить деконволюцию», чтобы создать вывод.",
+      "tr": "Çıktı oluşturmak için \"Dekonvolüsyonu Uygula\" düğmesine tıklayın."
+    },
+    {
+      "en": "Click \"Apply Modelling\" to generate output.",
+      "ru": "Нажмите «Применить моделирование», чтобы создать вывод.",
+      "tr": "Çıktı oluşturmak için \"Modellemeyi Uygula\" düğmesine tıklayın."
+    },
+    {
+      "en": "Select a data source and upload a file to begin.",
+      "ru": "Выберите источник данных и загрузите файл, чтобы начать.",
+      "tr": "Başlamak için bir veri kaynağı seçin ve dosya yükleyin."
+    },
+    {
+      "en": "Click \"Calculate Baseline\" to generate output.",
+      "ru": "Нажмите «Вычислить базовую линию», чтобы создать вывод.",
+      "tr": "Çıktı oluşturmak için \"Temel Çizgiyi Hesapla\" düğmesine tıklayın."
+    },
+    {
+      "en": "Click \"Apply Smoothing\" to generate output.",
+      "ru": "Нажмите «Применить сглаживание», чтобы создать вывод.",
+      "tr": "Çıktı oluşturmak için \"Yumuşatmayı Uygula\" düğmesine tıklayın."
+    },
+    {
+      "en": "Click \"Calculate\" to generate output.",
+      "ru": "Нажмите «Вычислить», чтобы создать вывод.",
+      "tr": "Çıktı oluşturmak için \"Hesapla\" düğmesine tıklayın."
+    },
+    {
+      "en": "Click \"Calculate Viscosity\" to generate output.",
+      "ru": "Нажмите «Вычислить вязкость», чтобы создать вывод.",
+      "tr": "Çıktı oluşturmak için \"Viskoziteyi Hesapla\" düğmesine tıklayın."
+    },
+    {
+      "en": "and",
+      "ru": "и",
+      "tr": "ve"
+    },
+    {
+      "en": "peaks left",
+      "ru": "пиков осталось",
+      "tr": "pik kaldı"
+    },
+    {
+      "en": "Some peaks are excluded.",
+      "ru": "Некоторые пики исключены.",
+      "tr": "Bazı pikler hariç tutuldu."
+    },
+    {
+      "en": "peaks available for selection.",
+      "ru": "пиков доступно для выбора.",
+      "tr": "pik seçim için mevcut."
+    },
+    {
+      "en": "Dead Time",
+      "ru": "Мертвое время",
+      "tr": "Ölü Zaman"
+    },
+    {
+      "en": " (not available)",
+      "ru": " (недоступно)",
+      "tr": " (mevcut değil)"
+    },
+    {
+      "en": ", and ",
+      "ru": " и ",
+      "tr": " ve "
+    },
+    {
+      "en": "-",
+      "ru": "-",
+      "tr": "-"
+    },
+    {
+      "en": "...",
+      "ru": "...",
+      "tr": "..."
+    },
+    {
+      "en": "Data exported successfully to ",
+      "ru": "Данные успешно экспортированы в ",
+      "tr": "Veriler başarıyla dışa aktarıldı: "
+    },
+    {
+      "en": "Specific Permeability",
+      "ru": "Удельная проницаемость",
+      "tr": "Özgül Geçirgenlik"
+    },
+    {
+      "en": "Apply baseline correction to see the corrected chromatogram here.",
+      "ru": "Примените коррекцию базовой линии, чтобы увидеть исправленную хроматограмму здесь.",
+      "tr": "Düzeltilmiş kromatogramı burada görmek için temel çizgi düzeltmesini uygulayın."
+    },
+    {
+      "en": "Use Visual Select or Auto-generate",
+      "ru": "Используйте визуальный выбор или авто-генерацию",
+      "tr": "Görsel seçim veya otomatik oluşturma kullanın"
+    },
+    {
+      "en": "First peak in each resolution pair. Use Visual Select or Auto-generate pairs buttons to choose peaks.",
+      "ru": "Первый пик в каждой паре разрешения. Используйте кнопки «Визуальный выбор» или «Авто-создание пар» для выбора пиков.",
+      "tr": "Her çözünürlük çiftindeki ilk pik. Pikleri seçmek için Görsel Seç veya Çiftleri Otomatik Oluştur düğmelerini kullanın."
+    },
+    {
+      "en": "First peak in each resolution pair. Use Visual Select or Auto-generate pairs to choose peaks.",
+      "ru": "Первый пик в каждой паре разрешения. Используйте визуальный выбор или авто-генерацию пар для выбора пиков.",
+      "tr": "Her çözünürlük çiftindeki ilk pik. Pikleri seçmek için Görsel Seç veya Çiftleri Otomatik Oluştur seçeneğini kullanın."
+    },
+    {
+      "en": "Second peak in each resolution pair. Use Visual Select or Auto-generate pairs buttons to choose peaks.",
+      "ru": "Второй пик в каждой паре разрешения. Используйте кнопки «Визуальный выбор» или «Авто-создание пар» для выбора пиков.",
+      "tr": "Her çözünürlük çiftindeki ikinci pik. Pikleri seçmek için Görsel Seç veya Çiftleri Otomatik Oluştur düğmelerini kullanın."
+    },
+    {
+      "en": "Second peak in each resolution pair. Use Visual Select or Auto-generate pairs to choose peaks.",
+      "ru": "Второй пик в каждой паре разрешения. Используйте визуальный выбор или авто-генерацию пар для выбора пиков.",
+      "tr": "Her çözünürlük çiftindeki ikinci pik. Pikleri seçmek için Görsel Seç veya Çiftleri Otomatik Oluştur seçeneğini kullanın."
+    },
+    {
+      "en": "First peak in each separation pair. Use Visual Select or Auto-generate pairs buttons to choose peaks.",
+      "ru": "Первый пик в каждой паре разделения. Используйте кнопки «Визуальный выбор» или «Авто-создание пар» для выбора пиков.",
+      "tr": "Her ayırma çiftindeki ilk pik. Pikleri seçmek için Görsel Seç veya Çiftleri Otomatik Oluştur düğmelerini kullanın."
+    },
+    {
+      "en": "First peak in each separation pair. Use Visual Select or Auto-generate pairs to choose peaks.",
+      "ru": "Первый пик в каждой паре разделения. Используйте визуальный выбор или авто-генерацию пар для выбора пиков.",
+      "tr": "Her ayırma çiftindeki ilk pik. Pikleri seçmek için Görsel Seç veya Çiftleri Otomatik Oluştur seçeneğini kullanın."
+    },
+    {
+      "en": "Second peak in each separation pair. Use Visual Select or Auto-generate pairs buttons to choose peaks.",
+      "ru": "Второй пик в каждой паре разделения. Используйте кнопки «Визуальный выбор» или «Авто-создание пар» для выбора пиков.",
+      "tr": "Her ayırma çiftindeki ikinci pik. Pikleri seçmek için Görsel Seç veya Çiftleri Otomatik Oluştur düğmelerini kullanın."
+    },
+    {
+      "en": "Second peak in each separation pair. Use Visual Select or Auto-generate pairs to choose peaks.",
+      "ru": "Второй пик в каждой паре разделения. Используйте визуальный выбор или авто-генерацию пар для выбора пиков.",
+      "tr": "Her ayırma çiftindeki ikinci pik. Pikleri seçmek için Görsel Seç veya Çiftleri Otomatik Oluştur seçeneğini kullanın."
+    },
+    {
+      "en": "Peak indices for which to compute Retention Factor (k'). Use Visual Select or Include all peaks buttons to choose peaks.",
+      "ru": "Индексы пиков для расчёта фактора удерживания (k'). Используйте кнопки «Визуальный выбор» или «Включить все пики» для выбора пиков.",
+      "tr": "Tutma Faktörü (k') hesaplanacak pik indeksleri. Pikleri seçmek için Görsel Seç veya Tüm Pikleri Dahil Et düğmelerini kullanın."
     }
   ]
 }

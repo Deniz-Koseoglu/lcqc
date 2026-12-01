@@ -14,6 +14,8 @@
     "decsep": { "selected": "auto" },
     "fix_names": { "value": true },
     "fil_cols": { "value": true },
+    "pda_wavelengths": { "value": "" },
+    "ms_mz": { "value": "" },
 
     "csv_trange_lower": { "value": "" },
     "csv_trange_upper": { "value": "" },
@@ -180,7 +182,7 @@
       "manual_crit_tplate": { "value": true},
       "crit_w_tplate": { "value": 5 },
       "deltap": { "value": 10 },
-      "visc": { "value": 8 },
+      "visc": { "value": 3 },
       "t0_mode": { "selected": "peak" },
       "t0_manual": { "value": 0 },
       "t0_peak_index": { "value": 1 },
@@ -193,7 +195,7 @@
       "flow": { "value": 10 },
       "id": { "value": 8 },
       "deltap": { "value": 10 },
-      "visc": { "value": 8 },
+      "visc": { "value": 3 },
       "dp": { "value": 5 }
     },
     "visc": {
@@ -210,9 +212,10 @@
     "pcons":"",
     "add_tpa":false,
     "add_addmets":false,
+    "add_asym":false,
     "metric_EP":true,
     "metric_AH":true,
-    "metric_S5":true,
+    "metric_S5":false,
     "metric_EMG":false,
     "metric_As":false,
     "metric_Tf":false,

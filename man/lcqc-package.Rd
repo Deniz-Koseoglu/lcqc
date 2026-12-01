@@ -6,7 +6,7 @@
 \alias{lcqc-package}
 \title{lcqc: Chromatographic Peak Detection, Analysis, and Reporting}
 \description{
-LCQC is used to automatically detect, process, and analyze chromatographic peaks for various metrics relevant to quality control of liquid chromatographic (HPLC) columns. Functions for baseline correction, chromatogram smoothing, peak detection and integration, non-linear iterative curve fitting (peak deconvolution), performance metric calculations, and automated reporting are included.
+LCQC is used to automatically detect, process, and analyze chromatographic peaks for various metrics relevant to quality control of liquid chromatographic (HPLC) columns. Functions for baseline correction, chromatogram smoothing, peak detection and integration, non-linear iterative curve fitting (peak deconvolution), performance metric calculations, and automated reporting are included. Chromatograms are imported natively (in pure R) from Shimadzu binary data files (.lcd including PDA 3D data, .gcd, .qgd), Shimadzu ASCII exports, and vendor-neutral ANDI/AIA netCDF (.cdf) files.
 }
 \seealso{
 Useful links:

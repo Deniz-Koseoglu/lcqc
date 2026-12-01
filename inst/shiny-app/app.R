@@ -53,6 +53,37 @@ source(system.file("shiny-app", "server_modules", "settings_server.R", package =
 source(system.file("shiny-app", "utils", "data_loading.R", package = "lcqc"))
 source(system.file("shiny-app", "utils", "helper.R", package = "lcqc"))
 source(system.file("shiny-app", "utils", "info_translator.R", package = "lcqc"))
+# Shared tag utilities (flatten_tag_text, safe_tag_text, %||%). Used by
+# input_help.R, range_badges.R, peak_indices_badge.R, and other utilities
+# that need to convert i18n-wrapped tags to plain text.
+source(system.file("shiny-app", "utils", "tag_utils.R", package = "lcqc"))
+# Shared live range-check helper (task 7 onward — used by smoothing tab,
+# peak detection tab, integration tab, performance metrics tab, reporting
+# tab). Provides range_badge_input() and register_range_check().
+source(system.file("shiny-app", "utils", "range_badges.R", package = "lcqc"))
+# Shared peak-picker modal helper. Used by Peak Symmetry (tab 7),
+# Performance Metrics (tab 8), and Reporting (tab 9). Consolidates 5
+# near-identical modal implementations into one parameterized function.
+source(system.file("shiny-app", "utils", "peak_picker_modal.R", package = "lcqc"))
+# Shared peak-indices badge helper. Provides peak_indices_input() and
+# register_peak_indices_badge() — wraps the "1–N (X left)" countdown
+# badge first developed for the Reporting tab and now reused across
+# Peak Symmetry (tab 7) and Performance Metrics (tab 8) for any
+# comma-separated peak-index textInput.
+source(system.file("shiny-app", "utils", "peak_indices_badge.R", package = "lcqc"))
+
+# Shared empty-state placeholder for output panels (the "Output data
+# will appear here" component shown before any data has been
+# generated for that tab). Pattern adapted from supeRcrit.
+source(system.file("shiny-app", "utils", "empty_state.R", package = "lcqc"))
+
+# Per-field blue help icons (task 3): a tiny SVG `?` circle that, on
+# click, opens a Bootstrap modal whose body is read live from the
+# icon's hidden i18n payload spans. The modal trigger handler is
+# defined in app.R's tags$head JS block ("lcqc-input-help-handler").
+source(system.file("shiny-app", "utils", "input_help.R", package = "lcqc"))
+# Consolidated helper for registering help button outputs across server modules.
+source(system.file("shiny-app", "utils", "help_buttons.R", package = "lcqc"))
 
 source(system.file("shiny-app", "intro", "general_intro.R", package = "lcqc"))
 sapply(paste0("tab", 1:9, "_intro.R"), function(file) {
@@ -62,8 +93,11 @@ sapply(paste0("tab", 1:9, "_intro.R"), function(file) {
 
 
 version <- as.character(packageVersion("lcqc"))
-lib_name <- "LCQC v"
-html_title <- paste(lib_name, version, sep = "")
+# Title displayed in the app header is just the bare package name now.
+# The version number lives inside the About modal (opened by clicking
+# the title) — see server-side observeEvent(input$show_about, ...).
+lib_name <- "LCQC"
+html_title <- lib_name  # kept for any legacy references
 merge_translation_jsons(dir_path = "./www/i18n/", output_filename = "translation.json")
 
 i18n <- Translator$new(translation_json_path = "./www/i18n/translation.json")
@@ -71,6 +105,10 @@ i18n$use_js() #This needs to be called in order for live translation to work in 
 
 # i18n <- Translator$new(translation_json_path = system.file("shiny-app", "www","i18n","translation.json", package = "lcqc"))
 i18n$set_translation_language("en")
+
+# Append a version query (the file's mtime) to a www asset URL so the browser refetches it whenever the
+# file changes — otherwise an updated logo keeps showing the stale, same-named cached image.
+.asset_v <- function(f) paste0(f, "?v=", tryCatch(as.integer(file.mtime(file.path("www", f))), error = function(e) "1"))
 
 jsext <- distabs()
 
@@ -93,9 +131,19 @@ if (!is.null(config)) {
 }
 
 options(shiny.reactlog = TRUE)
+# Shiny rejects uploads larger than 5 MB by default, which blocks nearly every
+# GC-MS .qgd and long PDA .lcd file (tens to hundreds of MB). Allow up to 1 GB,
+# unless the user or a launcher has already chosen a limit.
+if (is.null(getOption("shiny.maxRequestSize"))) options(shiny.maxRequestSize = 1024 * 1024^2)
 ui <- fluidPage(
   class = "lcqc-app-container", # Add a class for styling
   usei18n(i18n),
+  # shiny.i18n's language input passes the jQuery 'change' event to Shiny as
+  # the update priority, which Shiny rejects with a console error
+  # ('Error in inputBinding.receiveMessage()') at start and at every language
+  # switch. Report the change as an ordinary (immediate) update instead.
+  # Runs before Shiny binds its inputs (shiny.i18n's script is in the head).
+  tags$script(HTML("if (window.shinyi18n) { shinyi18n.subscribe = function(el, callback) { $(el).on('change.shinyi18n', function() { callback(false); }); }; }")),
   useShinyjs(),
 
   use_waiter(),
@@ -112,18 +160,291 @@ ui <- fluidPage(
   extendShinyjs(text = jsext$jscode, functions = c("disableTab", "enableTab")),
   inlineCSS(jsext$css),
   introjsUI(),
+  # ============================================================
+  # Manually inject the shinyhelper client-side dependency.
+  #
+  # Normally shinyhelper::helper() handles this for us — calling
+  # helper() registers `shinyhelper` as a resource path and injects
+  # shinyhelper.js/css into <head>. Since lcqc's per-field help
+  # icons are built by utils/input_help.R (which emits raw spans
+  # with shinyhelper data-modal-* attributes rather than wrapping
+  # an existing tag with helper()), helper() is never called and
+  # the dependency is never injected. The shinyhelper-icon clicks
+  # then have no handler and silently fall through to the parent
+  # <label>, which focuses the form field instead of opening the
+  # modal.
+  #
+  # This block does manually exactly what helper() does once:
+  # registers the resource path and adds the <head> assets. The
+  # singleton() guard means re-running app.R doesn't duplicate
+  # the tags.
+  # ============================================================
+  {
+    shiny::addResourcePath(
+      prefix = "shinyhelper",
+      directoryPath = system.file("assets", package = "shinyhelper")
+    )
+    shiny::singleton(shiny::tags$head(
+      shiny::tags$link(rel = "stylesheet", href = "shinyhelper/shinyhelper.css"),
+      shiny::tags$script(src = "shinyhelper/shinyhelper.js")
+    ))
+  },
   tags$head(
     tags$link(rel = "stylesheet", type = "text/css", href = "www/style.css"),
+    # Universal question-mark cursor on any element with a non-empty
+    # title attribute (range badges, help icons, anything else with a
+    # tooltip). Interactive controls keep their pointer cursor.
+    #
+    # Inlined via tags$style() rather than an external <link> because:
+    #   (a) it eliminates any path-resolution / caching issue between
+    #       the app's working dir and Shiny's www/ static handler, and
+    #   (b) it loads atomically with the HTML document so no
+    #       fetch-failure can silently swallow the rule.
+    # !important defends against same-specificity overrides shipped by
+    # Bootstrap / bslib / shinydashboard themes.
+    tags$style(HTML("
+      [title]:not([title='']) { cursor: help !important; }
+      a[title]:not([title='']),
+      button[title]:not([title='']),
+      input[title]:not([title='']),
+      select[title]:not([title='']),
+      textarea[title]:not([title='']),
+      .btn[title]:not([title='']),
+      .action-button[title]:not([title='']),
+      .shiny-bound-input[title]:not([title='']),
+      .selectize-input[title]:not([title='']),
+      .selectize-control[title]:not([title='']) { cursor: pointer !important; }
+      .disabled[title]:not([title='']),
+      [disabled][title]:not([title='']),
+      .shinyjs-disabled[title]:not([title='']) { cursor: help !important; }
+
+      /* ============================================================
+         Output-tabset disabled state. Applied via shinyjs::addCssClass
+         on the tabsetPanel's id-bearing element when the gating
+         sync$<module>$completed flag is FALSE. Greys out the tab
+         links AND blocks clicks via pointer-events, but keeps them
+         visible so the user still sees the tab structure of the
+         output area.
+
+         Inlined here (in app.R's tags$style) rather than in
+         www/style.css because that file's <link href='www/style.css'>
+         path was being silently mis-resolved by the browser and the
+         rule never made it into the document.
+
+         The CSS class can land on either the <div class='tabbable'>
+         wrapper or directly on the <ul class='nav nav-tabs'>,
+         depending on which element Shiny attaches the tabsetPanel id
+         to (varies by Shiny version). Selectors below cover BOTH
+         placements: descendant (.X .Y) AND same-element (.X.Y).
+
+         !important defends against same-specificity overrides shipped
+         by Bootstrap / bslib / shinydashboard themes.
+         ============================================================ */
+      .lcqc-output-disabled .nav-tabs > li > a,
+      .lcqc-output-disabled.nav-tabs > li > a,
+      .lcqc-output-disabled .nav > li > a,
+      .lcqc-output-disabled.nav > li > a {
+        color: #aaa !important;
+        cursor: not-allowed !important;
+        pointer-events: none !important;
+        background-color: transparent !important;
+      }
+      .lcqc-output-disabled .nav-tabs > li.active > a,
+      .lcqc-output-disabled.nav-tabs > li.active > a,
+      .lcqc-output-disabled .nav > li.active > a,
+      .lcqc-output-disabled.nav > li.active > a {
+        color: #888 !important;
+        background-color: #f8f9fa !important;
+        border-color: #dee2e6 #dee2e6 #f8f9fa !important;
+      }
+
+      /* ============================================================
+         Per-field help icon. EXACT match to supeRcrit's
+         .input-help-icon CSS rule — same display:inline-flex, same
+         vertical centring, same hover behaviour. Lives here inline
+         rather than in www/css/input_helper.css because lcqc's
+         www/ static path has historically had loading quirks.
+         ============================================================ */
+      .input-help-icon {
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        margin-left: 4px;
+        vertical-align: middle;
+        flex-shrink: 0;
+      }
+      .input-help-icon:hover svg circle {
+        fill: #2c6d9c;
+      }
+
+      /* ============================================================
+         Bootstrap 4/5 style badge classes for Bootstrap 3 compatibility.
+         Shiny uses Bootstrap 3 which doesn't have badge-danger, etc.
+         These provide colored badge variants for status indicators.
+         ============================================================ */
+      .badge {
+        display: inline-block;
+        padding: 0.35em 0.65em;
+        font-size: 0.85em;
+        font-weight: 600;
+        line-height: 1;
+        text-align: center;
+        white-space: nowrap;
+        vertical-align: baseline;
+        border-radius: 0.375rem;
+      }
+      .badge-secondary {
+        background-color: #6c757d !important;
+        color: #fff !important;
+      }
+      .badge-success {
+        background-color: #28a745 !important;
+        color: #fff !important;
+      }
+      .badge-danger {
+        background-color: #dc3545 !important;
+        color: #fff !important;
+      }
+      .badge-warning {
+        background-color: #ffc107 !important;
+        color: #212529 !important;
+      }
+      .badge-info {
+        background-color: #17a2b8 !important;
+        color: #fff !important;
+      }
+      .badge-primary {
+        background-color: #007bff !important;
+        color: #fff !important;
+      }
+    ")),
+    # LCQC Core JavaScript - externalized for maintainability
+    # Handles: tooltip sync, placeholder sync, Shiny message handlers, input help sync
+    tags$script(src = "www/js/lcqc-core.js"),
+    # Replaces shinyhelper's stacking per-icon click rebinding (observe_helpers re-binds on
+    # every render, with no .off(), across every tab module) with one delegated handler so
+    # help "?" icons open instantly instead of degrading as handlers pile up.
+    tags$script(src = "www/js/help_perf.js"),
+    # --- KaTeX math rendering for help modals (ported from supeRcrit) -----------------------
+    # The help .md files contain LaTeX (e.g. $$ ... $$). shinyhelper's observe_helpers(withMathJax
+    # = TRUE) rendered this by injecting shiny::withMathJax(), whose MathJax.Hub.Queue typeset walks
+    # the ENTIRE dashboard DOM on every open — ~2s per help modal on this all-tabs-in-DOM app. We
+    # switch observe_helpers to withMathJax = FALSE (see server) and instead typeset with KaTeX,
+    # scoped to the modal element only (near-instant). KaTeX is loaded app-wide and cached.
+    tags$link(
+      rel = "stylesheet",
+      href = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css",
+      integrity = "sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV",
+      crossorigin = "anonymous"
+    ),
+    tags$script(
+      src = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js",
+      integrity = "sha384-XjKyOOlGwcjNTAIQHIpgOno0Hl1YQqzUOEleOLALmuqehneUG+vnGctmUb0ZY0l8",
+      crossorigin = "anonymous"
+    ),
+    # auto-render extension — no integrity hash so a CDN sub-resource mismatch can't silently block
+    # it; worst case math just doesn't render and the modal still opens.
+    tags$script(
+      src = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js",
+      crossorigin = "anonymous"
+    ),
+    # Typeset math ONLY inside a modal as it opens, scoped to e.target (the .modal element), so it is
+    # near-instant instead of MathJax walking the whole dashboard. Delimiters mirror MathJax's defaults
+    # ($$ / \[ display, \( inline). Single '$' is intentionally omitted — it was never enabled under the
+    # old MathJax config either, and enabling it would mis-parse literal '$' in non-help modals as math.
+    tags$script(HTML("
+      $(document).on('shown.bs.modal', function(e){
+        if (typeof renderMathInElement === 'function') {
+          try {
+            renderMathInElement(e.target, {
+              delimiters: [
+                {left: '$$', right: '$$', display: true},
+                {left: '\\\\[', right: '\\\\]', display: true},
+                {left: '\\\\(', right: '\\\\)', display: false}
+              ],
+              throwOnError: false
+            });
+          } catch(err) { console.log('KaTeX modal render error:', err); }
+        }
+      });
+    ")),
   ),
   tags$head(tags$link(rel = "stylesheet", type = "text/css", href = "shared/introjs/introjs.min.css")),
   fluidRow(
     id = "navbuts",
-    style = 'margin-left: 0%; margin-right: 0%;',
-    div(tags$h1(paste0(html_title, "    "), style = "display: inline-block; float: left;"),
-        tags$a(href = "https://www.altraflora.com", tags$img(src = "custom_logo.jpg", style = "max-height:300px; max-width:300px;
-        display: inline-block;vertical-align: middle; horizontal-align: left; float: left; margin-left: 5px; margin-top: 2px;"))),
-    div(style = ".stripe width: 100%; display: inline-block; vertical-align: middle; horizontal-align: right; float: right",
-        div(
+    style = "margin: 0; display: flex; align-items: center; padding: 4px 0 0 0;",
+    # LCQC title — clickable, opens the About modal. The custom logo
+    # (lcqc_logo.png in www/) is a stylized hexagon-framed
+    # chromatogram peak + LCQC wordmark. Wrapping it in tags$a with
+    # the Shiny.setInputValue trick keeps the About modal click
+    # behaviour identical to the prior text-only / inline-SVG
+    # versions.
+    div(
+      style = "padding: 0; margin: 0;",
+      tags$a(
+        href = "#",
+        onclick = "Shiny.setInputValue('show_about', Math.random())",
+        style = "color: inherit; text-decoration: none; cursor: pointer; display: inline-block;",
+        title = i18n$t("About LCQC"),
+        tags$img(
+          src = .asset_v("lcqc_logo.png"),
+          alt = "LCQC",
+          style = "height: 64px; display: block;"
+        )
+      )
+    ),
+    # Status bar (Current File / Loaded Settings) — moved INTO the
+    # header row, immediately to the right of the LCQC logo,
+    # separated by a thin vertical divider. The .status-bar CSS in
+    # style.css gives it a grey background, a bottom border, padding
+    # and margin-bottom — all of which look out of place when the
+    # status bar is embedded inline in the header. We override them
+    # inline so it blends with the header.
+    div(
+      style = paste0(
+        "margin-left: 12px; padding-left: 12px; ",
+        "border-left: 1px solid #dee2e6; ",
+        "align-self: stretch; display: flex; flex-direction: column; ",
+        "justify-content: center;"
+      ),
+      tags$style(htmltools::HTML(
+        paste0(
+          "#navbuts .status-bar { background-color: transparent !important; ",
+          "border-bottom: none !important; padding: 0 !important; ",
+          "margin-bottom: 0 !important; font-size: 1.05em !important; }",
+          "#navbuts .status-bar .row { margin: 0 !important; }",
+          "#navbuts .status-bar [class*='col-'] { padding: 0 !important; }",
+          "#navbuts .status-item { padding: 1px 0 !important; }"
+        )
+      )),
+      status_bar_ui("status_bar", i18n = i18n)
+    ),
+    # margin-left: auto on the right-side block pushes it to the
+    # far right of the flex container, replacing the old
+    # `float: right` mechanism (which doesn't play well with flex).
+    div(
+      style = "margin-left: auto; display: flex; gap: 10px; align-items: center; padding-right: 10px;",
+        # ALTRAFLORA logo — sits to the LEFT of the Intro button.
+        # Wrapped in a pill-shaped (oval-outlined) container so the
+        # brand stands out subtly without dominating the header.
+        # Hyperlinks to www.altraflora.com (opens in a new tab).
+        # NB: must come BEFORE the dropdownButton below so the flex
+        # layout puts it on the left side of Intro.
+        tags$a(
+          href = "https://www.altraflora.com",
+          target = "_blank",
+          style = paste0(
+            "display: inline-flex; align-items: center; ",
+            "padding: 4px 12px; border: 1.5px solid #2c8a4a; ",
+            "border-radius: 9999px; background-color: rgba(255,255,255,0.85); ",
+            "text-decoration: none; margin: 0;"
+          ),
+          tags$img(
+            src = .asset_v("altraflora-15-min.png"),
+            style = "max-height: 38px; max-width: 160px; display: block;",
+            alt = "AltraFlora"
+          )
+        ),
         dropdownButton(
           label=i18n$t("Intro"),
           actionButton("intro_general",
@@ -137,23 +458,34 @@ ui <- fluidPage(
                        class = "btn-block"
           ),
           circle = FALSE,
-          status = "info",
+          status = "primary",
           icon = icon("circle-info")
           #tooltip = tooltipOptions(title = i18n$t("Yardım"))
         ),
-        style = "display: flex; gap: 10px; align-items: center;",
         actionButton(
           inputId = "export_button",
           label = i18n$t("Export"),
-          icon = icon("download")
+          icon = icon("download"),
+          style = "margin: 0;"
         ),
         actionButton(
           inputId = "settings_button",
           label = i18n$t("Save/load method"),
-          icon = icon("cog")
+          icon = icon("cog"),
+          style = "margin: 0;"
         ),
+        # Language picker. pickerInput wraps its widget in a Bootstrap
+        # form-group with a default `margin-bottom: 15px`, which makes
+        # the picker visually sit lower than the buttons even with
+        # flex align-items: center on the parent. We kill that bottom
+        # margin (and any form-group margin) via inline overrides on
+        # this wrapper so the picker and the buttons share the same
+        # vertical centre line.
         div(id = "lang_select",
-          style = "display: flex; align-items: center;margin-top:15px;margin-right:0px;",
+          style = "display: flex; align-items: center; margin: 0;",
+          tags$style(htmltools::HTML(
+            "#lang_select .form-group { margin-bottom: 0 !important; margin-top: 0 !important; }"
+          )),
           pickerInput(
             inputId = "selected_language",
             label = NULL,
@@ -166,11 +498,8 @@ ui <- fluidPage(
             )
           )
         )
-      )
     )
   ),
-  div(id = "status_bar_div",
-      status_bar_ui("status_bar", i18n = i18n)),
   tags$br(),
   tabsetPanel(
     id = "main_tabs",
@@ -191,9 +520,62 @@ server <- function(input, output, session) {
 
   observeEvent(input$selected_language, {
     shiny.i18n::update_lang(input$selected_language)
+    # Belt-and-braces: tell the client to resync tooltip title= attrs
+    # immediately after the language change. The MutationObserver in
+    # app.R should catch the i18n span updates on its own, but if it
+    # misses any (e.g. shiny.i18n updated multiple spans in a single
+    # frame in a way that didn't fire the expected mutations), this
+    # handler ensures the titles are correct anyway.
+    session$sendCustomMessage("lcqc_resync_tooltips", list())
   })
 
-  observe_helpers(help_dir = "help_mds", withMathJax = TRUE)
+  # About dialog — triggered by clicking the LCQC title in the header.
+  # Modal pattern cloned from supeRcrit. The version number lives here
+  # (in the title) rather than next to the LCQC logo. All visible
+  # strings flow through i18n$t() so the modal is fully translated.
+  observeEvent(input$show_about, {
+    pkg_version <- tryCatch(
+      as.character(utils::packageVersion("lcqc")),
+      error = function(e) "0.9.7"
+    )
+    showModal(modalDialog(
+      title = tags$div(
+        style = "display: flex; align-items: center; gap: 10px;",
+        tags$strong("LCQC"),
+        tags$span(paste0("v", pkg_version),
+                  style = "font-size: 13px; color: #888; font-weight: normal;")
+      ),
+      tags$div(
+        style = "text-align: center; padding: 10px 0;",
+        tags$p(style = "font-size: 14px; margin-bottom: 15px;",
+          i18n$t("Liquid-chromatography quality-control software for analytical-method development and report generation.")),
+        tags$hr(),
+        tags$p(style = "margin-bottom: 5px;",
+          tags$strong(i18n$t("Developer:")), " Deniz Can K\u00f6seo\u011flu"),
+        tags$p(style = "margin-bottom: 5px;",
+          tags$strong(i18n$t("Company:")), " AltraFlora Natural Extracts Inc."),
+        tags$p(style = "margin-bottom: 5px; font-size: 12px; color: #888;",
+          "AltraFlora Do\u011fal Bitki \u00dcr\u00fcnleri San. ve Tic. A.\u015e."),
+        tags$p(style = "margin-bottom: 5px;",
+          tags$strong(i18n$t("Website:")), " ",
+          tags$a(href = "https://www.altraflora.com", target = "_blank", "www.altraflora.com")),
+        tags$p(style = "margin-bottom: 5px;",
+          tags$strong(i18n$t("Contact:")), " ",
+          tags$a(href = "mailto:denizcan@altraflora.com", "denizcan@altraflora.com")),
+        tags$hr(),
+        tags$p(style = "font-size: 12px; color: #888; margin-top: 10px;",
+          paste0("\u00a9 ", format(Sys.Date(), "%Y"), " AltraFlora Natural Extracts Inc. ", i18n$t("All rights reserved.")))
+      ),
+      footer = modalButton(i18n$t("Close")),
+      easyClose = TRUE,
+      size = "s"
+    ))
+  })
+
+  # withMathJax = FALSE: math in help modals is typeset by KaTeX (scoped to the modal, see the
+  # shown.bs.modal handler in the head), NOT by shinyhelper's MathJax full-document re-typeset,
+  # which made every help modal take ~2s on this all-tabs-in-DOM dashboard.
+  observe_helpers(help_dir = "help_mds", withMathJax = FALSE)
   sync <- reactiveValues(
     infile = reactiveValues(
       chromatogram = NULL,
@@ -250,32 +632,23 @@ server <- function(input, output, session) {
   shinyjs::disable("export_button")
 
 
+  # A tab is enabled while the step it needs is done for the chromatogram
+  # tab 1 passes on now. Tab 1 marks the later steps as not done (and clears
+  # their results) whenever that chromatogram changes, so a new file, data
+  # source, chromatogram, RT window or column choice locks the later tabs
+  # again until their steps are run on it. With no input chromatogram (no
+  # file, or a file that could not be read) all later tabs are locked.
+  # (lcqc_open_tabs() and lcqc_tab_needs: utils/helper.R)
   observe({
     req(input$main_tabs)
-    tab_dependencies <- list(
-      infile = "bline",
-      baseline = "smooth",
-      smoothing = "pdet",
-      peak_detection = "integ",
-      integration = c("dconv", "psym", "perf"),
-      metrics = "rpr"
-    )
-
-    # Iterate through the dependencies and enable tabs if the task is completed
-    for (task in names(tab_dependencies)) {
-      if (sync[[task]]$completed) {
-        tabs_to_enable <- tab_dependencies[[task]]
-        if (!is.vector(tabs_to_enable)) {
-          tabs_to_enable <- c(tabs_to_enable)
-        }
-        for (tab in tabs_to_enable) {
-          js$enableTab(tab)
-        }
-      }
+    steps <- unique(c("infile", lcqc_tab_needs))
+    open <- lcqc_open_tabs(setNames(lapply(steps, function(s) sync[[s]]$completed), steps))
+    for (tab in names(open)) {
+      if (isTRUE(open[[tab]])) js$enableTab(tab) else js$disableTab(tab)
     }
 
     # Enable export button if peak detection is completed (Tab 4)
-    if (sync$peak_detection$completed) {
+    if (isTRUE(sync$peak_detection$completed)) {
       shinyjs::enable("export_button")
     } else {
       shinyjs::disable("export_button")

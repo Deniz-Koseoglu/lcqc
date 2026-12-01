@@ -99,3 +99,31 @@ $$ RMSE = \sum{\sqrt{(y_i - \hat{y}_i)^2/n}} $$
 **Представление EMG**
 : Выбирает форму уравнения EMG, где **EMG1** — по умолчанию, а **EMG2** — форма, записанная 
 Lee *et al.* ([1997](https://www.doi.org/10.1021/ac970481d)). Подробнее см. уравнения EMG выше.
+Обе формы математически равны, поэтому оба варианта дают одну и ту же кривую. Подобранная кривая пика ни в одной из моделей
+не бывает отрицательной, поэтому площади пиков не могут быть отрицательными.
+
+Если подгонка группы пиков не удалась, об этом сообщается (с указанием пиков этой группы, если они известны) и
+предлагается, что попробовать: другие модели или методы оптимизации, критическую ширину, заданную вручную, или
+исключение некоторых из этих пиков с помощью **Ручной отбор пиков** на вкладке **4. Обнаружение пиков**. При изменении
+исключённых пиков результаты деконволюции удаляются, и перед новой деконволюцией нужно заново применить интеграцию.
+
+---
+
+#### Список литературы
+
+Caballero, R.D., García-Álvarez-Coque, M.C., Baeza-Baeza, J.J. (2002). 'Parabolic-Lorentzian modified Gaussian model for describing and deconvolving chromatographic peaks', *Journal of Chromatography A* **954** (1), pp. 59-76. DOI: <https://doi.org/10.1016/S0021-9673(02)00194-2>.
+
+Johnsen, L.G., Skov, T., Houlberg, U., Bro, R. (2013). 'An automated method for baseline correction, peak finding and peak grouping in chromatographic data', *Analyst* **138** (12), pp. 3502-3511. DOI: <https://doi.org/10.1039/C3AN36276K>.
+
+Kalambet, Y., Kozmin, Y., Mikhailova, K., Nagaev, I., Tikhonov, P. (2011). 'Reconstruction of Chromatographic Peaks using the Exponentially Modified Gaussian Function', *Journal of Chemometrics* **25** (7), pp. 352-356. DOI: <https://doi.org/10.1002/cem.1343>.
+
+Lan, K., Jorgenson, J.W. (2001). 'A Hybrid of Exponential and Gaussian Functions as a Simple Model of Asymmetric Chromatographic Peaks', *Journal of Chromatography A* **915** (1), pp. 1-13. DOI: <https://doi.org/10.1016/S0021-9673(01)00594-5>.
+
+Li, J. (1995). 'A Simplified Exponentially Modified Gaussian Function for Modeling Chromatographic Peaks', *Journal of Chromatographic Science* **33**, pp. 568-572. DOI: <https://doi.org/10.1093/chromsci/33.10.568>.
+
+Li, J. (1997). 'Development and Evaluation of Flexible Empirical Peak Functions for Processing Chromatographic Peaks', *Analytical Chemistry* **69**, pp. 4452-4462. DOI: <https://doi.org/10.1021/ac970481d>.
+
+Li, J. (2002). 'Comparison of the Capability of Peak Functions in Describing Real Chromatographic Peaks', *Journal of Chromatography A* **952** (1), pp. 63-70. DOI: <https://doi.org/10.1016/S0021-9673(02)00090-0>.
+
+Nikitas, P., Pappa-Louisi, A., Papageorgiou, A. (2001). 'On the Equations Describing Chromatographic Peaks and the Problem of the Deconvolution of Overlapped Peaks', *Journal of Chromatography A* **912** (1), pp. 13-29. DOI: <https://doi.org/10.1016/S0021-9673(01)00524-6>.
+

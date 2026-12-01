@@ -11,6 +11,11 @@
       "tr": "Dekonvolüsyon başarıyla tamamlandı."
     },
     {
+      "en": "Error during deconvolution:",
+      "ru": "Ошибка при деконволюции:",
+      "tr": "Dekonvolüsyon sırasında hata:"
+    },
+    {
       "en": "Deconvolution completed, but no detailed summary information was provided in the results.",
       "ru": "Деконволюция завершена, но подробная сводная информация не была предоставлена в результатах.",
       "tr": "Dekonvolüsyon tamamlandı, ancak sonuçlarda ayrıntılı özet bilgisi sağlanmadı."
@@ -34,6 +39,16 @@
       "en": "Warning: Expected ggplot object for plot 2, but 'modplot' element is not a ggplot object.",
       "ru": "Предупреждение: Ожидался объект ggplot для графика 2, но элемент 'modplot' не является объектом ggplot.",
       "tr": "Uyarı: Grafik 2 için ggplot nesnesi bekleniyordu, ancak 'modplot' öğesi bir ggplot nesnesi değil."
+    },
+    {
+      "en": "Deconvolution failed for the peak group with peaks %s. Try other models or optimization methods, set the critical width manually, or exclude some of these peaks with Manual Peak Filtering in the Peak Detection tab.",
+      "ru": "Деконволюция не удалась для группы с пиками %s. Попробуйте другие модели или методы оптимизации, задайте критическую ширину вручную или исключите некоторые из этих пиков с помощью «Ручной отбор пиков» на вкладке «Обнаружение пиков».",
+      "tr": "%s numaralı pikleri içeren pik grubunun dekonvolüsyonu başarısız oldu. Başka modeller veya optimizasyon yöntemleri deneyin, kritik genişliği manuel olarak ayarlayın ya da Pik Algılama sekmesindeki Manuel Pik Filtreleme ile bu piklerin bazılarını hariç tutun."
+    },
+    {
+      "en": "Deconvolution could not be completed. Try other models or optimization methods, set the critical width manually, or exclude problem peaks with Manual Peak Filtering in the Peak Detection tab.",
+      "ru": "Деконволюцию не удалось завершить. Попробуйте другие модели или методы оптимизации, задайте критическую ширину вручную или исключите проблемные пики с помощью «Ручной отбор пиков» на вкладке «Обнаружение пиков».",
+      "tr": "Dekonvolüsyon tamamlanamadı. Başka modeller veya optimizasyon yöntemleri deneyin, kritik genişliği manuel olarak ayarlayın ya da Pik Algılama sekmesindeki Manuel Pik Filtreleme ile sorunlu pikleri hariç tutun."
     }
   ]
 }

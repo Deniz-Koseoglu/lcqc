@@ -23,6 +23,10 @@
 #' inflection point is above the maximum in terms of signal. For others, provided the inflection point width is >5 points, a 5-point
 #' quadratic fit is attempted. Else, or if the estimated retention time is outside that of the 5 points used for the fit, a 3-point fit is
 #' instead attempted. If the estimated retention time is again outside that of the 3 points used for the fit, no fit is carried out.
+#' Only the points of the peak itself (between its inflection points) are used for the fit. A peak whose apex or inflection point
+#' index is missing (\code{NA}) or not found in \code{inds} is not fitted.
+#' The fit is also not used (\code{"no_fit"}, i.e. the detected apex is kept) when the fitted apex lies more than 5 percent above
+#' the highest point used for the fit or more than one sampling interval away from it.
 #'
 #' @examples
 #' #Get retention time and signal data
@@ -56,8 +60,8 @@ acc_max <- function(inds = seq_along(xvals), xvals, yvals, maxes, linfs, rinfs, 
   acc_out <- data.frame(matrix(NA, ncol = 3, nrow = length(maxes)))
   colnames(acc_out) <- c("acc_x", "acc_y", "maxfit")
 
-  #Match indices
-  matchind <- lapply(list(maxes, linfs, rinfs), function(x) which(inds %in% x))
+  #Match indices (element by element, so that a missing or shared inflection point does not shift the other peaks)
+  matchind <- lapply(list(maxes, linfs, rinfs), function(x) match(x, inds))
   maxes <- matchind[[1]]
   linfs <- matchind[[2]]
   rinfs <- matchind[[3]]
@@ -68,7 +72,7 @@ acc_max <- function(inds = seq_along(xvals), xvals, yvals, maxes, linfs, rinfs, 
     cond1 <- ptypes[i] %in% c("R","S")
 
     #Are any inflection points above the corresponding apex?
-    cond2 <-  if(!cond1 & !any(is.na(c(linfs[i],rinfs[i])))) any(yvals[c(linfs[i], rinfs[i])] > yvals[maxes[i]]) else TRUE
+    cond2 <-  if(!cond1 & !any(is.na(c(linfs[i],rinfs[i],maxes[i])))) any(yvals[c(linfs[i], rinfs[i])] > yvals[maxes[i]]) else TRUE
 
     #Based on cond1 and cond2, select appropriate apex estimation procedure
     if(any(c(cond1,cond2))) {
@@ -88,13 +92,35 @@ acc_max <- function(inds = seq_along(xvals), xvals, yvals, maxes, linfs, rinfs, 
       if(cond3) {
 
         top_pts <- sort(yvals[linfs[i]:rinfs[i]], decreasing = TRUE)[1:5]
-        top_inds <- which(yvals %in% top_pts)
+        #Only points of this peak (between its inflection points); equal values elsewhere in the data are not used
+        pk_inds <- sort(linfs[i]:rinfs[i])
+        top_inds <- pk_inds[yvals[pk_inds] %in% top_pts]
         cond4 <- any(top_inds %in% maxes[i])
 
         top_pts <- cbind.data.frame(x = xvals[top_inds], y = yvals[top_inds])
 
-        #Fit 5-point spline
-        spline_5 <- spline(top_pts, method = "fmm", n = 100)
+        # Remove NA values and check we have enough points for spline
+        top_pts <- top_pts[complete.cases(top_pts), ]
+
+        if(nrow(top_pts) < 2) {
+          # Not enough points for spline fitting
+          acc_out[i,c("acc_x","acc_y")] <- c(xvals[maxes[i]], yvals[maxes[i]])
+          acc_out[i,"maxfit"] <- "no_fit"
+          next
+        }
+
+        #Fit 5-point spline (with error handling)
+        spline_5 <- tryCatch(
+          spline(top_pts, method = "fmm", n = 100),
+          error = function(e) NULL
+        )
+
+        if(is.null(spline_5)) {
+          acc_out[i,c("acc_x","acc_y")] <- c(xvals[maxes[i]], yvals[maxes[i]])
+          acc_out[i,"maxfit"] <- "no_fit"
+          next
+        }
+
         maxind_5 <- which.max(spline_5[["y"]])
         true_top <- sapply(spline_5, function(x) x[maxind_5])
 
@@ -105,21 +131,36 @@ acc_max <- function(inds = seq_along(xvals), xvals, yvals, maxes, linfs, rinfs, 
         if(!cond5a) {
 
           #Find top 3 points
-          top_3 <- top_pts[order(top_pts[,"y"], decreasing = TRUE),][1:3,]
+          top_3 <- top_pts[order(top_pts[,"y"], decreasing = TRUE),][1:min(3, nrow(top_pts)),]
           top_3 <- top_3[order(top_3[,"x"]),]
 
-          #Fit 3-point spline
-          spline_3 <- spline(top_3, method = "fmm", n = 100)
-          maxind_3 <- which.max(spline_3[["y"]])
-          true_top <- sapply(spline_3, function(x) x[maxind_3])
+          #Fit 3-point spline (with error handling)
+          spline_3 <- tryCatch(
+            spline(top_3, method = "fmm", n = 100),
+            error = function(e) NULL
+          )
 
-          #Check that the x-value of the spline maximum lies within the limits of the top 3 points
-          cond5b <- true_top["acc_x"] >= min(top_3[,"x"], na.rm = TRUE) & true_top["x"] <= max(top_3[,"x"], na.rm = TRUE)
+          if(is.null(spline_3)) {
+            cond5b <- FALSE
+          } else {
+            maxind_3 <- which.max(spline_3[["y"]])
+            true_top <- sapply(spline_3, function(x) x[maxind_3])
+
+            #Check that the x-value of the spline maximum lies within the limits of the top 3 points
+            cond5b <- true_top["x"] >= min(top_3[,"x"], na.rm = TRUE) & true_top["x"] <= max(top_3[,"x"], na.rm = TRUE)
+          }
 
         } else cond5b <- FALSE
 
+        #The fitted apex must stay at the data: at most 5% above the highest point used for the fit and at most
+        #one sampling interval away from it (the interpolating spline can overshoot); otherwise the detected apex is used
+        hp <- which.max(top_pts[,"y"])
+        dx_pk <- stats::median(diff(xvals[pk_inds]), na.rm = TRUE)
+        cond6 <- isTRUE(true_top["y"] - top_pts[hp,"y"] <= 0.05*abs(top_pts[hp,"y"])) &&
+          isTRUE(abs(true_top["x"] - top_pts[hp,"x"]) <= dx_pk*(1 + 1e-8))
+
         #Finally, assign the true maximum to each peak
-        if(cond4 & (cond5a | cond5b)) {
+        if(cond4 & (cond5a | cond5b) & cond6) {
 
           acc_out[i,c("acc_x", "acc_y")] <- true_top
           acc_out[i,"maxfit"] <- if(cond5a) "5_point" else if(cond5b) "3_point"

@@ -87,7 +87,8 @@ chrom_export <- function(input_list, expath = getwd(), plotpars = "default", plo
   invisible(dir.create(expath))
 
   #Set up plot parameters
-  defpars <- c(w = 10, h = 12, psize = 12, res = 300)
+  # Use wider aspect ratio (16:10) to avoid cropping chromatogram plots
+  defpars <- c(w = 16, h = 10, psize = 12, res = 300)
   plotpars <- supp_pars(pars = plotpars, defpars = defpars, parlb = "plotpars")
 
   #Export plots
@@ -100,19 +101,48 @@ chrom_export <- function(input_list, expath = getwd(), plotpars = "default", plo
     expath_plots <- paste0(expath, "/Plots")
     invisible(dir.create(expath_plots))
 
+    # Descriptive name mapping for plot files
+    plot_name_map <- list(
+      # Peak detection plots
+      pks = "Peak_Detection_Overview",
+      # Integration plot
+      int = "Integration_Chromatogram",
+      # ICF/Deconvolution plots
+      Modeled_Peaks = "Deconvolution_Modeled_Peaks",
+      Peak_Models = "Deconvolution_Peak_Models",
+      Residuals = "Deconvolution_Residuals"
+      # TPA plots keep their Peak_N naming but with prefix
+    )
+
     for(i in names(input_list)[names(input_list) %in% c("pks", "int", "icf", "asym")]) {
       elname <- if(any(c("pks","asym") %in% i)) "plots" else if(i=="icf") "modplot" else if(i=="int") "plot"
       curplots <- input_list[[i]][[elname]]
+
+      # Skip if plots element is NULL or empty (e.g., asym without TPA)
+      if(is.null(curplots) || (is.list(curplots) && length(curplots) == 0)) next
+
       if(!any(class(curplots) %in% "list")) curplots <- setNames(list(curplots), i)
 
       for(j in seq_along(curplots)) {
+        orig_name <- names(curplots)[j]
+        # Get descriptive name from map, or generate one for TPA plots
+        if(!is.null(plot_name_map[[orig_name]])) {
+          plot_filename <- plot_name_map[[orig_name]]
+        } else if(i == "asym" && grepl("^Peak_", orig_name)) {
+          # TPA plots: Peak_1 -> TPA_Peak_1
+          plot_filename <- paste0("TPA_", orig_name)
+        } else {
+          # Fallback: use original name with module prefix
+          plot_filename <- paste0(toupper(i), "_", orig_name)
+        }
+
         if(plot_format=="png") {
-          png(filename=paste0(expath_plots, "/", names(curplots)[j], ".png"),
+          png(filename=paste0(expath_plots, "/", plot_filename, ".png"),
               type="cairo", units="cm",
               height = plotpars["h"], width = plotpars["w"],
               pointsize = plotpars["psize"], res = plotpars["res"])
         } else if(plot_format=="pdf") {
-          pdf(file = paste0(expath_plots, "/", names(curplots)[j], ".pdf"),
+          pdf(file = paste0(expath_plots, "/", plot_filename, ".pdf"),
               height = plotpars["h"], width = plotpars["w"], pointsize = plotpars["psize"], compress = TRUE, onefile = FALSE)
         }
         print(curplots[[j]])

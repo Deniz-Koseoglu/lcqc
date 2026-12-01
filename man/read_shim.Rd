@@ -20,7 +20,8 @@ read_shim(
   chromcols = "default",
   rm_dups = FALSE,
   unify_cols = NA,
-  trange = NA
+  trange = NA,
+  ...
 )
 }
 \arguments{
@@ -42,7 +43,9 @@ Only valid when \code{mode = "gcms"}. \code{TRUE} by default.}
 \code{"gcms"} (GC-MS), or \code{"lc"} (HPLC).}
 
 \item{sep, decsep}{A single \code{character} indicating the \strong{column} and \strong{decimal} (\code{"decsep"}) separator
-of input ASCII files. The default value \code{"auto"} attempts to determine this automatically.}
+of input ASCII files. The default value \code{"auto"} attempts to determine this automatically: the decimal separator
+is a comma when one of the first five data lines of the chromatogram contains one (possible only when columns are not
+separated by commas), and a point otherwise.}
 
 \item{fix_names}{A \code{logical} specifying whether column names should be made syntactically correct (\code{TRUE} by default).}
 
@@ -61,6 +64,10 @@ peak number, retention time, start time, end time, area, height, area/height rat
 
 \item{trange}{Either \code{NA} (default) or a \code{numeric} vector of length \strong{1} or \strong{2} specifying
 the \strong{lower} and/or \strong{upper} retention time limit(s) used to truncate the chromatogram and peak table.}
+
+\item{...}{Further arguments passed to \code{\link{read_shim_bin}} when \code{file} is a Shimadzu binary file
+(e.g. \code{wavelengths}, \code{bw}, or \code{mz}). For ASCII files these arguments are ignored with a warning;
+arguments that \code{\link{read_shim_bin}} does not know either (e.g. misspelled names) give an error.}
 }
 \value{
 A named \code{list} containing various data extracted from the ASCII file. These include \code{metadata},
@@ -75,6 +82,43 @@ Reads ASCII files originating from Shimadzu LabSolutions and
 GCMS Solutions software and extracts the chromatogram, peak table, metadata,
 and MS similarity search table. Modified and extended from function
 \code{\link[chromConverter]{read_shimadzu}} from the \pkg{chromConverter} package.
+}
+\details{
+Native Shimadzu binary files (\code{.lcd}, \code{.gcd}, \code{.qgd}) are recognised automatically and
+decoded by \code{\link{read_shim_bin}}; \code{mode} is then determined from the file contents. ASCII exports saved as
+UTF-16 (Unicode) text are converted to UTF-8 before parsing. Exports re-saved by a spreadsheet program, whose lines
+are padded with column separators, are read with the padding removed. Peak and similarity table text that is not
+valid UTF-8 (an export with non-ASCII characters, such as MS library compound names, saved in the ANSI code page of
+the instrument computer) is decoded from the ANSI code page of this computer.
+
+Each chromatogram section gives exactly the number of data points stated in its \code{"# of Points"} line. An
+export that was cut short (for example by an interrupted copy), so that it ends in its header sections, inside the
+heading of a chromatogram or table section, in the header lines of a chromatogram section, or in the middle of a
+line before its chromatograms, or holds fewer chromatogram data lines or peak table rows than its
+\code{"# of Points"} or \code{"# of Peaks"} lines state, stops with an error of class \code{lcqc_damaged_file}, as
+truncated binary files do (see \code{\link{read_shim_bin}}). Some cuts cannot be told apart from a complete export
+(which may end without a final line break): an export cut at the end of a chromatogram section (inside or just
+after the last number of its last data line, or in the blank line after it) is read without the chromatograms
+after the cut, with that number shortened when the cut is inside it; an export cut before its first chromatogram
+at a line break, or right after the count of an empty section (e.g. \code{"# of IDs"} 0), is read as an export
+without chromatograms (with the warning \code{"Chromatogram not found!"}).
+A cut in a section that is not read (e.g. PDA 3D data or MS spectra after the chromatograms) leaves the result
+unchanged.
+LabSolutions exports the channels of 2D (UV/Vis) detectors (sections named \code{LC Chromatogram(Detector A-Ch1)}
+etc.) with a first point at 0 min that repeats the first acquired value. That point is kept, so such a chromatogram has one
+point more than the same channel read from the binary \code{.lcd} file by \code{\link{read_shim_bin}}; the other
+points correspond one to one and agree within the rounding of the export (intensities to whole units, times to 5
+decimals). With \code{trange}, the rows of the truncated chromatograms are numbered from 1, as in the
+output without \code{trange}.
+
+Chromatograms are named by their wavelength (LC), ion (GC-MS: \code{"TIC"} or the m/z value) or
+\code{"Chromatogram"} (GC-FID). An LC detector channel without a wavelength (e.g. a refractive index detector) is
+named by its section, e.g. \code{"Detector A-Ch1"}, and its peak table name then has no wavelength.
+A section that repeats an earlier one exactly (GCMSsolution exports the TIC twice) is
+left out. When different chromatograms would get the same name (e.g. a 2D detector channel and a PDA channel at the
+same wavelength, or two GC-FID channels), the section is added in brackets to each of them, e.g.
+\code{"254 (Detector A-Ch1)"} and \code{"254 (PDA-Ch1)"}. Peak tables without peaks are left out; when no peak
+table has peaks, \code{ptable}, \code{pnames} and \code{pcas} are \code{"No peak table was found."}.
 }
 \examples{
 \dontrun{

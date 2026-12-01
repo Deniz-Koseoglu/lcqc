@@ -91,6 +91,10 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   #Function 'max_w' used to identify bunching
   if(bnch) sdmin <- detect_bunch(sdmin, sigmax, max_w)
 
+  #No candidate peak apices at all: say so plainly (the filters below would otherwise blame the height/S/N criteria)
+  if(length(sdmin)==0) .detect_stop(paste0("No peaks were found above the detection thresholds in the selected data. ",
+                                            "Try a wider retention time range or lower peak detection sensitivity values."))
+
   #Prepare for calculation of SN ratio for all peaks (calculate the NOISE component)
   snoise <- noise_calc(sig, sder, sig_thres, sd_thres)
 
@@ -99,12 +103,21 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   rej_vec <- rej_filter(rtime, sig, sdmin, linfs = NA, rinfs = NA, crit = c(ht = min_ht, wd = NA, pa = NA, sn = sn_rej), noise = snoise, logic = rej_logic[1])
   #information <- append(information, rej_vec[["info"]])
   sdmin <- sdmin[!rej_vec[["results"]]]
-  if(length(sdmin)==0) stop("Current height and S/N ratio filtering criteria removed all the peaks! Please adjust and re-run function...")
+  if(length(sdmin)==0) .detect_stop("The minimum height and signal-to-noise filters removed all peaks. Lower these thresholds (or switch them off) and run peak detection again.")
 
   #Retrieve inflection points of the remaining peaks
   pinfs <- det_infs(sig, sdmin, sdcross, sdupcross, sdcross_nc, sdupcross_nc)
   linfs <- pinfs[["left"]]
   rinfs <- pinfs[["right"]]
+
+  #Merge adjacent SD minima with complementary inflection points (one has left NA, other has right NA)
+  #This handles broad peaks with multiple SD minima that represent a single peak
+  merged <- merge_compl_infs(sdmin, linfs, rinfs, sig)
+  sdmin <- merged[["sdmin"]]
+  linfs <- merged[["linfs"]]
+  rinfs <- merged[["rinfs"]]
+  pinfs[["left"]] <- linfs
+  pinfs[["right"]] <- rinfs
 
   #Derive raw first estimates of baseline-resolved peak boundary locations (via ApexTrack)
   apex_raw <- base_raw(rtime, sig, fder, sder, pinfs, sdmin, sigmax, fdcross, fdcross_nc)
@@ -160,13 +173,14 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   bds_r <- sapply(sdmin, function(x) sort(all_bnds[which(all_bnds > x)], decreasing = FALSE)[1]) #Right boundaries
   type_lb <- names(bds_l) #Left boundary types
   type_rb <- names(bds_r) #Right boundary types
+  #NA_real_ (not NA): when no peak has an inflection point on a side, the result must still be numeric for 'inf_refine'
   inf_l <- sapply(seq_along(sdmin), function(x) {
     res <- linfs[which(linfs < sdmin[x] & linfs > bds_l[x])]
-    if(length(res)>0) min(res) else NA
+    if(length(res)>0) min(res) else NA_real_
   }) #Left inflection points
   inf_r <- sapply(seq_along(sdmin), function(x) {
     res <-  rinfs[which(rinfs > sdmin[x] & rinfs < bds_r[x])]
-    if(length(res)>0) min(res) else NA
+    if(length(res)>0) min(res) else NA_real_
   }) #Right inflection points
 
   #Get groups
@@ -207,25 +221,42 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   if(length(sn_neg)>0) {
     peak_idres <- peak_idres[-sn_neg,]
     cat("\n", length(sn_neg), " peaks were removed due to a negative S/N ratio.")
+    if(nrow(peak_idres)==0) .detect_stop(paste0("The tops of all peaks found lie below zero signal (the signal in the selected range is negative), ",
+                                                "so no peak could be kept. Apply a baseline correction to bring the baseline to zero, then run peak detection again."))
   }
 
   #Filter out peaks (ROUND 2 of 2) based on peak area ('pa') and width ('wd')
   cat("\nPost-filtering peaks based on peak inflection point area and width...")
   rej_vec2 <- rej_filter(rtime, sig, sdmin, inf_l, inf_r, crit = c(ht = NA, wd = w_rej, pa = pa_rej, sn = NA), noise = NA, logic = rej_logic[2])
   #information <- append(information, rej_vec2[["info"]])
-  peak_idres <- peak_idres[!rej_vec2[["results"]],]
-  if(nrow(peak_idres)==0) stop("Current peak filtering criteria removed all the peaks! Please adjust and re-run function...")
+  # 'rej_vec2' holds one flag per candidate peak ('sdmin'): drop the flags of the peaks removed above, so the flags match the rows
+  rej_keep <- !rej_vec2[["results"]]
+  if(length(sn_neg)>0) rej_keep <- rej_keep[-sn_neg]
+  peak_idres <- peak_idres[rej_keep,]
+  #(when peaks with a top below zero were dropped above, a baseline below zero is the likely cause)
+  if(nrow(peak_idres)==0) .detect_stop(if(length(sn_neg)>0) paste0("The peak width and peak area filters removed the peaks that were left after the peaks whose tops lie below zero ",
+                                                                   "signal were dropped. If the baseline is below zero, apply a baseline correction; otherwise lower the width ",
+                                                                   "and area thresholds (or switch them off). Then run peak detection again.") else
+                                         "The peak width and peak area filters removed all peaks. Lower these thresholds (or switch them off) and run peak detection again.")
 
   #Remove peaks which do not have either the left or right boundary (NA) or whose peak type could not be identified (not sure about this second one)
   if(any(is.na(peak_idres[,c("ind_starts", "ind_ends", "ptype")]))) {
     peak_idres <- peak_idres[!with(peak_idres,is.na(ind_starts)|is.na(ind_ends)|is.na(ptype)),]
     cat("\nA total of ", length(sdmin)-nrow(peak_idres), " peaks were removed due to unidentified peak type and/or absence of peak starts/ends!")
   }
+  if(nrow(peak_idres)==0) {
+    #(when peaks with a top below zero were dropped above, a baseline below zero is the likely cause)
+    .detect_stop(if(length(sn_neg)>0) paste0("No peak with a complete start and end could be found in the selected data, and the peaks whose tops lie below zero ",
+                                             "signal were not kept. If the baseline is below zero, apply a baseline correction, then run peak detection again.") else
+                   paste0("No peak with a complete start and end could be found in the selected data. ",
+                          "Try a wider retention time range, a different smoothing setting, or lower peak detection sensitivity values."))
+  }
 
   #Add retention times to the output data.frame
   rt_colsub <- grep("^ind_", colnames(peak_idres))
   for(i in rt_colsub) {
-    peak_idres[,paste0("rt_", gsub("^ind_","", colnames(peak_idres)[i]))] <- rtime[peak_idres[,i]]
+    #as.integer(): an all-NA (logical) index column would otherwise select the whole 'rtime' vector
+    peak_idres[,paste0("rt_", gsub("^ind_","", colnames(peak_idres)[i]))] <- rtime[as.integer(peak_idres[,i])]
   }
 
   ##Check that the left boundary of the first peak and the right boundary of the last peak is "B" and fix if not

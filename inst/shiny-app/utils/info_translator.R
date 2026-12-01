@@ -41,6 +41,23 @@ translate_info_line <- function(line, i18n, methods = NULL) {
   # CHROM_DETECT / PEAKFIND patterns
   # ============================================================
   
+  # "N data points with a missing or infinite time or signal value were removed."
+  if (grepl("^[0-9]+ data points with a missing or infinite time or signal value were removed\\.$", line)) {
+    nums <- extract_numbers(line)
+    return(sprintf(i18n$t("%s data points with a missing or infinite time or signal value were removed."), nums[1]))
+  }
+
+  # "The detected peak regions covered (almost) the whole chromatogram, so derivative noise was estimated from all data points."
+  if (grepl("^The detected peak regions covered \\(almost\\) the whole chromatogram", line)) {
+    return(i18n$t("The detected peak regions covered (almost) the whole chromatogram, so derivative noise was estimated from all data points."))
+  }
+
+  # "N additional peak region(s) were recovered for derivative threshold calculation."
+  if (grepl("^[0-9]+ additional peak region\\(s\\) were recovered", line)) {
+    nums <- extract_numbers(line)
+    return(sprintf(i18n$t("%s additional peak region(s) were recovered for derivative threshold calculation."), nums[1]))
+  }
+
   # "The chromatogram was truncated between RT thresholds: X, Y."
   if (grepl("^The chromatogram was truncated between RT thresholds:", line)) {
     nums <- extract_numbers(line)
@@ -505,6 +522,15 @@ translate_info_line <- function(line, i18n, methods = NULL) {
     frac_part <- sub(".*fraction\\(s\\) of\\s+", "", line)
     frac_part <- sub("\\s+was/were.*", "", frac_part)
     fracs <- strsplit(frac_part, ",\\s*")[[1]]
+    # Round each parsed fraction to 5 d.p. so the summary text shows
+    # "0.33333" rather than R's full double-precision representation
+    # ("0.333333333333333"). Strip trailing zeros for clean display.
+    fracs <- vapply(fracs, function(v) {
+      x <- suppressWarnings(as.numeric(v))
+      if (is.na(x)) return(v)
+      out <- formatC(round(x, 5), format = "f", digits = 5)
+      sub("\\.?0+$", "", out)  # strip trailing zeros after the decimal
+    }, character(1))
     
     # Get component names from input or extract from line
     if (!is.null(methods$visc_solvents) && length(methods$visc_solvents) > 0) {
@@ -642,6 +668,14 @@ get_method_display_string <- function(method_names, i18n, for_sentence = NULL) {
   }
   
   # Translate each method name and join with comma
-  translated <- sapply(method_names, function(m) i18n$t(m), USE.NAMES = FALSE)
+  # Check if already translated (contains Cyrillic or Turkish characters)
+  # If so, return as-is to avoid double-translation warnings
+  translated <- sapply(method_names, function(m) {
+    if (grepl("[А-яёЁ]|[ğşıöüĞŞİÖÜç]", m, perl = TRUE)) {
+      m  # Already translated, return as-is
+    } else {
+      i18n$t(m)  # Translate English key
+    }
+  }, USE.NAMES = FALSE)
   paste(translated, collapse = ", ")
 }

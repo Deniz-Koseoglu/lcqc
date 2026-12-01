@@ -2,3 +2,10 @@
 ^\.Rproj\.user$
 ^LICENSE\.md$
 ^README\.Rmd$
+^\.claude$
+^data-raw$
+^lcqc\.pdf$
+^.*\.Rcheck$
+^lcqc_.*\.tar\.gz$
+(^|/)Rplots\.pdf$
+\.stackdump$

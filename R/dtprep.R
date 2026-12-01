@@ -20,10 +20,15 @@
 #' \item{grp_blines}{A \code{data.frame} containing \strong{baseline-resolved peak group IDs}, original xy-coordinates, FastChrom baselines,
 #' baseline-corrected signal, and second derivatives of all peak regions.}
 #' \item{acc_tops}{A \code{data.frame} containing combined results of accurate inflection point and peak retention time determination
-#' via \code{\link{acc_inf}} and \code{\link{acc_max}}, respectively.}
+#' via \code{\link{acc_inf}} and \code{\link{acc_max}}, respectively. A fitted apex that falls outside its own peak (start to end)
+#' is replaced by the detected (unfitted) apex point of the peak (\code{rt_finmax}), as for peaks that \code{\link{acc_max}} does not fit,
+#' or by the highest point of the peak if its apex index is missing (\code{max_type} \code{"no_fit"}).}
 #' \item{peak_list}{A \code{list} of \code{data.frame} objects, each containing retention time, original signal, baselines, baseline-corrected signal,
 #' second derivative, and peak ID data for an individual peak.}
 #' }
+#' @details The results of the last few calls are kept for the current R session: a call with identical arguments (e.g. the
+#' same peak detection, called again by another integration or performance function) returns the identical stored result
+#' instead of recomputing it.
 #' @export
 #'
 #' @examples
@@ -39,6 +44,11 @@ dtprep <- function(input, vars = "auto", crit_w = "auto") {
   if(!any(vars %in% "auto") & !all(vars %in% colnames(input[["Chromatogram"]]))) {
     stop("Time, signal, and 2nd derivative variables given in the 'vars' argument are not present in the input data!")
   }
+
+  #The results of the last few calls are kept: a call with identical arguments returns the stored (identical) result
+  #instead of recomputing it (the integration and performance steps call dtprep repeatedly on the same peak detection)
+  cache_key <- list(input, vars, crit_w)
+  for(cache_entry in .dtprep_cache$entries) if(identical(cache_entry$key, cache_key)) return(cache_entry$value)
 
   #Extract elements from input data
   chrom_df <- input[["Chromatogram"]][1:8] #Isolate RT and signals (raw, baseline-corrected, smoothed only)
@@ -105,6 +115,24 @@ dtprep <- function(input, vars = "auto", crit_w = "auto") {
   fmax <- acc_max(inds = input[,"ind"], xvals = input[,"x"], yvals = input[,"y"], maxes = markers[,"max"],
                   linfs = markers[,"linf"], rinfs = markers[,"rinf"], ptypes = markers[,"ptype"])
 
+  #A fitted apex must lie within its own peak (start to end); otherwise the raw maximum is used
+  #(the apex point, or the highest point of the peak if its apex index is missing or outside the peak data)
+  pk_start <- chrom_df[peak_idres[,"ind_starts"], vars[1]]
+  pk_end <- chrom_df[peak_idres[,"ind_ends"], vars[1]]
+  out_win <- which(is.na(fmax[,"acc_x"]) | (!is.na(pk_start) & !is.na(pk_end) & (fmax[,"acc_x"] < pk_start | fmax[,"acc_x"] > pk_end)))
+  for(j in out_win) {
+    k <- match(markers[j,"max"], input[,"ind"])
+    if(is.na(k)) {
+      span <- which(input[,"ind"] %in% peakspans[[j]] & !is.na(input[,"y"]))
+      k <- if(length(span)>0) span[which.max(input[span,"y"])] else NA
+    }
+    if(!is.na(k)) {
+      fmax[j,"acc_x"] <- input[k,"x"]
+      fmax[j,"acc_y"] <- input[k,"y"]
+      fmax[j,"maxfit"] <- "no_fit"
+    }
+  }
+
   #Final output data.frame for accurate inflection points and peak apices
   acc_tops <- cbind.data.frame(grp_inds, pks, finf[["left"]], finf[["right"]], fmax)
   colnames(acc_tops) <- c("group", "peak", "rt_linf", "sig_linf", "low_linf", "high_linf", "rt_rinf", "sig_rinf", "low_rinf", "high_rinf", "rt_max", "sig_max", "max_type")
@@ -113,9 +141,13 @@ dtprep <- function(input, vars = "auto", crit_w = "auto") {
   exlist <- lapply(c("starts", "ends", "linf", "rinf"), function(x) peak_idres[,c("group", "peak", "ptype", paste0("ind_",x), paste0("rt_",x))])
   exlist <- append(exlist, list(apices))
   names(exlist) <- c("starts", "ends", "linfs", "rinfs", "maxes")
+  #(one row per peak; a marker that is missing or outside the peak data gives NA)
   exlist <- lapply(exlist, function(y) setNames(Reduce(cbind.data.frame, list(y,
                                                                               chrom_df[y[,4],vars[c(2,3)]],
-                                                                              Reduce(rbind.data.frame, lapply(seq(nrow(y)), function(z) if(is.na(y[z,4])) rep(NA,2) else blines[blines[,"ind"] %in% y[z,4],c("bline", "y")])))),
+                                                                              Reduce(rbind.data.frame, lapply(seq(nrow(y)), function(z) {
+                                                                                k <- if(is.na(y[z,4])) NA else match(y[z,4], blines[,"ind"])
+                                                                                if(is.na(k)) data.frame(bline = NA_real_, y = NA_real_) else blines[k,c("bline", "y")]
+                                                                              })))),
                                                 c("group", "peak", "ptype", "ind", "x", "orig_y", "sd", "bline", "y")))
   exlist[["starts"]] <- cbind.data.frame(exlist[["starts"]], type = peak_idres[,"lb_type"])
   exlist[["ends"]] <- cbind.data.frame(exlist[["ends"]], type = peak_idres[,"rb_type"])
@@ -132,6 +164,11 @@ dtprep <- function(input, vars = "auto", crit_w = "auto") {
 
   if(any(colnames(peak_idres) %in% "Compound")) acc_tops <- cbind.data.frame(Compound = peak_idres[,"Compound"], acc_tops)
 
-  return(list(main_df = setNames(cbind.data.frame(seq(nrow(chrom_df)), chrom_df[,1:3]), c("ind","x","orig_y","y")),
-              type_df = exlist, grp_df = dtlist, grp_blines = blines, acc_tops = acc_tops, peak_list = pklst))
+  dtprep_res <- list(main_df = setNames(cbind.data.frame(seq(nrow(chrom_df)), chrom_df[,1:3]), c("ind","x","orig_y","y")),
+                     type_df = exlist, grp_df = dtlist, grp_blines = blines, acc_tops = acc_tops, peak_list = pklst)
+  .dtprep_cache$entries <- c(list(list(key = cache_key, value = dtprep_res)), utils::head(.dtprep_cache$entries, 3))
+  return(dtprep_res)
 }
+
+#Results of the last (up to 4) dtprep() calls, reused for identical calls (see dtprep)
+.dtprep_cache <- new.env(parent = emptyenv())

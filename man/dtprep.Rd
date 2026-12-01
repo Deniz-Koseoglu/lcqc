@@ -24,7 +24,9 @@ and/or accurately-interpolated (\code{\link{acc_inf}}, \code{\link{acc_max}}) va
 \item{grp_blines}{A \code{data.frame} containing \strong{baseline-resolved peak group IDs}, original xy-coordinates, FastChrom baselines,
 baseline-corrected signal, and second derivatives of all peak regions.}
 \item{acc_tops}{A \code{data.frame} containing combined results of accurate inflection point and peak retention time determination
-via \code{\link{acc_inf}} and \code{\link{acc_max}}, respectively.}
+via \code{\link{acc_inf}} and \code{\link{acc_max}}, respectively. A fitted apex that falls outside its own peak (start to end)
+is replaced by the detected (unfitted) apex point of the peak (\code{rt_finmax}), as for peaks that \code{\link{acc_max}} does not fit,
+or by the highest point of the peak if its apex index is missing (\code{max_type} \code{"no_fit"}).}
 \item{peak_list}{A \code{list} of \code{data.frame} objects, each containing retention time, original signal, baselines, baseline-corrected signal,
 second derivative, and peak ID data for an individual peak.}
 }
@@ -32,6 +34,11 @@ second derivative, and peak ID data for an individual peak.}
 \description{
 This function takes peak detection results output of \code{\link{chrom_detect}} and prepares the data for integration via functions
 \code{\link{chrom_skim}} and/or \code{\link{chrom_icf}}.
+}
+\details{
+The results of the last few calls are kept for the current R session: a call with identical arguments (e.g. the
+same peak detection, called again by another integration or performance function) returns the identical stored result
+instead of recomputing it.
 }
 \examples{
 \dontrun{

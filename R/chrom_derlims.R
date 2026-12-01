@@ -88,8 +88,9 @@ chrom_derlims <- function(x, y=NULL, fder, sder, method="ncore", outs = "iqr", s
 
   if(is.vector(x) & is.vector(y)) zrle_df <- cbind.data.frame(start = x, end = y) else zrle_df <- x
 
-  zrle_inds <- unlist(apply(zrle_df, 1, function(z) z[1]:z[2]), use.names = FALSE)
-  dist_list <- list("FD_noise"=fder[-zrle_inds], "SD_noise"=sder[-zrle_inds])
+  zrle_inds <- if(NROW(zrle_df)>0) unlist(apply(zrle_df, 1, function(z) z[1]:z[2]), use.names = FALSE) else integer(0)
+  #With no peak regions, all points are noise (x[-integer(0)] would select nothing)
+  dist_list <- if(length(zrle_inds)>0) list("FD_noise"=fder[-zrle_inds], "SD_noise"=sder[-zrle_inds]) else list("FD_noise"=fder, "SD_noise"=sder)
 
   #Handling outliers
   if(!any(outs %in% "none")) {
@@ -115,13 +116,14 @@ chrom_derlims <- function(x, y=NULL, fder, sder, method="ncore", outs = "iqr", s
         iqr <- quart_3-quart_1
         low_lim <- quart_1 - 1.5*iqr
         high_lim <- quart_3 + 1.5*iqr
-        iqr_scores <- sapply(dist_list[[i]], function(z) if(!is.na(z)) { if(z<low_lim | z>high_lim) 1 else 0 } else NA)
+        #(limits are NA when every noise value is zero, e.g. a flat zero baseline: then nothing is scored as an outlier)
+        iqr_scores <- sapply(dist_list[[i]], function(z) if(!is.na(z) & !anyNA(c(low_lim, high_lim))) { if(z<low_lim | z>high_lim) 1 else 0 } else NA)
         outs_df[,"IQR"] <- iqr_scores
       }
 
       if(any(outs %in% "quant")) { #Again, remove zeroes and NAs
         quants <- quantile(zerofree_list, probs = c(0.025, 0.975), na.rm = TRUE)
-        quant_scores <- sapply(dist_list[[i]], function(z) if(!is.na(z)) { if(z<min(quants) | z>max(quants)) 1 else 0 } else NA)
+        quant_scores <- sapply(dist_list[[i]], function(z) if(!is.na(z) & !anyNA(quants)) { if(z<min(quants) | z>max(quants)) 1 else 0 } else NA)
         outs_df[,"Quant"] <- quant_scores
       }
 
@@ -130,7 +132,7 @@ chrom_derlims <- function(x, y=NULL, fder, sder, method="ncore", outs = "iqr", s
         sds <- sd(zerofree_list, na.rm = TRUE)
         low_lim <- avg_val-2.24*sds
         high_lim <- avg_val+2.24*sds
-        sd_scores <- sapply(dist_list[[i]], function(z) if(!is.na(z)) { if(z<low_lim | z>high_lim) 1 else 0 } else NA)
+        sd_scores <- sapply(dist_list[[i]], function(z) if(!is.na(z) & !anyNA(c(low_lim, high_lim))) { if(z<low_lim | z>high_lim) 1 else 0 } else NA)
         outs_df[,"SDs"] <- sd_scores
       }
 

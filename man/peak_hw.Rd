@@ -30,6 +30,7 @@ peak_hw(
 \value{
 A 4-column \code{data.frame} containing the peak height fraction(s) specified in \code{frac} (\code{"frac"}) with
 associated total width (\code{"W"}), left half-width (\code{"A"}), and right half-width (\code{"B"}).
+Widths that cannot be determined (e.g. no point of the peak lies above the height fraction of \code{accmax}) are \code{NA}.
 }
 \description{
 \strong{This function is not exported}. Part of the \code{\link{chrom_icf}} workflow, not intended for standalone use.

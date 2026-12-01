@@ -1,14 +1,14 @@
 {
   "translation": [
     {
-      "en": "After uploading your file, select the specific chromatogram you wish to analyze from this list. For GC-MS, you might see TIC or SIM chromatograms here.",
-      "ru": "После загрузки файла выберите конкретную хроматограмму для анализа из этого списка. Для ГХ-МС здесь могут отображаться хроматограммы TIC или SIM.",
-      "tr": "Dosyanızı yükledikten sonra, bu listeden analiz etmek istediğiniz belirli kromatogramı seçin. GC-MS için burada TIC veya SIM kromatogramlarını görebilirsiniz."
+      "en": "After uploading your file, select the specific chromatogram you wish to analyze from this list. For HPLC-PDA files it lists one chromatogram per wavelength plus a Max Plot; for GC-MS, the TIC and any SIM or extracted-ion chromatograms.",
+      "ru": "После загрузки файла выберите конкретную хроматограмму для анализа из этого списка. Для файлов ВЭЖХ с ДМД здесь перечислены хроматограммы для каждой длины волны и Max Plot; для ГХ-МС — TIC и хроматограммы SIM или по выделенным ионам.",
+      "tr": "Dosyanızı yükledikten sonra, bu listeden analiz etmek istediğiniz belirli kromatogramı seçin. PDA verili HPLC dosyalarında her dalga boyu için bir kromatogram ve bir Max Plot; GC-MS için TIC ile SIM veya seçilmiş iyon kromatogramları listelenir."
     },
     {
       "en": "Check this box if the first row of your CSV file contains column headers. This helps the application correctly identify your data.",
-      "ru": "Установите этот флажок, если первая строка вашего CSV-файла содержит заголовки столбцов.",
-      "tr": "CSV dosyanızın ilk satırı sütun başlıkları içeriyorsa bu kutuyu işaretleyin."
+      "ru": "Установите флажок, если первая строка CSV-файла содержит заголовки столбцов. Это поможет правильно распознать данные.",
+      "tr": "CSV dosyanızın ilk satırı sütun başlıklarını içeriyorsa bu kutuyu işaretleyin. Bu, uygulamanın verilerinizi doğru tanımasına yardımcı olur."
     },
     {
       "en": "Check this box to extract the Similarity Table, which is relevant for GC-MS data and provides information on compound identification based on spectral similarity.",
@@ -21,9 +21,9 @@
       "tr": "Tanımlanan pikler için CAS numaralarının alınıp alınmayacağını seçin."
     },
     {
-      "en": "Click here to upload your Shimadzu ASCII text file containing chromatography data.",
-      "ru": "Нажмите здесь, чтобы загрузить ASCII-текстовый файл Shimadzu.",
-      "tr": "Shimadzu ASCII metin dosyanızı yüklemek için buraya tıklayın."
+      "en": "Click here to upload your instrument data file: Shimadzu .lcd, .gcd, .qgd or .txt, or an ANDI/AIA .cdf export.",
+      "ru": "Нажмите здесь, чтобы загрузить файл данных прибора: Shimadzu .lcd, .gcd, .qgd или .txt либо экспорт ANDI/AIA .cdf.",
+      "tr": "Cihaz veri dosyanızı yüklemek için buraya tıklayın: Shimadzu .lcd, .gcd, .qgd veya .txt ya da ANDI/AIA .cdf çıktısı."
     },
     {
       "en": "Define a retention time range to display or process only a specific portion of your chromatogram. Enter the lower and/or upper limits.",
@@ -36,9 +36,9 @@
       "tr": "Shimadzu dosyanızdan pik tablosunu çıkarmak için bu seçeneği etkinleştirin."
     },
     {
-      "en": "Once a Gc-MS chromatogram is processed, all detected Peak Tables will be listed here for selection.",
-      "ru": "После обработки хроматограммы ГХ-МС все обнаруженные таблицы пиков будут перечислены здесь.",
-      "tr": "GC-MS kromatogramı işlendikten sonra tespit edilen Pik Tabloları burada listelenecektir."
+      "en": "All peak tables found in the loaded file are listed here for selection. A chromatogram without a peak table of its own (for example the Max Plot) starts on 'No peak table'.",
+      "ru": "Здесь для выбора перечислены все таблицы пиков, найденные в загруженном файле. Для хроматограммы без собственной таблицы пиков (например, Max Plot) сначала выбрано «Без таблицы пиков».",
+      "tr": "Yüklenen dosyada bulunan tüm pik tabloları seçim için burada listelenir. Kendi pik tablosu olmayan bir kromatogram (örneğin Max Plot) 'Pik tablosu yok' seçeneğiyle açılır."
     },
     {
       "en": "Optionally, enter the lower and/or upper retention time limits to focus your analysis on a specific range of the chromatogram. Data outside this range will be excluded.",

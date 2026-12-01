@@ -169,6 +169,16 @@
       "en": "mL/min",
       "ru": "мл/мин",
       "tr": "mL/dk"
+    },
+    {
+      "en": "Choose whether the critical width should be determined automatically or entered manually.",
+      "ru": "Выберите, определять критическую ширину автоматически или вводить вручную.",
+      "tr": "Kritik genişliğin otomatik olarak mı belirleneceğini yoksa manuel olarak mı girileceğini seçin."
+    },
+    {
+      "en": "Enter a manual value for the critical width.",
+      "ru": "Введите ручное значение критической ширины.",
+      "tr": "Kritik genişlik için manuel bir değer girin."
     }
   ]
 }

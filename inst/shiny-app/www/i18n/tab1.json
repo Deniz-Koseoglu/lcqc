@@ -67,12 +67,12 @@
     },
     {
       "en": "RT Lower",
-      "ru": "Минимальное ВУ",
+      "ru": "Мин. ВУ",
       "tr": "RT Alt Sınır"
     },
     {
       "en": "RT Upper",
-      "ru": "Максимальное ВУ",
+      "ru": "Макс. ВУ",
       "tr": "RT Üst Sınır"
     },
     {
@@ -194,6 +194,341 @@
       "en": "pcas",
       "ru": "pcas",
       "tr": "pcas"
+    },
+    {
+      "en": "Auto-detect",
+      "ru": "Автоопределение",
+      "tr": "Otomatik algıla"
+    },
+    {
+      "en": "Comma",
+      "ru": "Запятая",
+      "tr": "Virgül"
+    },
+    {
+      "en": "Semicolon",
+      "ru": "Точка с запятой",
+      "tr": "Noktalı virgül"
+    },
+    {
+      "en": "Tab",
+      "ru": "Табуляция",
+      "tr": "Sekme"
+    },
+    {
+      "en": "Full stop",
+      "ru": "Точка",
+      "tr": "Nokta"
+    },
+    {
+      "en": "Separators",
+      "ru": "Разделители",
+      "tr": "Ayırıcılar"
+    },
+    {
+      "en": "Additional Options",
+      "ru": "Дополнительные параметры",
+      "tr": "Ek Seçenekler"
+    },
+    {
+      "en": "Load a file first",
+      "ru": "Сначала загрузите файл",
+      "tr": "Önce bir dosya yükleyin"
+    },
+    {
+      "en": "No peak table in this file",
+      "ru": "В этом файле нет таблицы пиков",
+      "tr": "Bu dosyada pik tablosu yok"
+    },
+    {
+      "en": "No peak table",
+      "ru": "Без таблицы пиков",
+      "tr": "Pik tablosu yok"
+    },
+    {
+      "en": "processed: i-DReC/i-PDeA II",
+      "ru": "обработано: i-DReC/i-PDeA II",
+      "tr": "işlenmiş: i-DReC/i-PDeA II"
+    },
+    {
+      "en": "i-PDeA II deconvolution",
+      "ru": "деконволюция i-PDeA II",
+      "tr": "i-PDeA II dekonvolüsyonu"
+    },
+    {
+      "en": "Retention Time Lower Limit — only points with time at or above this value are kept",
+      "ru": "Нижний предел времени удерживания — оставляются только точки со временем не меньше этого значения",
+      "tr": "Alıkonma süresi alt limiti — yalnızca bu değerden büyük veya eşit zamana sahip noktalar tutulur"
+    },
+    {
+      "en": "Retention Time Upper Limit — only points with time at or below this value are kept",
+      "ru": "Верхний предел времени удерживания — оставляются только точки со временем не больше этого значения",
+      "tr": "Alıkonma süresi üst limiti — yalnızca bu değerden küçük veya eşit zamana sahip noktalar tutulur"
+    },
+    {
+      "en": "Load Example Data",
+      "ru": "Загрузить пример",
+      "tr": "Örnek Veri Yükle"
+    },
+    {
+      "en": "Load",
+      "ru": "Загрузить",
+      "tr": "Yükle"
+    },
+    {
+      "en": "Please select an example file.",
+      "ru": "Пожалуйста, выберите файл примера.",
+      "tr": "Lütfen bir örnek dosya seçin."
+    },
+    {
+      "en": "Example file is not available in this installation.",
+      "ru": "Файл примера недоступен в этой установке.",
+      "tr": "Bu kurulumda örnek dosya kullanılamıyor."
+    },
+    {
+      "en": "Could not stage example file. See R console.",
+      "ru": "Не удалось подготовить файл примера. Подробности в консоли R.",
+      "tr": "Örnek dosya hazırlanamadı. Ayrıntılar için R konsoluna bakın."
+    },
+    {
+      "en": "Maximum:",
+      "ru": "Максимум:",
+      "tr": "Maksimum:"
+    },
+    {
+      "en": "Help",
+      "ru": "Справка",
+      "tr": "Yardım"
+    },
+    {
+      "en": "Upload your chromatography data here in CSV format. The file should contain at least two columns: one for time, one for intensity.",
+      "ru": "Загрузите данные хроматографии в формате CSV. Файл должен содержать минимум два столбца: время и интенсивность.",
+      "tr": "Kromatografi verilerinizi CSV formatında buraya yükleyin. Dosyada en az iki sütun bulunmalıdır: biri zaman, diğeri yoğunluk."
+    },
+    {
+      "en": "Click here to upload your Shimadzu ASCII text (.txt) file containing chromatography data.",
+      "ru": "Нажмите, чтобы загрузить ASCII-файл Shimadzu (.txt) с данными хроматографии.",
+      "tr": "Kromatografi verisi içeren Shimadzu ASCII metin (.txt) dosyanızı yüklemek için tıklayın."
+    },
+    {
+      "en": "Select the type of chromatogram acquisition mode (GC-FID, GC-MS, or HPLC). This helps the application correctly parse your data.",
+      "ru": "Выберите режим регистрации хроматограммы (ГХ-ПИД, ГХ-МС или ВЭЖХ). Это нужно для корректного разбора данных.",
+      "tr": "Kromatogram veri toplama modunu seçin (GC-FID, GC-MS veya HPLC). Bu, uygulamanın verilerinizi doğru ayrıştırmasına yardımcı olur."
+    },
+    {
+      "en": "After uploading your file, select the specific chromatogram you wish to analyze. For GC-MS data, this may list TIC or SIM chromatograms.",
+      "ru": "После загрузки файла выберите конкретную хроматограмму для анализа. Для ГХ-МС возможны варианты TIC или SIM.",
+      "tr": "Dosyanızı yükledikten sonra incelemek istediğiniz kromatogramı seçin. GC-MS verisi için TIC veya SIM kromatogramları listelenebilir."
+    },
+    {
+      "en": "Peak tables stored in the loaded file (the integration results of the instrument software) are listed here for selection, e.g. one per detector channel or PDA wavelength.",
+      "ru": "Здесь для выбора перечислены таблицы пиков, сохранённые в загруженном файле (результаты интегрирования программы прибора), например по одной на канал детектора или длину волны ДМД.",
+      "tr": "Yüklenen dosyada kayıtlı pik tabloları (cihaz yazılımının integrasyon sonuçları) burada seçim için listelenir; örneğin her dedektör kanalı veya PDA dalga boyu için bir tablo."
+    },
+    {
+      "en": "Lower retention time bound for analysis. Points with time below this value are discarded. Leave empty to use the full chromatogram.",
+      "ru": "Нижняя граница времени удерживания. Точки с меньшим временем отбрасываются. Оставьте пустым для использования полной хроматограммы.",
+      "tr": "Analiz için alt alıkonma süresi sınırı. Bu değerin altındaki noktalar atılır. Tüm kromatogramı kullanmak için boş bırakın."
+    },
+    {
+      "en": "Upper retention time bound for analysis. Points with time above this value are discarded. Leave empty to use the full chromatogram.",
+      "ru": "Верхняя граница времени удерживания. Точки с большим временем отбрасываются. Оставьте пустым для использования полной хроматограммы.",
+      "tr": "Analiz için üst alıkonma süresi sınırı. Bu değerin üstündeki noktalar atılır. Tüm kromatogramı kullanmak için boş bırakın."
+    },
+    {
+      "en": "Select the column from the imported file that holds retention time values.",
+      "ru": "Выберите столбец импортированного файла со значениями времени удерживания.",
+      "tr": "İçeri aktarılan dosyadan alıkonma süresi değerlerini içeren sütunu seçin."
+    },
+    {
+      "en": "Select the column that holds intensity (signal abundance) values.",
+      "ru": "Выберите столбец со значениями интенсивности (амплитуда сигнала).",
+      "tr": "Yoğunluk (sinyal şiddeti) değerlerini içeren sütunu seçin."
+    },
+    {
+      "en": "Character used to separate columns in the Shimadzu file. Auto-detect works for the standard layouts; pick a specific one to override.",
+      "ru": "Символ-разделитель столбцов в файле Shimadzu. Авто-определение работает для стандартных макетов; выберите конкретный, чтобы переопределить.",
+      "tr": "Shimadzu dosyasında sütunları ayırmak için kullanılan karakter. Otomatik algılama standart düzenlerde çalışır; belirli birini seçerek geçersiz kılabilirsiniz."
+    },
+    {
+      "en": "Character used as the decimal point in the Shimadzu file. Auto-detect works in most cases; pick a specific one to override.",
+      "ru": "Символ десятичного разделителя в файле Shimadzu. Авто-определение работает в большинстве случаев; выберите конкретный, чтобы переопределить.",
+      "tr": "Shimadzu dosyasında ondalık ayırıcı olarak kullanılan karakter. Otomatik algılama çoğu durumda çalışır; belirli birini seçerek geçersiz kılabilirsiniz."
+    },
+    {
+      "en": "Toggle whether peak markers and names appear on the chromatogram plot.",
+      "ru": "Включить или отключить отображение маркеров и имён пиков на хроматограмме.",
+      "tr": "Kromatogram grafiğinde pik işaretçilerinin ve adlarının görünüp görünmeyeceğini değiştirin."
+    },
+    {
+      "en": "Check this box to extract the Similarity Table, relevant for GC-MS data. It provides information on compound identification based on spectral similarity.",
+      "ru": "Установите флажок, чтобы извлечь таблицу сходства (актуально для ГХ-МС). Она содержит сведения об идентификации соединений по спектральному сходству.",
+      "tr": "GC-MS verisi için geçerli olan Benzerlik Tablosunu çıkarmak için bu kutuyu işaretleyin. Spektral benzerliğe dayalı bileşik tanımlama bilgisi sağlar."
+    },
+    {
+      "en": "Enable this option to extract the peak table from your Shimadzu file. The peak table contains details about detected peaks like retention time, area, and height.",
+      "ru": "Включите эту опцию, чтобы извлечь таблицу пиков из файла Shimadzu. Таблица содержит сведения о пиках: время удерживания, площадь, высоту.",
+      "tr": "Shimadzu dosyanızdan pik tablosunu çıkarmak için bu seçeneği etkinleştirin. Pik tablosu, tespit edilen piklerin alıkonma süresi, alan ve yükseklik gibi ayrıntılarını içerir."
+    },
+    {
+      "en": "Choose whether to retrieve and list peak names. GC-MS only.",
+      "ru": "Выберите, нужно ли извлекать и отображать имена пиков. Только ГХ-МС.",
+      "tr": "Pik adlarının alınıp listelenmesini seçin. Yalnızca GC-MS."
+    },
+    {
+      "en": "Choose whether to retrieve CAS numbers for identified peaks. GC-MS only.",
+      "ru": "Выберите, нужно ли извлекать CAS-номера идентифицированных пиков. Только ГХ-МС.",
+      "tr": "Tanımlanan pikler için CAS numaralarının alınıp alınmayacağını seçin. Yalnızca GC-MS."
+    },
+    {
+      "en": "Select this to retrieve additional experimental metadata embedded in your Shimadzu file, such as sample names, injection volume, or acquisition parameters.",
+      "ru": "Установите, чтобы получить дополнительные метаданные из файла Shimadzu: имена образцов, объём ввода, параметры регистрации и т.д.",
+      "tr": "Shimadzu dosyanıza gömülü ek deneysel metaverileri (örnek adları, enjeksiyon hacmi, toplama parametreleri vb.) almak için bunu seçin."
+    },
+    {
+      "en": "Activate this checkbox to make all column names syntactically correct for easier plotting and further processing outside of LCQC.",
+      "ru": "Включите этот флажок, чтобы привести имена столбцов к синтаксически корректному виду — упрощает построение графиков и дальнейшую обработку вне LCQC.",
+      "tr": "LCQC dışında çizim ve daha fazla işleme kolaylığı için tüm sütun adlarını sözdizimsel olarak doğru hale getirmek için bu kutuyu etkinleştirin."
+    },
+    {
+      "en": "Removes all analytically unimportant columns from the input. Use with caution as the definition of 'unimportant' is subjective.",
+      "ru": "Удаляет из входных данных все аналитически неважные столбцы. Используйте осторожно — определение «неважный» субъективно.",
+      "tr": "Girdiden tüm analitik açıdan önemsiz sütunları kaldırır. 'Önemsiz' tanımı özneldir, dikkatle kullanın."
+    },
+    {
+      "en": "Select the column from your CSV file that represents the time (or retention time) values for the chromatogram.",
+      "ru": "Выберите столбец CSV-файла со значениями времени (или времени удерживания) для хроматограммы.",
+      "tr": "Kromatogramın zaman (veya alıkonma süresi) değerlerini temsil eden CSV dosyanızdaki sütunu seçin."
+    },
+    {
+      "en": "Choose the column from your CSV file that contains the intensity (or abundance) values corresponding to the chromatogram signal.",
+      "ru": "Выберите столбец CSV-файла со значениями интенсивности (или амплитуды), соответствующими сигналу хроматограммы.",
+      "tr": "Kromatogram sinyaline karşılık gelen yoğunluk (veya bolluk) değerlerini içeren CSV dosyanızdaki sütunu seçin."
+    },
+    {
+      "en": "Character used to separate columns in your CSV file (comma, semicolon, or tab).",
+      "ru": "Символ-разделитель столбцов в вашем CSV-файле (запятая, точка с запятой или табуляция).",
+      "tr": "CSV dosyanızda sütunları ayırmak için kullanılan karakter (virgül, noktalı virgül veya sekme)."
+    },
+    {
+      "en": "Character used as the decimal point in your CSV file (period or comma).",
+      "ru": "Символ десятичного разделителя в вашем CSV-файле (точка или запятая).",
+      "tr": "CSV dosyanızda ondalık ayırıcı olarak kullanılan karakter (nokta veya virgül)."
+    },
+    {
+      "en": "Check this box if the first row of your CSV file contains column headers. This helps the application correctly identify your data.",
+      "ru": "Установите флажок, если первая строка CSV-файла содержит заголовки столбцов. Это поможет правильно распознать данные.",
+      "tr": "CSV dosyanızın ilk satırı sütun başlıklarını içeriyorsa bu kutuyu işaretleyin. Bu, uygulamanın verilerinizi doğru tanımasına yardımcı olur."
+    },
+    {
+      "en": "Select the chromatogram to analyze from your uploaded file",
+      "ru": "Выберите хроматограмму для анализа из загруженного файла",
+      "tr": "Yüklediğiniz dosyadan analiz edilecek kromatogramı seçin"
+    },
+    {
+      "en": "Select one of the peak tables stored in the file",
+      "ru": "Выберите одну из таблиц пиков, сохранённых в файле",
+      "tr": "Dosyada kayıtlı pik tablolarından birini seçin"
+    },
+    {
+      "en": "Column containing retention time values",
+      "ru": "Столбец со значениями времени удерживания",
+      "tr": "Alıkonma süresi değerlerini içeren sütun"
+    },
+    {
+      "en": "Column containing signal intensity values",
+      "ru": "Столбец со значениями интенсивности сигнала",
+      "tr": "Sinyal yoğunluğu değerlerini içeren sütun"
+    },
+    {
+      "en": "Acquisition mode (GC-FID, GC-MS, HPLC)",
+      "ru": "Режим сбора данных (GC-FID, GC-MS, HPLC)",
+      "tr": "Veri toplama modu (GC-FID, GC-MS, HPLC)"
+    },
+    {
+      "en": "Character separating columns",
+      "ru": "Символ-разделитель столбцов",
+      "tr": "Sütun ayırıcı karakter"
+    },
+    {
+      "en": "Character for decimal point",
+      "ru": "Символ десятичного разделителя",
+      "tr": "Ondalık ayırıcı karakter"
+    },
+    {
+      "en": "Instrument File",
+      "ru": "Файл прибора",
+      "tr": "Cihaz Dosyası"
+    },
+    {
+      "en": "Choose Instrument File",
+      "ru": "Выбрать файл прибора",
+      "tr": "Cihaz Dosyası Seç"
+    },
+    {
+      "en": "Choose the source of your chromatogram file. Select Instrument File for Shimadzu data (.lcd, .gcd, .qgd binary files or .txt ASCII exports, with peak tables and metadata) or ANDI/AIA (.cdf) exports from any vendor, or CSV File for a simple two-column data file.",
+      "ru": "Выберите источник файла хроматограммы. «Файл прибора» — для данных Shimadzu (бинарные файлы .lcd, .gcd, .qgd или ASCII-экспорт .txt, с таблицей пиков и метаданными) или файлов ANDI/AIA (.cdf) любого производителя; «Файл CSV» — для простого двухстолбцового файла.",
+      "tr": "Kromatogram dosyanızın kaynağını seçin. Shimadzu verileri (.lcd, .gcd, .qgd ikili dosyaları veya pik tablosu ve metaveri içeren .txt ASCII çıktıları) ya da herhangi bir üreticinin ANDI/AIA (.cdf) çıktıları için Cihaz Dosyası, basit iki sütunlu veri dosyası için CSV Dosyası seçin."
+    },
+    {
+      "en": "Binary File Options",
+      "ru": "Параметры бинарных файлов",
+      "tr": "İkili Dosya Seçenekleri"
+    },
+    {
+      "en": "PDA Wavelengths (nm)",
+      "ru": "Длины волн ДМД (нм)",
+      "tr": "PDA Dalga Boyları (nm)"
+    },
+    {
+      "en": "Wavelengths to extract from PDA (3D) data, e.g. 254, 280",
+      "ru": "Длины волн для извлечения из данных ДМД (3D), например 254, 280",
+      "tr": "PDA (3B) verilerinden çıkarılacak dalga boyları, örn. 254, 280"
+    },
+    {
+      "en": "For Shimadzu HPLC binary files (.lcd) containing photodiode-array (PDA) data, chromatograms are extracted at these wavelengths (comma-separated, 4 nm bandwidth). Leave empty to use the channels set up in the LabSolutions method. A 'Max Plot' chromatogram is always added.",
+      "ru": "Для бинарных файлов ВЭЖХ Shimadzu (.lcd) с данными диодно-матричного детектора (ДМД) хроматограммы извлекаются на этих длинах волн (через запятую, ширина полосы 4 нм). Оставьте поле пустым, чтобы использовать каналы, заданные в методе LabSolutions. Хроматограмма «Max Plot» добавляется всегда.",
+      "tr": "Fotodiyot dizisi (PDA) verisi içeren Shimadzu HPLC ikili dosyaları (.lcd) için kromatogramlar bu dalga boylarında (virgülle ayrılmış, 4 nm bant genişliği) çıkarılır. LabSolutions yönteminde tanımlı kanalları kullanmak için boş bırakın. Bir 'Max Plot' kromatogramı her zaman eklenir."
+    },
+    {
+      "en": "Method channels",
+      "ru": "Каналы метода",
+      "tr": "Yöntem kanalları"
+    },
+    {
+      "en": "GC-MS Ions (m/z)",
+      "ru": "Ионы ГХ-МС (m/z)",
+      "tr": "GC-MS İyonları (m/z)"
+    },
+    {
+      "en": "Ions for extracted-ion chromatograms, e.g. 93, 136",
+      "ru": "Ионы для хроматограмм по выделенным ионам, например 93, 136",
+      "tr": "Seçilmiş iyon kromatogramları için iyonlar, örn. 93, 136"
+    },
+    {
+      "en": "For Shimadzu GC-MS binary files (.qgd), an extracted-ion chromatogram (EIC, ±0.5 m/z) is built for each value (comma-separated), in addition to the Total Ion Current (TIC). Leave empty to read the TIC only.",
+      "ru": "Для бинарных файлов ГХ-МС Shimadzu (.qgd) для каждого значения (через запятую) строится хроматограмма по выделенному иону (EIC, ±0,5 m/z) в дополнение к хроматограмме полного ионного тока (TIC). Оставьте поле пустым, чтобы считать только TIC.",
+      "tr": "Shimadzu GC-MS ikili dosyaları (.qgd) için, Toplam İyon Akımı (TIC) kromatogramına ek olarak her değer (virgülle ayrılmış) için bir seçilmiş iyon kromatogramı (EIC, ±0,5 m/z) oluşturulur. Yalnızca TIC okumak için boş bırakın."
+    },
+    {
+      "en": "TIC only",
+      "ru": "Только TIC",
+      "tr": "Yalnızca TIC"
+    },
+    {
+      "en": "Ignored invalid entries:",
+      "ru": "Пропущены недопустимые значения:",
+      "tr": "Geçersiz girdiler yok sayıldı:"
+    },
+    {
+      "en": "Your RT Lower / RT Upper limits are applied to this file. Clear them to use the full chromatogram.",
+      "ru": "К этому файлу применены заданные вами пределы «Мин. ВУ» / «Макс. ВУ». Очистите их, чтобы использовать всю хроматограмму.",
+      "tr": "RT Alt Sınır / RT Üst Sınır değerleriniz bu dosyaya uygulandı. Kromatogramın tamamını kullanmak için bunları temizleyin."
+    },
+    {
+      "en": "For Shimadzu GC-MS binary files (.qgd) and ANDI-MS (.cdf) files, an extracted-ion chromatogram (EIC, ±0.5 m/z) is built for each value (comma-separated), in addition to the Total Ion Current (TIC). Leave empty to read the TIC only.",
+      "ru": "Для бинарных файлов ГХ-МС Shimadzu (.qgd) и файлов ANDI-MS (.cdf) для каждого значения (через запятую) строится хроматограмма по выделенному иону (EIC, ±0,5 m/z) в дополнение к хроматограмме полного ионного тока (TIC). Оставьте поле пустым, чтобы считать только TIC.",
+      "tr": "Shimadzu GC-MS ikili dosyaları (.qgd) ve ANDI-MS (.cdf) dosyaları için, Toplam İyon Akımı (TIC) kromatogramına ek olarak her değer (virgülle ayrılmış) için bir seçilmiş iyon kromatogramı (EIC, ±0,5 m/z) oluşturulur. Yalnızca TIC okumak için boş bırakın."
     }
   ]
 }

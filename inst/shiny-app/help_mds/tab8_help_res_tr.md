@@ -13,3 +13,14 @@ $$ R = (t_{R2}-t_{R1})/[1.7\times 0.5\times(W_{0.5h1}+W_{0.5h2})] $$
 **İzokratik ayırmalar için**, bitişik pikler arasındaki teorik plaka sayısının büyük ölçüde aynı olması gereken durumlarda, $R$ değeri ayrıca pik tutunma faktörleri ($k_1$ ve $k_2$), ayırma faktörü $\alpha$ ve ortalama teorik plaka sayısı $\overline{N}$ ile aşağıdaki denklemle (bazen **Temel Çözünürlük Denklemi** olarak adlandırılır) ilişkilendirilebilir:
 
 $$ R = (\sqrt{\overline{N}}/4)\times[(\alpha-1)/\alpha]\times[k_2/(1+k_2)] $$
+
+Bu denklemde LCQC, tüm kromatogram için tek bir ortalama plaka sayısı $\overline{N}$ kullanır: yalnızca bir çiftin iki pikinin değil, seçilen tüm çiftlerdeki tüm piklerin plaka sayılarının (Avrupa Farmakopesi yöntemi) ortalaması. Bu nedenle bu yöntemin bir çift için verdiği sonuç, çiftlere başka pikler eklendiğinde veya çiftlerden pikler çıkarıldığında da değişir.
+
+Tutunma faktörleri için ölü zaman $t_0$ gerekir. Ölü zaman bir pikten alınıyorsa, ölü zaman pikinden sonra en az üç pik gerekir; dakika cinsinden girilmişse, ondan sonra elüe olan en az iki pik gerekir. Daha az pik varsa bunu belirten bir mesaj gösterilir. Ölü zaman pikinin yanındaki etiket, kullanılan ölü zamanı 3 ondalık basamakla gösterir (o pikin tepesinin veri noktaları arasında uydurulmuş zamanı).
+
+---
+
+#### Kaynakça
+
+Meyer, V.R. (2010). *Practical High-Performance Liquid Chromatography*, 5th Edition, John Wiley & Sons. DOI: <https://doi.org/10.1002/0470032677>.
+

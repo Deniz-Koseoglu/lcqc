@@ -4,7 +4,7 @@
       "en": "Parameter",
       "ru": "Параметр",
       "tr": "Parametre"
-    },    
+    },
     {
       "en": "Dynamic Viscosity (mPas)",
       "ru": "Динамическая Вязкость (мПа·с)",
@@ -84,6 +84,26 @@
       "en": "Specific Permeability",
       "tr": "Özgül Geçirgenlik",
       "ru": "Удельная проницаемость"
+    },
+    {
+      "en": "mm sec<sup>-1</sup>",
+      "tr": "mm sn<sup>-1</sup>",
+      "ru": "мм сек<sup>-1</sup>"
+    },
+    {
+      "en": "mm<sup>2</sup> sec<sup>-1</sup> bar<sup>-1</sup>",
+      "tr": "mm<sup>2</sup> sn<sup>-1</sup> bar<sup>-1</sup>",
+      "ru": "мм<sup>2</sup> сек<sup>-1</sup> бар<sup>-1</sup>"
+    },
+    {
+      "en": "mm<sup>2</sup>",
+      "tr": "mm<sup>2</sup>",
+      "ru": "мм<sup>2</sup>"
+    },
+    {
+      "en": "dimensionless",
+      "tr": "boyutsuz",
+      "ru": "безразмерный"
     },
     {
       "en": "Full Width",
@@ -196,9 +216,9 @@
       "tr": "Ölü Zaman (dakika)"
     },
     {
-      "en": "Dead Time Peak Index",
-      "ru": "Индекс пика мертвого времени",
-      "tr": "Ölü Zaman Pik İndeksi"
+      "en": "Dead Time Peak",
+      "ru": "Пик мертвого времени",
+      "tr": "Ölü Zaman Piki"
     },
     {
       "en": "Dead Time (t0) Mode",
@@ -299,6 +319,196 @@
       "en": "Calculate Viscosity",
       "ru": "Рассчитать Вязкость",
       "tr": "Viskoziteyi Hesapla"
+    },
+    {
+      "en": "Physical length of the HPLC column. Valid range: 5-300 mm.",
+      "ru": "Физическая длина колонки ВЭЖХ. Допустимый диапазон: 5-300 мм.",
+      "tr": "HPLC kolonunun fiziksel uzunluğu. Geçerli aralık: 5-300 mm."
+    },
+    {
+      "en": "Stationary-phase particle diameter. Valid range: 1-10 µm.",
+      "ru": "Диаметр частиц неподвижной фазы. Допустимый диапазон: 1-10 мкм.",
+      "tr": "Sabit faz parçacık çapı. Geçerli aralık: 1-10 µm."
+    },
+    {
+      "en": "Manual critical width — smallest peak width (in chromatogram points) considered valid.",
+      "ru": "Ручная критическая ширина — наименьшая ширина пика (в точках хроматограммы), считающаяся допустимой.",
+      "tr": "Manuel kritik genişlik — geçerli kabul edilen en küçük pik genişliği (kromatogram noktası cinsinden)."
+    },
+    {
+      "en": "Operating pressure of the column. Conventional HPLC: 50-400 bar; UHPLC may exceed 1000 bar.",
+      "ru": "Рабочее давление колонки. Обычная ВЭЖХ: 50-400 бар; УВЭЖХ может превышать 1000 бар.",
+      "tr": "Kolonun çalışma basıncı. Geleneksel HPLC: 50-400 bar; UHPLC 1000 bar'ı aşabilir."
+    },
+    {
+      "en": "Viscosity of the mobile phase. Valid range: 0.1-10 mPa·s. Use the calculator button to compute this from a solvent blend.",
+      "ru": "Вязкость подвижной фазы. Допустимый диапазон: 0.1-10 мПа·с. Используйте кнопку калькулятора для расчёта из состава растворителя.",
+      "tr": "Mobil fazın viskozitesi. Geçerli aralık: 0.1-10 mPa·s. Çözücü karışımından hesaplamak için hesap makinesi düğmesini kullanın."
+    },
+    {
+      "en": "Retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak.",
+      "ru": "Время удерживания неудерживаемого маркера (t0). Ограничено сверху временем удерживания предпоследнего обнаруженного пика.",
+      "tr": "Tutulmamış bir markerin alıkonma süresi (t0). Sondan bir önceki tespit edilen pikin alıkonma süresi ile üst sınırlıdır."
+    },
+    {
+      "en": "Index of the detected peak treated as the t0 marker. Must leave at least one real peak after t0.",
+      "ru": "Индекс обнаруженного пика, считающегося маркером t0. Должен оставлять хотя бы один настоящий пик после t0.",
+      "tr": "t0 markeri olarak değerlendirilen tespit edilen pikin indeksi. t0'dan sonra en az bir gerçek pik kalmalıdır."
+    },
+    {
+      "en": "Flow Rate (mL/min) — mobile-phase flow rate. Valid range: 0.02-100 mL/min.",
+      "ru": "Скорость потока (мл/мин) — скорость потока подвижной фазы. Допустимый диапазон: 0.02-100 мл/мин.",
+      "tr": "Akış Hızı (mL/dk) — mobil faz akış hızı. Geçerli aralık: 0.02-100 mL/dk."
+    },
+    {
+      "en": "Mobile-phase flow rate. Valid range: 0.02-100 mL/min.",
+      "ru": "Скорость потока подвижной фазы. Допустимый диапазон: 0.02-100 мл/мин.",
+      "tr": "Mobil faz akış hızı. Geçerli aralık: 0.02-100 mL/dk."
+    },
+    {
+      "en": "Inner bore of the column. Valid range: 0.075-50 mm.",
+      "ru": "Внутренний диаметр колонки. Допустимый диапазон: 0.075-50 мм.",
+      "tr": "Kolonun iç çapı. Geçerli aralık: 0.075-50 mm."
+    },
+    {
+      "en": "Mobile-phase temperature for viscosity calculation. The valid range is determined dynamically from the selected mobile-phase components.",
+      "ru": "Температура подвижной фазы для расчёта вязкости. Допустимый диапазон определяется динамически по выбранным компонентам подвижной фазы.",
+      "tr": "Viskozite hesaplaması için mobil faz sıcaklığı. Geçerli aralık, seçilen mobil faz bileşenlerine göre dinamik olarak belirlenir."
+    },
+    {
+      "en": "First peak in each resolution pair. Enter a comma-separated list, a range, or the keyword 'all'.",
+      "ru": "Первый пик в каждой паре для разрешения. Введите список через запятую, диапазон или ключевое слово 'all'.",
+      "tr": "Her çözünürlük çiftindeki ilk pik. Virgülle ayrılmış liste, aralık veya 'all' anahtar kelimesini girin."
+    },
+    {
+      "en": "Second peak in each resolution pair. Must have the same number of entries as Peaks 1.",
+      "ru": "Второй пик в каждой паре для разрешения. Количество записей должно совпадать с Peaks 1.",
+      "tr": "Her çözünürlük çiftindeki ikinci pik. Peaks 1 ile aynı sayıda giriş olmalıdır."
+    },
+    {
+      "en": "Peak indices for which to compute Retention Factor (k'). Enter a comma-separated list, a range, or the keyword 'all'.",
+      "ru": "Индексы пиков для расчёта фактора удерживания (k'). Введите список через запятую, диапазон или 'all'.",
+      "tr": "Alıkonma Faktörü (k') hesaplanacak pik indeksleri. Virgülle ayrılmış liste, aralık veya 'all' anahtar kelimesini girin."
+    },
+    {
+      "en": "First peak in each separation pair. Enter a comma-separated list, a range, or the keyword 'all'.",
+      "ru": "Первый пик в каждой паре для разделения. Введите список через запятую, диапазон или ключевое слово 'all'.",
+      "tr": "Her ayırma çiftindeki ilk pik. Virgülle ayrılmış liste, aralık veya 'all' anahtar kelimesini girin."
+    },
+    {
+      "en": "Second peak in each separation pair. Must have the same number of entries as Peaks 1.",
+      "ru": "Второй пик в каждой паре для разделения. Количество записей должно совпадать с Peaks 1.",
+      "tr": "Her ayırma çiftindeki ikinci pik. Peaks 1 ile aynı sayıda giriş olmalıdır."
+    },
+    {
+      "en": "Include peak half-widths and related measurements in the Theoretical Plates results table.",
+      "ru": "Включать в таблицу результатов Theoretical Plates полуширины пиков и связанные измерения.",
+      "tr": "Teorik Plakalar sonuç tablosuna pik yarı genişliklerini ve ilgili ölçümleri dahil edin."
+    },
+    {
+      "en": "Choose whether the critical width used for Theoretical Plates should be determined automatically or entered manually.",
+      "ru": "Выберите, определять критическую ширину для Theoretical Plates автоматически или вручную.",
+      "tr": "Teorik Plakalar için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
+    },
+    {
+      "en": "Choose whether the critical width used for Resolution should be determined automatically or entered manually.",
+      "ru": "Выберите, определять критическую ширину для Resolution автоматически или вручную.",
+      "tr": "Çözünürlük için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
+    },
+    {
+      "en": "Choose whether the critical width used for Retention Factor should be determined automatically or entered manually.",
+      "ru": "Выберите, определять критическую ширину для Retention Factor автоматически или вручную.",
+      "tr": "Alıkonma Faktörü için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
+    },
+    {
+      "en": "Choose whether the critical width used for Separation Factor should be determined automatically or entered manually.",
+      "ru": "Выберите, определять критическую ширину для Separation Factor автоматически или вручную.",
+      "tr": "Ayırma Faktörü için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
+    },
+    {
+      "en": "Select the method(s) for calculating theoretical plates: full peak width, half-width variants, or EMG-based.",
+      "ru": "Выберите метод(ы) расчёта теоретических тарелок: полная ширина пика, варианты полуширины или метод EMG.",
+      "tr": "Teorik plakaları hesaplamak için yöntem(ler)i seçin: tam pik genişliği, yarı genişlik varyantları veya EMG tabanlı."
+    },
+    {
+      "en": "Select the column impedance calculation method: individual, universal, or all.",
+      "ru": "Выберите метод расчёта импеданса колонки: individual, universal или все.",
+      "tr": "Kolon empedans hesaplama yöntemini seçin: bireysel, evrensel veya tümü."
+    },
+    {
+      "en": "Select the method(s) for calculating resolution: full width, half-width variants, or the fundamental resolution equation.",
+      "ru": "Выберите метод(ы) расчёта разрешения: полная ширина, варианты полуширины или фундаментальное уравнение разрешения.",
+      "tr": "Çözünürlüğü hesaplamak için yöntem(ler)i seçin: tam genişlik, yarı genişlik varyantları veya temel çözünürlük denklemi."
+    },
+    {
+      "en": "Select which column-specific metrics to calculate: linear velocity, packing porosity, flow resistance, permeability, or specific permeability.",
+      "ru": "Выберите, какие специфичные для колонки метрики рассчитать: линейная скорость, пористость насадки, гидравлическое сопротивление, проницаемость или удельная проницаемость.",
+      "tr": "Hesaplanacak kolon spesifik metrikleri seçin: doğrusal hız, paketleme gözenekliliği, akış direnci, geçirgenlik veya spesifik geçirgenlik."
+    },
+    {
+      "en": "Choose the components present in the mobile phase. Their fractions are entered below and combined into a viscosity estimate using Vogel/DIPPR105 models (or experimental tables for binary aqueous mixtures).",
+      "ru": "Выберите компоненты подвижной фазы. Их доли указываются ниже и объединяются в оценку вязкости с помощью моделей Vogel/DIPPR105 (или экспериментальных таблиц для двойных водных смесей).",
+      "tr": "Mobil fazda bulunan bileşenleri seçin. Bunların oranları aşağıda girilir ve Vogel/DIPPR105 modelleri (veya ikili sulu karışımlar için deneysel tablolar) kullanılarak bir viskozite tahminine birleştirilir."
+    },
+    {
+      "en": "Type of fraction used to specify mobile-phase composition: volume, mass, or mole fraction.",
+      "ru": "Тип доли для задания состава подвижной фазы: объёмная, массовая или мольная.",
+      "tr": "Mobil faz bileşimini belirtmek için kullanılan oran türü: hacim, kütle veya mol oranı."
+    },
+    {
+      "en": "How to specify the dead time (t0): enter it manually, or pick a detected peak whose retention time is t0.",
+      "ru": "Как задать мёртвое время (t0): вручную или выбором обнаруженного пика, время удерживания которого считается t0.",
+      "tr": "Ölü zamanı (t0) belirleme şekli: manuel olarak girin veya alıkonma süresi t0 olan bir tespit edilen pik seçin."
+    },
+    {
+      "en": "Warning: Peak(s) %s are excluded and will not be used in calculations.",
+      "ru": "Предупреждение: пик(и) %s исключены и не будут использованы в расчётах.",
+      "tr": "Uyarı: Pik(ler) %s hariç tutuldu ve hesaplamalarda kullanılmayacak."
+    },
+    {
+      "en": "%d of %d peaks were excluded (Peak IDs: %s).",
+      "ru": "%d из %d пиков были исключены (ID пиков: %s).",
+      "tr": "%d / %d pik hariç tutuldu (Pik Kimlikleri: %s)."
+    },
+    {
+      "en": "Theoretical plates calculation algorithm",
+      "ru": "Алгоритм расчёта теоретических тарелок",
+      "tr": "Teorik plaka hesaplama algoritması"
+    },
+    {
+      "en": "Column impedance calculation algorithm",
+      "ru": "Алгоритм расчёта сопротивления колонки",
+      "tr": "Kolon empedans hesaplama algoritması"
+    },
+    {
+      "en": "Resolution calculation algorithm",
+      "ru": "Алгоритм расчёта разрешения",
+      "tr": "Çözünürlük hesaplama algoritması"
+    },
+    {
+      "en": "Select column-specific metrics",
+      "ru": "Выберите специфичные для колонки метрики",
+      "tr": "Kolona özgü metrikleri seçin"
+    },
+    {
+      "en": "Select solvents in mobile phase",
+      "ru": "Выберите растворители подвижной фазы",
+      "tr": "Mobil fazdaki çözücüleri seçin"
+    },
+    {
+      "en": "Type of fraction for composition",
+      "ru": "Тип доли для состава",
+      "tr": "Bileşim için oran türü"
+    },
+    {
+      "en": "Manual entry or peak-based t0",
+      "ru": "Ручной ввод или t0 по пику",
+      "tr": "Manuel giriş veya pike dayalı t0"
+    },
+    {
+      "en": "Exponentially-Modified Gaussian",
+      "ru": "Экспоненциально-модифицированный Гауссов (EMG)",
+      "tr": "Üstel Modifiyeli Gauss (EMG)"
     }
   ]
 }

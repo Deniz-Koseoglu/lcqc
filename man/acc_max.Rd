@@ -33,6 +33,10 @@ The function tests various conditions to pick the appropriate method of estimati
 inflection point is above the maximum in terms of signal. For others, provided the inflection point width is >5 points, a 5-point
 quadratic fit is attempted. Else, or if the estimated retention time is outside that of the 5 points used for the fit, a 3-point fit is
 instead attempted. If the estimated retention time is again outside that of the 3 points used for the fit, no fit is carried out.
+Only the points of the peak itself (between its inflection points) are used for the fit. A peak whose apex or inflection point
+index is missing (\code{NA}) or not found in \code{inds} is not fitted.
+The fit is also not used (\code{"no_fit"}, i.e. the detected apex is kept) when the fitted apex lies more than 5 percent above
+the highest point used for the fit or more than one sampling interval away from it.
 }
 \examples{
 #Get retention time and signal data

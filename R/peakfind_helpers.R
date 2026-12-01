@@ -125,13 +125,14 @@ peakmark <- function(sig, fder, sder, FD_thres, SD_thres, sig_thres, mpts = 3, c
           reslist[[paste0(pref, cr_pref[j])]] <- NA
         } else {
           crosses <- which(res==cr_nums[j])
-          compchk <- which(sapply(crosses, function(x) all(res[(x+1):(x+crosspts)]==0 & res[(x-crosspts):(x-1)]==0)))
+          #Guard against empty inputs (sapply() over nothing returns list(), which broke which() and the final data.frame)
+          compchk <- if(length(crosses)==0) integer(0) else which(sapply(crosses, function(x) all(res[(x+1):(x+crosspts)]==0 & res[(x-crosspts):(x-1)]==0)))
           compres <- crosses[compchk]
-          compres <- sapply(compres, function(x)  { evalvec <- (x-crosspts):(x+crosspts)
+          compres <- if(length(compres)==0) integer(0) else sapply(compres, function(x)  { evalvec <- (x-crosspts):(x+crosspts)
           out <- which.min(abs(pdata[[i]][evalvec])) #Which is closest to zero
           out <- evalvec[out]
           return(out)})
-          reslist[[paste0(pref, cr_pref[j])]] <- unique(sapply(sdout, function(x) compres[which.min(abs(x-compres))]))
+          reslist[[paste0(pref, cr_pref[j])]] <- if(length(sdout)==0 | length(compres)==0) NA else unique(sapply(sdout, function(x) compres[which.min(abs(x-compres))]))
         }
       }
     }
@@ -142,6 +143,9 @@ peakmark <- function(sig, fder, sder, FD_thres, SD_thres, sig_thres, mpts = 3, c
     #Minima and Maxima
     nc_min <- find_peaks(-pdata[[pref]], m = 1)
     nc_max <- find_peaks(pdata[[pref]], m = 1)
+    #find_peaks() returns NULL when nothing is found; NULL would delete the list element below
+    if(is.null(nc_min)) nc_min <- numeric(0)
+    if(is.null(nc_max)) nc_max <- numeric(0)
     reslist[[paste0(pref, "_minima_nc")]] <- nc_min[!nc_min %in% reslist[[paste0(pref, "_minima")]]]
     reslist[[paste0(pref, "_maxima_nc")]] <- nc_max[!nc_max %in% reslist[[paste0(pref, "_maxima")]]]
 
@@ -232,18 +236,29 @@ apexbnds <- function(end_l, str_l, str_r, end_r, rtime, sig, fder, sder, liftoff
   renc <- inf_enc[["right"]]
 
   #Obtain accurate first derivatives (i.e. slopes) at inflection point times
+  #Guard against insufficient points for interpolation (approx requires at least 2 non-NA pairs)
   inf_d1 <- lapply(seq_along(str_l), function(x) {
     lsub <- unlist(lenc[x,])
     rsub <- unlist(renc[x,])
     xout_l <- lxs[x]
     xout_r <- rxs[x]
-    lfd <- approx(rtime[lsub], fder[lsub], xout = xout_l)[["y"]]
-    rfd <- approx(rtime[rsub], fder[rsub], xout = xout_r)[["y"]]
+    # Check for valid indices before interpolation
+    lsub_valid <- lsub[!is.na(lsub)]
+    rsub_valid <- rsub[!is.na(rsub)]
+    lfd <- if (length(lsub_valid) >= 2 && sum(!is.na(rtime[lsub_valid]) & !is.na(fder[lsub_valid])) >= 2) {
+      approx(rtime[lsub_valid], fder[lsub_valid], xout = xout_l)[["y"]]
+    } else NA
+    rfd <- if (length(rsub_valid) >= 2 && sum(!is.na(rtime[rsub_valid]) & !is.na(fder[rsub_valid])) >= 2) {
+      approx(rtime[rsub_valid], fder[rsub_valid], xout = xout_r)[["y"]]
+    } else NA
     return(c(lfd, rfd))
   })
   inf_d1 <- setNames(Reduce(rbind.data.frame, inf_d1), c("lfd", "rfd"))
   ld1 <- inf_d1[["lfd"]] #This subsetting works with both vectors AND data.frames (retrieving elements from the former and columns from the latter)
   rd1 <- inf_d1[["rfd"]]
+  #A slope that could not be measured (too few points to interpolate) means that side is not expandable
+  ld1[is.na(ld1)] <- 0
+  rd1[is.na(rd1)] <- 0
 
   #Find the slopes of baselines between inflection points
   bslopes <- (rys-lys)/(rxs-lxs)
@@ -380,21 +395,32 @@ base_raw <- function(rtime, sig, fder, sder, infs, sdmin, sigmax, fdcross, fdcro
   inf_chk <- Reduce('|', lapply(infs, is.na))
 
   #Separate inflection points for the peaks
-  linfs <- infs[[which.min(lapply(infs,sum,na.rm = TRUE))]]
-  rinfs <- infs[[which.max(lapply(infs,sum,na.rm = TRUE))]]
+  #Use the named elements (or the documented left/right order): choosing by index sums swapped left and right
+  #whenever NAs made sum(left) > sum(right)
+  linfs <- if(!is.null(infs[["left"]])) infs[["left"]] else infs[[1]]
+  rinfs <- if(!is.null(infs[["right"]])) infs[["right"]] else infs[[2]]
 
   #Mark pairs where a corresponding maximum or fdcross is NOT present
   max_chk <- is.na(corr_max[[1]])|(is.na(corr_max[[1]]) & is.na(corr_max[[2]]) & is.na(corr_max[[3]]))
 
   #Finally, filter all inflection points and peak apices that do not fit at least one of the criteria (likely baseline-resolved and fused peaks)
   bf <- which(!(inf_chk|max_chk))
+  if(length(bf)==0) .detect_stop(paste0("No peak with a clear start and end could be found in the selected data (every candidate peak lacks a ",
+                                        "signal maximum or an inflection point on one side). Try a wider retention time range, a different ",
+                                        "smoothing setting, or lower peak detection sensitivity values."))
 
   #Carry out ApexTrack expansion on all 'bf' peaks with PRE-SET 0.0 and 0.1 liftoff and touchdown, respectively
   #Compile expansion limits
-  end_l <- c(if(min(bf)==1) 1 else rinfs[min(bf)-1], rinfs[bf][-length(rinfs[bf])])
+  #The outer limits come from the neighbouring peaks' inflection points; when the neighbour has none (NA), use the nearest
+  #available one further out (or the data limit) instead of passing NA to apexbnds()
+  prev_r <- rinfs[seq_len(min(bf)-1)]
+  prev_r <- prev_r[!is.na(prev_r)]
+  next_l <- linfs[seq_along(linfs) > max(bf)]
+  next_l <- next_l[!is.na(next_l)]
+  end_l <- c(if(length(prev_r)==0) 1 else prev_r[length(prev_r)], rinfs[bf][-length(rinfs[bf])])
   str_l <- linfs[bf]
   str_r <- rinfs[bf]
-  end_r <- c(linfs[bf][-1], if(max(bf)==length(linfs)) length(sig) else linfs[max(bf)+1])
+  end_r <- c(linfs[bf][-1], if(length(next_l)==0) length(sig) else next_l[1])
 
   #Run ApexTrack (retrieves expanded peak boundaries but also slopes and intercepts of the corresponding linear baselines)
   res <- apexbnds(end_l, str_l, str_r, end_r, rtime, sig, fder, sder, liftoff = 0, touchdown = 0.1, confirm = 0)
@@ -439,7 +465,8 @@ find_fused <- function(input, rtime, sdmax, sigmin) {
 
   #Loop through lines to check for intersections (make sure the y-value of intersections is above zero)
   trng <- range(rtime, na.rm = TRUE)
-  linecross <- sapply(seq(raw_str)[-length(raw_str)], function(x) {
+  #seq_along(): with a single baseline, seq(raw_str) would give 1:raw_str[1] and compare non-existent lines
+  linecross <- sapply(seq_along(raw_str)[-length(raw_str)], function(x) {
     comp <- c(raw_str[x+1], raw_end[x])
     if(comp[1]<=comp[2]) {
       l1 <- c(ints[x], slps[x])
@@ -669,6 +696,8 @@ markmerge <- function(marks, smooth_marks = NA, max_w = NA, minsim = 3) {
       res <- lapply(res, function(x) x[!is.na(x)])
     }
   }
+  #A marker type with no values ends up as logical(0) (from an all-NA column), which later numeric checks reject: use numeric(0)
+  res <- lapply(res, function(x) if(is.logical(x)) as.numeric(x) else x)
   return(res)
 }
 
@@ -807,6 +836,83 @@ detect_bunch <- function(sdmin, sigmax, max_w = NA) {
   return(sdmin)
 }
 
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#FUNCTION: Merge adjacent SD minima with complementary inflection points (for broad peaks with multiple markers)
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#' @title Merge adjacent SD minima with complementary inflection points
+#'
+#' @description \strong{This function is not exported}. Part of the \code{\link{peakfind}} workflow, not intended for standalone use.
+#'
+#' Detects and merges adjacent second derivative (SD) minima that have complementary inflection points, where one has only a left
+#' inflection point and the adjacent one has only a right inflection point. This pattern occurs in broad peaks where multiple SD minima
+#' are detected but together represent a single underlying peak.
+#'
+#' @param sdmin A \code{numeric} vector of SD minima indices (peak markers).
+#' @param linfs A \code{numeric} vector of left inflection point indices corresponding to each SD minimum. May contain \code{NA} values.
+#' @param rinfs A \code{numeric} vector of right inflection point indices corresponding to each SD minimum. May contain \code{NA} values.
+#' @param sig A \code{numeric} vector of signal values used to determine which SD minimum is closer to the true peak apex.
+#'
+#' @details
+#' The function iterates through adjacent pairs of SD minima and checks for the complementary pattern: the first has a left inflection
+#' point but no right (\code{NA}), while the second has a right inflection point but no left (\code{NA}). When this pattern is found,
+#' the two are merged by keeping the SD minimum closer to the signal maximum within the region and inheriting both inflection points.
+#'
+#' This addresses a limitation of \code{\link{detect_bunch}}, which only considers index proximity. Broad peaks may have SD minima
+#' spaced far apart (beyond the bunching threshold) but still represent a single peak due to their complementary inflection point pattern.
+#'
+#' @return A \code{list} with three components:
+#' \describe{
+#'   \item{sdmin}{The filtered \code{numeric} vector of SD minima indices after merging.}
+#'   \item{linfs}{The corresponding left inflection point indices.}
+#'   \item{rinfs}{The corresponding right inflection point indices.}
+#' }
+#'
+#' @seealso \code{\link{peakfind}}, \code{\link{detect_bunch}}, \code{\link{det_infs}}
+#'
+#' @keywords internal
+merge_compl_infs <- function(sdmin, linfs, rinfs, sig) {
+
+  #Return early if fewer than 2 SD minima
+  if (length(sdmin) < 2) {
+    return(list(sdmin = sdmin, linfs = linfs, rinfs = rinfs))
+  }
+
+  #Validate input lengths
+  if (length(unique(lengths(list(sdmin, linfs, rinfs)))) != 1) {
+    stop("Lengths of 'sdmin', 'linfs', and 'rinfs' must be equal!")
+  }
+
+  merge_idx <- c()  # Indices to remove after merging
+
+  for (i in 1:(length(sdmin) - 1)) {
+    # Check if current has left but no right, and next has right but no left
+    if (!is.na(linfs[i]) && is.na(rinfs[i]) && is.na(linfs[i + 1]) && !is.na(rinfs[i + 1])) {
+      # These are likely parts of the same peak - keep the one closer to signal max
+      peak_region <- sdmin[i]:sdmin[i + 1]
+      sig_max_idx <- peak_region[which.max(sig[peak_region])]
+
+      if (abs(sdmin[i] - sig_max_idx) <= abs(sdmin[i + 1] - sig_max_idx)) {
+        # Keep i, merge right inf from i+1
+        rinfs[i] <- rinfs[i + 1]
+        merge_idx <- c(merge_idx, i + 1)
+      } else {
+        # Keep i+1, merge left inf from i
+        linfs[i + 1] <- linfs[i]
+        merge_idx <- c(merge_idx, i)
+      }
+    }
+  }
+
+  if (length(merge_idx) > 0) {
+    sdmin <- sdmin[-merge_idx]
+    linfs <- linfs[-merge_idx]
+    rinfs <- rinfs[-merge_idx]
+    cat("\nMerged ", length(merge_idx), " SD minima with complementary inflection points.", sep = "")
+  }
+
+  return(list(sdmin = sdmin, linfs = linfs, rinfs = rinfs))
+}
+
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #FUNCTION: Filter peaks based on peak area, S/N ratio, inflection point width, and/or simple height criteria
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -943,7 +1049,8 @@ noise_calc <- function(sig, sder, sig_thres, sd_thres) {
   shortloc <- siglocs[[-longchk]]
 
   #Calculate the noise component of the S/N ratio
-  snoise <- mean(sapply(seq_along(shortloc), function(x) unique(abs(shortloc[x] - longloc[which(abs(longloc-shortloc[x]) == min(abs(longloc-shortloc[x]), na.rm = TRUE))]))), na.rm = TRUE)
+  #(no local extremes at all, e.g. a noise-free baseline: the noise is unknown, NA, instead of a warning from mean(list()))
+  snoise <- if(length(shortloc)==0) NA_real_ else mean(sapply(seq_along(shortloc), function(x) unique(abs(shortloc[x] - longloc[which(abs(longloc-shortloc[x]) == min(abs(longloc-shortloc[x]), na.rm = TRUE))]))), na.rm = TRUE)
   return(snoise)
 }
 
@@ -1206,7 +1313,7 @@ grp_pks <- function(lbt, rbt, reclass = NA) {
   class_cond <- if(all(is.na(reclass))|!is.data.frame(reclass)) FALSE else TRUE
   if(class_cond & (!all(unlist(reclass) %in% c("B","F","S","R", NA))|!all(colnames(reclass) %in% c("ptype", "lb_type", "rb_type")))) stop("When peak re-classification is required, a data.frame containing peak apex and boundary classes from 'ptype_class' must be provided!")
   if(length(lbt)!=length(rbt)|!all(is.numeric(c(lbt,rbt)))) stop("Both left and round boundaries 'lbt' and 'rbt' must be numeric vectors of equal length!")
-  if(length(lbt)==1) return(group = 1, pclass = reclass) else {
+  if(length(lbt)==1) return(list(group = 1, pclass = reclass)) else { #return() takes one value: a single peak used to fail here
     grp_vec <- cur_grp <- 1
     for(i in seq(length(rbt)-1)) {
       if(rbt[i]!=lbt[i+1]) {

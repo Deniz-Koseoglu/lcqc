@@ -44,3 +44,18 @@ Lieber & Mahadevan-Jansen ([2003](https://www.doi.org/10.1366/000370203322554518
 
 Все методы также включают возможность удаления отрицательных значений из скорректированного сигнала 
 (**Удалить отрицательные**), чтобы значения базовой линии никогда не превышали значения исходного сигнала.
+
+---
+
+#### Список литературы
+
+Chang, D., Banack, C.D., Shah, S.L. (2007). 'Robust baseline correction algorithm for signal dense NMR spectra', *Journal of Magnetic Resonance* **187**, pp. 288-292. DOI: <https://doi.org/10.1016/j.jmr.2007.05.008>.
+
+Eilers, P.H.C. (2003). 'A perfect smoother', *Analytical Chemistry* **75**, pp. 3631-3636. DOI: <https://doi.org/10.1021/ac034173t>.
+
+Lieber, C.A., Mahadevan-Jansen, A. (2003). 'Automated Method for Subtraction of Fluorescence from Biological Raman Spectra', *Applied Spectroscopy* **57** (11), pp. 1363-1367. DOI: <https://doi.org/10.1366/000370203322554518>.
+
+Peng, J., Peng, S., Jiang, A., Wei, J., Li, C., Tan, J. (2010). 'Asymmetric Least Squares for Multiple Spectra Baseline Correction', *Analytica Chimica Acta* **683** (1), pp. 63-68. DOI: <https://doi.org/10.1016/j.aca.2010.08.033>.
+
+Xu, Y., Du, P., Senger, R., Robertson, J., Pirkle, J.L. (2021). 'ISREA: An Efficient Peak-Preserving Baseline Correction Algorithm for Raman Spectra', *Applied Spectroscopy* **75** (1), pp. 34-45. DOI: <https://doi.org/10.1177/0003702820955245>.
+

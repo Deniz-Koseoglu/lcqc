@@ -27,7 +27,7 @@ intro_steps_tab9_report_options <- function(ns, i18n) {
     ),
     list(
       element = paste0("#", ns("peak_indices_div")),
-      intro = i18n$t("Manually or interactively select specific peaks to include in the report."),
+      intro = i18n$t("Choose the peaks to include in the report with Visual Select. The box lists the chosen peaks; it cannot be typed into."),
       position = "auto"
     ),
 
@@ -72,8 +72,7 @@ intro_steps_tab9_metrics_specifications <- function(ns, i18n) {
     ),
     list(
       element = paste0("#", ns("asymmetry_inputs_div")),
-      intro = i18n$t("Select which asymmetry metrics to use and specify their QC limits.
-                     If available, the inclusion of Total Peak Analysis (TPA) plots may also be toggled here."),
+      intro = i18n$t("Select which asymmetry metrics to use and specify their QC limits. If available, the inclusion of Total Peak Analysis (TPA) plots may also be toggled here."),
       position = "auto"
     ),
     list(

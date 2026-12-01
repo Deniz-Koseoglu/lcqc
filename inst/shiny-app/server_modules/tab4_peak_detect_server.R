@@ -10,9 +10,9 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
         #Reactive version of i18n
         i18n_r <- reactive({i18n})
 
-        #Help buttons render
+        #Help buttons render (consolidated)
         observe_helpers(withMathJax = TRUE)
-        output$tab4_HELP <-  renderUI({ helper(shiny_tag = "", buttonLabel = i18n_r()$t("Okay"), content = i18n_r()$t("tab4_help_en"), type = "markdown", size = "l", style = "color:green; font-size:20px; vertical-align:top; margin-top: 0; margin-right: 3%;") })
+        register_help_buttons(output, i18n_r, list(tab4_HELP = "tab4_help_en"))
 
         #Update Dropdown lists
         amp_choices <- reactive({
@@ -22,10 +22,19 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                                 "Z-scores")))
         })
 
-        output$amp_thres_method <- renderUI({
-          selectInput(ns("amp_thres_method"), i18n$t("Amplitude Threshold Method"),
+        # (Containers of server-rendered inputs are named '<input id>_ui': an
+        # output and an input must not share an HTML id.)
+        output$amp_thres_method_ui <- renderUI({
+          current <- isolate(input$amp_thres_method)
+          sel <- if (!is.null(current)) current else config$pdet$amp_thres_method$selected
+          selectInput(ns("amp_thres_method"),
+                      label = label_tooltip_help(
+                        i18n_r()$t("Amplitude Threshold Method"),
+                        i18n_r()$t("Method for setting amplitude threshold"),
+                        i18n_r()$t("Method used to set the amplitude threshold below which peak detection is skipped. Pick one or more — when multiple are selected, the most permissive limit is used. Options: Simple Quantiles — uses a single quantile of the signal as the threshold (controlled by Amplitude Fraction). Relative Differences — scans the signal's quantile distribution for the earliest quantile whose jump from the previous one exceeds the chosen fraction of the largest jump, and uses that quantile. Z-scores — derives the threshold from the moving average and standard deviation of the signal, with sensitivity controlled in the Advanced tab."),
+                        i18n_r()$t("Amplitude Threshold Method")),
                       choices = amp_choices(),
-                      selected = config$pdet$amp_thres_method$selected, multiple = TRUE)
+                      selected = sel, multiple = TRUE)
         })
 
         der1_choices <- reactive({
@@ -33,12 +42,18 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                    i18n_r()$t(c("Noise core estimator", "Z-score based", "Vaz et al. (2016) method")))
         })
 
-        output$der_thres_method1 <- renderUI({
+        output$der_thres_method1_ui <- renderUI({
+          current <- isolate(input$der_thres_method1)
+          sel <- if (!is.null(current)) current else config$pdet$der_thres_method1$selected
           selectInput(
             inputId = ns("der_thres_method1"),
-            label = i18n$t("Derivative-based peak detection method"),
+            label = label_tooltip_help(
+              i18n_r()$t("Derivative-based peak detection method"),
+              i18n_r()$t("Algorithm for derivative thresholds"),
+              i18n_r()$t("Primary algorithm for setting the first/second derivative thresholds that delimit peak regions. Options: Noise core estimator — places thresholds at the standard-deviation distance from the mean of the derivative noise (the classic noise-core approach). Z-score based — a simpler variant relying only on the median of the derivatives. Vaz method — measures differences between the derivative signal and its global median, deriving thresholds from the spread of those differences (more robust to outliers and asymmetric noise)."),
+              i18n_r()$t("Derivative-based peak detection method")),
             choices = der1_choices(),
-            selected = config$pdet$der_thres_method1$selected
+            selected = sel
           )
         })
 
@@ -48,12 +63,18 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                                 "Quantile-based", "Standard deviation-based")))
         })
 
-        output$der_thres_method2 <- renderUI({
+        output$der_thres_method2_ui <- renderUI({
+          current <- isolate(input$der_thres_method2)
+          sel <- if (!is.null(current)) current else config$pdet$der_thres_method2$selected
           selectInput(
             inputId = ns("der_thres_method2"),
-            label = i18n$t("Outlier detection method"),
+            label = label_tooltip_help(
+              i18n_r()$t("Outlier detection method"),
+              i18n_r()$t("Optional outlier filter for derivative noise"),
+              i18n_r()$t("Optional outlier filter applied to derivative noise before the derivative thresholds are computed. Removing noise outliers makes the threshold estimate cleaner and less sensitive to sporadic spikes. Options: No filtering — keep all noise points. All methods — apply IQR, quantile, and SD filtering in combination (most aggressive). Interquartile range — drop points outside the inner-quartile fence (Q1 - 1.5·IQR and Q3 + 1.5·IQR). Quantile-based — drop points outside the 2.5% and 97.5% quantiles. Standard deviation-based — drop points beyond about 2.24 standard deviations from the mean."),
+              i18n_r()$t("Outlier detection method")),
             choices = der2_choices(),
-            selected = config$pdet$der_thres_method2$selected
+            selected = sel
           )
         })
 
@@ -62,31 +83,670 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                    i18n_r()$t(c("Or (Disjunction)","And (Conjunction)")))
         })
 
-        output$rej_logic_pre <- renderUI({
+        output$rej_logic_pre_ui <- renderUI({
+          current <- isolate(input$rej_logic_pre)
+          sel <- if (!is.null(current)) current else config$pdet$rej_logic$pre$selected
           selectInput(
             inputId = ns("rej_logic_pre"),
-            label = i18n$t("Pre-Classification Logic"),
+            label = label_tooltip_help(
+              i18n_r()$t("Pre-Class. Logic"),
+              i18n_r()$t("Logic for S/N and height filters"),
+              i18n_r()$t("Logic combining S/N and height filters applied before peak classification (Or = peak rejected if any filter triggers; And = peak rejected only if all filters trigger)."),
+              i18n_r()$t("Pre-Class. Logic")),
             choices = logic_choices(),
-            selected = config$pdet$rej_logic$pre$selected
+            selected = sel
           )
         })
 
-        output$rej_logic_post <- renderUI({
+        output$rej_logic_post_ui <- renderUI({
+          current <- isolate(input$rej_logic_post)
+          sel <- if (!is.null(current)) current else config$pdet$rej_logic$post$selected
           selectInput(
             inputId = ns("rej_logic_post"),
-            label = i18n$t("Post-Classification Logic"),
+            label = label_tooltip_help(
+              i18n_r()$t("Post-Class. Logic"),
+              i18n_r()$t("Logic for width and area filters"),
+              i18n_r()$t("Logic combining width and area filters applied after peak classification (Or = peak rejected if any filter triggers; And = peak rejected only if all filters trigger)."),
+              i18n_r()$t("Post-Class. Logic")),
             choices = logic_choices(),
-            selected = config$pdet$rej_logic$post$selected
+            selected = sel
           )
+        })
+
+        # --- Server-rendered inputs for dynamic i18n ---
+        output$use_manual_amp_thres_ui <- renderUI({
+          current <- isolate(input$use_manual_amp_thres)
+          val <- if (!is.null(current)) current else config$pdet$amp_thres_manual$value
+          checkboxInput(ns("use_manual_amp_thres"),
+            label = label_with_tooltip(i18n_r()$t("Use Manual Amplitude Threshold"), i18n_r()$t("Choose whether to use an automatic or manual amplitude threshold for peak detection.")),
+            value = val)
+        })
+
+        output$manual_amp_thres_ui <- renderUI({
+          current <- isolate(input$manual_amp_thres)
+          val <- if (!is.null(current)) current else config$pdet$amp_manual$value
+          range_badge_input(
+            ns, "manual_amp_thres",
+            i18n_r()$t("Manual Amplitude Threshold"),
+            value = val,
+            min_val = 0,
+            step = 0.01,
+            tooltip = i18n_r()$t("Manual Amplitude Threshold \u2014 fixed signal-intensity cutoff for peak detection. Valid range: 0 to the maximum signal value in the loaded chromatogram."),
+            help = input_help(i18n_r()$t("Manually specify a fixed amplitude threshold for peak detection."), title = i18n_r()$t("Manual Amplitude Threshold")))
+        })
+
+        output$ampfrac_advanced_ui <- renderUI({
+          current <- isolate(input$ampfrac_advanced)
+          val <- if (!is.null(current)) current else ifelse(is.null(config$pdet$ampfrac$value), 5, config$pdet$ampfrac$value)
+          range_badge_input(
+            ns, "ampfrac_advanced", i18n_r()$t("Amplitude Fraction"),
+            value = val,
+            min_val = 0.001, max_val = 50, step = 0.1,
+            tooltip = i18n_r()$t("Amplitude Fraction — percentage of maximum signal used for threshold calculation"),
+            help = input_help(i18n_r()$t("Adjust the amplitude fraction used by the selected thresholding method."), title = i18n_r()$t("Amplitude Fraction")))
+        })
+
+        output$det_bunch_ui <- renderUI({
+          current <- isolate(input$det_bunch)
+          val <- if (!is.null(current)) current else config$pdet$det_bunch$value
+          checkboxInput(
+            inputId = ns("det_bunch"),
+            label = label_with_tooltip(i18n_r()$t("Detect and mitigate peak bunching"), i18n_r()$t("Enable detection and mitigation of closely eluting (bunched) peaks.")),
+            value = val)
+        })
+
+        output$rej_sn_ui <- renderUI({
+          current <- isolate(input$rej_sn)
+          val <- if (!is.null(current)) current else config$pdet$rej$sn$value
+          range_badge_input(
+            ns, "rej_sn", i18n_r()$t("Signal/Noise"),
+            value = val,
+            min_val = NA, max_val = NA, step = NA,
+            placeholder = i18n_r()$t("Not filtered"),
+            tooltip = i18n_r()$t("S/N ratio threshold — peaks below this value are discarded"),
+            help = input_help(i18n_r()$t("Signal-to-noise threshold below which peaks are discarded. Peaks failing this test are removed before classification, so they don't influence how the surviving peaks are typed (baseline-resolved, fused, shoulder, round). Leave blank or at 0 to disable. Typical chromatographic cutoffs are around 3-10. Combined with the Minimum Height filter using the Pre-Class. Logic dropdown."), title = i18n_r()$t("Signal/Noise")))
+        })
+
+        output$rej_ht_ui <- renderUI({
+          current <- isolate(input$rej_ht)
+          val <- if (!is.null(current)) current else config$pdet$rej$ht$value
+          range_badge_input(
+            ns, "rej_ht", i18n_r()$t("Minimum Height"),
+            value = val,
+            min_val = NA, max_val = NA, step = NA,
+            placeholder = i18n_r()$t("Not filtered"),
+            tooltip = i18n_r()$t("Minimum apex height — peaks below this intensity are discarded"),
+            help = input_help(i18n_r()$t("Minimum apex height below which peaks are discarded, in the same units as the chromatogram's intensity. Peaks failing this test are removed before classification, so they don't influence how the surviving peaks are typed. Leave blank or at 0 to disable. Combined with the S/N filter using the Pre-Class. Logic dropdown."), title = i18n_r()$t("Minimum Height")))
+        })
+
+        output$rej_wd_ui <- renderUI({
+          current <- isolate(input$rej_wd)
+          val <- if (!is.null(current)) current else config$pdet$rej$wd$value
+          range_badge_input(
+            ns, "rej_wd", i18n_r()$t("Peak Width"),
+            value = val,
+            min_val = NA, max_val = NA, step = NA,
+            placeholder = i18n_r()$t("Not filtered"),
+            tooltip = i18n_r()$t("Minimum peak width — peaks narrower than this are discarded"),
+            help = input_help(i18n_r()$t("Minimum peak width — measured between the inflection points on the leading and trailing slopes — below which peaks are discarded. Applied after classification, so the typing (baseline-resolved, fused, shoulder, round) is already locked in. Leave blank or at 0 to disable. Combined with the Peak Area filter using the Post-Class. Logic dropdown."), title = i18n_r()$t("Peak Width")))
+        })
+
+        output$rej_pa_ui <- renderUI({
+          current <- isolate(input$rej_pa)
+          val <- if (!is.null(current)) current else config$pdet$rej$pa$value
+          range_badge_input(
+            ns, "rej_pa", i18n_r()$t("Peak Area"),
+            value = val,
+            min_val = NA, max_val = NA, step = NA,
+            placeholder = i18n_r()$t("Not filtered"),
+            tooltip = i18n_r()$t("Minimum peak area — peaks with area below this are discarded"),
+            help = input_help(i18n_r()$t("Minimum peak area below which peaks are discarded. Applied after classification, so the typing has already been assigned. Useful for catching low-area artefacts that slip through the height and S/N filters but never amount to much in integrated signal. Leave blank or at 0 to disable. Combined with the Peak Width filter using the Post-Class. Logic dropdown."), title = i18n_r()$t("Peak Area")))
+        })
+
+        output$sens_fd_ui <- renderUI({
+          current <- isolate(input$sens_fd)
+          val <- if (!is.null(current)) current else config$pdet$sens_fd$value
+          range_badge_input(
+            ns, "sens_fd", i18n_r()$t("1st Deriv. Sens."),
+            value = val,
+            min_val = 1, max_val = 10, step = 0.1,
+            tooltip = i18n_r()$t("First derivative sensitivity — fine-tunes the first-derivative peak detection threshold"),
+            help = input_help(i18n_r()$t("Sensitivity for the first-derivative peak detection threshold. Larger values broaden the band of derivative variation considered noise — fewer peaks are detected (more conservative). Smaller values narrow that band, so more candidate peaks are flagged (more sensitive). A value around 4 is typical for chromatographic data, following the common rule of thumb that genuine chromatographic noise lives within roughly four standard deviations of the mean. Valid range: 1-10."), title = i18n_r()$t("1st Deriv. Sens.")))
+        })
+
+        output$sens_sd_ui <- renderUI({
+          current <- isolate(input$sens_sd)
+          val <- if (!is.null(current)) current else config$pdet$sens_sd$value
+          range_badge_input(
+            ns, "sens_sd", i18n_r()$t("2nd Deriv. Sens."),
+            value = val,
+            min_val = 1, max_val = 10, step = 0.1,
+            tooltip = i18n_r()$t("Second derivative sensitivity — fine-tunes the second-derivative peak detection threshold"),
+            help = input_help(i18n_r()$t("Sensitivity for the second-derivative peak detection threshold, working inversely to the first-derivative sensitivity. Larger values tighten the threshold around the second-derivative noise band, so more inflection features are flagged (more sensitive). Smaller values widen the band (more conservative). Usually left at its default while the first-derivative sensitivity is tuned, and only adjusted when the second-derivative signal is particularly noisy. Valid range: 1-10."), title = i18n_r()$t("2nd Deriv. Sens.")))
+        })
+
+        output$sens_amp_ui <- renderUI({
+          current <- isolate(input$sens_amp)
+          val <- if (!is.null(current)) current else config$pdet$sens_amp$value
+          range_badge_input(
+            ns, "sens_amp", i18n_r()$t("Amplitude Limit Sensitivity (Z-score)"),
+            value = val,
+            min_val = 1, max_val = 10, step = 0.1,
+            tooltip = i18n_r()$t("Amplitude limit sensitivity for Z-score method — controls threshold strictness"),
+            help = input_help(i18n_r()$t("Sensitivity of the amplitude threshold when the Z-Scores method is chosen. Larger values lower the threshold, so weaker peaks make it through (more sensitive). Smaller values raise the threshold, so only stronger peaks are admitted (more conservative). Only used when 'Z-Scores' is among the selected Amplitude Threshold Methods. Valid range: 1-10."), title = i18n_r()$t("Amplitude Limit Sensitivity (Z-score)")))
+        })
+
+        output$amp_thres_pars_zscore_lag_ui <- renderUI({
+          current <- isolate(input$amp_thres_pars_zscore_lag)
+          val <- if (!is.null(current)) current else config$pdet$amp_thres_pars$zscore$lag$value
+          range_badge_input(
+            ns, "amp_thres_pars_zscore_lag",
+            i18n_r()$t("Moving Average/SD Lag (integer)"),
+            value = val,
+            min_val = 1, max_val = NA, step = 1,
+            tooltip = i18n_r()$t("Z-score lag — window length for moving average/SD calculation"),
+            help = input_help(i18n_r()$t("Window length, in chromatogram points, that the Z-Scores method looks back over to characterize the local baseline. Smaller windows follow local changes closely — useful for chromatograms with rapidly shifting baselines, but noisier. Larger windows track the broader trend, giving a smoother reference at the cost of slower response to genuine signal changes. The upper bound is constrained relative to chromatogram length to keep the window meaningful."), title = i18n_r()$t("Moving Average/SD Lag (integer)")))
+        })
+
+        output$amp_thres_pars_zscore_thres_ui <- renderUI({
+          current <- isolate(input$amp_thres_pars_zscore_thres)
+          val <- if (!is.null(current)) current else config$pdet$amp_thres_pars$zscore$thres$value
+          range_badge_input(
+            ns, "amp_thres_pars_zscore_thres",
+            i18n_r()$t("Threshold (factor of standard deviation)"),
+            value = val,
+            min_val = 1, max_val = 6, step = 0.1,
+            tooltip = i18n_r()$t("Z-score threshold — deviation required to flag as peak (in SD units)"),
+            help = input_help(i18n_r()$t("How far a point must deviate from the local baseline trend before the Z-Scores method considers it part of a peak. Lower values flag more points (more peaks detected, with a higher chance of catching noise). Higher values are stricter and surface only stronger deviations. Typical values lie around 3-5 for routine chromatograms and 5-6 for noisy data. Valid range: 1-6."), title = i18n_r()$t("Threshold (factor of standard deviation)")))
+        })
+
+        output$amp_thres_pars_zscore_sens_ui <- renderUI({
+          current <- isolate(input$amp_thres_pars_zscore_sens)
+          val <- if (!is.null(current)) current else config$pdet$amp_thres_pars$zscore$sens$value
+          range_badge_input(
+            ns, "amp_thres_pars_zscore_sens",
+            i18n_r()$t("Sensitivity to average and SD"),
+            value = val,
+            min_val = 0, max_val = 1, step = 0.05,
+            tooltip = i18n_r()$t("Z-score sensitivity — weight of flagged peaks in baseline estimate"),
+            help = input_help(i18n_r()$t("How much weight the Z-Scores method gives points that have already been flagged as part of a peak when updating its running view of the baseline. A value of 0 (or near it) keeps peaks out of the baseline estimate, which is the usual choice for sparse-peak chromatograms. A value of 1 lets peaks influence the baseline estimate fully — useful only when peaks are very frequent and the running statistics need to reflect them. Valid range: 0-1."), title = i18n_r()$t("Sensitivity to average and SD")))
+        })
+
+        output$enable_fast_chrom_ui <- renderUI({
+          current <- isolate(input$enable_fast_chrom)
+          val <- if (!is.null(current)) current else config$pdet$enable_fast_chrom$value
+          checkboxInput(
+            inputId = ns("enable_fast_chrom"),
+            label = label_with_tooltip(i18n_r()$t("Enable FastChrom Baseline Correction"), i18n_r()$t("Enable or disable FastChrom baseline correction for complex chromatograms.")),
+            value = val)
+        })
+
+        output$fast_chrom_critical_width_ui <- renderUI({
+          current <- isolate(input$fast_chrom_critical_width)
+          val <- if (!is.null(current)) current else config$pdet$fast_chrom_critical_width$value
+          range_badge_input(
+            ns, "fast_chrom_critical_width",
+            i18n_r()$t("FastChrom critical width"),
+            value = val,
+            min_val = 0, step = 1,
+            tooltip = i18n_r()$t("FastChrom critical width — minimum number of consecutive baseline points used to detect baseline-over-signal regions during FastChrom baseline correction. Valid range: 0 (no correction) to one fifth of the chromatogram length."),
+            help = input_help(i18n_r()$t("Minimum width of a baseline-above-signal stretch that triggers a FastChrom baseline refit beneath a resolved peak. Larger values give a more conservative correction — only blatant overshoots get refitted. Smaller values refit more aggressively. Set this to 0 to skip FastChrom altogether. Typical values are 1-5 points."), title = i18n_r()$t("FastChrom critical width")))
+        })
+
+        output$mpts_signal_ui <- renderUI({
+          current <- isolate(input$mpts_signal)
+          val <- if (!is.null(current)) current else config$pdet$mpts$signal$value
+          range_badge_input(
+            ns, "mpts_signal", i18n_r()$t("Sig. Conf. Pts"),
+            value = val,
+            min_val = 1, max_val = 20, step = 1,
+            tooltip = i18n_r()$t("Signal Confirmation Points — points surveyed on either side to confirm or reject signal extrema"),
+            help = input_help(i18n_r()$t("How many points on either side of a candidate signal maximum or minimum must support it before the apex (or trough) is accepted as real. Larger values reject narrow spikes that look like peaks but are noise — useful for already-smooth data or low-sampling-rate chromatograms. Smaller values preserve sharp, narrow peaks but admit more false positives. Around 3 is typical for HPLC; 5 or more suits smoothed or slow-acquisition data. Valid range: 1-20."), title = i18n_r()$t("Sig. Conf. Pts")))
+        })
+
+        output$mpts_deriv_ui <- renderUI({
+          current <- isolate(input$mpts_deriv)
+          val <- if (!is.null(current)) current else config$pdet$mpts$deriv$value
+          range_badge_input(
+            ns, "mpts_deriv", i18n_r()$t("Der. Conf. Pts"),
+            value = val,
+            min_val = 1, max_val = 20, step = 1,
+            tooltip = i18n_r()$t("Derivative Confirmation Points — points surveyed on either side to confirm or reject derivative extrema"),
+            help = input_help(i18n_r()$t("How many points on either side of a candidate extremum in the first or second derivative must support it before it's accepted. Derivatives tend to be smoother than the raw signal, so this can usually be set to the same value as the signal confirmation points or slightly lower. Used to filter out spurious derivative extrema caused by noise. Valid range: 1-20."), title = i18n_r()$t("Der. Conf. Pts")))
+        })
+
+        output$apex_pars_liftoff_ui <- renderUI({
+          current <- isolate(input$apex_pars_liftoff)
+          val <- if (!is.null(current)) current else config$pdet$apex_pars$liftoff$value
+          range_badge_input(
+            ns, "apex_pars_liftoff", i18n_r()$t("Liftoff (%)"),
+            value = val,
+            min_val = 0, max_val = 50, step = 0.1,
+            tooltip = i18n_r()$t("Liftoff — leading boundary height as percentage of apex height"),
+            help = input_help(i18n_r()$t("ApexTrack liftoff (%): the height above baseline, expressed as a percentage of apex height, at which the peak's leading boundary is allowed to start. Higher values place the boundary further up the leading edge — narrower peaks, more conservative. 0% lets the boundary extend all the way down to baseline. Used alongside Touchdown to control how aggressively ApexTrack expands the peak boundaries."), title = i18n_r()$t("Liftoff (%)")))
+        })
+
+        output$apex_pars_touchdown_ui <- renderUI({
+          current <- isolate(input$apex_pars_touchdown)
+          val <- if (!is.null(current)) current else config$pdet$apex_pars$touchdown$value
+          range_badge_input(
+            ns, "apex_pars_touchdown", i18n_r()$t("Touchdown (%)"),
+            value = val,
+            min_val = 0, max_val = 50, step = 0.1,
+            tooltip = i18n_r()$t("Touchdown — trailing boundary height as percentage of apex height"),
+            help = input_help(i18n_r()$t("ApexTrack touchdown (%): the height above baseline, expressed as a percentage of apex height, at which the peak's trailing boundary is closed off. Higher values place the boundary further up the trailing edge — narrower peaks, more conservative. 0% lets the boundary extend all the way down to baseline. Used alongside Liftoff to control how aggressively ApexTrack expands the peak boundaries."), title = i18n_r()$t("Touchdown (%)")))
+        })
+
+        output$crosspts_signal_ui <- renderUI({
+          current <- isolate(input$crosspts_signal)
+          val <- if (!is.null(current)) current else config$pdet$crosspts$signal$value
+          range_badge_input(
+            ns, "crosspts_signal", i18n_r()$t("Signal Pts."),
+            value = val,
+            min_val = 1, max_val = 20, step = 1,
+            tooltip = i18n_r()$t("Signal Zero Crossing Points — points surveyed on either side to confirm or reject signal zero crossings"),
+            help = input_help(i18n_r()$t("How many points on either side of a candidate signal zero-crossing must sit cleanly on opposite sides of zero before the crossing is accepted. Larger values are stricter and reject false crossings caused by noise — useful when peak boundaries are spurious. Smaller values follow sharper transitions more faithfully. The default of 2 suits most chromatograms."), title = i18n_r()$t("Signal Pts.")))
+        })
+
+        output$crosspts_deriv_ui <- renderUI({
+          current <- isolate(input$crosspts_deriv)
+          val <- if (!is.null(current)) current else config$pdet$crosspts$deriv$value
+          range_badge_input(
+            ns, "crosspts_deriv", i18n_r()$t("Deriv. Pts."),
+            value = val,
+            min_val = 1, max_val = 20, step = 1,
+            tooltip = i18n_r()$t("Derivative Zero Crossing Points — points surveyed on either side to confirm or reject derivative zero crossings"),
+            help = input_help(i18n_r()$t("How many points on either side of a candidate derivative zero-crossing must sit cleanly on opposite sides of zero before it's accepted. Derivative zero-crossings mark peak apices (first derivative) and inflection points (second derivative). Larger values are stricter and more noise-resistant; smaller values capture sharper features better. The default of 2 suits most chromatograms."), title = i18n_r()$t("Deriv. Pts.")))
         })
 
         #Prevent Lazy-Loading (needed for saved settings to load correctly)
         outputOptions(output, "tab4_HELP", suspendWhenHidden = FALSE)
-        outputOptions(output, "amp_thres_method", suspendWhenHidden = FALSE)
-        outputOptions(output, "der_thres_method1", suspendWhenHidden = FALSE)
-        outputOptions(output, "der_thres_method2", suspendWhenHidden = FALSE)
-        outputOptions(output, "rej_logic_pre", suspendWhenHidden = FALSE)
-        outputOptions(output, "rej_logic_post", suspendWhenHidden = FALSE)
+        outputOptions(output, "amp_thres_method_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "der_thres_method1_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "der_thres_method2_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "rej_logic_pre_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "rej_logic_post_ui", suspendWhenHidden = FALSE)
+        # Server-rendered inputs
+        outputOptions(output, "use_manual_amp_thres_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "manual_amp_thres_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "ampfrac_advanced_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "det_bunch_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "rej_sn_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "rej_ht_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "rej_wd_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "rej_pa_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "sens_fd_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "sens_sd_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "sens_amp_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "amp_thres_pars_zscore_lag_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "amp_thres_pars_zscore_thres_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "amp_thres_pars_zscore_sens_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "enable_fast_chrom_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "fast_chrom_critical_width_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "mpts_signal_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "mpts_deriv_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "apex_pars_liftoff_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "apex_pars_touchdown_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "crosspts_signal_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "crosspts_deriv_ui", suspendWhenHidden = FALSE)
+
+        # ------------------------------------------------------------
+        # Output-area gating: the tab4_ready output flag drives both
+        # the conditionalPanels inside each output tabPanel (real
+        # output vs empty-state placeholder) and a JS class toggle
+        # that greys out the tab links until peak detection has run.
+        # ------------------------------------------------------------
+        output$tab4_ready <- reactive({
+          isTRUE(sync$peak_detection$completed)
+        })
+        outputOptions(output, "tab4_ready", suspendWhenHidden = FALSE)
+
+        observe({
+          # Belt-and-suspenders: use BOTH shinyjs::addCssClass (which
+          # works when the id is on a single element) AND the custom
+          # lcqc_toggle_tabset_disabled handler (which propagates the
+          # class to .tabbable / .nav-tabs / .nav children too, so the
+          # CSS selectors match regardless of where Shiny attached the
+          # tabsetPanel id).
+          disabled <- !isTRUE(sync$peak_detection$completed)
+          if (disabled) {
+            shinyjs::addCssClass(id = "peak_detection_tabs",
+                                 class = "lcqc-output-disabled",
+                                 asis = TRUE)
+          } else {
+            shinyjs::removeCssClass(id = "peak_detection_tabs",
+                                    class = "lcqc-output-disabled",
+                                    asis = TRUE)
+          }
+          session$sendCustomMessage("lcqc_toggle_tabset_disabled", list(
+            id = "peak_detection_tabs",
+            disabled = disabled
+          ))
+        })
+
+        # =====================================================================
+        # Tasks 11 & 16: live range checks with green/red badges + debounced
+        # notifications + Apply-button gating for 13 numeric inputs.
+        # =====================================================================
+
+        # Reactive upper bound for the z-score lag input: 20% of the
+        # chromatogram length (per task 16). NA until data is loaded —
+        # the badge displays "?" in that case and validation permits any
+        # positive integer.
+        max_zscore_lag <- reactive({
+          d <- sync$infile$chromatogram
+          if (is.null(d) || nrow(d) == 0) NA_integer_ else as.integer(floor(nrow(d) / 5))
+        })
+
+        # Maximum signal intensity in the loaded chromatogram.
+        # Used as the dynamic upper bound for the Manual Amplitude
+        # Threshold range check. Before any chromatogram is loaded
+        # the reactive returns NA, which register_range_check treats
+        # as "no constraint" — so the badge shows a neutral
+        # placeholder and the input is not blocked.
+        max_signal_intensity <- reactive({
+          d <- sync$infile$chromatogram
+          if (is.null(d) || nrow(d) == 0) return(NA_real_)
+          sig <- d$Signal
+          if (is.null(sig)) return(NA_real_)
+          v <- suppressWarnings(max(sig, na.rm = TRUE))
+          if (!is.finite(v)) NA_real_ else v
+        })
+
+        # Upper bound for FastChrom critical width: floor(N/5) of the
+        # loaded chromatogram length — same convention used by tab7's
+        # Peak Symmetry critical-width input. NA before chromatogram
+        # is loaded.
+        crit_w_pdet_max <- reactive({
+          d <- sync$infile$chromatogram
+          if (is.null(d) || nrow(d) == 0) return(NA_real_)
+          as.integer(floor(nrow(d) / 5))
+        })
+
+        # --- Task 11: Amplitude Fraction (0.001-50) ---
+        is_ampfrac_valid <- register_range_check(
+          input, output, session,
+          input_id = "ampfrac_advanced",
+          min_val = 0.001, max_val = 50,
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("Amplitude Fraction")
+        )
+
+        # --- Task 16: Sensitivity Parameters (all 1-10) ---
+        is_sens_fd_valid <- register_range_check(
+          input, output, session,
+          input_id = "sens_fd",
+          min_val = 1, max_val = 10,
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("1st Deriv. Sens.")
+        )
+        is_sens_sd_valid <- register_range_check(
+          input, output, session,
+          input_id = "sens_sd",
+          min_val = 1, max_val = 10,
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("2nd Deriv. Sens.")
+        )
+        is_sens_amp_valid <- register_range_check(
+          input, output, session,
+          input_id = "sens_amp",
+          min_val = 1, max_val = 10,
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("Amplitude Limit Sensitivity (Z-score)")
+        )
+
+        # --- Task 16: Z-score Parameters ---
+        is_zscore_lag_valid <- register_range_check(
+          input, output, session,
+          input_id = "amp_thres_pars_zscore_lag",
+          min_val = 1, max_val = max_zscore_lag,
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("Moving Average/SD Lag (integer)")
+        )
+        is_zscore_thres_valid <- register_range_check(
+          input, output, session,
+          input_id = "amp_thres_pars_zscore_thres",
+          min_val = 1, max_val = 6,
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("Threshold (factor of standard deviation)")
+        )
+        is_zscore_sens_valid <- register_range_check(
+          input, output, session,
+          input_id = "amp_thres_pars_zscore_sens",
+          min_val = 0, max_val = 1,
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("Sensitivity to average and SD")
+        )
+
+        # Manual Amplitude Threshold range check: 0 to the maximum
+        # signal intensity in the loaded chromatogram. The upper
+        # bound is a reactive function so the badge re-evaluates
+        # whenever a new chromatogram is loaded. allow_na = TRUE
+        # so the badge shows neutral (not red) before a chromatogram
+        # is loaded — at that point there is no maximum to check
+        # against, and forcing a red badge would be misleading.
+        is_manual_amp_valid <- register_range_check(
+          input, output, session,
+          input_id = "manual_amp_thres",
+          min_val = 0, max_val = max_signal_intensity,
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("Manual Amplitude Threshold"),
+          allow_na = TRUE
+        )
+
+        # FastChrom critical width range check: 0 (disabled) to
+        # floor(N/5) of the chromatogram length. allow_na = TRUE so
+        # an empty field is also a valid "disabled" state.
+        is_fast_chrom_crit_w_valid <- register_range_check(
+          input, output, session,
+          input_id = "fast_chrom_critical_width",
+          min_val = 0, max_val = crit_w_pdet_max,
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("FastChrom critical width"),
+          allow_na = TRUE
+        )
+
+        # --- Task 16: Boundary Verification (Confirmation Points, 1-20) ---
+        is_mpts_signal_valid <- register_range_check(
+          input, output, session,
+          input_id = "mpts_signal",
+          min_val = 1, max_val = 20,
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("Sig. Conf. Pts")
+        )
+        is_mpts_deriv_valid <- register_range_check(
+          input, output, session,
+          input_id = "mpts_deriv",
+          min_val = 1, max_val = 20,
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("Der. Conf. Pts")
+        )
+
+        # --- Task 16: ApexTrack (Liftoff / Touchdown, 0-50) ---
+        is_liftoff_valid <- register_range_check(
+          input, output, session,
+          input_id = "apex_pars_liftoff",
+          min_val = 0, max_val = 50,
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("Liftoff (%)")
+        )
+        is_touchdown_valid <- register_range_check(
+          input, output, session,
+          input_id = "apex_pars_touchdown",
+          min_val = 0, max_val = 50,
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("Touchdown (%)")
+        )
+
+        # --- Task 16: Zero Crossing (1-20) ---
+        is_crosspts_signal_valid <- register_range_check(
+          input, output, session,
+          input_id = "crosspts_signal",
+          min_val = 1, max_val = 20,
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("Signal Pts.")
+        )
+        is_crosspts_deriv_valid <- register_range_check(
+          input, output, session,
+          input_id = "crosspts_deriv",
+          min_val = 1, max_val = 20,
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("Deriv. Pts.")
+        )
+
+        # Combined validity. The z-score-specific inputs (sens_amp,
+        # amp_thres_pars_zscore_*) live inside conditionalPanels that
+        # only render when "zscore" is among the selected amp threshold
+        # methods. They should only block Apply when they are active —
+        # otherwise an unrelated panel's stale value would falsely
+        # invalidate the form.
+        zscore_active <- reactive({
+          isTRUE(any(c("zscore") %in% input$amp_thres_method))
+        })
+        # The Amplitude Fraction is only shown when 'quant' or 'diff' is
+        # selected — same gating logic.
+        ampfrac_active <- reactive({
+          isTRUE(any(c("quant", "diff") %in% input$amp_thres_method))
+        })
+
+        peak_detect_inputs_valid <- reactive({
+          # Always-on checks
+          always_ok <- is_sens_fd_valid() && is_sens_sd_valid() &&
+                       is_mpts_signal_valid() && is_mpts_deriv_valid() &&
+                       is_liftoff_valid() && is_touchdown_valid() &&
+                       is_crosspts_signal_valid() && is_crosspts_deriv_valid()
+
+          # Conditional checks (only enforce when the panel is showing)
+          ampfrac_ok <- if (ampfrac_active()) is_ampfrac_valid() else TRUE
+          zscore_ok  <- if (zscore_active()) {
+            is_sens_amp_valid() && is_zscore_lag_valid() &&
+              is_zscore_thres_valid() && is_zscore_sens_valid()
+          } else TRUE
+          # Manual amplitude threshold check only matters when the user
+          # has ticked "Use Manual Amplitude Threshold".
+          manual_amp_ok <- if (isTRUE(input$use_manual_amp_thres)) {
+            is_manual_amp_valid()
+          } else TRUE
+          # FastChrom critical width check only matters when FastChrom
+          # baseline correction is enabled.
+          fast_chrom_ok <- if (isTRUE(input$enable_fast_chrom)) {
+            is_fast_chrom_crit_w_valid()
+          } else TRUE
+
+          # Task 17: rejection-filter checks. NA is treated as "filter
+          # inactive" and counts as valid (see allow_na = TRUE on each
+          # register_range_check call below). Before peak detection has
+          # run the bounds are NA, which the helper also treats as valid
+          # (no range to compare against), so these don't block Apply
+          # until both (a) peak detection has produced a peak table AND
+          # (b) the user enters a non-NA value outside that table's range.
+          rej_ok <- is_rej_sn_valid() && is_rej_ht_valid() &&
+                    is_rej_wd_valid() && is_rej_pa_valid()
+
+          always_ok && ampfrac_ok && zscore_ok && manual_amp_ok && fast_chrom_ok && rej_ok
+        })
+
+        # ---------------------------------------------------------------
+        # Task 17: dynamic rejection-filter bounds, sourced from the
+        # most recent peak detection's Peak_Extents table.
+        #
+        # peak_filter_bounds() returns a list of 2-element numeric
+        # vectors c(min, max), keyed by filter name (sn, ht, wd, pa).
+        # When peak detection hasn't run yet (or produced no peaks),
+        # all bounds are c(NA, NA) and the badges show "?-?".
+        # ---------------------------------------------------------------
+        peak_filter_bounds <- reactive({
+          empty <- list(sn = c(NA_real_, NA_real_),
+                        ht = c(NA_real_, NA_real_),
+                        wd = c(NA_real_, NA_real_),
+                        pa = c(NA_real_, NA_real_))
+          outs <- sync$peak_detection$outputs
+          if (is.null(outs)) return(empty)
+          pe <- outs$results$Peak_Extents
+          if (is.null(pe) || nrow(pe) == 0) return(empty)
+
+          safe_range <- function(x) {
+            x <- suppressWarnings(as.numeric(x))
+            x <- x[is.finite(x)]
+            if (length(x) == 0) c(NA_real_, NA_real_) else range(x)
+          }
+
+          sn_rng <- if ("sn_ratio" %in% colnames(pe)) safe_range(pe$sn_ratio) else c(NA_real_, NA_real_)
+          wd_rng <- if ("inf_wd"   %in% colnames(pe)) safe_range(pe$inf_wd)   else c(NA_real_, NA_real_)
+          pa_rng <- if ("top_pa"   %in% colnames(pe)) safe_range(pe$top_pa)   else c(NA_real_, NA_real_)
+
+          # Height: lookup apex-index signal values from the Chromatogram
+          # result block (columns 1=time, 2=signal, then Peak_ID etc).
+          # Same convention used inside chrom_detect when rej_filter
+          # evaluates the ht criterion (sig[apices]).
+          chrom <- outs$results$Chromatogram
+          ht_rng <- c(NA_real_, NA_real_)
+          if (!is.null(chrom) && ncol(chrom) >= 2 && "ind_finmax" %in% colnames(pe)) {
+            sig_col <- colnames(chrom)[2]
+            apex_idx <- pe$ind_finmax
+            apex_idx <- apex_idx[!is.na(apex_idx) & apex_idx >= 1 & apex_idx <= nrow(chrom)]
+            if (length(apex_idx) > 0) {
+              ht_rng <- safe_range(chrom[apex_idx, sig_col])
+            }
+          }
+
+          list(sn = sn_rng, ht = ht_rng, wd = wd_rng, pa = pa_rng)
+        })
+
+        # Helper to build per-filter bound reactives from the combined
+        # peak_filter_bounds() reactive. min_idx selects whether we
+        # return the lower (1) or upper (2) bound for the named filter.
+        make_bound <- function(key, min_idx) {
+          force(key); force(min_idx)
+          function() peak_filter_bounds()[[key]][min_idx]
+        }
+
+        # Register the four range checks. allow_na = TRUE because NA
+        # is a legitimate "filter inactive" state.
+        is_rej_sn_valid <- register_range_check(
+          input, output, session,
+          input_id = "rej_sn",
+          min_val = make_bound("sn", 1), max_val = make_bound("sn", 2),
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("Signal/Noise"),
+          allow_na = TRUE
+        )
+        is_rej_ht_valid <- register_range_check(
+          input, output, session,
+          input_id = "rej_ht",
+          min_val = make_bound("ht", 1), max_val = make_bound("ht", 2),
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("Minimum Height"),
+          allow_na = TRUE
+        )
+        is_rej_wd_valid <- register_range_check(
+          input, output, session,
+          input_id = "rej_wd",
+          min_val = make_bound("wd", 1), max_val = make_bound("wd", 2),
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("Peak Width"),
+          allow_na = TRUE
+        )
+        is_rej_pa_valid <- register_range_check(
+          input, output, session,
+          input_id = "rej_pa",
+          min_val = make_bound("pa", 1), max_val = make_bound("pa", 2),
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("Peak Area"),
+          allow_na = TRUE
+        )
+
+        # Visually toggle the Apply Peak Detection button on validity.
+        # Both wrappers (Basic + Advanced tabs) are kept in sync.
+        observe({
+          if (isTRUE(peak_detect_inputs_valid())) {
+            shinyjs::enable(id = "apply_peak_detection_basic_wrapper")
+            shinyjs::enable(id = "apply_peak_detection_advanced_wrapper")
+          } else {
+            shinyjs::disable(id = "apply_peak_detection_basic_wrapper")
+            shinyjs::disable(id = "apply_peak_detection_advanced_wrapper")
+          }
+        })
 
         #For table translation
         tablang <- reactive({
@@ -126,7 +786,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
 
 
             if (is.null(source_data)) {
-                showNotification("No original chromatogram data available for peak detection. Please import data in the first tab.", type = "warning")
+                showNotification(i18n_r()$t("No original chromatogram data available for peak detection. Please import data in the first tab."), type = "warning")
                 return(NULL)
             }
 
@@ -265,26 +925,11 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                 }
 
 
-                wd_value <- if (is.na(input$rej_wd)) NA else if (input$rej_wd == "auto") "auto" else input$rej_wd
-
-                rej_param_list <- list()
-                if (!is.na(wd_value)) rej_param_list$wd <- wd_value
-                if (!is.na(input$rej_pa)) rej_param_list$pa <- input$rej_pa
-                if (!is.na(input$rej_sn)) rej_param_list$sn <- input$rej_sn
-                if (!is.na(input$rej_ht)) rej_param_list$ht <- input$rej_ht
-
-                rej_param <- c(
-                    wd = if (!is.na(input$rej_wd) && input$rej_wd != "") input$rej_wd else "auto",
-                    pa = if (!is.na(input$rej_pa) && input$rej_pa != "") as.numeric(input$rej_pa) else NA,
-                    sn = if (!is.na(input$rej_sn) && input$rej_sn != "") as.numeric(input$rej_sn) else NA,
-                    ht = if (!is.na(input$rej_ht) && input$rej_ht != "") as.numeric(input$rej_ht) else NA
-                )
-                if (is.na(rej_param["wd"]) || rej_param["wd"] == "") {
-                    rej_param["wd"] <- "auto"
-                }
-                rej_param["pa"] <- as.numeric(rej_param["pa"])
-                rej_param["sn"] <- as.numeric(rej_param["sn"])
-                rej_param["ht"] <- as.numeric(rej_param["ht"])
+                # A filter box left blank or at 0 is 'Not filtered' (NA), as
+                # its placeholder and help say. (A blank Peak Width used to be
+                # sent as 'auto', which removed real peaks, e.g. a main peak
+                # whose inflection width could not be measured.)
+                rej_param <- detect_rej_param(wd = input$rej_wd, pa = input$rej_pa, sn = input$rej_sn, ht = input$rej_ht)
 
 
 
@@ -326,7 +971,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
 
 
 
-                incProgress(0.3, detail = i18n_r()$t("Running chrom_detect..."))
+                incProgress(0.3, detail = i18n_r()$t("Detecting peaks..."))
 
 
                 tryCatch(
@@ -346,7 +991,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                             "plots" %in% names(all_outputs) &&
                             is.list(all_outputs$results) &&
                             is.list(all_outputs$plots)) {
-                            incProgress(1, detail = "Done.")
+                            incProgress(1, detail = i18n_r()$t("Done."))
                             sync$peak_detection$completed <- TRUE
                             all_outputs # Return the entire list of outputs
                         } else {
@@ -356,7 +1001,11 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                         }
                     },
                     error = function(e) {
-                        showNotification(paste("Error in peak detection:", e$message), type = "error")
+                        # Data that do not allow detection give a plain-language
+                        # message (class 'lcqc_detect_error'), shown as it is,
+                        # translated; anything else is an unexpected error.
+                        showNotification(lcqc_error_text(e, tr = function(x) suppressWarnings(i18n_r()$t(x))),
+                                         type = "error", duration = if (inherits(e, "lcqc_detect_error")) 15 else 5)
                         cat(i18n_r()$t("Error details:\n"))
                         cat(i18n_r()$t("Message:"), e$message, "\n")
                         cat(i18n_r()$t("Call:"), deparse(e$call), "\n")
@@ -368,13 +1017,699 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             }) # End of withProgress
         })
 
-        # Observe event to store results in sync
+        # Store the results in sync. Peak detection counts as done only while
+        # it has a result: a run that stopped with an error leaves none, so
+        # the later tabs are not offered with an earlier run's state.
         observe({
-            sync$peak_detection$outputs <- peak_detection_outputs()
+            out <- peak_detection_outputs()
+            sync$peak_detection$outputs <- out
+            if (is.null(out)) sync$peak_detection$completed <- FALSE
+        })
+
+        # =====================================================================
+        # Manual Peak Filtering - allows users to exclude peaks post-detection
+        # =====================================================================
+
+        # Reactive value to store excluded peak indices (by peak ID)
+        excluded_peaks <- reactiveVal(integer(0))
+
+        # Reset excluded peaks when new peak detection is run
+        observeEvent(peak_detect_trigger(), {
+          excluded_peaks(integer(0))
+        })
+        # ... and when the result is cleared (another chromatogram in tab 1)
+        observeEvent(sync$peak_detection$outputs, {
+          if (is.null(sync$peak_detection$outputs) && length(excluded_peaks())) excluded_peaks(integer(0))
+        }, ignoreNULL = FALSE, ignoreInit = TRUE)
+
+        # Badge showing number of excluded peaks (compact, inline display)
+        output$excluded_peaks_badge <- renderUI({
+          n_excluded <- length(excluded_peaks())
+          outs <- sync$peak_detection$outputs
+          n_total <- if (!is.null(outs) && !is.null(outs$results$Peak_Extents)) {
+            nrow(outs$results$Peak_Extents)
+          } else 0
+
+          badge_style <- "font-size: 13px; padding: 5px 10px; white-space: nowrap; vertical-align: middle; line-height: 1.4;"
+
+          if (n_total == 0) {
+            # Red badge when no peaks detected
+            span(class = "badge badge-danger", style = badge_style,
+                 i18n_r()$t("No peaks detected"))
+          } else if (n_excluded == 0) {
+            # Green badge when all peaks included
+            span(class = "badge badge-success", style = badge_style,
+                 sprintf(i18n_r()$t("All %d peaks included"), n_total))
+          } else {
+            # Warning (yellow/orange) badge when some peaks excluded
+            span(class = "badge badge-warning", style = badge_style,
+                 sprintf(i18n_r()$t("%d of %d peaks excluded"), n_excluded, n_total))
+          }
+        })
+
+        # Open the manual peak filtering modal
+        observeEvent(input$open_peak_filter_modal, {
+          outs <- sync$peak_detection$outputs
+          if (is.null(outs) || is.null(outs$results$Peak_Extents) || nrow(outs$results$Peak_Extents) == 0) {
+            showNotification(i18n_r()$t("No peaks detected. Please run peak detection first."),
+                             type = "warning")
+            return()
+          }
+
+          pe <- outs$results$Peak_Extents
+          max_peaks <- nrow(pe)
+
+          # RT range for filtering
+          rt_col <- if ("rt_finmax" %in% colnames(pe)) pe$rt_finmax else pe$rt_sigmax
+          rt_min <- floor(min(rt_col, na.rm = TRUE) * 100) / 100
+          rt_max <- ceiling(max(rt_col, na.rm = TRUE) * 100) / 100
+
+          # Available peak types (only show those present in data)
+          available_types <- unique(pe$ptype)
+          type_labels <- c(B = "B", F = "F", S = "S", R = "R")
+          type_tooltips <- c(
+            B = i18n_r()$t("Baseline-resolved peak"),
+            F = i18n_r()$t("Fused peak"),
+            S = i18n_r()$t("Shoulder peak"),
+            R = i18n_r()$t("Round peak")
+          )
+
+          # Build the new vertical layout modal
+          modal_body <- div(
+            # Top toolbar row - single line, no wrapping
+            div(
+              class = "pf-toolbar",
+              style = "display: flex; align-items: center; gap: 12px; padding: 12px; background: #f8f9fa; border-radius: 4px; margin-bottom: 15px; white-space: nowrap; overflow-x: auto;",
+
+              # Action buttons section (all btn-secondary style, normal size)
+              div(
+                style = "display: flex; align-items: center; gap: 8px;",
+                tags$button(
+                  type = "button", class = "btn btn-secondary",
+                  onclick = "window.lcqcPfSetAll(true);",
+                  icon("check-square"), HTML("&nbsp;"), i18n_r()$t("Select All")
+                ),
+                tags$button(
+                  type = "button", class = "btn btn-secondary",
+                  onclick = "window.lcqcPfSetAll(false);",
+                  icon("square"), HTML("&nbsp;"), i18n_r()$t("Deselect All")
+                ),
+                tags$button(
+                  type = "button", class = "btn btn-secondary",
+                  onclick = "window.lcqcPfSetAll(true);",
+                  icon("refresh"), HTML("&nbsp;"), i18n_r()$t("Reset")
+                )
+              ),
+
+              # Vertical separator
+              div(style = "width: 1px; height: 36px; background: #dee2e6; flex-shrink: 0;"),
+
+              # Exclude by Type section (checkboxes with tooltips, better alignment)
+              div(
+                style = "display: flex; align-items: center; gap: 12px;",
+                tags$label(i18n_r()$t("Exclude Type:"), style = "font-weight: 600; margin: 0; font-size: 14px;"),
+                lapply(c("B", "F", "S", "R"), function(t) {
+                  if (t %in% available_types) {
+                    tags$label(
+                      style = "display: inline-flex; align-items: center; gap: 4px; margin: 0; cursor: pointer; font-size: 14px; line-height: 1;",
+                      title = type_tooltips[t],
+                      tags$input(
+                        type = "checkbox", class = "pf-type-checkbox",
+                        id = paste0("pf_type_", t), `data-type` = t,
+                        style = "width: 16px; height: 16px; margin: 0; cursor: pointer;"
+                      ),
+                      tags$span(type_labels[t], style = "vertical-align: middle;")
+                    )
+                  }
+                }),
+                tags$button(
+                  type = "button", class = "btn btn-danger",
+                  onclick = "window.lcqcPfExcludeTypes();",
+                  title = i18n_r()$t("Exclude peaks of selected types"),
+                  icon("ban"), HTML("&nbsp;"), i18n_r()$t("Exclude")
+                )
+              ),
+
+              # Vertical separator
+              div(style = "width: 1px; height: 36px; background: #dee2e6; flex-shrink: 0;"),
+
+              # Include by RT Range section (INCLUSIVE - keeps peaks within range)
+              div(
+                style = "display: flex; align-items: center; gap: 8px;",
+                tags$label(i18n_r()$t("Keep RT:"), style = "font-weight: 600; margin: 0; font-size: 14px;"),
+                tags$input(
+                  type = "number", id = ns("pf_rt_lower"), class = "form-control",
+                  value = rt_min, min = rt_min, max = rt_max, step = 0.01,
+                  style = "width: 80px; height: 34px;"
+                ),
+                span("-", style = "font-weight: bold; font-size: 16px;"),
+                tags$input(
+                  type = "number", id = ns("pf_rt_upper"), class = "form-control",
+                  value = rt_max, min = rt_min, max = rt_max, step = 0.01,
+                  style = "width: 80px; height: 34px;"
+                ),
+                tags$button(
+                  type = "button", class = "btn btn-success",
+                  onclick = sprintf("window.lcqcPfIncludeRtRange('%s', '%s');", ns("pf_rt_lower"), ns("pf_rt_upper")),
+                  title = i18n_r()$t("Keep only peaks within this RT range"),
+                  icon("check"), HTML("&nbsp;"), i18n_r()$t("Apply")
+                )
+              ),
+
+              # Vertical separator
+              div(style = "width: 1px; height: 36px; background: #dee2e6; flex-shrink: 0;"),
+
+              # Show/hide peak labels toggle (longer label)
+              tags$label(
+                style = "display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; font-size: 14px; line-height: 1;",
+                title = i18n_r()$t("Show or hide peak ID labels on the chromatogram"),
+                tags$input(
+                  type = "checkbox", id = ns("pf_show_labels"), checked = "checked",
+                  style = "width: 16px; height: 16px; margin: 0; cursor: pointer;",
+                  onchange = sprintf("Shiny.setInputValue('%s', this.checked, {priority: 'event'});", ns("pf_show_labels"))
+                ),
+                tags$span(i18n_r()$t("Show Peak IDs"), style = "vertical-align: middle; font-weight: 600;")
+              )
+            ),
+
+            # Status badge row (larger, green background)
+            div(
+              style = "margin-bottom: 15px;",
+              uiOutput(ns("pf_status_badge"))
+            ),
+
+            # Peak table (full width)
+            div(
+              style = "margin-bottom: 15px;",
+              DT::dataTableOutput(ns("pf_table"))
+            ),
+
+            # Chromatogram (full width, below table)
+            div(
+              plotly::plotlyOutput(ns("pf_chromatogram"), height = "350px")
+            )
+          )
+
+          # Modal styles - wider modal
+          modal_styles <- tags$style(HTML("
+            .modal-dialog.modal-lg { max-width: 1300px; width: 98%; }
+            .pf-toolbar .btn { min-width: auto; }
+            .pf-toolbar .form-control-sm { padding: 0.2rem 0.4rem; }
+          "))
+
+          # JS bridge for checkbox handling and actions
+          js_bridge <- shiny::HTML(sprintf("
+            (function() {
+              var nsPrefix = '%s';
+
+              function gatherExcluded() {
+                var boxes = document.querySelectorAll('.modal .pf-include-checkbox');
+                var excluded = [];
+                var totalChecked = 0;
+                boxes.forEach(function(b) {
+                  if (!b.checked) {
+                    excluded.push(parseInt(b.getAttribute('data-peak'), 10));
+                  } else {
+                    totalChecked++;
+                  }
+                });
+                Shiny.setInputValue(nsPrefix + 'pf_excluded_csv', excluded.join(','), {priority: 'event'});
+
+                // Disable Apply button if all peaks are excluded
+                var applyBtn = document.querySelector('.modal button[id$=\"pf_apply\"]');
+                if (applyBtn) {
+                  if (totalChecked === 0 && boxes.length > 0) {
+                    applyBtn.disabled = true;
+                    applyBtn.classList.add('disabled');
+                    applyBtn.style.opacity = '0.5';
+                    applyBtn.style.cursor = 'not-allowed';
+                  } else {
+                    applyBtn.disabled = false;
+                    applyBtn.classList.remove('disabled');
+                    applyBtn.style.opacity = '';
+                    applyBtn.style.cursor = '';
+                  }
+                }
+              }
+
+              // Listen for checkbox changes
+              document.addEventListener('change', function(e) {
+                if (e.target && e.target.classList && e.target.classList.contains('pf-include-checkbox')) {
+                  gatherExcluded();
+                }
+              });
+
+              // Initial gather after table renders
+              [100, 300, 700, 1500].forEach(function(t) {
+                setTimeout(gatherExcluded, t);
+              });
+
+              // Select All / Deselect All
+              window.lcqcPfSetAll = function(checked) {
+                var boxes = document.querySelectorAll('.modal .pf-include-checkbox');
+                boxes.forEach(function(b) { b.checked = checked; });
+                gatherExcluded();
+              };
+
+              // Exclude by Type - unchecks peaks of selected types
+              window.lcqcPfExcludeTypes = function() {
+                var typeBoxes = document.querySelectorAll('.modal .pf-type-checkbox:checked');
+                if (typeBoxes.length === 0) {
+                  alert('%s');
+                  return;
+                }
+                var types = [];
+                typeBoxes.forEach(function(b) { types.push(b.getAttribute('data-type')); });
+                Shiny.setInputValue(nsPrefix + 'pf_exclude_types', {
+                  types: types.join(','),
+                  ts: Date.now()
+                }, {priority: 'event'});
+              };
+
+              // Include by RT Range - keeps only peaks within range, unchecks others
+              window.lcqcPfIncludeRtRange = function(lowerId, upperId) {
+                var lower = parseFloat(document.getElementById(lowerId).value);
+                var upper = parseFloat(document.getElementById(upperId).value);
+                if (isNaN(lower) || isNaN(upper) || lower >= upper) {
+                  alert('%s');
+                  return;
+                }
+                Shiny.setInputValue(nsPrefix + 'pf_include_rt_range', {
+                  rt_lower: lower,
+                  rt_upper: upper,
+                  ts: Date.now()
+                }, {priority: 'event'});
+              };
+
+              // Function to uncheck specific peaks (called from Shiny via custom message)
+              window.lcqcPfUncheckPeaks = function(peakIds) {
+                if (!peakIds || !Array.isArray(peakIds)) return;
+                var boxes = document.querySelectorAll('.modal .pf-include-checkbox');
+                boxes.forEach(function(b) {
+                  var peakId = parseInt(b.getAttribute('data-peak'), 10);
+                  if (peakIds.indexOf(peakId) >= 0) {
+                    b.checked = false;
+                  }
+                });
+                gatherExcluded();
+              };
+
+              // Function to check specific peaks (for RT range inclusion)
+              window.lcqcPfCheckOnlyPeaks = function(peakIds) {
+                if (!peakIds || !Array.isArray(peakIds)) return;
+                if (peakIds.length === 0) {
+                  alert('%s');
+                  return;
+                }
+                var boxes = document.querySelectorAll('.modal .pf-include-checkbox');
+                boxes.forEach(function(b) {
+                  var peakId = parseInt(b.getAttribute('data-peak'), 10);
+                  b.checked = peakIds.indexOf(peakId) >= 0;
+                });
+                gatherExcluded();
+              };
+            })();
+          ", ns(""),
+             i18n_r()$t("Please select at least one peak type"),
+             i18n_r()$t("Invalid RT range"),
+             i18n_r()$t("No peaks in the specified RT range")))
+
+          showModal(modalDialog(
+            title = i18n_r()$t("Manual Peak Filtering"),
+            size = "l",
+            modal_styles,
+            modal_body,
+            tags$script(js_bridge),
+            footer = tagList(
+              modalButton(i18n_r()$t("Cancel")),
+              actionButton(ns("pf_apply"), i18n_r()$t("Apply"), class = "btn-primary")
+            )
+          ))
+        })
+
+        # Render the peak filter table inside the modal
+        output$pf_table <- DT::renderDataTable({
+          outs <- sync$peak_detection$outputs
+          req(outs, outs$results$Peak_Extents)
+          pe <- outs$results$Peak_Extents
+          excluded <- excluded_peaks()
+          rt_col <- if ("rt_finmax" %in% colnames(pe)) pe$rt_finmax else pe$rt_sigmax
+
+          # Build table with checkbox column
+          df <- data.frame(
+            Include = vapply(seq_len(nrow(pe)), function(i) {
+              checked <- if (!pe$peak[i] %in% excluded) "checked" else ""
+              sprintf('<input type="checkbox" class="pf-include-checkbox" data-peak="%d" %s style="width:18px; height:18px;"/>',
+                      pe$peak[i], checked)
+            }, character(1)),
+            Peak = pe$peak,
+            RT = round(rt_col, 3),
+            Type = pe$ptype,
+            `S/N` = round(pe$sn_ratio, 1),
+            stringsAsFactors = FALSE,
+            check.names = FALSE
+          )
+
+          DT::datatable(
+            df,
+            escape = FALSE,
+            selection = "none",
+            rownames = FALSE,
+            options = list(
+              dom = "t",
+              paging = FALSE,
+              ordering = TRUE,
+              scrollY = "380px",
+              scrollCollapse = TRUE,
+              autoWidth = FALSE,
+              language = tablang(),
+              columnDefs = list(
+                list(className = "dt-center", targets = 0, width = "60px"),  # Include
+                list(className = "dt-center", targets = 1, width = "60px"),  # Peak
+                list(className = "dt-right", targets = 2, width = "80px"),   # RT
+                list(className = "dt-center", targets = 3, width = "60px"),  # Type
+                list(className = "dt-right", targets = 4, width = "70px")    # S/N
+              )
+            ),
+            colnames = c(i18n_r()$t("Include"), i18n_r()$t("Peak"),
+                         i18n_r()$t("RT (min)"), i18n_r()$t("Type"), i18n_r()$t("S/N"))
+          )
+        })
+
+        # Render status badge inside modal (color changes based on state)
+        output$pf_status_badge <- renderUI({
+          outs <- sync$peak_detection$outputs
+          req(outs, outs$results$Peak_Extents)
+          n_total <- nrow(outs$results$Peak_Extents)
+
+          # Parse excluded from the modal's CSV input
+          # Empty CSV means no peaks excluded (e.g., after Reset)
+          csv <- input$pf_excluded_csv
+          n_excluded <- if (is.null(csv)) {
+            # Modal just opened - use persisted value
+            length(excluded_peaks())
+          } else if (!nzchar(csv)) {
+            # Empty string means no peaks excluded
+            0L
+          } else {
+            exc_vals <- strsplit(csv, ",", fixed = TRUE)[[1]]
+            exc_vals <- exc_vals[nzchar(exc_vals)]
+            length(exc_vals)
+          }
+          n_included <- n_total - n_excluded
+
+          # Determine alert class and icon based on state
+          if (n_included == 0) {
+            # All peaks excluded - info state (prompting user to select at least one)
+            alert_class <- "alert alert-info"
+            alert_icon <- "info-circle"
+            alert_text <- i18n_r()$t("Select at least one peak.")
+          } else if (n_excluded > 0) {
+            # Some peaks excluded - warning state
+            alert_class <- "alert alert-warning"
+            alert_icon <- "info-circle"
+            alert_text <- sprintf(i18n_r()$t("%d of %d peaks included"), n_included, n_total)
+          } else {
+            # All peaks included - success state
+            alert_class <- "alert alert-success"
+            alert_icon <- "check-circle"
+            alert_text <- sprintf(i18n_r()$t("%d of %d peaks included"), n_included, n_total)
+          }
+
+          div(
+            class = paste(alert_class, "lcqc-status-pill"),
+            style = "display: inline-flex; align-items: center; padding: 8px 16px; margin: 0; min-height: 38px; font-size: 14px; font-weight: 500;",
+            icon(alert_icon, style = "font-size: 16px;"),
+            HTML("&nbsp;&nbsp;"),
+            alert_text
+          )
+        })
+
+        # Render chromatogram inside modal
+        output$pf_chromatogram <- plotly::renderPlotly({
+          outs <- sync$peak_detection$outputs
+          req(outs, outs$results$Peak_Extents, outs$results$Chromatogram)
+          pe <- outs$results$Peak_Extents
+          chrom <- outs$results$Chromatogram
+          rt_col <- if ("rt_finmax" %in% colnames(pe)) pe$rt_finmax else pe$rt_sigmax
+
+          # Parse excluded from modal CSV
+          csv <- input$pf_excluded_csv
+          current_excluded <- if (is.null(csv) || !nzchar(csv)) {
+            excluded_peaks()
+          } else {
+            as.integer(strsplit(csv, ",", fixed = TRUE)[[1]])
+          }
+          current_excluded <- current_excluded[!is.na(current_excluded)]
+
+          # Check if labels should be shown (default TRUE)
+          show_labels <- isTRUE(input$pf_show_labels) || is.null(input$pf_show_labels)
+
+          # Determine column names
+          cn <- colnames(chrom)
+          time_col <- if ("rtime" %in% cn) "rtime" else cn[1]
+          int_col <- if ("intensity" %in% cn) "intensity" else cn[2]
+
+          # Base chromatogram trace
+          p <- plotly::plot_ly() %>%
+            plotly::add_lines(
+              x = chrom[[time_col]],
+              y = chrom[[int_col]],
+              line = list(color = "#444", width = 1.5),
+              name = i18n_r()$t("Signal"),
+              hoverinfo = "skip",
+              showlegend = FALSE
+            )
+
+          # Prepare annotations for labels
+          annotations <- list()
+
+          # Add markers for included peaks (blue)
+          included_idx <- which(!pe$peak %in% current_excluded)
+          if (length(included_idx) > 0) {
+            xs <- rt_col[included_idx]
+            ys <- vapply(included_idx, function(i) {
+              ind <- pe$ind_finmax[i]
+              if (is.na(ind) || ind < 1 || ind > nrow(chrom)) return(NA_real_)
+              as.numeric(chrom[[int_col]][ind])
+            }, numeric(1))
+            p <- plotly::add_markers(
+              p, x = xs, y = ys,
+              marker = list(color = "#1f77b4", symbol = "circle", size = 12,
+                            line = list(color = "white", width = 1.5)),
+              text = pe$peak[included_idx],
+              hovertemplate = paste0(i18n_r()$t("Peak"), ": %{text}<br>",
+                                     i18n_r()$t("RT"), ": %{x:.2f}<br>",
+                                     i18n_r()$t("Signal"), ": %{y:.2f}<extra></extra>"),
+              name = i18n_r()$t("Included"),
+              showlegend = TRUE
+            )
+
+            # Add labels for included peaks
+            if (show_labels) {
+              for (j in seq_along(included_idx)) {
+                annotations <- c(annotations, list(list(
+                  x = xs[j], y = ys[j],
+                  text = as.character(pe$peak[included_idx[j]]),
+                  showarrow = FALSE,
+                  yshift = 15,
+                  font = list(size = 10, color = "#1f77b4")
+                )))
+              }
+            }
+          }
+
+          # Add markers for excluded peaks (gray, smaller)
+          excluded_idx <- which(pe$peak %in% current_excluded)
+          if (length(excluded_idx) > 0) {
+            xs <- rt_col[excluded_idx]
+            ys <- vapply(excluded_idx, function(i) {
+              ind <- pe$ind_finmax[i]
+              if (is.na(ind) || ind < 1 || ind > nrow(chrom)) return(NA_real_)
+              as.numeric(chrom[[int_col]][ind])
+            }, numeric(1))
+            p <- plotly::add_markers(
+              p, x = xs, y = ys,
+              marker = list(color = "#aaaaaa", symbol = "x", size = 10,
+                            line = list(color = "#666666", width = 1)),
+              text = pe$peak[excluded_idx],
+              hovertemplate = paste0(i18n_r()$t("Peak"), ": %{text} (", i18n_r()$t("excluded"), ")<br>",
+                                     i18n_r()$t("RT"), ": %{x:.2f}<br>",
+                                     i18n_r()$t("Signal"), ": %{y:.2f}<extra></extra>"),
+              name = i18n_r()$t("Excluded"),
+              showlegend = TRUE
+            )
+
+            # Add labels for excluded peaks (in gray)
+            if (show_labels) {
+              for (j in seq_along(excluded_idx)) {
+                annotations <- c(annotations, list(list(
+                  x = xs[j], y = ys[j],
+                  text = as.character(pe$peak[excluded_idx[j]]),
+                  showarrow = FALSE,
+                  yshift = 15,
+                  font = list(size = 10, color = "#999999")
+                )))
+              }
+            }
+          }
+
+          plotly::layout(
+            p,
+            xaxis = list(title = i18n_r()$t("Retention Time (min)")),
+            yaxis = list(title = i18n_r()$t("Intensity")),
+            margin = list(l = 50, r = 10, t = 30, b = 50),
+            legend = list(orientation = "h", x = 0.5, xanchor = "center", y = 1.02),
+            annotations = annotations
+          ) %>%
+            plotly::config(displayModeBar = FALSE)
+        })
+
+        # Exclude by Type handler
+        observeEvent(input$pf_exclude_types, {
+          outs <- sync$peak_detection$outputs
+          if (is.null(outs) || is.null(outs$results$Peak_Extents)) return()
+          pe <- outs$results$Peak_Extents
+
+          data <- input$pf_exclude_types
+          if (is.null(data)) return()
+
+          types_csv <- data$types
+          if (is.null(types_csv) || !nzchar(types_csv)) return()
+
+          types <- strsplit(types_csv, ",", fixed = TRUE)[[1]]
+          types <- trimws(types)
+          types <- types[nzchar(types)]
+
+          if (length(types) == 0) return()
+
+          # Find peaks matching selected types
+          peaks_to_exclude <- pe$peak[pe$ptype %in% types]
+
+          if (length(peaks_to_exclude) == 0) {
+            showNotification(
+              i18n_r()$t("No peaks found matching selected types"),
+              type = "warning", duration = 2
+            )
+            return()
+          }
+
+          # Use shinyjs to directly call the JS function (more reliable than sendCustomMessage)
+          js_code <- sprintf("if(typeof window.lcqcPfUncheckPeaks === 'function') { window.lcqcPfUncheckPeaks([%s]); }",
+                             paste(peaks_to_exclude, collapse = ","))
+          shinyjs::runjs(js_code)
+
+          showNotification(
+            sprintf(i18n_r()$t("%d peak(s) excluded by type"), length(peaks_to_exclude)),
+            type = "message", duration = 2
+          )
+        }, ignoreInit = TRUE)
+
+        # Include by RT Range handler (INCLUSIVE - keeps peaks within range)
+        observeEvent(input$pf_include_rt_range, {
+          outs <- sync$peak_detection$outputs
+          if (is.null(outs) || is.null(outs$results$Peak_Extents)) return()
+          pe <- outs$results$Peak_Extents
+          rt_col <- if ("rt_finmax" %in% colnames(pe)) pe$rt_finmax else pe$rt_sigmax
+
+          data <- input$pf_include_rt_range
+          if (is.null(data)) return()
+
+          rt_lower <- data$rt_lower
+          rt_upper <- data$rt_upper
+
+          if (is.null(rt_lower) || is.null(rt_upper) || rt_lower >= rt_upper) {
+            showNotification(i18n_r()$t("Invalid RT range"), type = "error", duration = 2)
+            return()
+          }
+
+          # Find peaks WITHIN the range (these will be KEPT/checked)
+          peaks_to_include <- pe$peak[rt_col >= rt_lower & rt_col <= rt_upper]
+
+          if (length(peaks_to_include) == 0) {
+            showNotification(i18n_r()$t("No peaks in the specified RT range"), type = "warning", duration = 2)
+            return()
+          }
+
+          # Use shinyjs to directly call the JS function
+          js_code <- sprintf("if(typeof window.lcqcPfCheckOnlyPeaks === 'function') { window.lcqcPfCheckOnlyPeaks([%s]); }",
+                             paste(peaks_to_include, collapse = ","))
+          shinyjs::runjs(js_code)
+
+          showNotification(
+            sprintf(i18n_r()$t("%d peak(s) kept within RT range"), length(peaks_to_include)),
+            type = "message", duration = 2
+          )
+        }, ignoreInit = TRUE)
+
+        # Apply button - save excluded peaks and close modal
+        observeEvent(input$pf_apply, {
+          outs <- sync$peak_detection$outputs
+          n_total <- if (!is.null(outs) && !is.null(outs$results$Peak_Extents)) {
+            nrow(outs$results$Peak_Extents)
+          } else 0
+
+          csv <- input$pf_excluded_csv
+          if (is.null(csv) || !nzchar(csv)) {
+            new_excluded <- integer(0)
+          } else {
+            new_excluded <- as.integer(strsplit(csv, ",", fixed = TRUE)[[1]])
+            new_excluded <- new_excluded[!is.na(new_excluded)]
+          }
+
+          # Prevent excluding all peaks
+          if (length(new_excluded) >= n_total && n_total > 0) {
+            showNotification(
+              i18n_r()$t("Cannot exclude all peaks. At least one peak must remain for downstream analysis."),
+              type = "error", duration = 4
+            )
+            return()
+          }
+
+          excluded_peaks(new_excluded)
+          removeModal()
+          n_excluded <- length(excluded_peaks())
+          if (n_excluded > 0) {
+            showNotification(
+              sprintf(i18n_r()$t("%d peak(s) excluded from analysis"), n_excluded),
+              type = "message", duration = 3
+            )
+          }
+        })
+
+        # Filtered peaks reactive for downstream modules
+        filtered_peak_data <- reactive({
+          outs <- sync$peak_detection$outputs
+          if (is.null(outs) || is.null(outs$results$Peak_Extents)) return(NULL)
+          pe <- outs$results$Peak_Extents
+          excluded <- excluded_peaks()
+
+          if (length(excluded) == 0) {
+            pe
+          } else {
+            pe[!pe$peak %in% excluded, ]
+          }
+        })
+
+        # Store filtered peaks in sync for downstream modules
+        observe({
+          sync$peak_detection$filtered_peaks <- filtered_peak_data()
+          sync$peak_detection$excluded_peaks <- excluded_peaks()
         })
 
         # Trigger peak detection when apply button is clicked
         observeEvent(input$apply_peak_detection, {
+            # Tasks 11 & 16: defensive guard. The Apply button is normally
+            # visually disabled when peak_detect_inputs_valid() is FALSE,
+            # but we re-check here in case the click bypassed the UI
+            # state (e.g. via the browser dev console).
+            if (!isTRUE(peak_detect_inputs_valid())) {
+                showNotification(
+                    i18n_r()$t("Cannot apply peak detection: one or more parameters are out of range."),
+                    type = "error", duration = 4
+                )
+                return()
+            }
             peak_detect_trigger(peak_detect_trigger() + 1)
         })
 
@@ -444,6 +1779,129 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                 )
               )
           }
+        })
+
+        # Filtered chromatogram showing included peaks (and excluded in gray)
+        output$filtered_peak_plot <- renderPlotly({
+          peak_outputs <- sync$peak_detection$outputs
+          req(peak_outputs, peak_outputs$results$Peak_Extents, peak_outputs$results$Chromatogram)
+
+          pe <- peak_outputs$results$Peak_Extents
+          chrom <- peak_outputs$results$Chromatogram
+          excl <- excluded_peaks()
+
+          # Determine column names
+          cn <- colnames(chrom)
+          time_col <- if ("rtime" %in% cn) "rtime" else cn[1]
+          int_col <- if ("intensity" %in% cn) "intensity" else cn[2]
+
+          # RT column for peaks
+          rt_col <- if ("rt_finmax" %in% colnames(pe)) pe$rt_finmax else pe$rt_sigmax
+
+          # Split peaks into included and excluded
+          included_pe <- pe[!pe$peak %in% excl, ]
+          excluded_pe <- pe[pe$peak %in% excl, ]
+
+          # Base chromatogram
+          p <- plot_ly() %>%
+            add_lines(
+              x = chrom[[time_col]],
+              y = chrom[[int_col]],
+              line = list(color = "#444", width = 1.5),
+              name = i18n_r()$t("Signal"),
+              hoverinfo = "skip",
+              showlegend = FALSE
+            )
+
+          annotations <- list()
+
+          # Add markers for included peaks
+          if (nrow(included_pe) > 0) {
+            inc_rt <- if ("rt_finmax" %in% colnames(included_pe)) included_pe$rt_finmax else included_pe$rt_sigmax
+            inc_ys <- vapply(seq_len(nrow(included_pe)), function(i) {
+              ind <- included_pe$ind_finmax[i]
+              if (is.na(ind) || ind < 1 || ind > nrow(chrom)) return(NA_real_)
+              as.numeric(chrom[[int_col]][ind])
+            }, numeric(1))
+
+            p <- add_markers(
+              p, x = inc_rt, y = inc_ys,
+              marker = list(color = "#1f77b4", symbol = "circle", size = 12,
+                            line = list(color = "white", width = 1.5)),
+              text = included_pe$peak,
+              hovertemplate = paste0(i18n_r()$t("Peak"), ": %{text}<br>",
+                                     i18n_r()$t("RT"), ": %{x:.2f}<br>",
+                                     i18n_r()$t("Signal"), ": %{y:.2f}<extra></extra>"),
+              name = i18n_r()$t("Included"),
+              showlegend = TRUE
+            )
+
+            # Add peak ID labels for included peaks
+            for (i in seq_len(nrow(included_pe))) {
+              annotations <- c(annotations, list(list(
+                x = inc_rt[i], y = inc_ys[i],
+                text = as.character(included_pe$peak[i]),
+                showarrow = FALSE,
+                yshift = 15,
+                font = list(size = 10, color = "#1f77b4")
+              )))
+            }
+          }
+
+          # Add markers for excluded peaks (gray X markers)
+          if (nrow(excluded_pe) > 0) {
+            exc_rt <- if ("rt_finmax" %in% colnames(excluded_pe)) excluded_pe$rt_finmax else excluded_pe$rt_sigmax
+            exc_ys <- vapply(seq_len(nrow(excluded_pe)), function(i) {
+              ind <- excluded_pe$ind_finmax[i]
+              if (is.na(ind) || ind < 1 || ind > nrow(chrom)) return(NA_real_)
+              as.numeric(chrom[[int_col]][ind])
+            }, numeric(1))
+
+            p <- add_markers(
+              p, x = exc_rt, y = exc_ys,
+              marker = list(color = "#aaaaaa", symbol = "x", size = 10,
+                            line = list(color = "#666666", width = 1)),
+              text = excluded_pe$peak,
+              hovertemplate = paste0(i18n_r()$t("Peak"), ": %{text} (", i18n_r()$t("excluded"), ")<br>",
+                                     i18n_r()$t("RT"), ": %{x:.2f}<br>",
+                                     i18n_r()$t("Signal"), ": %{y:.2f}<extra></extra>"),
+              name = i18n_r()$t("Excluded"),
+              showlegend = TRUE
+            )
+
+            # Add peak ID labels for excluded peaks (gray)
+            for (i in seq_len(nrow(excluded_pe))) {
+              annotations <- c(annotations, list(list(
+                x = exc_rt[i], y = exc_ys[i],
+                text = as.character(excluded_pe$peak[i]),
+                showarrow = FALSE,
+                yshift = 15,
+                font = list(size = 10, color = "#999999")
+              )))
+            }
+          }
+
+          # Status text
+          n_included <- nrow(included_pe)
+          n_total <- nrow(pe)
+          n_excluded <- n_total - n_included
+
+          subtitle <- if (n_excluded > 0) {
+            sprintf(i18n_r()$t("Showing %d of %d peaks (%d excluded)"), n_included, n_total, n_excluded)
+          } else {
+            sprintf(i18n_r()$t("Showing all %d peaks"), n_total)
+          }
+
+          p %>%
+            layout(
+              title = list(text = subtitle, font = list(size = 14)),
+              xaxis = list(title = i18n_r()$t("Retention Time (min)")),
+              yaxis = list(title = i18n_r()$t("Intensity")),
+              margin = list(l = 50, r = 10, t = 40, b = 50),
+              legend = list(orientation = "h", x = 0.5, xanchor = "center", y = 1.02),
+              annotations = annotations
+            ) %>%
+            config(displayModeBar = FALSE)
         })
 
         #FD Noise Plot
@@ -541,11 +1999,24 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
           i18n_r()$t("RT at right inflection point")
         )})
 
-        #Table rendering
+        #Table rendering (with excluded peaks highlighted)
         output$peak_extents_table <- renderDT({
             req(sync$peak_detection$outputs$results$Peak_Extents)
 
-            dt <- datatable(sync$peak_detection$outputs$results$Peak_Extents,
+            pe <- sync$peak_detection$outputs$results$Peak_Extents
+            excl <- excluded_peaks()
+
+            # Add excluded status column
+            pe$excluded <- ifelse(pe$peak %in% excl, i18n_r()$t("Yes"), i18n_r()$t("No"))
+
+            # Reorder columns to put excluded near the beginning
+            col_order <- c("peak", "excluded", setdiff(colnames(pe), c("peak", "excluded")))
+            pe <- pe[, col_order]
+
+            # Get row indices of excluded peaks (0-based for JS)
+            excluded_rows <- which(pe$peak %in% excl) - 1
+
+            dt <- datatable(pe,
                             extensions = "Buttons",
                 options = list(dom = "Bfrtip", pageLength = 50, language = tablang(),
                                buttons = list(
@@ -559,13 +2030,24 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                                  list(extend = "pdf", filename = generate_filename_with_timestamp("peakdetect"))
                                )),
                 class = "display compact table table-bordered table-striped",
-                colnames = peak_extents_prettynames(),
+                colnames = c(i18n_r()$t("Peak"), i18n_r()$t("Excluded"), peak_extents_prettynames()[-1]),
                 rownames = FALSE,
             )
 
+            # Style excluded rows with gray background
+            if (length(excluded_rows) > 0) {
+              dt <- dt %>%
+                formatStyle(
+                  "excluded",
+                  target = "row",
+                  backgroundColor = styleEqual(i18n_r()$t("Yes"), "#f0f0f0"),
+                  color = styleEqual(i18n_r()$t("Yes"), "#888888")
+                )
+            }
+
             dt %>%
                 formatRound(columns = c("top_pa", "sn_ratio", "rt_dermax", "rt_sigmax", "rt_finmax",
-                                        "rt_starts", "rt_ends", "rt_lups", "rt_rups", "rt_linf", "rt_rinf"), digits = 2) #grep("^rt_", colnames(), value = TRUE)
+                                        "rt_starts", "rt_ends", "rt_lups", "rt_rups", "rt_linf", "rt_rinf"), digits = 2)
         })
 
         # Display peak parameters (if available)
@@ -596,7 +2078,21 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                 methods = method_selections
               )
 
-              HTML(paste0("<h4>", i18n_r()$t("Peak Detection Summary Information"), "</h4><hr>", html_content))
+              # Add excluded peaks statement if any are excluded
+              excl <- excluded_peaks()
+              excluded_statement <- ""
+              if (length(excl) > 0) {
+                n_total <- nrow(outputs$results$Peak_Extents)
+                n_excl <- length(excl)
+                excluded_statement <- sprintf(
+                  "<p style='color: #856404; background: #fff3cd; padding: 8px; border-radius: 4px; margin-top: 10px;'><strong>%s:</strong> %s</p>",
+                  i18n_r()$t("Manual Peak Filtering"),
+                  sprintf(i18n_r()$t("%d of %d peaks have been excluded from downstream analysis (Peak IDs: %s)."),
+                          n_excl, n_total, paste(excl, collapse = ", "))
+                )
+              }
+
+              HTML(paste0("<h4>", i18n_r()$t("Peak Detection Summary Information"), "</h4><hr>", html_content, excluded_statement))
             } else {
               HTML(paste0("<p>", i18n_r()$t("No peak detection information available yet."), "</p>"))
             }
@@ -656,44 +2152,58 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             results <- sync$peak_detection$outputs$results
             if (!is.null(results)) {
 
-                # Amplitude Limit
+                # Helper function to format scientific notation elegantly
+                # e.g., 3.05e+03 becomes "3.05 × 10³"
+                format_sci <- function(x, digits = 2) {
+                  if (is.na(x) || !is.finite(x)) return("NA")
+                  if (x == 0) return("0")
+                  exp <- floor(log10(abs(x)))
+                  mantissa <- x / (10^exp)
+                  # Unicode superscript digits
+                  superscripts <- c("⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹")
+                  exp_str <- as.character(abs(exp))
+                  exp_super <- paste0(sapply(strsplit(exp_str, "")[[1]], function(d) superscripts[as.integer(d) + 1]), collapse = "")
+                  if (exp < 0) exp_super <- paste0("⁻", exp_super)
+                  paste0(formatC(mantissa, format = "f", digits = digits), " \u00d7 10", exp_super)
+                }
+
+                # Amplitude Limit - inline display
                 amp_content <- if (!is.null(results$Amplitude_Limit)) {
                     value <- if (is.list(results$Amplitude_Limit)) {
                         unlist(results$Amplitude_Limit)
                     } else {
                         results$Amplitude_Limit
                     }
-                    div(
-                        h5(i18n_r()$t("Amplitude Limit")),
-                        p(strong(formatC(value, format = "f", digits = 2, big.mark = ",")))
-                    )
+                    p(HTML(paste0(
+                        "<strong>", i18n_r()$t("Amplitude Limit:"), "</strong> ",
+                        formatC(value, format = "f", digits = 2, big.mark = ",")
+                    )))
                 } else {
                     NULL
                 }
 
-                # Derivative Limits (Scientific Notation)
+                # Derivative Limits (with elegant scientific notation)
+                # Format: "lower value and upper value" (Inferior first, Superior second)
                 deriv_content <- if (!is.null(results$Derivative_Limits)) {
                     fd <- results$Derivative_Limits$FD
                     sd <- results$Derivative_Limits$SD
 
                     tagList(
-                        h5(i18n_r()$t("Derivative Limits")),
-                        h5(i18n_r()$t("First Derivative (FD):")),
-                        tags$ul(
-                            tags$li(paste0(i18n_r()$t("Superior:"), " ", formatC(fd["TS_FD"], format = "e", digits = 2))),
-                            tags$li(paste0(i18n_r()$t("Inferior:"), " ", formatC(fd["TI_FD"], format = "e", digits = 2)))
-                        ),
-                        h5(i18n_r()$t("Second Derivative (SD):")),
-                        tags$ul(
-                            tags$li(paste0(i18n_r()$t("Superior:"), " ", formatC(sd["TS_SD"], format = "e", digits = 2))),
-                            tags$li(paste0(i18n_r()$t("Inferior:"), " ", formatC(sd["TI_SD"], format = "e", digits = 2)))
-                        )
+                        h5(tags$strong(i18n_r()$t("Derivative Limits"))),
+                        p(HTML(paste0(
+                            "<strong>", i18n_r()$t("First Derivative (FD):"), "</strong> ",
+                            format_sci(fd["TI_FD"]), " ", i18n_r()$t("and"), " ", format_sci(fd["TS_FD"])
+                        ))),
+                        p(HTML(paste0(
+                            "<strong>", i18n_r()$t("Second Derivative (SD):"), "</strong> ",
+                            format_sci(sd["TI_SD"]), " ", i18n_r()$t("and"), " ", format_sci(sd["TS_SD"])
+                        )))
                     )
                 } else {
                     NULL
                 }
 
-                # Z-score Limits
+                # Z-score Limits - inline display
                 zscore_content <- if (!is.null(results$Zscore_Limits)) {
                     values <- if (is.list(results$Zscore_Limits)) {
                         unlist(results$Zscore_Limits)
@@ -702,10 +2212,10 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                     }
                     formatted_vals <- paste(formatC(values, format = "f", digits = 2), collapse = ", ")
 
-                    div(
-                        h5(i18n_r()$t("Z-score Limits")),
-                        p(formatted_vals)
-                    )
+                    p(HTML(paste0(
+                        "<strong>", i18n_r()$t("Z-score Limits:"), "</strong> ",
+                        formatted_vals
+                    )))
                 } else {
                     NULL
                 }
@@ -725,27 +2235,36 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             }
         })
 
-        # Reactive expression to combine the selected derivative threshold methods
-        output$der_thres_text <- reactive({
+        # Task 13: render as HTML with the leading label in <strong>.
+        # Switched from `output$X <- reactive({...})` (which becomes
+        # renderText and HTML-escapes <strong>) to renderUI with HTML().
+        output$der_thres_text <- renderUI({
           dermet_nms1 <- der1_choices()
           dermet_nms2 <- der2_choices()
-          paste0(i18n_r()$t("Methods for derivative threshold:"), " ",
-                 names(dermet_nms1)[dermet_nms1 %in% input$der_thres_method1],
-                 ", ", names(dermet_nms2)[dermet_nms2 %in% input$der_thres_method2])
+          HTML(paste0(
+            "<strong>", i18n_r()$t("Methods for derivative threshold:"), "</strong> ",
+            names(dermet_nms1)[dermet_nms1 %in% input$der_thres_method1],
+            ", ", names(dermet_nms2)[dermet_nms2 %in% input$der_thres_method2]
+          ))
         })
 
-        # Reactive expression for the selected amplitude threshold method
-        output$amp_thres_method_text <- reactive({
+        # Task 13: bold "Amplitude Threshold Method:" via renderUI/HTML.
+        output$amp_thres_method_text <- renderUI({
 
           #Output the value for use in UI (include the NAME of the choice in selectInput or other module, rather than the value)
           ampnms <- amp_choices()
 
             if (isTRUE(input$use_manual_amp_thres)) {
-                paste0(i18n_r()$t("Amplitude Threshold Method:"), " ", i18n_r()$t("Manual"), " (",
-                       input$manual_amp_thres, ")")
+                HTML(paste0(
+                  "<strong>", i18n_r()$t("Amplitude Threshold Method:"), "</strong> ",
+                  i18n_r()$t("Manual"), " (",
+                  input$manual_amp_thres, ")"
+                ))
             } else {
-                paste0(i18n_r()$t("Amplitude Threshold Method:"), " ",
-                       paste0(names(ampnms)[ampnms %in% input$amp_thres_method], collapse = ", "))
+                HTML(paste0(
+                  "<strong>", i18n_r()$t("Amplitude Threshold Method:"), "</strong> ",
+                  paste0(names(ampnms)[ampnms %in% input$amp_thres_method], collapse = ", ")
+                ))
             }
         })
 
@@ -773,18 +2292,42 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             }
         })
 
-        # Reactive expression for the amplitude fraction parameter
-        output$ampfrac_text <- reactive({
+        # Reactive expression for the amplitude fraction parameter.
+        # Task 13: bold "Amplitude Fraction:" label via renderUI/HTML
+        # so it matches the other section labels in the Advanced tab.
+        # The leading "Amplitude Fraction:" portion is split from the
+        # rest at output time so we can wrap it in <strong>.
+        output$ampfrac_text <- renderUI({
+            # Helper to bold the leading "<Label>:" prefix of a string
+            # already pulled from i18n, preserving the existing
+            # translation entries. Splits on the FIRST ":" and bolds
+            # everything to the left of (and including) it.
+            bold_prefix <- function(s) {
+              colon_idx <- regexpr(":", s, fixed = TRUE)
+              if (colon_idx == -1) return(HTML(s))
+              prefix <- substr(s, 1, colon_idx)
+              suffix <- substr(s, colon_idx + 1, nchar(s))
+              HTML(paste0("<strong>", prefix, "</strong>", suffix))
+            }
             if (isTRUE(input$use_manual_amp_thres)) {
-              i18n_r()$t("Amplitude Fraction: Not applicable when using manual threshold.")
+              bold_prefix(i18n_r()$t("Amplitude Fraction: Not applicable when using manual threshold."))
             } else if (!is.null(input$ampfrac_advanced) && (("quant" %in% input$amp_thres_method) || ("diff" %in% input$amp_thres_method))) {
-                paste0(i18n_r()$t("Amplitude Fraction:"), " ", input$ampfrac_advanced, "%")
+              HTML(paste0(
+                "<strong>", i18n_r()$t("Amplitude Fraction:"), "</strong> ",
+                input$ampfrac_advanced, "%"
+              ))
             } else if ("quant" %in% input$amp_thres_method) {
-                paste0(i18n_r()$t("Amplitude Fraction (Quantile):"), " ", input$amp_thres_pars_quant, "%")
+              HTML(paste0(
+                "<strong>", i18n_r()$t("Amplitude Fraction (Quantile):"), "</strong> ",
+                input$amp_thres_pars_quant, "%"
+              ))
             } else if ("diff" %in% input$amp_thres_method) {
-                paste0(i18n_r()$t("Amplitude Fraction (Max Difference):"), " ", input$amp_thres_pars_diff, "%")
+              HTML(paste0(
+                "<strong>", i18n_r()$t("Amplitude Fraction (Max Difference):"), "</strong> ",
+                input$amp_thres_pars_diff, "%"
+              ))
             } else {
-              i18n_r()$t("Amplitude Fraction: Not applicable or not set")
+              bold_prefix(i18n_r()$t("Amplitude Fraction: Not applicable or not set"))
             }
         })
 
@@ -804,37 +2347,32 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             }
         })
 
-        # Reactive expression for the peak bunching detection setting
-        output$det_bunch_text <- reactive({
-            paste0(i18n_r()$t("Detect and mitigate peak bunching:"), " ", input$det_bunch)
+        # Task 13: bold "Detect and mitigate peak bunching:" via renderUI/HTML.
+        output$det_bunch_text <- renderUI({
+            det_bunch_status <- if (isTRUE(input$det_bunch)) i18n_r()$t("Yes") else i18n_r()$t("No")
+            HTML(paste0(
+              "<strong>", i18n_r()$t("Detect and mitigate peak bunching:"), "</strong> ",
+              det_bunch_status
+            ))
         })
 
-        # Peak Detect Basic Intro
-        observeEvent(input$peak_detect_basic_intro, {
-            shinyjs::runjs(paste0("$('#peak_detect_parameters a[data-value=\"tab4_panel_basic\"]').tab('show');"))
-            shinyjs::delay(500, {
-                introjs(session, options = intro_steps_tab4_basic(ns, i18n, input))
-            })
-        })
-
-        # Peak Detect Advanced Intro
-        observeEvent(input$peak_detect_advanced_intro, {
-            shinyjs::runjs(paste0("$('#peak_detect_parameters a[data-value=\"tab4_panel_advanced\"]').tab('show');"))
-            shinyjs::delay(500, {
-                introjs(session, options = intro_steps_tab4_advanced(ns, i18n, input))
-            })
-        })
-
-        #Reset peak filters
+# Task 12: Reset Filters resets all four rejection filters AND
+        # the Pre-/Post-Class. Logic dropdowns. It does NOT
+        # trigger peak detection to re-run — previously a 100ms-delayed
+        # peak_detect_trigger bump fired here, but that surprises users
+        # who just wanted to clear values and decide what to do next.
+        # If the user wants a re-run after resetting, they click Apply.
         observeEvent(input$reset_peak_filters, {
             updateNumericInput(session, "rej_sn", value = NA)
             updateNumericInput(session, "rej_ht", value = NA)
             updateNumericInput(session, "rej_wd", value = NA)
             updateNumericInput(session, "rej_pa", value = NA)
-            # Add a small delay to ensure input values are updated before triggering recalculation
-            shinyjs::delay(100, {
-                peak_detect_trigger(peak_detect_trigger() + 1) # Trigger recalculation
-            })
+            # Reset the logic dropdowns to their package defaults (both OR).
+            # These come from default_settings.json -> pdet.rej_logic.pre/post.
+            updateSelectInput(session, "rej_logic_pre",
+                              selected = config$pdet$rej_logic$pre$selected)
+            updateSelectInput(session, "rej_logic_post",
+                              selected = config$pdet$rej_logic$post$selected)
         })
     })
 }

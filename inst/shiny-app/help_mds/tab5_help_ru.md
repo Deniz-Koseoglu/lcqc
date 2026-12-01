@@ -94,3 +94,17 @@ $$ PA = \sum{(x_{i+1}-x_i)\times(y_{i+1}+y_i)/2} $$
 
 **Таблица результатов** классифицирует тип интегрирования для каждого пика как **PD** (перпендикулярное опускание),
 **TS** (касательное скольжение), **ES** (экспоненциальное скольжение) или **GS** (гауссово скольжение).
+
+Пики, исключённые с помощью **Ручной отбор пиков** на вкладке **4. Обнаружение пиков**, не интегрируются. Если
+исключённый пик находился между пиками одной группы неразрешённых пиков, пики по обе стороны от него рассматриваются
+как отдельные группы. При изменении исключённых пиков результаты интеграции удаляются, и интеграцию нужно применить
+заново.
+
+---
+
+#### Список литературы
+
+Johnsen, L.G., Skov, T., Houlberg, U., Bro, R. (2013). 'An automated method for baseline correction, peak finding and peak grouping in chromatographic data', *Analyst* **138** (12), pp. 3502-3511. DOI: <https://doi.org/10.1039/C3AN36276K>.
+
+Waters Corporation (2017). *Empower Software Data Acquisition and Processing Theory Guide*, document 715005481 (Rev. A). Available at: <https://support.waters.com/KB_Inf/Empower_Breeze/WKB57375_Empower_3_-_How_to_acquire_and_process_data>.
+

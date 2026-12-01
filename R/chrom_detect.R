@@ -35,6 +35,14 @@ addnms <- function(x, nms, whichpks = NA) {
   return(x)
 }
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#INTERNAL: Stop peak detection with a plain-language message
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# Signals a condition of class 'lcqc_detect_error' (also 'error'), so callers such as the Shiny app can show the
+# message as is instead of an internal R error. Not exported.
+.detect_stop <- function(msg) {
+  stop(structure(class = c("lcqc_detect_error", "error", "condition"), list(message = msg, call = NULL)))
+}
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #FUNCTION: Detect, filter, and classify peaks automatically
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #' @title Automatic detection and classification of chromatographic peaks
@@ -47,7 +55,7 @@ addnms <- function(x, nms, whichpks = NA) {
 #' @param vars Variable names of \code{chrom} corresponding to the retention time (x-axis) and signal (y-axis), in that order.
 #' Defaults to \code{c("Time","Signal")}.
 #' @param trange A \code{numeric} vector containing the retention time range of \code{chrom} to apply the workflow to. By default, the entire
-#' chromatogram is processed.
+#' chromatogram is processed. A missing (\code{NA}) or infinite end stands for the start or the end of the data.
 #' @param det_bunch A \code{logical} switch. Should peak bunching be detected and mitigated? Defaults to \code{TRUE}.
 #' @param pnms \strong{Optional} \code{character} vector of peak names. Defaults to \code{NA}.
 #' The number of peaks detected by the algorithm must be known before providing this parameter.
@@ -114,6 +122,11 @@ addnms <- function(x, nms, whichpks = NA) {
 #'  \item{information}{A \code{character} string containing summary information about the results.}
 #'  \item{call}{The function call.}
 #' }
+#' When no peak can be detected in the (selected range of the) data, e.g. because the signal is constant, or the filters
+#' removed every peak, the function stops with a plain-language message in an error condition of class
+#' \code{"lcqc_detect_error"}. Points with a missing or infinite time or signal value are removed before processing.
+#' The same kind of message is given when the time or signal column does not contain numbers, when no usable point is left,
+#' or when the retention times decrease anywhere (repeated values are accepted).
 #' @export
 #'
 #' @references
@@ -154,6 +167,8 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   if(!is.object(chrom) & is.character(chrom)) {
     if(file.exists(chrom) & grepl("\\.csv$", chrom)) chrom <- fread(chrom, data.table = FALSE)
   }
+  #A data.table or tibble returns a one-column table (not a vector) for chrom[,name]: use a plain data.frame
+  if(is.data.frame(chrom)) chrom <- as.data.frame(chrom)
 
   #Preliminary checks
   if(any(zscore_pars %in% "default")) zscore_pars <- list(seq(0.01, 0.05, 0.005), seq(1, 6, 0.5), c(0.02, 0.005))
@@ -209,6 +224,11 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   }
   data <- cbind.data.frame(chrom[,vars[1]], chrom[,vars[2]])
   colnames(data) <- vars
+  #A column with no values at all is read as logical NA: treat it as numeric (it is then reported as having no usable points)
+  for(j in 1:2) if(is.logical(data[,j]) && all(is.na(data[,j]))) data[,j] <- as.numeric(data[,j])
+  if(!is.numeric(data[,1]) || !is.numeric(data[,2])) {
+    .detect_stop("The time and signal columns must contain numbers. Check which columns were chosen as time and signal.")
+  }
 
   if(!is.numeric(ma_pts) & !any(ma_pts %in% "auto")) {
     stop("Argument 'ma_pts' must be a numeric vector of length 2 or set to 'auto'!")
@@ -261,11 +281,30 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   #Create a vector to store information
   information <- c()
 
+  #Drop points with a missing or infinite time or signal value (these made the marker searches fail with internal errors)
+  fin_chk <- is.finite(data[,1]) & is.finite(data[,2])
+  if(!all(fin_chk)) {
+    cat("\n", sum(!fin_chk), " data points with a missing or infinite time or signal value were removed!", sep = "")
+    information <- paste0(information, sum(!fin_chk), " data points with a missing or infinite time or signal value were removed.")
+    data <- data[fin_chk,]
+  }
+  if(nrow(data)==0) .detect_stop(paste0("The chromatogram has no usable data points: every point has a missing or invalid time or signal value. ",
+                                        "Check the file and the columns chosen as time and signal."))
+
+  #A missing (or infinite) end of the time range means 'up to the end of the data'
+  if(is.numeric(trange) && length(trange)==2) trange[!is.finite(trange)] <- range(data[,1])[!is.finite(trange)]
+
+  #The retention times must not decrease (repeated values, e.g. from rounded exports, are accepted)
+  if(is.unsorted(data[,1]) || (nrow(data)>1 && length(unique(data[,1]))<2)) {
+    .detect_stop(paste0("The retention time values must increase from one data point to the next (they are unsorted, reversed or all the same). ",
+                        "Check the time column."))
+  }
+
   #Time range setting
   if(is.numeric(trange) & length(trange)==2) {
-    information <- paste0(information, "The chromatogram was truncated between RT thresholds: ", paste0(round(trange,3), collapse = ", "), ".")
+    information <- paste0(information, if(length(information)) "\n", "The chromatogram was truncated between RT thresholds: ", paste0(round(trange,3), collapse = ", "), ".")
     data <- data[data[,1]>=trange[1] & data[,1]<=trange[2],]
-    if(nrow(data)==0) stop("Incorrect retention time range! Please adjust...")
+    if(nrow(data)==0) .detect_stop("No data points lie inside the selected retention time range. Please adjust the range.")
     rownames(data) <- NULL
   }
 
@@ -273,9 +312,25 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   sig <- data[,2]
   rtime <- data[,1]
 
+  #Inputs that cannot contain peaks: stop with a plain-language message (these used to fail with internal errors)
+  if(length(unique(sig[is.finite(sig)]))<2) {
+    .detect_stop(paste0("The signal is constant (for example all zero) in the selected retention time range, so there are no peaks to detect. ",
+                        "Check that the right chromatogram (wavelength, m/z or channel) was chosen, or widen the retention time range."))
+  }
+
   #Automatic determination of smoothing windows and passes
-  autowd <- chrom_width(rtime = rtime, sig = sig, bcorr = bline_method, bpars = bline_pars, smooth_method = if(all(smooth %in% "none")) c("tri","tri") else smooth,
-                        start_smooth = c(as.numeric(ma_pts[2]), as.numeric(ma_passes[2])), ampfrac = 0.05)
+  #When no clear peak is available for this estimate, stop with a plain-language message if the estimate is needed
+  #(automatic smoothing or automatic width filter); otherwise carry on without it
+  autowd_needed <- (any(c(ma_pts, ma_passes) %in% "auto") & !all(smooth %in% "none")) | (!is.na(w_rej) & w_rej=="auto")
+  autowd <- tryCatch(chrom_width(rtime = rtime, sig = sig, bcorr = bline_method, bpars = bline_pars, smooth_method = if(all(smooth %in% "none")) c("tri","tri") else smooth,
+                                 start_smooth = c(as.numeric(ma_pts[2]), as.numeric(ma_passes[2])), ampfrac = 0.05),
+                     error = function(e) {
+                       if(autowd_needed) .detect_stop(paste0("Peak width and smoothing settings could not be estimated automatically: no clear, ",
+                                                             "well-shaped peak was found in the selected data (the signal may be only noise, a drift, ",
+                                                             "a step, or too short). Check the chromatogram and its retention time range, or set the ",
+                                                             "smoothing points/passes and the peak width filter manually."))
+                       setNames(rep(NA_real_, 5), c("points", "passes", "width_5_mean", "width_5_min", "width_inf"))
+                     })
 
   #Retrieving the inflection point width in case the peak rejection width criterion is set to "auto"
   if(!is.na(w_rej) & w_rej=="auto") {
@@ -401,11 +456,35 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
     information <- paste0(information, "\nA signal amplitude threshold of ", round(amplim,2), " was determined using ", paste0(amptxt[amp_thres], " ('", amp_thres, "')", collapse = ", and "),".")
   }
 
+  #Recover any obvious peaks missed by z-score detection
+  #This prevents large isolated peaks from corrupting derivative threshold calculations
+  zrle_df_orig <- zrle_df
+  zrle_df <- recover_missed_peaks(sig = ssig, zrle_df = zrle_df, amp_thres = amplim, region_width = 50)
+  if (nrow(zrle_df) > nrow(zrle_df_orig)) {
+    n_recovered <- nrow(zrle_df) - nrow(zrle_df_orig)
+    cat("\nRecovered ", n_recovered, " peak region(s) missed by z-score detection.", sep = "")
+    information <- paste0(information, "\n", n_recovered, " additional peak region(s) were recovered for derivative threshold calculation.")
+  }
+
   #Define First and second derivative peak detection thresholds
   #Using methods of: Vaz, ZScore, or NCore
   cat("\nDetermining first and second ORIGINAL derivative thresholds for peak detection using method: '", der_thres[1], "'...", sep = "")
   der_threslist <- chrom_derlims(x = zrle_df, fder = fder, sder = sder,
                                  method = der_thres[1], outs = der_thres[2], sens = sens[1:2])
+  #When the peak regions cover (almost) every point, no baseline points are left to estimate the derivative noise from and
+  #the thresholds come out as NaN (which made 'peakmark' fail). Estimate the noise from all points instead.
+  #(Both threshold pairs are replaced: a pair that rests on the few baseline points left between the peak regions
+  #is far too lax and lets noise on the baseline through as peaks.)
+  if(!all(is.finite(c(der_threslist[["FD"]], der_threslist[["SD"]])))) {
+    cat("\nPeak regions cover (almost) the whole chromatogram! Estimating derivative noise from all data points instead...")
+    der_threslist <- chrom_derlims(x = zrle_df[0, , drop = FALSE], fder = fder, sder = sder,
+                                   method = der_thres[1], outs = der_thres[2], sens = sens[1:2])
+    information <- paste0(information, "\nThe detected peak regions covered (almost) the whole chromatogram, so derivative noise was estimated from all data points.")
+    if(!all(is.finite(c(der_threslist[["FD"]], der_threslist[["SD"]])))) {
+      .detect_stop(paste0("Peak detection thresholds could not be estimated from this signal (too few usable data points). ",
+                          "Widen the retention time range or check that the chromatogram contains a normal signal."))
+    }
+  }
   TFD <- der_threslist[["FD"]]
   TSD <- der_threslist[["SD"]]
   dist_list <- der_threslist[["noise"]]
@@ -418,7 +497,7 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
                         ") and second- (", paste0(round(TSD,2), collapse = ", "),
                         ") derivative thresholds were determined via the ", dthtxt[der_thres[1]], " ('", der_thres[1], "') method.",
                         if(der_thres[2]!="none") paste0("\nOutliers for this procedure were handled via ", outxt[der_thres[2]], " ('", der_thres[2], "') method(s).") else
-                          "Outlier handling for this procedure was not carried out.")
+                          "\nOutlier handling for this procedure was not carried out.")
 
   #Begin Positive Peak Detection (negative peak detection not currently implemented)
   #METHOD: GLOBAL NON-SEQUENTIAL

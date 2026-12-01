@@ -16,7 +16,9 @@
 #'
 #' @return A list of length two containing the following elements:
 #' \describe{
-#'  \item{\code{Peak_Limits}}{A 2-column \code{data.frame} containing the start and end indices of detected peaks along \code{x}.}
+#'  \item{\code{Peak_Limits}}{A 2-column \code{data.frame} containing the start and end indices of detected peaks along \code{x}.
+#'  It has no rows when none of the tested runs flags a peak region (e.g. a very short signal); the run with the lowest
+#'  \code{lag} and \code{threshold} is then returned as \code{Best_ZScore_Run}.}
 #'  \item{\code{Best_ZScore_Run}}{The results of the "best" z-score thresholding run, formatted as per the \code{\link{z_thres}} function.}
 #' }
 #' @export
@@ -55,7 +57,8 @@ z_optim <- function(x, lag_rng = seq(0.01, 0.05, 0.005) , thres_rng = seq(1, 6, 
   point_num <- length(x)
 
   #Create a test grid based on the ranges of parameters to be optimized
-  z_testgrid <- expand.grid(lag = round(point_num*lag_rng,0),
+  #A lag of 0 points (very short signals) makes z_thres() fail, so at least 1 point is used
+  z_testgrid <- expand.grid(lag = pmax(1, round(point_num*lag_rng,0)),
                             threshold = thres_rng)
 
   #Carry out all runs
@@ -80,7 +83,9 @@ z_optim <- function(x, lag_rng = seq(0.01, 0.05, 0.005) , thres_rng = seq(1, 6, 
   colnames(z_merit) <- c("peaks", "noise", "total")
 
   #Filter the run data based on thresholds and other criteria
-  z_merit <- z_merit[z_merit[,"total"]>0,]
+  #When no z-score run flags any peak region (e.g. a very short retention time window), all runs are kept: the lowest lag
+  #and threshold are then used and 'Peak_Limits' is empty, so the derivative noise is estimated from all points
+  if(any(z_merit[,"total"]>0)) z_merit <- z_merit[z_merit[,"total"]>0,]
   z_merit <- z_merit[z_merit[,"noise"] <= mean(z_merit[,"noise"], na.rm = TRUE),]
   z_merit <- z_merit[which(abs(z_merit[,"peaks"]-z_merit[,"total"]) <= mean(abs(z_merit[,"peaks"]-z_merit[,"total"]),na.rm = TRUE)),]
   z_merit <- z_merit[order(z_merit[,"peaks"], decreasing = TRUE),]

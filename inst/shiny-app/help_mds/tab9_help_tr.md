@@ -9,13 +9,13 @@ Bu sekme, kullanıcının rapora hangi pik verilerini dahil edeceğini seçmesin
 : Raporda görüntülenecek kromatogramın kaynağını seçin. **Pik Entegrasyonu** veya **Pik Dekonvolüsyonu** seçildiğinde, veriler sırasıyla **5. Entegrasyon** veya **6. Dekonvolüsyon** modüllerinden alınır.
 
 **Pik İndekslerini Girin**
-: Kullanıcının rapora dahil edilecek piklerin **indekslerini** ya **iki nokta üst üste** (:) ya da **virgülle** (,) ayrılmış olarak girmesine olanak tanır. Etkileşimli bir pik seçici açılır penceresi de **Görsel Seçim** altında mevcuttur.
+: Rapora dahil edilecek piklerin **indekslerini** gösterir. Pikler, **Detaylı Seçim** düğmesinin açtığı etkileşimli pik seçici penceresinde seçilir; kutunun içine elle yazılamaz.
 
 **Pik İsimlerini Girin**
-: Pik isimlerinin girilmesini kolaylaştırır (**isteğe bağlı**). **Görsel Seçim**'de de mevcuttur.
+: Pik isimlerinin girilmesini kolaylaştırır (**isteğe bağlı**). **Detaylı Seçim**'de de mevcuttur.
 
 **Pik Konsantrasyonlarını Girin**
-: Pik konsantrasyonlarının girilmesini kolaylaştırır (**isteğe bağlı**). **Görsel Seçim**'de de mevcuttur.
+: Pik konsantrasyonlarının girilmesini kolaylaştırır (**isteğe bağlı**). **Detaylı Seçim**'de de mevcuttur.
 
 **Konsantrasyon birimleri**
 : Konsantrasyon birimi olarak kullanılacak metin dizesini belirtmek için kullanılır (örn. **ppm**).
@@ -24,7 +24,7 @@ Bu sekme, kullanıcının rapora hangi pik verilerini dahil edeceğini seçmesin
 Kullanıcı bu bölümde rapora hangi teorik plaka metriklerini dahil edeceğini seçebilir. Şu anda 4 farklı yöntemden metrikler dahil edilebilir. Bunlar: **Avrupa Farmakopesi (EP)**, **Alan-Yükseklik (AH)**, **5-Sigma (S5)** ve/veya **Üstel Modifiye Gauss (EMG)**. Veriler **8. Performans Metrikleri** modülünden alınır.
 <br></br>
 #### Asimetri Metrikleri
-Önceki bölüme benzer şekilde, dahil edilecek asimetri metrikleri burada seçilir; **Asimetri Faktörü (As)**, **USP Kuyruk Faktörü (Tf)** ve/veya **Toplam Pik Analizi (TPA)** grafikleri (mevcutsa) gibi. İkincisi için şu anda **6 grafiğe** kadar desteklendiğini unutmayın. Veriler **7. Pik Simetrisi** modülünden alınır.
+Önceki bölüme benzer şekilde, dahil edilecek asimetri metrikleri burada seçilir; **Asimetri Faktörü (As)**, **USP Kuyruk Faktörü (Tf)** ve/veya **Toplam Pik Analizi (TPA)** grafikleri (mevcutsa) gibi. Seçilen tüm piklerin TPA grafikleri sonuçlardan sonra, her satırda iki tane olacak şekilde, gerektiği kadar sayfaya eklenir. Veriler **7. Pik Simetrisi** modülünden alınır. Rapor pik sayısıyla birlikte büyür: sonuç tablosu başlığı tekrarlanarak sonraki sayfalarda devam eder ve uzun bir test karışımı kaydırılmış metin olarak yazdırılır.
 <br></br>
 #### Kolona Özgü Metrikler
 Onay kutusu, **8. Performans Metrikleri** modülünden kolona özgü ek metriklerin isteğe bağlı olarak dahil edilmesine olanak tanır (mevcutsa).

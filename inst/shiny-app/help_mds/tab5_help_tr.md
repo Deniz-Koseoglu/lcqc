@@ -84,3 +84,16 @@ $$ PA = \sum{(x_{i+1}-x_i)\times(y_{i+1}+y_i)/2} $$
 
 **Sonuç Tablosu** her pik için entegrasyon türünü **PD** (Dik İniş), **TS** (Teğet Kayma), 
 **ES** (Üstel Kayma) veya **GS** (Gauss Kayma) olarak sınıflandırır.
+
+**4. Pik Algılama** sekmesindeki **Manuel Pik Filtreleme** ile hariç tutulan pikler entegre edilmez. Hariç tutulan bir
+pik, çözünmemiş piklerden oluşan bir grubun pikleri arasında yer alıyorsa, iki yanındaki pikler ayrı gruplar olarak ele
+alınır. Hariç tutulan pikler değiştiğinde entegrasyon sonuçları silinir ve entegrasyonun yeniden uygulanması gerekir.
+
+---
+
+#### Kaynakça
+
+Johnsen, L.G., Skov, T., Houlberg, U., Bro, R. (2013). 'An automated method for baseline correction, peak finding and peak grouping in chromatographic data', *Analyst* **138** (12), pp. 3502-3511. DOI: <https://doi.org/10.1039/C3AN36276K>.
+
+Waters Corporation (2017). *Empower Software Data Acquisition and Processing Theory Guide*, document 715005481 (Rev. A). Available at: <https://support.waters.com/KB_Inf/Empower_Breeze/WKB57375_Empower_3_-_How_to_acquire_and_process_data>.
+

@@ -300,3 +300,90 @@ generate_filename_with_timestamp <- function(base_name) {
   timestamp <- format(Sys.time(), "%Y-%m-%d %Hhr %Mmin %Ssec")
   paste0(base_name, "_", timestamp)
 }
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#FUNCTION: Recover obvious signal peaks missed by z-score detection
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#' @title Recover missed peaks for z-score regions
+#'
+#' @description Finds obvious signal peaks that are above the amplitude threshold
+#' but were not included in z-score detected regions. Adds regions around these
+#' missed peaks to prevent their derivatives from corrupting threshold calculations.
+#' \strong{This function is not exported}.
+#'
+#' @param sig Numeric vector of signal values.
+#' @param zrle_df Data frame with 'start' and 'end' columns of z-score detected regions.
+#' @param amp_thres Amplitude threshold for peak detection.
+#' @param region_width Number of points to include on each side of a missed peak (default: 50).
+#'
+#' @return Updated zrle_df with additional regions for missed peaks.
+#' @keywords internal
+recover_missed_peaks <- function(sig, zrle_df, amp_thres, region_width = 50) {
+
+
+  # Find all local maxima above the amplitude threshold
+  # Using a simple approach: points higher than their neighbors
+  n <- length(sig)
+  if (n < 3) return(zrle_df)
+
+  # Find local maxima (simple method: higher than both neighbors)
+  is_max <- c(FALSE, sig[-c(1, n)] > sig[-c(n-1, n)] & sig[-c(1, n)] > sig[-c(1, 2)], FALSE)
+  max_inds <- which(is_max & sig > amp_thres)
+
+  if (length(max_inds) == 0) return(zrle_df)
+
+  # Get indices already covered by z-score regions
+  if (nrow(zrle_df) == 0) {
+    covered_inds <- integer(0)
+  } else {
+    covered_inds <- unlist(apply(zrle_df, 1, function(z) z[1]:z[2]), use.names = FALSE)
+  }
+
+
+  # Find maxima NOT in the covered regions
+  missed_maxima <- max_inds[!max_inds %in% covered_inds]
+
+  if (length(missed_maxima) == 0) return(zrle_df)
+
+  # Create regions around missed peaks
+  new_regions <- data.frame(
+    start = pmax(1, missed_maxima - region_width),
+    end = pmin(n, missed_maxima + region_width)
+  )
+
+  # Merge overlapping new regions
+  if (nrow(new_regions) > 1) {
+    new_regions <- new_regions[order(new_regions$start), ]
+    merged <- new_regions[1, , drop = FALSE]
+    for (i in 2:nrow(new_regions)) {
+      if (new_regions$start[i] <= merged$end[nrow(merged)] + 1) {
+        # Overlapping or adjacent - merge
+        merged$end[nrow(merged)] <- max(merged$end[nrow(merged)], new_regions$end[i])
+      } else {
+        # Not overlapping - add new row
+        merged <- rbind(merged, new_regions[i, , drop = FALSE])
+      }
+    }
+    new_regions <- merged
+  }
+
+  # Combine with existing regions and sort
+  combined <- rbind(zrle_df, new_regions)
+  combined <- combined[order(combined$start), ]
+
+  # Merge any overlapping regions in the combined result
+  if (nrow(combined) > 1) {
+    merged <- combined[1, , drop = FALSE]
+    for (i in 2:nrow(combined)) {
+      if (combined$start[i] <= merged$end[nrow(merged)] + 1) {
+        merged$end[nrow(merged)] <- max(merged$end[nrow(merged)], combined$end[i])
+      } else {
+        merged <- rbind(merged, combined[i, , drop = FALSE])
+      }
+    }
+    combined <- merged
+  }
+
+  rownames(combined) <- NULL
+  return(combined)
+}

@@ -92,8 +92,13 @@
     },
     {
       "en": "Upload Custom Logo",
-      "ru": "Загрузить пользовательский логотип",
+      "ru": "Загрузить логотип",
       "tr": "Özel Logo Yükle"
+    },
+    {
+      "en": "No Total Peak Analysis (TPA) plots are available for the selected peaks, so the report was made without them. Run the Total Peak Analysis in the Peak Symmetry tab first.",
+      "ru": "Для выбранных пиков нет графиков полного анализа пиков (TPA), поэтому отчёт создан без них. Сначала выполните полный анализ пиков на вкладке «Симметрия пиков».",
+      "tr": "Seçilen pikler için Toplam Pik Analizi (TPA) grafiği yok, bu nedenle rapor bunlar olmadan oluşturuldu. Önce Pik Simetrisi sekmesinde Toplam Pik Analizini çalıştırın."
     },
     {
       "en": "Warning: Invalid peak indices entered:",

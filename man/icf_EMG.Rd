@@ -30,18 +30,20 @@ icf_EMG(
 )
 }
 \arguments{
-\item{A, A2, A3, A4, A5}{The peak area for 1-5 peaks.}
+\item{A, A2, A3, A4, A5}{The peak area for 1-5 peaks (used as an absolute value: the curve is never negative).}
 
-\item{center, center2, center3, center4, center5}{The retention time at peak maximum for 1-5 peaks.}
+\item{center, center2, center3, center4, center5}{The centre of the Gaussian component of the curve for 1-5 peaks.}
 
-\item{sigma, sigma2, sigma3, sigma4, sigma5}{The standard deviation of the Gaussian component of the curve for 1-5 peaks.}
+\item{sigma, sigma2, sigma3, sigma4, sigma5}{The standard deviation of the Gaussian component of the curve for 1-5 peaks
+(used as an absolute value).}
 
-\item{tau, tau2, tau3, tau4, tau5}{The time constant of the truncated exponential component of the curve for 1-5 peaks.}
+\item{tau, tau2, tau3, tau4, tau5}{The time constant of the truncated exponential component of the curve for 1-5 peaks:
+positive for a tailing peak, negative for a fronting peak (the mirrored curve).}
 
 \item{t}{A \code{numeric} vector of peak retention times.}
 
-\item{variant}{The chosen expression variant of the EMG function as a \code{character} string (sometimes affects optimization stability).
-Current variants are \code{"emg1"} or \code{"emg2"}.}
+\item{variant}{Either \code{"emg1"} or \code{"emg2"}. Both give the same curve (the two ways of writing the EMG function
+shown in \code{\link{chrom_icf}} are mathematically equal); the argument is kept for compatibility.}
 }
 \value{
 A \code{list} of \code{numeric} vectors of EMG curve modelled signal corresponding to and equal

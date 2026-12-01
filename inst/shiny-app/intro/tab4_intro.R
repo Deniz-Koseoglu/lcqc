@@ -3,8 +3,7 @@ intro_steps_current_tab4 <- function(i18n) {
     steps = list(
       list(
         element = "a[data-value='pdet']",
-        intro = i18n$t("This module is used for flexible, derivative-based peak detection using the optionally pre-processed chromatographic signal.
-                       Accurate peak apices, inflection points, upslope points, and peak boundaries are detected using various algorithms."),
+        intro = i18n$t("This module is used for flexible, derivative-based peak detection using the optionally pre-processed chromatographic signal. Accurate peak apices, inflection points, upslope points, and peak boundaries are detected using various algorithms."),
         position = "bottom"
       )
     ),
@@ -99,10 +98,7 @@ intro_steps_tab4_basic <- function(ns, i18n, input) {
   steps <- append(steps, list(
     list(
       element = paste0("#", ns("peak_rejection_logic_div")),
-      intro = i18n$t("Specify how the rejection filters are combined logically when
-                     determining which peaks to discard. Height and S/N ratio filters are
-                     applied before peak classification, while peak width and area filters
-                     are applied afterwards."),
+      intro = i18n$t("Specify how the rejection filters are combined logically when determining which peaks to discard. Height and S/N ratio filters are applied before peak classification, while peak width and area filters are applied afterwards."),
       position = "auto"
     )
   ))

@@ -11,7 +11,7 @@ lcqc_render(
   tpl,
   cplot,
   tpars,
-  spec,
+  spec = list(),
   clogo = NA,
   sym = NA,
   ext = NA,
@@ -26,7 +26,8 @@ lcqc_render(
   add_pnums = TRUE,
   fontsize = 10,
   which_pks = "all",
-  addpars = "default"
+  addpars = "default",
+  engine = c("grid", "quarto")
 )
 }
 \arguments{
@@ -55,7 +56,8 @@ Values may include (also run \code{\link{render_defs}} for examples):
 }}
 
 \item{spec}{A \strong{named} \code{list} of QC specifications to display in the report. Names \strong{must match}
-the elements of \code{mets}.}
+the elements of \code{mets}. Each element holds either one value (used for every peak) or one value per reported peak.
+An empty list (default) leaves the specification out.}
 
 \item{clogo}{A \code{character} filepath to a custom \strong{.JPG} logo to include in the report header.
 A placeholder is displayed if no logo is provided.}
@@ -73,8 +75,9 @@ and/or USP/EP Tailing Factor (\code{"Tf"}).}
 at the bottom of the first page. \strong{Only relevant if} \code{ext} is provided.
 Possible values are \code{"Linear Velocity"}, \code{"Packing Porosity"}, \code{"Flow Resistance"}, and/or \code{"Permeability"}.}
 
-\item{add_tpa}{A \code{logical} switch indicating whether to add TPA plots to the second page of the report
-(defaults to \code{FALSE}).}
+\item{add_tpa}{A \code{logical} switch indicating whether to add the TPA plots of the reported peaks after the first page(s)
+of the report (defaults to \code{FALSE}). They are taken from \code{sym}; when \code{sym} holds no TPA plots for the
+reported peaks, a warning of class \code{"lcqc_report_no_tpa"} is given and the report is made without them.}
 
 \item{expath}{A \code{character} directory path into which to export the .PDF report.}
 
@@ -94,16 +97,24 @@ Defaults to \code{TRUE}.}
 \item{which_pks}{Either \code{"all"} (default) or a \code{numeric} vector of peak indices to include in the report.}
 
 \item{addpars}{A named \code{list} Report filename (without .qmd extension). Elements include \code{nametag} (peak name column label string),
-\code{replabel} (basename of the QMD template file), \code{tpa_labs} and \code{chrom_labs} (plot and axis titles for TPA plots and the
+\code{replabel} (basename of the QMD template file; its ending \code{"_en"}, \code{"_ru"} or \code{"_tr"} also sets the language
+of the report), \code{tpa_labs} and \code{chrom_labs} (plot and axis titles for TPA plots and the
 chromatogram plot, respectively). May also be set to \code{"default"} to revert to starting values.}
+
+\item{engine}{How the report is made: \code{"grid"} (default) draws it directly in R on a PDF device and needs no other
+software; \code{"quarto"} renders the Quarto template of the package and needs Quarto and a LaTeX installation
+(this layout holds a limited number of peaks on its single results page).}
 }
 \value{
-The column performance report .PDF file is exported to the directory specified in \code{expath}.
+The column performance report .PDF file is exported to the directory specified in \code{expath};
+its path is returned invisibly.
 }
 \description{
 Compiles key data obtained from the \pkg{lcqc} workflow into a
-modular HPLC Column Performance Report in .PDF format. The function utilizes
-the \strong{Quarto} framework for R.
+modular HPLC Column Performance Report in .PDF format. By default the report is drawn
+directly in R (no other software is needed); the \strong{Quarto} template can be used instead.
+The report grows with the number of peaks: the results table continues on the following pages with its
+header repeated, a long test mix is printed as wrapped text, and the TPA plots fill as many pages as they need.
 }
 \examples{
 \dontrun{

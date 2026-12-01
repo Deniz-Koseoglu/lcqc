@@ -11,8 +11,8 @@ This module allows the user to select which peak data to include in the report, 
 data is taken from modules **5. Integration** or **6. Deconvolution**, respectively.
 
 **Enter Peak Indices**
-: Allows the user to enter the **indices** peaks to be included in the report, separated either by a **colon** (:) or **commas** (,).
-An interactive peak selector pop-up window is also available under **Visual Select**.
+: Shows the **indices** of the peaks to be included in the report. The peaks are chosen in the interactive peak selector
+pop-up window under **Visual Select**; the box itself cannot be typed into.
 
 **Enter Peak Names**
 : Facilitates entry of peak names (**optional**). Also available in **Visual Select**.
@@ -30,8 +30,10 @@ Data are taken from module **8. Performance Metrics**.
 <br></br>
 #### Asymmetry Metrics
 Similarly to the previous section, asymmetry metrics to be included are chosen here, such as the **Asymmetry Factor (As)**,
-**USP Tailing Factor (Tf)**, and/or **Total Peak Analysis (TPA)** plots (if available). Note that for the latter, up to **6 plots**
-are currently supported. Data are taken from module **7. Peak Symmetry**.
+**USP Tailing Factor (Tf)**, and/or **Total Peak Analysis (TPA)** plots (if available). The TPA plots of all
+selected peaks are added after the results, two per row, on as many pages as they need. Data are taken from module **7. Peak Symmetry**.
+The report grows with the number of peaks: the results table continues on the following pages with its header repeated, and a long
+test mix is printed as wrapped text.
 <br></br>
 #### Column-Specific Metrics
 The checkbox allows optional inclusion of column-specific additional metrics from module **8. Performance Metrics** (if available).

@@ -23,7 +23,7 @@ $\sigma$ tahmini, kromatografik piklerin tepelerinin (**%80-85** pik yüksekliğ
 <br></br>
 #### Diğer temel seçenekler
 **Pikler**
-: Kullanıcının işlenmesi gereken pik indekslerini belirtmek için bir veya daha fazla sayısal değer girmesine olanak tanır. Etkileşimli pik seçimi için **Görsel Seçim** seçeneği de mevcuttur.
+: İşlenecek piklerin indekslerini listeler. Her yeni pik tespitinden sonra ve 4. sekmede Manuel Pik Filtreleme ile hariç tutulan pikler her değiştiğinde liste, taban çizgisi ile ayrılmış ve hariç tutulmamış piklerle doldurulur ve bu sekmenin önceki sonuçları silinir. Pikler **Detaylı Seçim** (etkileşimli pik seçimi) ile değiştirilebilir.
 
 **Kritik genişliği otomatik belirle**
 : Baz çizgisi düzeltmesi için kullanılan kritik genişlik parametresinin otomatik olarak mı tahmin edileceğini yoksa manuel olarak mı (tamsayı olarak) belirtileceğini gösteren bir onay kutusu.
@@ -39,3 +39,10 @@ $\sigma$ tahmini, kromatografik piklerin tepelerinin (**%80-85** pik yüksekliğ
 
 **Çözünürlük**
 : Çözünürlüğü artırmak daha ayrıntılı çıktı grafikleriyle sonuçlanacaktır. **Yalnızca TPA ile ilgilidir**.
+
+---
+
+#### Kaynakça
+
+Wahab, M.F., Patel, D.C., Armstrong, D.W. (2017). 'Total Peak Shape Analysis: Detection and Quantitation of Concurrent Fronting, Tailing, and Their Effect on Asymmetry Measurements', *Journal of Chromatography A* **1509**, pp. 163-170. DOI: <https://doi.org/10.1016/j.chroma.2017.06.031>.
+

@@ -41,3 +41,18 @@ $$ E = (\Delta p t_0)/(N^2\eta) $$
 Ek olarak, yöntem **Evrensel** (varsayılan) olarak ayarlandığında $N$'den bağımsız evrensel bir denklem kullanılabilir.
 
 $$ E = (10^8/5.54^2)\times(\Delta p t_0/\eta)\times(W_{50}/t_R)^4 $$
+
+Ölü zaman $t_0$ (bu sekmede bir pik olarak veya dakika cinsinden ayarlanır; varsayılan olarak ilk pik) kullanılan tüm piklerden önce gelmelidir. Bir pik daha erken elüe oluyorsa bunu belirten bir mesaj gösterilir: daha erken bir ölü zaman seçin ya da **4. Pik Algılama** sekmesindeki **Manuel Pik Filtreleme** ile daha önceki pikleri hariç tutun. Ölü zaman bir pik olarak ayarlandığında, kutunun yanındaki etiket hesaplamanın kullandığı ölü zamanı 3 ondalık basamakla gösterir: o pikin tepesinin veri noktaları arasında uydurulmuş zamanı; bu, pik tablosundaki alıkonma süresinden biraz farklı olabilir. **AH** yöntemi **5. Entegrasyon** sekmesindeki pik alanlarını kullanır ve bu alanlar aynı piklere ait olmalıdır: Manuel Pik Filtreleme ile hariç tutulan pikler değiştiğinde entegrasyon ve bu sekmenin sonuçları silinir ve entegrasyonun yeniden uygulanması gerekir. Alanı sıfır veya eksik olan bir pik **AH** değeri almaz.
+
+---
+
+#### Kaynakça
+
+Bidlingmeyer, B.A., Warren, F.V.Jr. (1984). 'Column Efficiency Measurement', *Analytical Chemistry* **56** (14), pp. 1583A-1596A. DOI: <https://doi.org/10.1021/ac00278a002>.
+
+Foley, J.P., Dorsey, J.G. (1983). 'Equations for calculation of chromatographic figures of merit for ideal and skewed peaks', *Analytical Chemistry* **55** (4), pp. 730-737. DOI: <https://doi.org/10.1021/ac00255a033>.
+
+Meyer, V.R. (2010). *Practical High-Performance Liquid Chromatography*, 5th Edition, John Wiley & Sons. DOI: <https://doi.org/10.1002/0470032677>.
+
+Villalon, G.C. (2023). 'Characterization of Chromatographic Peaks with Excel', *Journal of Chemical Education* **100**, pp. 928-932. DOI: <https://doi.org/10.1021/acs.jchemed.2c00588>.
+

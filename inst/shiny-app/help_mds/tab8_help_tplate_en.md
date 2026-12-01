@@ -67,3 +67,25 @@ $$ E = (\Delta p t_0)/(N^2\eta) $$
 Additionally, a universal equation independent of $N$ may be used when the method is set to **Universal** (default).
 
 $$ E = (10^8/5.54^2)\times(\Delta p t_0/\eta)\times(W_{50}/t_R)^4 $$
+
+The dead time $t_0$ (set in this tab as a peak or in minutes; by default the first peak) must come before every peak
+that is used. If a peak elutes earlier, a message says so: choose an earlier dead time, or exclude the earlier peaks
+with **Manual Peak Filtering** in tab **4. Peak Detection**. When the dead time is set as a peak, the label next to the
+box shows the dead time that the calculation uses, to 3 decimals: the time of the top of that peak as it is fitted
+between the data points, which can differ slightly from the retention time in the peak table. The **AH** method uses
+the peak areas from tab **5. Integration**, which must belong to the same peaks: when the peaks excluded with Manual
+Peak Filtering change, the integration and the results of this tab are cleared, and the integration has to be applied
+again. A peak whose area is zero or missing gets no **AH** value.
+
+---
+
+#### References
+
+Bidlingmeyer, B.A., Warren, F.V.Jr. (1984). 'Column Efficiency Measurement', *Analytical Chemistry* **56** (14), pp. 1583A-1596A. DOI: <https://doi.org/10.1021/ac00278a002>.
+
+Foley, J.P., Dorsey, J.G. (1983). 'Equations for calculation of chromatographic figures of merit for ideal and skewed peaks', *Analytical Chemistry* **55** (4), pp. 730-737. DOI: <https://doi.org/10.1021/ac00255a033>.
+
+Meyer, V.R. (2010). *Practical High-Performance Liquid Chromatography*, 5th Edition, John Wiley & Sons. DOI: <https://doi.org/10.1002/0470032677>.
+
+Villalon, G.C. (2023). 'Characterization of Chromatographic Peaks with Excel', *Journal of Chemical Education* **100**, pp. 928-932. DOI: <https://doi.org/10.1021/acs.jchemed.2c00588>.
+

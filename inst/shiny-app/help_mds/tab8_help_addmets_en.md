@@ -39,4 +39,3 @@ are indicative of a **blockage or voids in the packing**, respectively.
 
 For calculation of theoretical plates and additional dimensionless metrics such as reduced plate height and Separation Impedance
 to assess column performance, see the **Theoretical Plates** module.
-

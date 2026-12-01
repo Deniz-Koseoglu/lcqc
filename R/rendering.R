@@ -10,7 +10,7 @@ render_defs <- function() {
                                   Name = c("Serial Number", "Part Number", "Description", "Batch Number", "Document Number", "Operator", "Mobile Phase",
                                            "Storage Phase", "Back Pressure", "Flow Rate", "Column Temperature", "Injection Volume", "Concentration Unit", "Time (Formatted)"),
                                   Example = c("C18-2024000001", "L-C182546510", "AC-C18 Column\n(250x4.6 mm, 5 micron, 10 nm)", "20240000001", "LC-C18-20240000001",
-                                              "Deniz Can Koseoglu", "70:30 MeOH:Water", "80:20 (volumetric) IPA:Water", "126 bar", "1.0 mL/min", "30 °C", "20 microL",
+                                              "Deniz Can Koseoglu", "70:30 MeOH:Water", "80:20 (volumetric) IPA:Water", "126 bar", "1.0 mL/min", "30 \u00b0C", "20 microL",
                                               "ppm", "Apr 14, 2024 (01:19:04)"))), c("Parameter", "Name", "Example")))
 }
 
@@ -20,8 +20,10 @@ render_defs <- function() {
 #' @title Render LCQC data into a concise HPLC column performance report
 #'
 #' @description Compiles key data obtained from the \pkg{lcqc} workflow into a
-#' modular HPLC Column Performance Report in .PDF format. The function utilizes
-#' the \strong{Quarto} framework for R.
+#' modular HPLC Column Performance Report in .PDF format. By default the report is drawn
+#' directly in R (no other software is needed); the \strong{Quarto} template can be used instead.
+#' The report grows with the number of peaks: the results table continues on the following pages with its
+#' header repeated, a long test mix is printed as wrapped text, and the TPA plots fill as many pages as they need.
 #'
 #' @param tpl The output of function \code{\link{chrom_tplate}} containing theoretical plates and other metrics.
 #' @param cplot A \code{ggplot} of the chromatogram to be included in the report.
@@ -49,7 +51,8 @@ render_defs <- function() {
 #' @param sym \strong{Optional} asymmetry metrics and Total Peak Analysis output from function \code{\link{chrom_asym}}.
 #' @param ext \strong{Optional} additional column-specific metrics output from function \code{\link{chrom_addmets}}.
 #' @param spec A \strong{named} \code{list} of QC specifications to display in the report. Names \strong{must match}
-#' the elements of \code{mets}.
+#' the elements of \code{mets}. Each element holds either one value (used for every peak) or one value per reported peak.
+#' An empty list (default) leaves the specification out.
 #' @param mets A \code{character} vector of theoretical plate (\emph{N}) and asymmetry metrics to display in the report.
 #' Possible metrics are: European Pharmacopoeia \emph{N} (\code{"EP"}), Area-Height \emph{N} (\code{"AH"}),
 #' sigma-5 \emph{N} (\code{"S5"}), Exponentially-Modified Gaussian \emph{N} (\code{"EMG"}), Asymmetry Factor (\code{"As"}),
@@ -57,8 +60,9 @@ render_defs <- function() {
 #' @param exmets \strong{Optional} \code{character} vector of \strong{additional} column-specific metrics to display
 #' at the bottom of the first page. \strong{Only relevant if} \code{ext} is provided.
 #' Possible values are \code{"Linear Velocity"}, \code{"Packing Porosity"}, \code{"Flow Resistance"}, and/or \code{"Permeability"}.
-#' @param add_tpa A \code{logical} switch indicating whether to add TPA plots to the second page of the report
-#' (defaults to \code{FALSE}).
+#' @param add_tpa A \code{logical} switch indicating whether to add the TPA plots of the reported peaks after the first page(s)
+#' of the report (defaults to \code{FALSE}). They are taken from \code{sym}; when \code{sym} holds no TPA plots for the
+#' reported peaks, a warning of class \code{"lcqc_report_no_tpa"} is given and the report is made without them.
 #' @param expath A \code{character} directory path into which to export the .PDF report.
 #' @param asprat,asprat_tpa Aspect ratio of the chromatogram plot (\code{0.4} by default) and TPA plots (\code{0.55} by default), respectively.
 #' @param pnms Either \code{NA} (default) or a \code{character} vector of peak names to include in the report.
@@ -70,10 +74,15 @@ render_defs <- function() {
 #' @param fontsize The font size to use for main text of the report (\code{10} by default).
 #' @param which_pks Either \code{"all"} (default) or a \code{numeric} vector of peak indices to include in the report.
 #' @param addpars A named \code{list} Report filename (without .qmd extension). Elements include \code{nametag} (peak name column label string),
-#' \code{replabel} (basename of the QMD template file), \code{tpa_labs} and \code{chrom_labs} (plot and axis titles for TPA plots and the
+#' \code{replabel} (basename of the QMD template file; its ending \code{"_en"}, \code{"_ru"} or \code{"_tr"} also sets the language
+#' of the report), \code{tpa_labs} and \code{chrom_labs} (plot and axis titles for TPA plots and the
 #' chromatogram plot, respectively). May also be set to \code{"default"} to revert to starting values.
+#' @param engine How the report is made: \code{"grid"} (default) draws it directly in R on a PDF device and needs no other
+#' software; \code{"quarto"} renders the Quarto template of the package and needs Quarto and a LaTeX installation
+#' (this layout holds a limited number of peaks on its single results page).
 #'
-#' @return The column performance report .PDF file is exported to the directory specified in \code{expath}.
+#' @return The column performance report .PDF file is exported to the directory specified in \code{expath};
+#' its path is returned invisibly.
 #'
 #' @references
 #' Allaire, J.J., Teague, C., Scheidegger, C., Xie, Y., Dervieux, C., (2024), \emph{Quarto, version 1.4}, DOI: \url{https://www.doi.org/10.5281/zenodo.5960048}.
@@ -132,22 +141,32 @@ render_defs <- function() {
 #' @importFrom fs file_move
 #' @importFrom knitr plot_crop
 #'
-lcqc_render <- function(tpl, cplot, tpars, spec, clogo = NA, sym = NA, ext = NA,
+lcqc_render <- function(tpl, cplot, tpars, spec = list(), clogo = NA, sym = NA, ext = NA,
                         mets = c("EP", "AH", "Tf", "As"), exmets = c("Linear Velocity", "Packing Porosity", "Flow Resistance", "Permeability"),
                         add_tpa = FALSE, expath = getwd(), asprat = 0.4, asprat_tpa = 0.55, pnms = NA, pconcs = NA, add_pnums = TRUE,
-                        fontsize = 10, which_pks = "all", addpars = "default") {
-  #Check for dependencies
-  #Preliminary checks
+                        fontsize = 10, which_pks = "all", addpars = "default", engine = c("grid", "quarto")) {
+  engine <- match.arg(engine)
+
   #Check and compile input data
-  if(any(which_pks %in% "all")) {
-    which_pks <- tpl[["results"]][,"peak"]
-  } else if(any(which_pks<1)|length(which_pks)>nrow(tpl[["results"]])) stop("Peaks for which data is to be reported ('which_pks') must be within the data range!")
-  if((is.list(tpl) & !all(c("results", "information", "call") %in% names(tpl)))|
-     (is.list(sym) & !all(c("results", "information", "call") %in% names(sym)))|
-     (is.list(ext) & !all(c("results", "information", "call") %in% names(ext)))) {
+  if(!is.list(tpl) || !all(c("results", "information", "call") %in% names(tpl)) ||
+     (is.list(sym) && !all(c("results", "information", "call") %in% names(sym))) ||
+     (is.list(ext) && !all(c("results", "information", "call") %in% names(ext)))) {
     stop("Input data in incorrect format! Arguments 'tpl', 'sym' and 'ext' must be output from 'chrom_tplate', 'chrom_asym', and 'chrom_addmets', respectively.")
-  } else input <- setNames(lapply(list(tpl, sym, ext), function(x) if(!all(is.na(x)) & "results" %in% names(x)) x[["results"]][if(all(c("metric", "value", "units") %in% colnames(x[["results"]]))) 1:nrow(x[["results"]]) else x[["results"]][,"peak"] %in% which_pks,] else NA), c("tpl", "sym", "ext"))
-  if(!any(c("gg","ggplot") %in% class(cplot))) stop("The chromatogram plot ('cplot') must originate from ggplot2!")
+  }
+  #(peak numbers may arrive as text, e.g. from the results table of 'chrom_asym')
+  pk_of <- function(x) suppressWarnings(as.numeric(as.character(x[["results"]][,"peak"])))
+  which_pks <- if(any(which_pks %in% "all")) pk_of(tpl) else suppressWarnings(as.numeric(as.character(which_pks)))
+  if(!length(which_pks) || anyNA(which_pks) || !all(which_pks %in% pk_of(tpl))) {
+    stop("Peaks for which data is to be reported ('which_pks') must be within the data range!")
+  }
+  npk <- length(which_pks)
+  if(!inherits(cplot, c("gg", "ggplot", "ggplot2::ggplot"))) stop("The chromatogram plot ('cplot') must originate from ggplot2!")
+
+  #Results of the chosen peaks, one row per peak in the order of 'which_pks' (a peak without symmetry results gets NA)
+  has_sym <- is.list(sym) && is.data.frame(sym[["results"]]) && "peak" %in% colnames(sym[["results"]])
+  input <- list(tpl = tpl[["results"]][match(which_pks, pk_of(tpl)), , drop = FALSE],
+                sym = if(has_sym) sym[["results"]][match(which_pks, pk_of(sym)), , drop = FALSE] else NA,
+                ext = if(is.list(ext)) ext[["results"]] else NA)
 
   #Check text parameters (mobile phase, serial number etc.)
   parnms <- c("sn", "pn", "desc", "bn", "dnum", "oper", "mp", "sp", "bp", "flow", "temp", "inj", "unitc", "tform")
@@ -173,52 +192,52 @@ lcqc_render <- function(tpl, cplot, tpars, spec, clogo = NA, sym = NA, ext = NA,
   add_misnms <- which(!add_parnms %in% names(addpars))
   if(length(add_misnms)>0) addpars[add_parnms[add_misnms]] <- add_defpars[add_parnms[add_misnms]]
 
-  #Define temporary variables (MAYBE INCLUDE THESE AS ARGUMENTS IN THE FUTURE?)
+  #Report language: the last two letters of the template label ('..._en', '..._ru' or '..._tr')
   tmfile <- addpars[["replabel"]]
-  tmpath <- list.files(system.file("qmd_temp", package = "lcqc"), full.names = TRUE, pattern = if(is.na(tmfile)) "\\.qmd$" else paste0(tmfile, ".qmd"))
-  imgpath <- paste0(dirname(tmpath), "/img")
+  lang <- if(is.character(tmfile) && grepl("_(en|ru|tr)$", tmfile)) sub("^.*_", "", tmfile) else "en"
+  rlab <- .rpt_labels(lang)
 
   #Check additional parameters
   if(!is.numeric(fontsize)|length(fontsize)!=1) stop("Argument 'fontsize' must be a single numeric value!")
-  if(!file.exists(tmpath)) stop("The Quarto template .QMD file does not exist! Check the filepath...")
+  if(!dir.exists(expath)) stop("The export directory ('expath') does not exist!")
   if(any(tpars["tform"] %in% "default")) tpars["tform"] <- format(Sys.time(), "%d-%m-%Y (%H:%M:%S)")
-  if(all(is.na(pnms))) pnms <- ptpa <- paste0("Peak ", which_pks) else if(add_pnums) {
-    ptpa <- paste0(pnms, " (", which_pks, ")")
-    pnms <- paste(which_pks, ":", pnms) #seq(nrow(input[["tpl"]]))
+
+  #Peak names (for the tables) and the titles of the TPA plots
+  named <- !all(is.na(pnms))
+  if(!named) {
+    pnms <- ptpa <- paste(rlab[["peak"]], which_pks)
+  } else {
+    if(length(pnms) != npk) stop("The number of peak names ('pnms') must be equal to the number of reported peaks ('which_pks')!")
+    ptpa <- if(add_pnums) paste0(pnms, " (", which_pks, ")") else pnms
+    if(add_pnums) pnms <- paste(which_pks, ":", pnms)
   }
-  if(all(is.na(pconcs))) pconcs <- rep("?", length(which_pks))
+  conc_given <- !all(is.na(pconcs))
+  if(!conc_given) pconcs <- rep("?", npk) else if(length(pconcs) != npk) {
+    stop("The number of peak concentrations ('pconcs') must be equal to the number of reported peaks ('which_pks')!")
+  }
   metnms <- c("EP", "AH", "S5", "EMG", "Tf", "As")
   exmetnms <- c("Linear Velocity", "Packing Porosity", "Flow Resistance", "Permeability")
   if(any(mets %in% "all")) mets <- metnms
   if(any(exmets %in% "all")) exmets <- exmetnms
   if(!all(mets %in% metnms)) stop(paste0("Argument 'mets' must be one or more of: ", paste0("'", metnms, "'", collapse = ", "), "!"))
   if(!all(exmets %in% exmetnms)) stop(paste0("Argument 'exmets' must be one or more of: ", paste0("'", exmetnms, "'", collapse = ", "), "!"))
-  if(all(is.na(input[["sym"]]))) mets <- mets[!mets %in% c("Tf","As")]
-  #if(!identical(sort(names(spec)), sort(mets))) { #!all(names(spec) %in% mets
-  #  stop("All elements of 'spec' must be named, with names included in 'mets'!")
-  #} else {
-    spec <- lapply(spec, function(x) {
-      if(!any(length(x) %in% c(1,length(which_pks)))) {
-        stop("Argument 'spec' must be a list of character vectors containing QC specification limits, with each element possessing length of either 1 or equal to that of 'which_pks'!")
-      } else if(length(x)==1) rep(x, length(which_pks)) else x
-    })
-  #}
+  if(!is.data.frame(input[["sym"]])) mets <- mets[!mets %in% c("Tf","As")]
+  spec <- lapply(spec, function(x) {
+    if(!any(length(x) %in% c(1,npk))) {
+      stop("Argument 'spec' must be a list of character vectors containing QC specification limits, with each element possessing length of either 1 or equal to that of 'which_pks'!")
+    } else if(length(x)==1) rep(x, npk) else x
+  })
 
-  #Prepare clogo
+  #Custom logo (a placeholder is used when none is given)
   if(is.na(clogo)) {
-    clogo <- "false"
     cat("No custom logo was provided. Using sample logo for report...")
-  }  else if(!file.exists(clogo)) stop("The chosen custom logo file path is invalid!") else {
-    logo_ext <- strsplit(basename(clogo), split="\\.")[[1]][-1]
+  } else if(!file.exists(clogo)) stop("The chosen custom logo file path is invalid!") else {
+    logo_ext <- tolower(strsplit(basename(clogo), split="\\.")[[1]][-1])
     if(!any(c("png", "jpg", "jpeg") %in% logo_ext)) stop("Currently only .png and .jpg formats are supported for custom logo!")
-    file.copy(from = clogo, to = paste0(imgpath,"/custom_logo.",logo_ext), overwrite = TRUE)
-    clogo <- "true"
   }
 
-  #Export plot(s) - INCLUDING OPTIONALLY TPA PLOTS!
-  plst <- list()
-
-  plst[["qcplot"]] <- cplot +
+  #Chromatogram plot
+  qcplot <- cplot +
     labs(title = addpars[["chrom_labs"]][["title"]],
          x = addpars[["chrom_labs"]][["x"]],
          y = addpars[["chrom_labs"]][["y"]]) +
@@ -226,94 +245,146 @@ lcqc_render <- function(tpl, cplot, tpars, spec, clogo = NA, sym = NA, ext = NA,
           plot.margin = margin(0, 0, 0, 0, "cm"),
           plot.title = element_blank(),
           legend.position = "none")
+  #(a plot object saved with another version of ggplot2 cannot be modified)
+  if(!inherits(qcplot, c("gg", "ggplot", "ggplot2::ggplot"))) {
+    stop("The chromatogram plot ('cplot') was made with another version of ggplot2 and cannot be used. Create the plot again.")
+  }
 
+  #TPA plots of the chosen peaks, in the order of 'which_pks' (only when the TPA was calculated for them)
+  tpa_cols <- c("one" = "green", "two" = "darkblue", "three" = "red")
+  tpa_leglabs <- c("one" = addpars[["tpa_labs"]][["gauss"]], "two" = addpars[["tpa_labs"]][["peak"]],
+                   "three" = addpars[["tpa_labs"]][["abs_resid"]])
+  tplt <- list()
+  if(isTRUE(add_tpa)) {
+    allp <- if(is.list(sym)) sym[["plots"]] else NULL
+    tnum <- suppressWarnings(as.numeric(gsub("\\D", "", names(allp))))
+    idx <- match(which_pks, tnum)
+    if(all(is.na(idx))) {
+      warning(structure(class = c("lcqc_report_no_tpa", "warning", "condition"),
+                        list(message = "No Total Peak Analysis (TPA) plots are available for the chosen peaks, so the report was made without them. Calculate the TPA with 'chrom_asym' (method 'tpa') first.",
+                             call = NULL)))
+    } else {
+      tplt <- allp[idx[!is.na(idx)]]
+      ptpa_sel <- ptpa[!is.na(idx)]
+      tsize <- if(engine == "grid") 9 else 20
+      for(i in seq_along(tplt)) {
+        #Rebuild the subtitle with the (translated) labels and the numbers of the original subtitle
+        original_subtitle <- tplt[[i]]$labels$subtitle
+        resid_sum <- sub(".*Absolute Residual Sum: ([0-9.]+).*", "\\1", original_subtitle)
+        fronting <- sub(".*Fronting: ([0-9.]+).*", "\\1", original_subtitle)
+        tailing <- sub(".*Tailing: ([0-9.]+).*", "\\1", original_subtitle)
+        translated_subtitle <- paste0(
+          addpars[["tpa_labs"]][["resid"]], ": ", resid_sum, "; ",
+          addpars[["tpa_labs"]][["front"]], ": ", fronting, " %; ",
+          addpars[["tpa_labs"]][["tail"]], ": ", tailing, " %"
+        )
+        tplt[[i]] <- tplt[[i]] +
+          labs(title = ptpa_sel[i],
+               subtitle = translated_subtitle,
+               x = addpars[["tpa_labs"]][["x"]],
+               y = addpars[["tpa_labs"]][["y"]]) +
+          scale_colour_manual(name = NULL, values = tpa_cols, labels = tpa_leglabs) +
+          theme(legend.position = "none",
+                plot.margin = margin(0,0,0,0,"cm"),
+                text = element_text(size = tsize),
+                axis.text = element_text(size = tsize),
+                axis.title = element_text(size = tsize))
+        if(!is.na(asprat_tpa)) tplt[[i]] <- tplt[[i]] + theme(aspect.ratio = asprat_tpa)
+      }
+    }
+  }
 
-  if(add_tpa & is.list(sym)) { #TPA PLOTS
-    tplt <- sym[["plots"]]
-    tplt_nms <- as.numeric(gsub("\\D", "", names(tplt)))
-    tplt <- tplt[which(tplt_nms %in% which_pks)] #FILTER TPA PLOTS BASED ON which_pks
-    ptpa <- ptpa[which(which_pks %in% tplt_nms)] #FILTER TPA PLOT NAMES BASED ON which_pks
+  #Compile data for the results table: the peak names and one vector per metric
+  mainres <- c(list(pnms), lapply(mets, function(x) {
+    cn <- if(x %in% c("EP", "AH", "S5", "EMG")) paste0("N_", x) else x
+    src <- if(x %in% c("EP", "AH", "S5", "EMG")) input[["tpl"]] else input[["sym"]]
+    if(is.data.frame(src) && cn %in% colnames(src)) suppressWarnings(as.numeric(as.character(src[,cn]))) else rep(NA_real_, npk)
+  }))
+  names(mainres) <- c(addpars[["nametag"]], mets)
 
-    #Update aspect ratio
-    if(!is.na(asprat_tpa)) tplt <- lapply(tplt, function(x) x + theme(aspect.ratio = asprat_tpa))
+  #Remove metrics which are missing for every peak
+  mainres_rm <- which(sapply(mainres[-1], function(x) all(is.na(x)))) + 1
+  if(length(mainres_rm)>0) {
+    mainres <- mainres[-mainres_rm]
+    mets <- mets[-(mainres_rm - 1)]
+  }
 
+  #Optionally also compile extra column-specific parameters
+  if(is.data.frame(input[["ext"]])) {
+    exmetchk <- which(input[["ext"]][,"metric"] %in% exmets)
+    exres <- as.list(input[["ext"]][exmetchk,"value"])
+    names(exres) <- input[["ext"]][exmetchk,"metric"]
+  } else exres <- "false"
+
+  render_fname <- paste0("LC_Col_Report_", format(Sys.time(), "%Y-%m-%d %Hhr %Mmin %Ssec"), ".pdf")
+
+  #ENGINE 1 (default): the report is drawn directly in R, no other software is needed
+  if(engine == "grid") {
+    dash <- "\u2013"
+    fmt <- function(x, m) {
+      out <- if(m %in% c("EP", "AH", "S5", "EMG")) format(round(x), big.mark = ",", trim = TRUE, scientific = FALSE)
+      else formatC(x, format = "f", digits = 2)
+      out[is.na(x) | !is.finite(x)] <- dash
+      out
+    }
+    obs <- setNames(lapply(mets, function(m) fmt(as.numeric(mainres[[m]]), m)), mets)
+    spec_show <- spec[intersect(mets, names(spec))]
+    spec_show <- lapply(spec_show, as.character)
+    #Column-specific metrics with their units in the column labels
+    ext_show <- NULL
+    if(is.list(exres) && length(exres)) {
+      exl <- addpars[["extmets_labels"]]
+      ext_head <- lapply(names(exres), function(nm) {
+        lb <- if(!is.null(exl) && nm %in% names(exl)) exl[[nm]] else nm
+        if(nm == "Linear Velocity") bquote(bold(.(lb)~"(mm"~s^-1*")"))
+        else if(nm == "Permeability") bquote(bold(.(lb)~"(mm"^2~s^-1~bar^-1*")"))
+        else if(nm == "Specific Permeability") bquote(bold(.(lb)~"(mm"^2*")"))
+        else bquote(bold(.(lb)))
+      })
+      ext_show <- list(head = ext_head, values = format(round(unlist(exres), 3), trim = TRUE, scientific = FALSE, drop0trailing = TRUE))
+    }
+    #Test mix: listed only when names or concentrations were given, or when there are few peaks
+    tmix <- if(named || conc_given || npk <= 8) paste0(pnms, " (", pconcs, " ", tpars[["unitc"]], ")") else NULL
+    logo_path <- if(is.na(clogo)) system.file("qmd_temp", "img", "sample_logo.jpg", package = "lcqc") else clogo
+    out <- file.path(expath, render_fname)
+    .rpt_render(file = out, lang = lang, tpars = as.list(tpars), logo = .rpt_logo(logo_path), cplot = qcplot, asprat = asprat,
+                res = list(names = pnms, obs = obs, spec = spec_show), ext = ext_show,
+                tpa = if(length(tplt)) list(plots = tplt, legend = unname(tpa_leglabs), cols = unname(tpa_cols), ltys = c("dashed", "solid", "dotted"),
+                                            asp = if(is.na(asprat_tpa)) 0.55 else asprat_tpa) else NULL,
+                fontsize = fontsize, nametag = addpars[["nametag"]], tmix = tmix)
+    return(invisible(out))
+  }
+
+  #ENGINE 2: the Quarto template (needs Quarto and LaTeX; kept for those who use a customised template)
+  tmpath <- list.files(system.file("qmd_temp", package = "lcqc"), full.names = TRUE, pattern = if(is.na(tmfile)) "\\.qmd$" else paste0(tmfile, ".qmd"))
+  if(length(tmpath) != 1 || !file.exists(tmpath)) stop("The Quarto template .QMD file does not exist! Check the filepath...")
+  imgpath <- paste0(dirname(tmpath), "/img")
+  #The plot files written for the template are removed when the function ends, whether or not the render succeeds
+  on.exit(invisible(file.remove(list.files(imgpath, pattern = "tpa_[[:digit:]]|qcplot.png$", full.names = TRUE))), add = TRUE)
+  if(is.na(clogo)) clogo <- "false" else {
+    file.copy(from = clogo, to = paste0(imgpath,"/custom_logo.",logo_ext[length(logo_ext)]), overwrite = TRUE)
+    clogo <- "true"
+  }
+  plst <- list(qcplot = qcplot)
+  if(length(tplt)) {
     #Extract and export plot legend with translated labels
     tpa_expl <- tplt[[1]] +
-      theme(legend.box.background = element_blank(),
+      theme(legend.position = "right",
+            legend.box.background = element_blank(),
             legend.key.width = unit(1.2, "cm"),
             legend.key.height = unit(0.5, "cm"),
             legend.text = element_text(size = 12, margin = margin(r = 15)),
             legend.spacing.y = unit(0.3, "cm"),
             legend.direction = "vertical",
             legend.box.margin = margin(5, 5, 5, 5)) +
-      scale_colour_manual(name = NULL,
-                          values = c("one" = "green",
-                                     "two" = "darkblue",
-                                     "three" = "red"),
-                          labels = c("one" = addpars[["tpa_labs"]][["gauss"]],
-                                     "two" = addpars[["tpa_labs"]][["peak"]],
-                                     "three" = addpars[["tpa_labs"]][["abs_resid"]])) +
       guides(colour = guide_legend(ncol = 1, byrow = TRUE))
-
     tpa_leg <- ggpubr::as_ggplot(get_legend(tpa_expl))
-
-    # Calculate dynamic dimensions based on legend text length
-    legend_labels <- c(addpars[["tpa_labs"]][["gauss"]],
-                       addpars[["tpa_labs"]][["peak"]],
-                       addpars[["tpa_labs"]][["abs_resid"]])
-    max_chars <- max(nchar(legend_labels))
-    # Width based on longest label
-    dynamic_width <- max(4, 1.5 + max_chars * 0.12)
-    # Height for 3 vertical items
-    dynamic_height <- 1.8
-
-    ggsave(filename = "tpa_leg.png",
-           plot = tpa_leg,
-           path = imgpath,
-           width = dynamic_width,
-           height = dynamic_height,
-           units = "in",
-           dpi = 300)
+    #Dimensions based on the longest legend label
+    ggsave(filename = "tpa_leg.png", plot = tpa_leg, path = imgpath,
+           width = max(4, 1.5 + max(nchar(tpa_leglabs)) * 0.12), height = 1.8, units = "in", dpi = 300)
     knitr::plot_crop(paste0(imgpath, "/tpa_leg.png"))
-
-    #Format plots
-    for(i in seq_along(tplt)) {
-      # Extract the original subtitle
-      original_subtitle <- tplt[[i]]$labels$subtitle
-
-      # Extract numeric values from the original subtitle
-      resid_sum <- sub(".*Absolute Residual Sum: ([0-9.]+).*", "\\1", original_subtitle)
-      fronting <- sub(".*Fronting: ([0-9.]+).*", "\\1", original_subtitle)
-      tailing <- sub(".*Tailing: ([0-9.]+).*", "\\1", original_subtitle)
-
-      # Reconstruct the subtitle using translated labels
-      translated_subtitle <- paste0(
-        addpars[["tpa_labs"]][["resid"]], ": ", resid_sum, "; ",
-        addpars[["tpa_labs"]][["front"]], ": ", fronting, " %; ",
-        addpars[["tpa_labs"]][["tail"]], ": ", tailing, " %"
-      )
-
-      plst[[paste0("tpa_",i)]] <- tplt[[i]] +
-        labs(title = ptpa[i],
-             subtitle = translated_subtitle,
-             x = addpars[["tpa_labs"]][["x"]],
-             y = addpars[["tpa_labs"]][["y"]]) +
-        scale_colour_manual(name = NULL,
-                            values = c("one" = "green",
-                                       "two" = "darkblue",
-                                       "three" = "red"),
-                            labels = c("one" = addpars[["tpa_labs"]][["gauss"]],
-                                       "two" = addpars[["tpa_labs"]][["peak"]],
-                                       "three" = addpars[["tpa_labs"]][["abs_resid"]])) +
-        theme(legend.position = "none",
-              plot.margin = margin(0,0,0,0,"cm"),
-              text = element_text(size = 20),
-              axis.text = element_text(size = 20),
-              axis.title = element_text(size = 20))
-    }
+    for(i in seq_along(tplt)) plst[[paste0("tpa_",i)]] <- tplt[[i]]
   }
-
-  #EXPORT PLOTS
   pltdims <- c(8.02, 8.02)
   tpafnms <- c()
   for(i in seq_along(plst)) {
@@ -327,39 +398,11 @@ lcqc_render <- function(tpl, cplot, tpars, spec, clogo = NA, sym = NA, ext = NA,
            dpi = 300)
     #Crop the white space from the plot via ImageMagick
     knitr::plot_crop(paste0(imgpath, "/", pltnm))
-
-    #Compile paths
     if(grepl("tpa_", names(plst)[i])) tpafnms <- append(tpafnms, pltnm)
   }
-
-  #Begin processing
   tpars["tmix"] <- paste0(pnms, " (", pconcs, " ", tpars["unitc"], ")", collapse = "\n")
-
-  #Compile data for results tables (for Quarto, these HAVE to be lists as these are represented in YAML!)
-  mainres <- c(list(pnms), lapply(mets, function(x) {
-    if(x %in% c("EP", "AH", "S5", "EMG")) input[["tpl"]][,grep(paste0("N_",x), colnames(input[["tpl"]]))]
-    else input[["sym"]][,grep(x, colnames(input[["sym"]]))]
-  }))
-  names(mainres) <-c(addpars[["nametag"]], mets)
-
-  #Remove metrics and extra metrics which result in output of length 0 or all NAs:
-  mainres_rm <- which(lengths(mainres)==0 | sapply(mainres, function(x) all(is.na(x))))
-  if(length(mainres_rm)>0) {
-    mainres <- mainres[-mainres_rm]
-    mets <- mets[-mainres_rm]
-  }
-
-  #Optionally also compile extra column-specific parameters
-  if(!all(is.na(input[["ext"]]))) {
-    exmetchk <- which(input[["ext"]][,"metric"] %in% exmets)
-    exres <- as.list(input[["ext"]][exmetchk,"value"])
-    names(exres) <- exmets[exmetchk]
-    exmets <- exmets[exmetchk]
-  } else exres <- "false"
-
-  #Run rendering function
-  render_fname <- paste0("LC_Col_Report_", format(Sys.time(), "%Y-%m-%d %Hhr %Mmin %Ssec"), ".pdf")
-  #cat("\nRendering report...")
+  #Missing values cannot be passed to the template as such: they are passed as the text "NA" (shown as an empty cell)
+  mainres[-1] <- lapply(mainres[-1], function(x) ifelse(is.na(x), "NA", format(x, digits = 15, trim = TRUE)))
   quarto::quarto_render(input = tmpath,
                         output_format = "pdf",
                         output_file = render_fname,
@@ -371,10 +414,7 @@ lcqc_render <- function(tpl, cplot, tpars, spec, clogo = NA, sym = NA, ext = NA,
                         quiet = "default")
 
   #Move the output file to a custom directory (file is also removed from working directory)
-  outdir <- paste0(system.file("qmd_temp", package = "lcqc"), "/", render_fname) #imgpath
+  outdir <- paste0(system.file("qmd_temp", package = "lcqc"), "/", render_fname)
   fs::file_move(outdir, expath)
-  #cat("\nPDF report exported to: ", paste0(expath, "/", render_fname))
-
-  #Finally, remove the main and tpa plot files
-  invisible(file.remove(list.files(imgpath, pattern = "tpa_[[:digit:]]|qcplot.png$", full.names = TRUE)))
+  invisible(file.path(expath, render_fname))
 }

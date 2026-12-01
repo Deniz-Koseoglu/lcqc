@@ -22,7 +22,9 @@
 #' @param mode A \code{character} value of the type of chromatogram to be read. One of: \code{"fid"} (GC-FID; default),
 #' \code{"gcms"} (GC-MS), or \code{"lc"} (HPLC).
 #' @param sep,decsep A single \code{character} indicating the \strong{column} and \strong{decimal} (\code{"decsep"}) separator
-#' of input ASCII files. The default value \code{"auto"} attempts to determine this automatically.
+#' of input ASCII files. The default value \code{"auto"} attempts to determine this automatically: the decimal separator
+#' is a comma when one of the first five data lines of the chromatogram contains one (possible only when columns are not
+#' separated by commas), and a point otherwise.
 #' @param fix_names A \code{logical} specifying whether column names should be made syntactically correct (\code{TRUE} by default).
 #' @param fil_cols A \code{logical} specifying whether to truncate the peak table to only include the most relevant columns
 #' (\code{TRUE} by default).
@@ -35,6 +37,45 @@
 #' peak number, retention time, start time, end time, area, height, area/height ratio, and compound name.
 #' @param trange Either \code{NA} (default) or a \code{numeric} vector of length \strong{1} or \strong{2} specifying
 #' the \strong{lower} and/or \strong{upper} retention time limit(s) used to truncate the chromatogram and peak table.
+#' @param ... Further arguments passed to \code{\link{read_shim_bin}} when \code{file} is a Shimadzu binary file
+#' (e.g. \code{wavelengths}, \code{bw}, or \code{mz}). For ASCII files these arguments are ignored with a warning;
+#' arguments that \code{\link{read_shim_bin}} does not know either (e.g. misspelled names) give an error.
+#'
+#' @details Native Shimadzu binary files (\code{.lcd}, \code{.gcd}, \code{.qgd}) are recognised automatically and
+#' decoded by \code{\link{read_shim_bin}}; \code{mode} is then determined from the file contents. ASCII exports saved as
+#' UTF-16 (Unicode) text are converted to UTF-8 before parsing. Exports re-saved by a spreadsheet program, whose lines
+#' are padded with column separators, are read with the padding removed. Peak and similarity table text that is not
+#' valid UTF-8 (an export with non-ASCII characters, such as MS library compound names, saved in the ANSI code page of
+#' the instrument computer) is decoded from the ANSI code page of this computer.
+#'
+#' Each chromatogram section gives exactly the number of data points stated in its \code{"# of Points"} line. An
+#' export that was cut short (for example by an interrupted copy), so that it ends in its header sections, inside the
+#' heading of a chromatogram or table section, in the header lines of a chromatogram section, or in the middle of a
+#' line before its chromatograms, or holds fewer chromatogram data lines or peak table rows than its
+#' \code{"# of Points"} or \code{"# of Peaks"} lines state, stops with an error of class \code{lcqc_damaged_file}, as
+#' truncated binary files do (see \code{\link{read_shim_bin}}). Some cuts cannot be told apart from a complete export
+#' (which may end without a final line break): an export cut at the end of a chromatogram section (inside or just
+#' after the last number of its last data line, or in the blank line after it) is read without the chromatograms
+#' after the cut, with that number shortened when the cut is inside it; an export cut before its first chromatogram
+#' at a line break, or right after the count of an empty section (e.g. \code{"# of IDs"} 0), is read as an export
+#' without chromatograms (with the warning \code{"Chromatogram not found!"}).
+#' A cut in a section that is not read (e.g. PDA 3D data or MS spectra after the chromatograms) leaves the result
+#' unchanged.
+#' LabSolutions exports the channels of 2D (UV/Vis) detectors (sections named \code{LC Chromatogram(Detector A-Ch1)}
+#' etc.) with a first point at 0 min that repeats the first acquired value. That point is kept, so such a chromatogram has one
+#' point more than the same channel read from the binary \code{.lcd} file by \code{\link{read_shim_bin}}; the other
+#' points correspond one to one and agree within the rounding of the export (intensities to whole units, times to 5
+#' decimals). With \code{trange}, the rows of the truncated chromatograms are numbered from 1, as in the
+#' output without \code{trange}.
+#'
+#' Chromatograms are named by their wavelength (LC), ion (GC-MS: \code{"TIC"} or the m/z value) or
+#' \code{"Chromatogram"} (GC-FID). An LC detector channel without a wavelength (e.g. a refractive index detector) is
+#' named by its section, e.g. \code{"Detector A-Ch1"}, and its peak table name then has no wavelength.
+#' A section that repeats an earlier one exactly (GCMSsolution exports the TIC twice) is
+#' left out. When different chromatograms would get the same name (e.g. a 2D detector channel and a PDA channel at the
+#' same wavelength, or two GC-FID channels), the section is added in brackets to each of them, e.g.
+#' \code{"254 (Detector A-Ch1)"} and \code{"254 (PDA-Ch1)"}. Peak tables without peaks are left out; when no peak
+#' table has peaks, \code{ptable}, \code{pnames} and \code{pcas} are \code{"No peak table was found."}.
 #'
 #' @return A named \code{list} containing various data extracted from the ASCII file. These include \code{metadata},
 #' \code{chromatogram} (one or more), \code{ptable} (peak table), \code{simtable} (MS similarity table), \code{pnames}
@@ -67,18 +108,89 @@
 #'
 #' @importFrom utils read.csv
 read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas = TRUE, metadata = TRUE, mode = "fid", sep = "auto", decsep = "auto", fix_names = TRUE,
-                      fil_cols = TRUE, cols = "default", chromcols = "default", rm_dups = FALSE, unify_cols = NA, trange = NA) { #"fid", "gcms", "lc"
+                      fil_cols = TRUE, cols = "default", chromcols = "default", rm_dups = FALSE, unify_cols = NA, trange = NA, ...) { #"fid", "gcms", "lc"
 
   #Check for required packages
   #Perform checks and read data
   peak_names <- peak_cas <- NULL
 
+  #Table text that is not valid UTF-8 (ANSI exports, e.g. MS library compound names with characters such as a
+  #typographic apostrophe or a plus-minus sign) is decoded from the ANSI code page of this computer: text functions
+  #such as nchar() and strsplit() fail on it in a UTF-8 session
+  utf8_df <- function(df) {
+    if(is.data.frame(df) && isTRUE(l10n_info()[["UTF-8"]])) {
+      for(j in which(vapply(df, is.character, logical(1)))) {
+        if(!all(validUTF8(df[[j]]))) df[[j]] <- .to_utf8(df[[j]], .ansi_encoding())
+      }
+    }
+    df
+  }
+
   #if(!all(out_format %in% c("wide", "long"))) stop("Argument 'out_format' must be one of: 'wide' or 'long'!")
   if(!file.exists(file)) {
     stop("The specified file path does not exist... Check the 'file' argument!")
-  } else x <- readLines(file)
+  }
+
+  #Native Shimadzu binary files (.lcd, .gcd, .qgd) are decoded directly
+  if(.is_cfb(file)) {
+    return(read_shim_bin(file, mode = "auto", ptable = ptable, pnames = pnames, metadata = metadata,
+                         fix_names = fix_names, unify_cols = unify_cols, trange = trange, ...))
+  }
+  # '...' is only used for binary files: unknown (e.g. misspelled) arguments are an error, as without '...'
+  if(...length()) {
+    dn <- names(list(...))
+    if(is.null(dn)) dn <- rep("", ...length())
+    binf <- setdiff(names(formals(read_shim_bin)), c("file", names(formals(read_shim))))
+    hit <- nzchar(dn) & !is.na(pmatch(dn, binf, duplicates.ok = TRUE))
+    if(any(!hit)) {
+      bad <- ifelse(nzchar(dn[!hit]), dn[!hit], "<unnamed>")
+      stop("unused argument(s): ", paste(bad, collapse = ", "), call. = FALSE)
+    }
+    warning("Argument(s) ", paste(dn, collapse = ", "), " apply only to Shimadzu binary files (.lcd/.gcd/.qgd) ",
+            "and were ignored.", call. = FALSE)
+  }
+  #A truncated or damaged export (e.g. a copy cut short) stops with an error of class 'lcqc_damaged_file', with
+  #the same wording as for binary files, so that callers can tell it apart from other errors
+  src <- file
+  damaged <- function(what) {
+    stop(structure(class = c("lcqc_damaged_file", "error", "condition"),
+                   list(message = paste0("'", basename(src), "' is truncated or damaged (", what,
+                                         "). It may be an incomplete copy: please copy the original file again."),
+                        call = NULL)))
+  }
+
+  #Exports that the ASCII parser below cannot read as they are get a temporary copy: UTF-16 (Unicode) text is
+  #converted to UTF-8, and the padding of exports re-saved by a spreadsheet program (lines padded with column
+  #separators) is removed
+  utf16 <- grepl("^UTF-16", .bom_encoding(readBin(file, "raw", n = 4096)))
+  x <- if(utf16) .read_text_lines(file) else readLines(file, warn = FALSE)
+  padded <- length(x) > 0 && grepl("\\[Header\\](\t+|,+|;+)$", x[1], useBytes = TRUE)
+  if(utf16 || padded) {
+    if(padded) x <- sub(paste0(sub("^.*(.)$", "\\1", x[1], useBytes = TRUE), "+$"), "", x, useBytes = TRUE)
+    tmp <- tempfile(fileext = ".txt")
+    on.exit(unlink(tmp), add = TRUE)
+    writeLines(x, tmp, useBytes = TRUE)
+    file <- tmp
+    x <- readLines(file)
+  }
 
   if(!any(c("gcms", "fid", "lc") %in% mode)) stop("Argument 'mode' must be one of: 'lc', 'fid', or 'gcms'!")
+  #Whether the file ends with a line break (a copy cut short ends in the middle of a line)
+  fs <- file.size(src)
+  con <- file(src, "rb")
+  if(fs > 2) seek(con, fs - 2)
+  eb <- readBin(con, "raw", n = 2)
+  close(con)
+  eol <- !length(eb) || any(eb[if(utf16) seq_along(eb) else length(eb)] %in% as.raw(c(10, 13)))
+  #An export that ends inside a section heading that may be the heading of a chromatogram or table that is read
+  #(e.g. '[PDA Multi' of its next chromatogram) was cut short. A cut inside the heading of a section that is not
+  #read (e.g. '[Fraction Collection Report]' after the chromatograms) leaves the data complete.
+  ll <- if(length(x)) x[length(x)] else ""
+  if(!eol && grepl("^\\[", ll, useBytes = TRUE) && !grepl("[^ -~]", ll, useBytes = TRUE) && !grepl("]", ll, fixed = TRUE)) {
+    used <- switch(mode, gcms = c("[MS Chromatogram]", "[MC Peak Table]", "[MS Similarity Search Results for Spectrum Process Table]"),
+                   fid = c("[Chromatogram", "[Peak Table"), lc = c("[LC Chromatogram", "[PDA Multi Chromatogram", "[Peak Table"))
+    if(any(startsWith(used, ll) | startsWith(ll, used))) damaged("the file ends inside a section heading")
+  }
   if(!any(is.na(unify_cols)) & length(unify_cols)!=8) stop("Argument 'unify_cols' must be an ordered character vector of length 8 corresponding to the following columns in the peak table: peak number, retention time, start time, end time, area, height, area/height, and compound name!")
   if(!any(is.na(trange)) & length(trange)>2) stop("The length of retention time range 'trange' must be no more than 2!")
 
@@ -120,6 +232,12 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
   #Retrieve various variables
   if(sep=="auto") sep <- if(!any(mode %in% "gcms")) substr(x[2], 17, 17) else substr(x[2], 15, 15)
   headings <- grep("\\[*\\]", x)
+  #An export that ends within its header sections, before any section with data (e.g. a copy cut short), is damaged
+  secs <- trimws(grep("^\\[.*\\][[:space:]]*$", x, value = TRUE, useBytes = TRUE))
+  if(length(secs) && secs[length(secs)] %in% c("[Header]", "[File Information]", "[Sample Information]", "[Option Information]",
+                                               "[Original Files]", "[File Description]", "[Configuration]")) {
+    damaged("the file ends in its header, before the sections with the data")
+  }
   peaktab_idx <- grep(tags["ptab"], x)
   chrom_idx <- grep(tags["chrom"], x)
   simtab_idx <- grep(tags["simtab"], x)
@@ -138,9 +256,11 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
     l <- length(strsplit(x = line, split = sep)[[1]])
     header <- strsplit(x = line, split = sep)
     chromlst <- list()
+    seclab <- character(0)
 
     for(i in seq_along(header)) {
-      curhead <- header[[i]]
+      #(a one-row matrix, so that a section header cut short after its first line is still a matrix)
+      curhead <- rbind(curhead = header[[i]])
       curind <- index[[i]]
       headcols <- c()
 
@@ -149,9 +269,10 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
         line <- strsplit(x = x[curind], split = sep)[[1]]
         l <- length(line)
         if(!any(mode %in% "gcms")) {
-          if (l == 1 | suppressWarnings(!is.na(as.numeric(line[1])))) {
+          #The first data line ends the section header (its first value may have a decimal comma)
+          if (l == 1 | suppressWarnings(!is.na(as.numeric(sub(",", ".", line[1], fixed = TRUE))))) {
             headcols <- curhead[nrow(curhead),]
-            curhead <- curhead[-nrow(curhead),]
+            curhead <- curhead[-nrow(curhead), , drop = FALSE]
             curind <- curind-1
             break
           }
@@ -166,7 +287,30 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
       curhead <- list(curhead, headcols, curind)
 
       met <- curhead[[1]]
-      if(decsep=="auto") decsep <- ifelse(grepl(",", met[2,2]),",",".")
+      #A section that holds fewer data lines than its '# of Points' line states (e.g. an export cut short by an
+      #interrupted copy) is damaged: lines curhead[[3]] + 1 to curhead[[3]] + pts must all be data lines, and the
+      #last of them complete (as many values as the first, ending in a digit) when the file ends there. A section
+      #header that runs to the end of the file is damaged as well.
+      pts <- if(ncol(met) >= 2) suppressWarnings(as.numeric(met[grep(tags["pts"], met[,1]), 2])) else numeric(0)
+      if(length(pts) != 1 || is.na(pts)) {
+        #(a header cut short inside a line, e.g. in its 'Interval(msec)' line, ends without a '# of Points' line)
+        damaged(if(curhead[[3]] + 1 >= length(x)) paste0("the file ends in the chromatogram section ", x[chrom_idx[i]],
+                                                         " before its data points") else
+          paste0("the chromatogram section ", x[chrom_idx[i]], " has no valid '# of Points' line"))
+      } else if(pts > 0) {
+        last <- curhead[[3]] + pts
+        nval <- function(s) length(strsplit(s, sep, fixed = TRUE, useBytes = TRUE)[[1]])
+        if(last > length(x) || !all(grepl("^[[:space:]]*[-+]?[.,]?[0-9]", x[(curhead[[3]] + 1):last], useBytes = TRUE)) ||
+           (last == length(x) && (nval(x[last]) < nval(x[curhead[[3]] + (pts > 1)]) ||
+                                  !grepl("[0-9][[:space:]]*$", x[last], useBytes = TRUE)))) {
+          damaged(paste0("the chromatogram section ", x[chrom_idx[i]], " has fewer data lines than the ",
+                         format(pts, scientific = FALSE), " points stated in its '# of Points' line"))
+        }
+      }
+
+      #Automatic decimal separator: a comma in the first data lines (only possible when columns are not comma-separated;
+      #a spreadsheet re-save writes the first time, 0, without decimals)
+      if(decsep=="auto") decsep <- if(sep != "," && any(grepl(",", x[curhead[[3]] + seq_len(min(max(pts, 1), 5))], fixed = TRUE))) "," else "."
 
       if(identical(sep, decsep)) stop("The decimal separator ('decsep') and text delimiter ('sep') must not be equal!")
 
@@ -174,25 +318,35 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
         met[,2] <- gsub(",", ".", met[,2])
       }
 
-      #Retrieve chromatogram
+      #Retrieve chromatogram: line curhead[[3]] holds the column names, so the '# of Points' data lines follow it
+      #directly and are read without a header line (with a header line, the first data point was lost)
       nrows <- as.numeric(met[grep(tags["pts"], met[,1]),2])
-      if(curhead[[3]]+2+nrows <= length(x)) {
-        if(any(length(grep("\\[*\\]", x[curhead[[3]]+c(1,2)+nrows]))>0) | any(x[curhead[[3]]+c(1,2)+nrows]=="")) nrows <- nrows-1
-      }
       ncols <- 1
 
-      xx <- read.csv(file, skip = curhead[[3]], sep = sep, colClasses="numeric",
+      xx <- read.csv(file, skip = curhead[[3]], header = FALSE, sep = sep, colClasses="numeric",
                      row.names = 1, nrows = nrows, dec = decsep)
 
       xx <- cbind.data.frame(as.numeric(rownames(xx)[!is.na(xx[,1])]),
                              xx[!is.na(xx[,1]),])
       rownames(xx) <- NULL
 
+      #Section label, used below to tell apart different chromatograms of the same name: e.g. "Detector A-Ch1",
+      #"PDA-Ch1" or "Ch1" (from the section heading), or the GC-MS event (e.g. "1-1" of m/z "1-1 TIC")
+      seclab[i] <- if(mode == "gcms") {
+        sub("^(\\d+\\-\\d+) .*$|^.*$", "\\1", met[grep(tags["channel_id"], met[,1]),2][1])
+      } else if(grepl("\\(", x[chrom_idx[i]])) {
+        paste0(if(grepl("^\\[PDA", x[chrom_idx[i]])) "PDA-", sub("^[^(]*\\(([^)]*)\\).*$", "\\1", x[chrom_idx[i]]))
+      } else ""
+
       #Retrieve extra data from channels (e.g. different Wavelengths from DAD or SIM data from GC-MS)
       if(!any(mode %in% "fid")) {
         channel_id <- met[grep(tags["channel_id"], met[,1]),2]
         channel_id <- if(mode=="gcms") gsub("^(\\d+\\-\\d+ )", "", channel_id) else if(mode=="lc") round(as.numeric(channel_id), 2)
-        chanvec <- c(chanvec, channel_id)
+        #An LC detector channel without a wavelength (e.g. a refractive index detector) is named by its section,
+        #e.g. "Detector A-Ch1"; its peak table is then named without a wavelength (NA in 'chanvec')
+        nowl <- mode == "lc" && (!length(channel_id) || all(is.na(channel_id)))
+        chanvec <- c(chanvec, if(nowl) NA else channel_id)
+        if(nowl) channel_id <- if(nzchar(seclab[i])) seclab[i] else gsub("^\\[|\\]$", "", x[chrom_idx[i]])
         colnames(xx) <- if(mode=="lc") c(tags["rt"], paste0(chromcols[2], " (", channel_id, ")")) else if(mode=="gcms") c(tags["rt"], paste0(chromcols[2:3], " (", channel_id, ")"))
       } else {
         channel_id <- "Chromatogram"
@@ -201,18 +355,46 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
       chromlst[[i]] <- xx
       names(chromlst)[i] <- channel_id
 
-      #Truncate chromatogram(s) according to 'trange'
+      #Truncate chromatogram(s) according to 'trange' (rows are numbered from 1 again, as in the untruncated output)
       if(!all(is.na(trange))) {
         if(length(trange)==1) trange[2] <- max(chromlst[[i]][,tags["rt"]], na.rm = TRUE)
         chromlst[[i]] <- chromlst[[i]][chromlst[[i]][,tags["rt"]] >= trange[1] & chromlst[[i]][,tags["rt"]] <= trange[2],]
+        rownames(chromlst[[i]]) <- NULL
       }
 
       #Make column names syntactically correct
       if(fix_names) colnames(chromlst[[i]]) <- gsub("^_|_$", "", gsub("\\.+", "_", make.names(colnames(chromlst[[i]]))))
     }
 
-    #Remove duplicates from chromatograms (by name)
-    chromlst <- chromlst[!duplicated(names(chromlst))]
+    #A repeat that differs from the earlier section only in its last value, at the end of a file that ends without
+    #a line break, was cut inside its last number (e.g. the repeated TIC of a GC-MS export)
+    k <- length(chromlst)
+    if(!eol && k > 1 && pts > 0 && curhead[[3]] + pts == length(x)) {
+      n <- nrow(chromlst[[k]])
+      for(j in which(names(chromlst)[-k] == names(chromlst)[k])) {
+        if(n > 0 && nrow(chromlst[[j]]) == n && !identical(chromlst[[j]], chromlst[[k]]) &&
+           identical(chromlst[[j]][-n, , drop = FALSE], chromlst[[k]][-n, , drop = FALSE])) {
+          damaged(paste0("the file ends inside the last value of the chromatogram section ", x[chrom_idx[k]]))
+        }
+      }
+    }
+
+    #Chromatograms with the same name: exact repeats (e.g. the TIC that GCMSsolution exports twice) are removed, while
+    #different chromatograms (e.g. a detector channel and a PDA channel at the same wavelength) are all kept and
+    #named "<name> (<section label>)", e.g. "254 (Detector A-Ch1)" and "254 (PDA-Ch1)"
+    nms <- names(chromlst)
+    rpt <- vapply(seq_along(chromlst), function(k) {
+      any(vapply(which(nms[seq_len(k-1)] == nms[k]), function(j) identical(chromlst[[j]], chromlst[[k]]), logical(1)))
+    }, logical(1))
+    chromlst <- chromlst[!rpt]
+    nms <- nms[!rpt]
+    seclab <- seclab[!rpt]
+    clash <- nms %in% nms[duplicated(nms)]
+    if(any(clash)) {
+      lab <- !is.na(seclab) & nzchar(seclab)
+      nms[clash & lab] <- paste0(nms[clash & lab], " (", seclab[clash & lab], ")")
+      names(chromlst) <- make.unique(nms, sep = " ")
+    }
 
     #Merge chromatograms by retention time
     #my_merge <- function(df1, df2, byval = tags["rt"]) { # Create own merging function
@@ -221,6 +403,16 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
     #xx <- Reduce(my_merge, chromlst)
 
   } else {
+    #An export without any chromatogram section (of any mode) that ends in the middle of a line was cut short
+    #before its chromatograms (e.g. in the MS similarity table). A complete export that holds only tables (or
+    #tables and PDA 3D data) may end without a line break in its last line, e.g. '# of IDs<tab>0', or in a section
+    #that follows the chromatograms in an export (PDA 3D data, fraction collection report, MS spectra).
+    if(!any(grepl("^\\[(MS Chromatogram|Chromatogram|LC Chromatogram|PDA Multi Chromatogram)", x, useBytes = TRUE))) {
+      if(!eol && !(startsWith(ll, "# of ") && endsWith(ll, paste0(sep, "0"))) &&
+         !(length(secs) && secs[length(secs)] %in% c("[PDA 3D]", "[Fraction Collection Report]", "[MS Spectrum]"))) {
+        damaged("the file ends in the middle of a line, before its chromatograms")
+      }
+    }
     if (!ptable & !simtable) stop("Chromatogram not found!") else warning("Chromatogram not found!")
     chromlst <- "No chromatogram was found."
   }
@@ -236,22 +428,33 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
       peak_tab <- lapply(peaktab_idx, function(idx){
         nrows <- as.numeric(strsplit(x = x[idx+1], split = sep)[[1]][2])
         if (!is.na(nrows) && nrows > 0){
+          #A peak table that ends before its '# of Peaks' rows (e.g. an export cut short) is damaged
+          if(length(x) < idx + pind[1] + 1 + nrows) {
+            damaged(paste0("the peak table section ", x[idx], " has fewer rows than the ",
+                           format(nrows, scientific = FALSE), " peaks stated in its '# of Peaks' line"))
+          }
           time_column <- grep(tags["rt"], strsplit(x = x[[idx+pind[2]]], split = sep)[[1]])
           t1 <- strsplit(x = x[[idx+pind[3]]], split = sep)[[1]][time_column]
-          decsep <- ifelse(grepl(".", t1), ".", ",")
+          decsep <- if(isTRUE(grepl(".", t1, fixed = TRUE))) "." else if(isTRUE(grepl(",", t1, fixed = TRUE))) "," else
+            if(decsep %in% c(".", ",")) decsep else "."
 
-          peak_tab <- read.csv(file, skip = idx+pind[1], sep = sep, nrows = nrows,
-                               dec = decsep)
+          peak_tab <- utf8_df(read.csv(file, skip = idx+pind[1], sep = sep, nrows = nrows,
+                                       dec = decsep))
         } else NA
       })
 
       #Assign names to the peak table
       if(length(chanvec)>0 & length(chanvec)==length(peak_tab)) {
-        names(peak_tab) <- paste0(gsub("\\[|\\]","", x[peaktab_idx]), ": ", chanvec, if(mode=="gcms") " m/z" else if(mode=="lc") " nm")
+        names(peak_tab) <- paste0(gsub("\\[|\\]","", x[peaktab_idx]),
+                                  ifelse(is.na(chanvec), "", paste0(": ", chanvec, if(mode=="gcms") " m/z" else if(mode=="lc") " nm")))
       } else names(peak_tab) <- gsub("\\[|\\]","", x[peaktab_idx])
       #peak_tab <- peak_tab[[1]]
 
-      for(i in seq_along(peak_tab)) {
+      #Peak tables without peaks ('# of Peaks' 0, or an empty section) are left out, as in read_shim_bin()
+      peak_tab <- peak_tab[vapply(peak_tab, is.data.frame, logical(1))]
+      if(!length(peak_tab)) peak_tab <- peak_names <- peak_cas <- "No peak table was found."
+
+      for(i in if(is.list(peak_tab)) seq_along(peak_tab) else integer(0)) {
         curptab <- peak_tab[[i]]
 
         #Flag items in the peak table where Compound Name is not unknown but CAS is not available
@@ -321,12 +524,18 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
 
     #Retrieve first correct line of MS Similarity table
     simind <- simtab_idx+1
+    #A complete export always has the table's column names after its '# of Spectrum' line
+    if(length(x) <= simind[1]) damaged(paste0("the file ends in the section ", x[simtab_idx[1]], " before its column names"))
     nrows <- as.numeric(strsplit(x = x[simind], split = sep)[[1]][2])
 
-    #Double check that the heading index+2 is not the chromatogram
-    if(any(tags["chrom"] %in% x[simind+2]) | simind+2 == chrom_idx[1]) nrows <- 1
+    #Double check that the heading index+2 is not the chromatogram (an export may have no chromatogram)
+    if(any(tags["chrom"] %in% x[simind+2]) | isTRUE(any(simind+2 == chrom_idx[1]))) nrows <- 1
 
-    sim_tab <- read.csv(file, skip = simind, sep = sep, dec = decsep)
+    sim_tab <- utf8_df(read.csv(file, skip = simind, sep = sep, dec = if(decsep == "auto") "." else decsep))
+    #The sections after the table (read along to the end of the file) are not part of it: in a copy cut short, a
+    #partial last line (e.g. "49" of an MS spectrum line) could otherwise pass as a table row
+    nxt <- match(TRUE, grepl("^\\[", as.character(sim_tab[[1]]), useBytes = TRUE))
+    if(!is.na(nxt)) sim_tab <- sim_tab[seq_len(nxt - 1), , drop = FALSE]
 
     #Filter out irrelevant columns
     sim_tab <- sim_tab[,1:7]
@@ -413,7 +622,7 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
     meta_end <- headings[max(idx) + 1]
     meta <- x[(meta_start+1):(meta_end-1)]
     meta <- meta[meta!=""]
-    meta <- meta[-grep("\\[", meta)]
+    meta <- meta[!grepl("\\[", meta)] #(not meta[-grep(...)], which drops every line when no line has a '[')
     meta <- stringr::str_split_fixed(meta, pattern = sep, n = 2)
     if (exists("met")){
       meta <- rbind(meta, met)

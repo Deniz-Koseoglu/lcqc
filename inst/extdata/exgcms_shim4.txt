@@ -1,5 +1,5 @@
 [Header]
-Data File Name	C:\GCMSsolution\Data\Salvia_officinalis_EssOil\Data\Sage_EssOil_Sample3_16-04-2023.qgd
+Data File Name	C:\GCMSsolution\Data\Example\Data\example_gcms_4.qgd
 Output Date	26/04/2023
 Output Time	16:07:19
 
@@ -15,7 +15,7 @@ Operator Name	Admin
 Analyzed	16/04/2023 23:13:15
 Type	Unknown
 Level	1
-Sample Name	Sage_EssOil_HexaneBLANK2_16-04-2023
+Sample Name	example_gcms_4
 Sample ID	
 ISTD Amount 1	1
 ISTD Amount 2	1
@@ -57,9 +57,9 @@ Injection Count	1
 Bar Code	
 
 [Original Files]
-Data File	C:\GCMSsolution\Data\Salvia_officinalis_EssOil\Batches\Sage_EssOil_HexaneBLANK2_16-04-2023.qgd
-Method File	C:\GCMSsolution\Data\Salvia_officinalis_EssOil\Methods\Sage_Analysis_TIC_v3.qgm
-Batch File	C:\GCMSsolution\Data\Salvia_officinalis_EssOil\Batches\Sage_TestBatch2_16-04-2023.qgb
+Data File	C:\GCMSsolution\Data\Example\Data\example_gcms_4.qgd
+Method File	C:\GCMSsolution\Data\Example\Methods\example_gcms_method.qgm
+Batch File	C:\GCMSsolution\Data\Example\Batches\example_gcms_batch.qgb
 Report Format File	
 Tuning File	C:\GCMSsolution\System\Tune1\2023 02 02--2.qgt
 

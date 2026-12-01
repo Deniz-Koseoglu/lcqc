@@ -6,9 +6,11 @@ integration_ui <- function(id, config, i18n) {
     sidebarPanel(
       width = 3,
 
-      # Display the tab title and HELP icon (green)
-      div(id = "tab5_title_div", style = "vertical-align:center;", fluidRow(column(10, h3(i18n$t("Integration"), style = "margin-top:0;")),
-                                                                            column(2, uiOutput(ns("tab5_HELP"))))),
+      # Display the tab title and HELP icon
+      div(id = "tab5_title_div",
+             style = "display:flex; align-items:center; gap:8px; margin-bottom:10px;",
+             h3(i18n$t("Integration"), style = "margin:0; line-height:1;"),
+             uiOutput(ns("tab5_HELP"), inline = TRUE)),
 
       tabsetPanel(
         id = ns("integration_options"),
@@ -16,46 +18,41 @@ integration_ui <- function(id, config, i18n) {
           value = "tab5_panel_basic",
           title = i18n$t("Basic"),
           div(
-
-            actionButton(ns("integration_basic_intro"),
-              "",
-              style = "float: right; margin-top: -2px; margin-right:15px;",
-              icon = icon("info-circle"),
-              class = "btn-light btn-xs"
-            )
-          ),
-          div(
             id = ns("integration_method_div"),
-            uiOutput(ns("integration_method"))
+            uiOutput(ns("integration_method_ui"))
           ),
           div(
             id = ns("auto_crit_width_div"),
-            checkboxInput(ns("auto_crit_width_int"), i18n$t("Determine critical width automatically"), value = config$integ$manual_crit$value)
+            uiOutput(ns("auto_crit_width_int_ui"))
           ),
           conditionalPanel(
             condition = "!input['integration-auto_crit_width_int']",
             div(
               id = ns("manual_width_int_div"),
-              textInput(ns("manual_width_int"), i18n$t("Critical Width"), value = config$integ$crit_w$value)
+              # Task 18b: converted from textInput to range_badge_input.
+              # The previous textInput accepted either a number or the
+              # literal string "auto" — but "auto" is already covered
+              # by the auto_crit_width_int checkbox above, so accepting
+              # the string here was redundant. Upper bound is reactive
+              # (floor(N/5) where N = chromatogram length). allow_na is
+              # FALSE: the user explicitly opted out of auto, so they
+              # need to enter a number.
+              uiOutput(ns("manual_width_int_ui"))
             )
           ),
           div(
             id = ns("apply_integration_basic_div"),
-            actionButton(ns("apply_integration"), i18n$t("Apply Integration"), icon = icon("play"))
+            # Task 18: wrapped in a stable-ID div so the server can
+            # toggle the button's disabled state when range checks fail.
+            div(
+              id = ns("apply_integration_basic_wrapper"),
+              actionButton(ns("apply_integration"), i18n$t("Apply Integration"), icon = icon("play"), class = "btn-primary")
+            )
           )
         ),
         tabPanel(
           value = "tab5_panel_advanced",
           title = i18n$t("Advanced"),
-          div(
-
-            actionButton(ns("integration_advanced_intro"),
-              "",
-              style = "float: right; margin-top: -2px; margin-right:15px;",
-              icon = icon("info-circle"),
-              class = "btn-light btn-xs"
-            )
-          ),
           div(
             id = ns("selected_integration_method_div"),
             fluidRow(
@@ -66,26 +63,62 @@ integration_ui <- function(id, config, i18n) {
           hr(),
           div(
             id = ns("integration_skim_div"),
-            numericInput(ns("integration_skim"), i18n$t("Skim Ratio"), value = config$integ$skim$value, step = 1)
+            # Task 18: range badge + tooltip. allow_na = TRUE since the
+            # value is irrelevant for pdrop integration; only used by
+            # tskim/exskim/gskim methods. Step set fine enough to allow
+            # sub-integer thresholds, since the bound is 0.001.
+            uiOutput(ns("integration_skim_ui"))
           ),
           div(
             id = ns("integration_dyson_div"),
-            numericInput(ns("integration_dyson"), i18n$t("Dyson Criterion"), value = config$integ$dyson$value, step = 1)
+            # Task 18: range badge + tooltip. allow_na = TRUE — same
+            # rationale as skim.
+            uiOutput(ns("integration_dyson_ui"))
           ),
           div(
             id = ns("apply_integration_advanced_div"),
-            actionButton(ns("apply_integration"), i18n$t("Apply Integration"), icon = icon("play"))
+            # Task 18: wrapped in a stable-ID div so the server can
+            # toggle the button's disabled state when range checks fail.
+            # A second copy of the Basic tab's button: it clicks that button
+            # (one input per id; two buttons with one id clashed).
+            div(
+              id = ns("apply_integration_advanced_wrapper"),
+              lcqc_click_copy(ns("apply_integration"), i18n$t("Apply Integration"), icon = icon("play"), class = "btn-primary")
+            )
           )
         )
       )
     ),
     mainPanel(
       width = 9,
+      # Output sub-tab area gated by sync$integration$completed via the
+      # output flag tab5_ready. See the tab4 module for the rationale.
       tabsetPanel(
         id = ns("integration_output_display"),
-        tabPanel(i18n$t("Integration Plot"), plotlyOutput(ns("integration_plot"))),
-        tabPanel(i18n$t("Results Table"), DT::dataTableOutput(ns("integration_results_table"))),
-        tabPanel(i18n$t("Summary"), htmlOutput(ns("integration_information_text")))
+        tabPanel(i18n$t("Integration Plot"),
+          conditionalPanel(condition = "!output.tab5_ready", ns = ns,
+            empty_state_div("chart-area",
+              i18n$t("Output data will appear here"),
+              i18n$t("Click \"Apply Integration\" to generate output."))),
+          conditionalPanel(condition = "output.tab5_ready", ns = ns,
+            plotlyOutput(ns("integration_plot")))
+        ),
+        tabPanel(i18n$t("Results Table"),
+          conditionalPanel(condition = "!output.tab5_ready", ns = ns,
+            empty_state_div("table",
+              i18n$t("Output data will appear here"),
+              i18n$t("Click \"Apply Integration\" to generate output."))),
+          conditionalPanel(condition = "output.tab5_ready", ns = ns,
+            DT::dataTableOutput(ns("integration_results_table")))
+        ),
+        tabPanel(i18n$t("Summary"),
+          conditionalPanel(condition = "!output.tab5_ready", ns = ns,
+            empty_state_div("file-alt",
+              i18n$t("Output data will appear here"),
+              i18n$t("Click \"Apply Integration\" to generate output."))),
+          conditionalPanel(condition = "output.tab5_ready", ns = ns,
+            htmlOutput(ns("integration_information_text")))
+        )
       )
     )
   )

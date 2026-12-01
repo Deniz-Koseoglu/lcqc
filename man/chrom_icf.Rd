@@ -30,7 +30,7 @@ One or more of: \code{"Nelder-Mead"}, \code{"BFGS"}, \code{"L-BFGS-B"}, \code{"S
 
 \item{reprs}{A \strong{named} \code{character} vector of model representations (where more than one is available).
 Names must be present in \code{method}. Currently available representations are:
-EMG (\code{"emg1"} or \code{"emg2"}).}
+EMG (\code{"emg1"} or \code{"emg2"}; both give the same curve, see \strong{Details}).}
 
 \item{modres}{A \code{logical} switch which determines whether baseline-resolved peaks are modeled (\code{FALSE} by default).}
 
@@ -84,7 +84,13 @@ component into the Gaussian model and is by far the most popular approach to mod
 Sometimes also written as (Li, 1997):
 \deqn{H_{emg} = A/2\tau\times e^{(\sigma^2/2\tau^2 + (t_0-t_R)/\tau)}\times(1+erf((t_R-t_0)/\sqrt{2\sigma} - \sigma/\sqrt{2\tau}))}
 Where new parameters \eqn{A} and \eqn{\tau} are, respectively, the peak area and the exponential time constant, which is negative
-for fronting peaks and positive for tailing peaks. The EMG model takes longer than GS or EGH to compute and appears to be less stable.
+for fronting peaks and positive for tailing peaks. The two expressions are mathematically equal, so both EMG representations
+(\code{"emg1"} and \code{"emg2"}) give the same curve; it is evaluated in a form that cannot overflow, and for a negative
+\eqn{\tau} the mirrored (fronting) curve is used. The fit starts from \eqn{\tau = \sigma}. The EMG model takes longer than GS or
+EGH to compute.
+
+The modelled curve of a peak is never negative for any of the models (the peak height or area is used as an absolute value),
+so the integrated peak areas cannot be negative.
 
 The EGH model (Lan & Jorgenson, 2001; Li, 2002) is a simplified empirical equation that also accommodates fronting and tailing
 peaks by including a truncated exponential component into the equation:

@@ -22,3 +22,10 @@ daha iyi performans gösterir, ancak daha geniş pikleri bozabilir.
 Burada yumuşatma **nokta** ve **geçiş** sayısı ayarlanabilir (varsayılan 3 ve 3'tür). Alternatif olarak, 
 bunlar LCQC için geliştirilen yinelemeli bir algoritma kullanılarak otomatik olarak belirlenebilir. 
 Otomatik belirleme seçilirse, optimizasyona başlamak için tahmini bir nokta ve geçiş sayısı sağlanmalıdır.
+
+---
+
+#### Kaynakça
+
+Savitsky, A., Golay, M.J.E. (1964). 'Smoothing and Differentiation of Data by Simplified Least Squares Procedures', *Analytical Chemistry* **36** (8), pp. 1627-1639. DOI: <https://doi.org/10.1021/ac60214a047>.
+

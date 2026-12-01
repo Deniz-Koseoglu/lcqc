@@ -60,4 +60,27 @@ Burada $y_i$, $\hat{y}_i$ ve $n$ sırasıyla orijinal sinyal, modellenmiş eğri
 : Yinelemeli uydurma sırasında yakınsamaya ulaşmak için kullanılan algoritma(lar). Seçenekler arasında **Nelder-Mead**, **Broyden-Fletcher-Goldfarb-Shanno (BFGS)** ve kutu kısıtlamalı varyantı ile **Benzetimli Tavlama** bulunur. Varsayılan olarak tüm algoritmalar kullanılır ve **RMSE**'ye göre her pik için en iyi performans gösteren seçilir.
 
 **EMG gösterimi**
-: **EMG1**'in varsayılan ve **EMG2**'nin Lee *et al.* ([1997](https://www.doi.org/10.1021/ac970481d)) tarafından yazılan form olduğu EMG denkleminin biçimini seçer. Daha fazla ayrıntı için yukarıdaki EMG denklemlerine bakın.
+: **EMG1**'in varsayılan ve **EMG2**'nin Lee *et al.* ([1997](https://www.doi.org/10.1021/ac970481d)) tarafından yazılan form olduğu EMG denkleminin biçimini seçer. Daha fazla ayrıntı için yukarıdaki EMG denklemlerine bakın. İki biçim matematiksel olarak eşittir, bu nedenle her iki seçenek de aynı eğriyi verir. Bir pikin uydurulan eğrisi hiçbir modelde negatif olmaz; dolayısıyla pik alanları negatif olamaz.
+
+Bir pik grubunun uydurması başarısız olursa, bir mesaj bunu (biliniyorsa o grubun pikleriyle birlikte) belirtir ve ne denenebileceğini önerir: başka modeller veya optimizasyon yöntemleri, manuel olarak ayarlanan bir kritik genişlik ya da **4. Pik Algılama** sekmesindeki **Manuel Pik Filtreleme** ile bu piklerin bazılarının hariç tutulması. Hariç tutulan pikler değiştiğinde dekonvolüsyon sonuçları silinir ve yeni bir dekonvolüsyondan önce entegrasyonun yeniden uygulanması gerekir.
+
+---
+
+#### Kaynakça
+
+Caballero, R.D., García-Álvarez-Coque, M.C., Baeza-Baeza, J.J. (2002). 'Parabolic-Lorentzian modified Gaussian model for describing and deconvolving chromatographic peaks', *Journal of Chromatography A* **954** (1), pp. 59-76. DOI: <https://doi.org/10.1016/S0021-9673(02)00194-2>.
+
+Johnsen, L.G., Skov, T., Houlberg, U., Bro, R. (2013). 'An automated method for baseline correction, peak finding and peak grouping in chromatographic data', *Analyst* **138** (12), pp. 3502-3511. DOI: <https://doi.org/10.1039/C3AN36276K>.
+
+Kalambet, Y., Kozmin, Y., Mikhailova, K., Nagaev, I., Tikhonov, P. (2011). 'Reconstruction of Chromatographic Peaks using the Exponentially Modified Gaussian Function', *Journal of Chemometrics* **25** (7), pp. 352-356. DOI: <https://doi.org/10.1002/cem.1343>.
+
+Lan, K., Jorgenson, J.W. (2001). 'A Hybrid of Exponential and Gaussian Functions as a Simple Model of Asymmetric Chromatographic Peaks', *Journal of Chromatography A* **915** (1), pp. 1-13. DOI: <https://doi.org/10.1016/S0021-9673(01)00594-5>.
+
+Li, J. (1995). 'A Simplified Exponentially Modified Gaussian Function for Modeling Chromatographic Peaks', *Journal of Chromatographic Science* **33**, pp. 568-572. DOI: <https://doi.org/10.1093/chromsci/33.10.568>.
+
+Li, J. (1997). 'Development and Evaluation of Flexible Empirical Peak Functions for Processing Chromatographic Peaks', *Analytical Chemistry* **69**, pp. 4452-4462. DOI: <https://doi.org/10.1021/ac970481d>.
+
+Li, J. (2002). 'Comparison of the Capability of Peak Functions in Describing Real Chromatographic Peaks', *Journal of Chromatography A* **952** (1), pp. 63-70. DOI: <https://doi.org/10.1016/S0021-9673(02)00090-0>.
+
+Nikitas, P., Pappa-Louisi, A., Papageorgiou, A. (2001). 'On the Equations Describing Chromatographic Peaks and the Problem of the Deconvolution of Overlapped Peaks', *Journal of Chromatography A* **912** (1), pp. 13-29. DOI: <https://doi.org/10.1016/S0021-9673(01)00524-6>.
+

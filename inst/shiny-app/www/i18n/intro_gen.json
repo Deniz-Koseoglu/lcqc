@@ -56,9 +56,9 @@
       "tr": "Bu modül, kromatogram sinyalinizi iyileştirmek için yumuşatma yöntemleri uygulamak için kullanılır."
     },
     {
-      "en": "Use this to import chromatographic data in .CSV or .TXT format.",
-      "ru": "Используйте это для импорта хроматографических данных в формате .CSV или .TXT.",
-      "tr": "Kromatografik verileri .CSV veya .TXT formatında içe aktarmak için bunu kullanın."
+      "en": "Use this to import chromatographic data from instrument files (Shimadzu .lcd/.gcd/.qgd/.txt or ANDI/AIA .cdf) or simple two-column .CSV files.",
+      "ru": "Используйте это для импорта хроматографических данных из файлов приборов (Shimadzu .lcd/.gcd/.qgd/.txt или ANDI/AIA .cdf) или из простых двухстолбцовых CSV-файлов.",
+      "tr": "Kromatografik verileri cihaz dosyalarından (Shimadzu .lcd/.gcd/.qgd/.txt veya ANDI/AIA .cdf) ya da basit iki sütunlu .CSV dosyalarından içe aktarmak için bunu kullanın."
     },
     {
       "en": "Use this to select the language of the interface and the .PDF report.",

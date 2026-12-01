@@ -97,7 +97,7 @@
     },
     {
       "en": "Basics",
-      "tr": "Temeller",
+      "tr": "Temel",
       "ru": "Основы"
     },
     {
@@ -159,6 +159,86 @@
       "en": "Summary Information",
       "tr": "Özet Bilgiler",
       "ru": "Сводная Информация"
+    },
+    {
+      "en": "Select the method(s) for calculating peak asymmetry, such as USP Tailing Factor (Tf), Asymmetry Factor (As), or Total Peak Analysis (TPA).",
+      "ru": "Выберите метод(ы) расчёта асимметрии пиков: фактор хвостования USP (Tf), фактор асимметрии (As) или полный анализ пиков (TPA).",
+      "tr": "USP Kuyrukluluk Faktörü (Tf), Asimetri Faktörü (As) veya Toplam Pik Analizi (TPA) gibi pik asimetrisini hesaplamak için yöntem(ler)i seçin."
+    },
+    {
+      "en": "Specify which detected peaks should be included in the symmetry analysis, using ranges or comma-separated indices.",
+      "ru": "Укажите, какие обнаруженные пики включить в анализ симметрии, используя диапазоны или индексы через запятую.",
+      "tr": "Simetri analizine dahil edilecek tespit edilen pikleri aralıklar veya virgülle ayrılmış indeksler kullanarak belirtin."
+    },
+    {
+      "en": "Choose whether the critical width used to define peak boundaries should be determined automatically or entered manually.",
+      "ru": "Выберите, определять критическую ширину для границ пиков автоматически или вручную.",
+      "tr": "Pik sınırlarını tanımlamak için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
+    },
+    {
+      "en": "Manual value for the critical width used to determine peak boundaries during symmetry analysis.",
+      "ru": "Ручное значение критической ширины, используемое при определении границ пиков для анализа симметрии.",
+      "tr": "Simetri analizi sırasında pik sınırlarını belirlemek için kullanılan kritik genişlik için manuel değer."
+    },
+    {
+      "en": "Include peak half-widths and related measurements in the results table.",
+      "ru": "Включать в таблицу результатов полуширины пиков и связанные измерения.",
+      "tr": "Sonuç tablosuna pik yarı genişliklerini ve ilgili ölçümleri dahil edin."
+    },
+    {
+      "en": "Select the optimization method used for iterative Gaussian fitting, particularly relevant for Total Peak Analysis (TPA).",
+      "ru": "Выберите метод оптимизации для итеративной подгонки гауссиан, особенно актуальный для Total Peak Analysis (TPA).",
+      "tr": "Yinelemeli Gauss uydurma için kullanılan optimizasyon yöntemini seçin; özellikle Toplam Pik Analizi (TPA) için geçerlidir."
+    },
+    {
+      "en": "Use Visual Select to choose peaks",
+      "ru": "Используйте визуальный выбор для выбора пиков",
+      "tr": "Pikleri seçmek için Detaylı Seçim kullanın"
+    },
+    {
+      "en": "Peak indices to model. Use Visual Select or Include all resolved peaks buttons to choose peaks.",
+      "ru": "Индексы пиков для моделирования. Используйте Визуальный выбор или кнопку Включить все разрешённые пики для выбора.",
+      "tr": "Modellenecek pik indeksleri. Pikleri seçmek için Detaylı Seçim veya Tüm çözülmüş pikleri dahil et düğmelerini kullanın."
+    },
+    {
+      "en": "Specify which detected peaks should be included in the symmetry analysis. Use the buttons below to select peaks.",
+      "ru": "Укажите, какие обнаруженные пики включить в анализ симметрии. Используйте кнопки ниже для выбора пиков.",
+      "tr": "Simetri analizine dahil edilecek tespit edilen pikleri belirtin. Pikleri seçmek için aşağıdaki düğmeleri kullanın."
+    },
+    {
+      "en": "%d of %d peaks were excluded prior to peak symmetry analysis (Peak IDs: %s).",
+      "ru": "%d из %d пиков были исключены перед анализом симметрии (ID пиков: %s).",
+      "tr": "%d adet pik (toplam %d), simetri analizinden önce hariç tutuldu (Pik ID'leri: %s)."
+    },
+    {
+      "en": "Peak asymmetry calculation method",
+      "ru": "Метод расчёта асимметрии пика",
+      "tr": "Pik asimetrisi hesaplama yöntemi"
+    },
+    {
+      "en": "Algorithm for Gaussian fitting",
+      "ru": "Алгоритм гауссовой аппроксимации",
+      "tr": "Gauss uydurma algoritması"
+    },
+    {
+      "en": "Automatically compute the optimal critical width based on the chromatogram length.",
+      "ru": "Автоматически рассчитать оптимальную критическую ширину на основе длины хроматограммы.",
+      "tr": "Kromatogram uzunluğuna göre optimal kritik genişliği otomatik olarak hesapla."
+    },
+    {
+      "en": "Manual critical width for peak symmetry analysis. Must be within the valid range.",
+      "ru": "Ручная критическая ширина для анализа симметрии пиков. Значение должно быть в допустимом диапазоне.",
+      "tr": "Pik simetrisi analizi için manuel kritik genişlik. Geçerli aralık içinde olmalıdır."
+    },
+    {
+      "en": "Display peak width measurements (A and B values) at different height percentages in the results table.",
+      "ru": "Отображать измерения ширины пиков (значения A и B) при разных процентах высоты в таблице результатов.",
+      "tr": "Sonuç tablosunda farklı yükseklik yüzdelerinde pik genişliği ölçümlerini (A ve B değerleri) görüntüle."
+    },
+    {
+      "en": "Enter peak indices to model (e.g., 1,2,5:7 or 'all'). Only baseline-resolved peaks are eligible for TPA.",
+      "ru": "Введите индексы пиков для моделирования (напр. 1,2,5:7 или 'all'). Для TPA подходят только пики, разрешённые по базовой линии.",
+      "tr": "Modellenecek pik indekslerini girin (ör. 1,2,5:7 veya 'all'). TPA için yalnızca taban çizgisi ile ayrılmış pikler uygundur."
     }
   ]
 }

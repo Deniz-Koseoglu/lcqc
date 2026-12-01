@@ -69,6 +69,71 @@
       "en": "Cancel",
       "ru": "Отмена",
       "tr": "İptal"
+    },
+    {
+      "en": "Select All",
+      "ru": "Выбрать все",
+      "tr": "Tümünü Seç"
+    },
+    {
+      "en": "Deselect All",
+      "ru": "Снять все",
+      "tr": "Tümünü Bırak"
+    },
+    {
+      "en": "Previously selected: ",
+      "ru": "Ранее выбрано: ",
+      "tr": "Önceden seçilen: "
+    },
+    {
+      "en": "Settings exported successfully as ",
+      "ru": "Настройки успешно экспортированы как ",
+      "tr": "Ayarlar başarıyla dışa aktarıldı: "
+    },
+    {
+      "en": "Data Import",
+      "ru": "Импорт данных",
+      "tr": "Veri İçe Aktarma"
+    },
+    {
+      "en": "Baseline Correction",
+      "ru": "Коррекция базовой линии",
+      "tr": "Temel Çizgi Düzeltme"
+    },
+    {
+      "en": "Smoothing",
+      "ru": "Сглаживание",
+      "tr": "Yumuşatma"
+    },
+    {
+      "en": "Peak Detection",
+      "ru": "Обнаружение пиков",
+      "tr": "Pik Algılama"
+    },
+    {
+      "en": "Integration",
+      "ru": "Интеграция",
+      "tr": "Entegrasyon"
+    },
+    {
+      "en": "Deconvolution",
+      "ru": "Деконволюция",
+      "tr": "Dekonvolüsyon"
+    },
+    {
+      "en": "Peak Symmetry",
+      "ru": "Симметрия пиков",
+      "tr": "Pik Simetrisi"
+    },
+    {
+      "en": "Performance Metrics",
+      "ru": "Показатели производительности",
+      "tr": "Performans Metrikleri"
+    },
+    {
+      "en": "Reporting",
+      "ru": "Отчетность",
+      "tr": "Raporlama"
     }
   ]
 }

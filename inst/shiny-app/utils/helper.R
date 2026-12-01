@@ -155,41 +155,57 @@ merge_translation_jsons <- function(
         print(paste0("merge_translation_jsons is running. Output file: ", output_filepath)) # Debug print
     }
 
-    # 1. Read existing translation.json to extract special keys and current translations
-    existing_translations <- list()
+    # 1. Pull special keys (languages, cultural_date_format) from the
+    # existing translation.json IF it exists — these come from a top-level
+    # config not present in per-tab JSONs and we want to preserve them.
+    #
+    # NOTE: we deliberately do NOT seed merged_translation_list from the
+    # existing file. The previous behaviour was additive-only: any
+    # translation entry in the old translation.json was kept forever,
+    # even if the per-tab JSON had since been edited. That caused stale
+    # translations (and likely the tooltip "length-3 in coercion" crash
+    # when shiny.i18n indexed into a duplicated-rownames data.frame).
+    # Now the merge always rebuilds the translation block fresh from the
+    # per-tab JSON files on every run.
+    # Safe defaults for the special keys (cultural_date_format,
+    # languages). These get used when translation.json is missing or
+    # unreadable — for instance when the user deletes it to force a
+    # clean rebuild after editing per-tab JSONs. Without these defaults
+    # the merged file would have no header and the i18n Translator
+    # would not know which languages exist, breaking the app at startup.
+    special_key_defaults <- list(
+        cultural_date_format = "%d-%m-%Y",
+        languages = list("en", "ru", "tr")
+    )
     special_key_values <- list()
     if (file.exists(output_filepath)) {
         tryCatch({
             current_main_json <- jsonlite::read_json(output_filepath, simplifyVector = FALSE)
-            if (!is.null(current_main_json$translation)) {
-                existing_translations <- current_main_json$translation
-            }
             for (key in special_keys) {
                 if (!is.null(current_main_json[[key]])) {
                     special_key_values[[key]] <- current_main_json[[key]]
                 }
             }
-            if (verbose) {
-                print(paste0("Read ", length(existing_translations), " translation entries from existing ", output_filename, " file.")) # Debug print
-            }
         }, error = function(e) {
-            message("Warning: Could not read existing ", output_filename, " file. Error: ", e$message)
+            message("Warning: Could not read existing ", output_filename, " for special keys. Error: ", e$message)
         })
     }
-
-    # Create a lookup map for existing translations using the English text as key
-    # This assumes English text is unique for each translation entry
-    existing_lookup <- list()
-    for (item in existing_translations) {
-        if (!is.null(item$en)) {
-            existing_lookup[[item$en]] <- item
+    # Fill in any missing special keys from the defaults. This is what
+    # makes deleting translation.json safe.
+    for (key in special_keys) {
+        if (is.null(special_key_values[[key]]) && !is.null(special_key_defaults[[key]])) {
+            special_key_values[[key]] <- special_key_defaults[[key]]
         }
     }
 
-    # 2. Discover and read all other JSON files
+    # 2. Discover and read all other JSON files. Build the merged list
+    # from scratch each run; within-run dedup by English key prevents a
+    # single key appearing twice if the same key was (accidentally)
+    # placed in multiple per-tab JSONs.
     all_files <- list.files(dir_path, pattern = "\\.json$", full.names = TRUE)
     files_to_merge <- setdiff(all_files, output_filepath)
-    merged_translation_list <- existing_translations
+    merged_translation_list <- list()
+    existing_lookup <- list()
     if (verbose) {
         print(paste0("Number of files to merge: ", length(files_to_merge))) # Debug print
     }
@@ -206,15 +222,15 @@ merge_translation_jsons <- function(
             if (!is.null(json_data$translation)) {
                 for (item in json_data$translation) {
                     if (!is.null(item$en) && is.null(existing_lookup[[item$en]])) {
-                        # Only add if the English translation does not already exist in the main file
+                        # Only add if not already seen in THIS merge run.
                         merged_translation_list <- c(merged_translation_list, list(item))
-                        existing_lookup[[item$en]] <- item # Add to lookup to prevent future duplicates
+                        existing_lookup[[item$en]] <- item
                         if (verbose) {
-                            print(paste0("New translation added (EN): ", item$en)) # Debug print for new translations
+                            print(paste0("Translation added (EN): ", item$en))
                         }
                     } else if (!is.null(item$en)) {
                         if (verbose) {
-                            print(paste0("Translation already exists (EN): ", item$en)) # Debug print for existing translations
+                            print(paste0("Duplicate skipped (EN): ", item$en))
                         }
                     }
                 }
@@ -319,6 +335,22 @@ toggle_tab_enabled <- function(
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#FUNCTION: Which of the later tabs are open
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# The later tabs and the step each one needs (sync$<step>$completed).
+lcqc_tab_needs <- c(bline = "infile", smooth = "baseline", pdet = "smoothing", integ = "peak_detection",
+                    dconv = "integration", psym = "integration", perf = "integration", rpr = "metrics")
+# TRUE/FALSE for each later tab, from 'done': a list of the steps' completed
+# flags (infile, baseline, smoothing, ...). A tab is open while there is an
+# input chromatogram and the step it needs is done. The Data Import tab marks
+# all later steps as not done whenever the chromatogram it passes on changes,
+# so 'done' always refers to the chromatogram in use.
+lcqc_open_tabs <- function(done) {
+  ok <- function(step) isTRUE(done[[step]])
+  vapply(lcqc_tab_needs, function(step) ok("infile") && ok(step), logical(1))
+}
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #FUNCTION: ShinyJs disableTab extension
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 distabs <- function() {
@@ -351,4 +383,156 @@ css <- "
 }
 "
 return(list(jscode = jscode, css = css))
+}
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# DATATABLE HELPER FUNCTIONS
+#
+# These functions reduce boilerplate in server modules that render DataTables.
+# They centralize the language strings and button configurations so any future
+# changes (new buttons, new translations) only need to be made in one place.
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+#' Create DataTable language configuration
+#'
+#' Returns a list suitable for the `language` option of DT::datatable().
+#' All strings are translated via the provided i18n object.
+#'
+#' @param i18n The i18n translator object (reactive or non-reactive).
+#'             If you have i18n_r() (the reactive wrapper), pass i18n_r()
+#'             to get the unwrapped translator.
+#' @return A list of DataTables language options.
+#'
+#' @examples
+#' \dontrun{
+#' # In a reactive context (e.g., renderDT):
+#' tablang <- reactive({ create_datatable_language(i18n_r()) })
+#'
+#' DT::datatable(data, options = list(language = tablang()))
+#' }
+create_datatable_language <- function(i18n) {
+  list(
+    sDecimal = i18n$t("."),
+    sInfoThousands = i18n$t(","),
+    sProcessing = i18n$t("Processing..."),
+    sSearch = i18n$t("Search:"),
+    sLengthMenu = i18n$t("Show _MENU_ entries"),
+    sInfo = i18n$t("Showing _START_ to _END_ of _TOTAL_ entries"),
+    sInfoEmpty = i18n$t("Showing 0 to 0 of 0 entries"),
+    sInfoFiltered = i18n$t("(filtered from _MAX_ total entries)"),
+    sInfoPostFix = "",
+    sLoadingRecords = i18n$t("Loading..."),
+    sZeroRecords = i18n$t("No matching records found"),
+    sEmptyTable = i18n$t("No data available in table"),
+    oPaginate = list(
+      sFirst = i18n$t("First"),
+      sPrevious = i18n$t("Previous"),
+      sNext = i18n$t("Next"),
+      sLast = i18n$t("Last")
+    ),
+    oAria = list(
+      sSortAscending = i18n$t(": activate to sort column ascending"),
+      sSortDescending = i18n$t(": activate to sort column descending")
+    )
+  )
+}
+
+#' Create DataTable export buttons configuration
+#'
+#' Returns a list of button configurations for DT's Buttons extension.
+#' Includes Copy, CSV, Excel, and PDF buttons with translated labels and
+#' timestamped filenames.
+#'
+#' @param i18n The i18n translator object (reactive or non-reactive).
+#' @param table_name Base name for exported files (e.g., "chromatogram").
+#'                   The actual filename will include a timestamp.
+#' @return A list of button configurations for the `buttons` option.
+#'
+#' @examples
+#' \dontrun{
+#' # In a DT::datatable() call:
+#' DT::datatable(data,
+#'   extensions = "Buttons",
+#'   options = list(
+#'     dom = "Bfrtip",
+#'     buttons = create_datatable_buttons(i18n_r(), "results")
+#'   )
+#' )
+#' }
+create_datatable_buttons <- function(i18n, table_name) {
+  list(
+    list(
+      extend = "copy",
+      text = i18n$t("Copy"),
+      titleAttr = i18n$t("Copy"),
+      action = copy_button_no_popup(
+        copy_label = i18n$t("Copy"),
+        copied_label = i18n$t("Copied!")
+      )
+    ),
+    list(extend = "csv", filename = generate_filename_with_timestamp(table_name)),
+    list(extend = "excel", filename = generate_filename_with_timestamp(table_name)),
+    list(extend = "pdf", filename = generate_filename_with_timestamp(table_name))
+  )
+}
+
+#' Generate a filename with timestamp
+#'
+#' Creates a filename with the current date/time appended for unique exports.
+#'
+#' @param base_name Base name for the file (e.g., "chromatogram", "results").
+#' @return A string like "chromatogram_2024-01-15_14-30-25".
+generate_filename_with_timestamp <- function(base_name) {
+  paste0(base_name, "_", format(Sys.time(), "%Y-%m-%d_%H-%M-%S"))
+}
+
+# Hang-proof replacement for shinyFiles::getVolumes()() — builds the shinyFiles directory-picker roots
+# WITHOUT letting a slow drive stall app startup. Every stock enumeration method BLOCKS on this machine:
+# shinyFiles shells out to `wmic logicaldisk get VolumeName`, and probing letters via dir.exists() or asking
+# .NET's GetLogicalDrives() all stall for ~2-3 MINUTES on G:, which is a Google Drive (a cloud virtual drive
+# whose first touch wakes the sync engine). Both the export module (export_server.R) and the report module
+# (tab9_report_server.R) build their roots EAGERLY at init (volumes <- c(Home = ..., getVolumes()())), so that
+# stall freezes server() before waiter_hide() runs and the app is stuck forever on the loading splash.
+#
+# Strategy: (1) env-derived roots (pure string ops, zero filesystem access) are ALWAYS included — the system
+# drive, the home drive, and the drive the app runs from. (2) To also surface other LOCAL drives (e.g. D:)
+# without risking the hang, a short-lived CHILD process probes A..Z IN ORDER and appends each existing letter
+# as it finds it; the parent gives it a brief window, then kills it and harvests whatever it confirmed. Fast
+# local drives are recorded before the probe reaches a slow cloud/virtual drive and hangs, so they're
+# included and the slow one is simply skipped. The APP process never stats any drive. Cached per session.
+.lcqc_vol_cache <- new.env(parent = emptyenv())
+lcqc_get_volumes <- function() {
+  if (.Platform$OS.type != "windows") return(c(Computer = "/"))
+  if (!is.null(.lcqc_vol_cache$v)) return(.lcqc_vol_cache$v)
+
+  as_root <- function(p) {
+    p <- toupper(trimws(p))
+    if (grepl("^[A-Z]:", p)) paste0(substr(p, 1, 2), "/") else NA_character_
+  }
+  drives <- stats::na.omit(c(
+    as_root(Sys.getenv("SystemDrive")),   # usually C:
+    as_root(Sys.getenv("HOMEDRIVE")),     # user's home drive
+    as_root(getwd())                      # the drive the app is running from (e.g. the data/app drive)
+  ))
+
+  # Discover other local drive letters via a kill-after-timeout child probe (see note above). Any drive that
+  # hangs (e.g. a Google Drive mount) is never reached in time and is simply left out — no stall > the budget.
+  if (requireNamespace("callr", quietly = TRUE)) {
+    extra <- tryCatch({
+      tf <- tempfile(fileext = ".txt")
+      p <- callr::r_bg(function(f) {
+        for (L in LETTERS) if (dir.exists(paste0(L, ":/"))) cat(L, ":/\n", sep = "", file = f, append = TRUE)
+      }, args = list(f = tf))
+      p$wait(timeout = 2500)
+      if (p$is_alive()) p$kill()
+      if (file.exists(tf)) toupper(trimws(readLines(tf, warn = FALSE))) else character(0)
+    }, error = function(e) character(0))
+    drives <- c(drives, extra[nzchar(extra)])
+  }
+
+  drives <- sort(unique(drives))
+  if (length(drives) == 0) drives <- "C:/"
+  res <- stats::setNames(drives, sub("/$", "", drives))
+  .lcqc_vol_cache$v <- res
+  res
 }

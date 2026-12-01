@@ -8,7 +8,9 @@ Description: LCQC is used to automatically detect, process, and analyze chromato
     for various metrics relevant to quality control of liquid chromatographic (HPLC) columns. 
     Functions for baseline correction, chromatogram smoothing, peak detection and integration,
     non-linear iterative curve fitting (peak deconvolution), performance metric calculations,
-    and automated reporting are included.
+    and automated reporting are included. Chromatograms are imported natively (in pure R) from
+    Shimadzu binary data files (.lcd including PDA 3D data, .gcd, .qgd), Shimadzu ASCII exports,
+    and vendor-neutral ANDI/AIA netCDF (.cdf) files.
 License: MIT + file LICENSE
 URL: https://github.com/Deniz-Koseoglu/lcqc
 Depends: 
@@ -18,6 +20,7 @@ Imports:
     stats,
     graphics,
     grDevices,
+    grid,
     stringr,
     fs (>= 1.6.3),
     devtools (>= 2.4.5),
@@ -27,7 +30,7 @@ Imports:
     scales (>= 1.2.1),
     nloptr (>= 2.0.3),
     akima (>= 0.6.3.4),
-    quarto (>= 1.4.4),
+    quarto (>= 1.5.1),
     flextable (>= 0.9.5),
     tibble (>= 3.2.1),
     knitr (>= 1.45),
@@ -36,7 +39,24 @@ Imports:
     lifecycle,
     glue
 Suggests:
+    callr (>= 3.7.0),
+    chromConverter,
+    chromote,
+    jsonlite,
+    ncdf4,
+    pdftools,
+    pkgload,
+    processx,
+    ps,
+    R6,
+    RaMS,
+    reticulate,
+    roxygen2,
+    rprojroot,
+    shinyjs,
+    shinytest2,
     testthat (>= 3.2.0),
+    withr,
     rmarkdown (>= 2.25),
     shinyhelper (>= 0.3.2),
     shiny (>= 1.11.1),
@@ -54,7 +74,7 @@ Suggests:
     plotly(>= 4.11.0),
     shinyFiles(>= 0.9.3),
     DT (>= 0.34.0)
-SystemRequirements: Quarto (https://quarto.org/docs/download/)
+SystemRequirements: Quarto (https://quarto.org/docs/download/; optional, only for the 'quarto' engine of lcqc_render)
 VignetteBuilder: knitr
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)

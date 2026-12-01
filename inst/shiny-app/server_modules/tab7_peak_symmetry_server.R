@@ -10,9 +10,17 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
     #Reactive version of i18n
     i18n_r <- reactive({i18n})
 
-    #Help buttons render
+    # Text shown when a step stops with an error: lcqc's plain-language
+    # messages (class 'lcqc_detect_error') are shown on their own,
+    # translated; any other error after the translated 'prefix'.
+    error_text <- function(e, prefix) {
+      tr <- function(x) suppressWarnings(i18n_r()$t(x))
+      if (inherits(e, c("lcqc_detect_error", "lcqc_damaged_file"))) tr(conditionMessage(e)) else paste(tr(prefix), conditionMessage(e))
+    }
+
+    #Help buttons render (consolidated)
     observe_helpers(withMathJax = TRUE)
-    output$tab7_HELP <-  renderUI({ helper(shiny_tag = "", buttonLabel = i18n_r()$t("Okay"), content = i18n_r()$t("tab7_help_en"), type = "markdown", size = "l", style = "color:green; font-size:20px; vertical-align:top; margin-top: 0; margin-right: 3%;") })
+    register_help_buttons(output, i18n_r, list(tab7_HELP = "tab7_help_en"))
 
     #For table translation
     tablang <- reactive({
@@ -48,9 +56,126 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
                "Total Peak Analysis (TPA)")))
     })
 
-    output$symmetry_method <- renderUI({
-      selectInput(ns("symmetry_method"), i18n$t("Modelling Method"),
-                  choices = symm_choices(), selected = config$psym$method$selected, multiple = TRUE)
+    # ---------------------------------------------------------------
+    # Critical Width range check. Only meaningful when the auto
+    # checkbox is OFF — conditionalPanel hides the input otherwise.
+    # Max bound reactive on chromatogram length (floor(N/5)).
+    # ---------------------------------------------------------------
+    crit_w_psym_max <- function() {
+      outs <- sync$peak_detection$outputs
+      if (is.null(outs) || is.null(outs$results$Chromatogram)) return(NA_real_)
+      floor(nrow(outs$results$Chromatogram) / 5)
+    }
+    is_symmetry_crit_w_valid <- register_range_check(
+      input, output, session,
+      input_id = "symmetry_crit_w",
+      min_val = 1, max_val = crit_w_psym_max,
+      i18n_r = i18n_r,
+      label_text = function() i18n_r()$t("Critical Width"),
+      allow_na = FALSE
+    )
+
+    symmetry_inputs_valid <- reactive({
+      if (isTRUE(input$auto_crit_width_symm)) TRUE else is_symmetry_crit_w_valid()
+    })
+
+    # Number of detected peaks (from Peak_Extents). Used by the
+    # peak-indices badge below to show "1–N (X left)" countdown
+    # next to the "Peaks" textInput's label. When peaks are excluded,
+    # shows "X peaks left" instead.
+    n_peaks_psym <- function() {
+      outs <- sync$peak_detection$outputs
+      if (is.null(outs) || is.null(outs$results$Peak_Extents)) return(NA_real_)
+      nrow(outs$results$Peak_Extents)
+    }
+
+    # Reactive for count of available (non-excluded) peaks
+    n_available_psym <- function() {
+      outs <- sync$peak_detection$outputs
+      if (is.null(outs) || is.null(outs$results$Peak_Extents)) return(NA_integer_)
+      n_total <- nrow(outs$results$Peak_Extents)
+      excl <- sync$peak_detection$excluded_peaks
+      if (!is.null(excl) && length(excl) > 0) {
+        return(as.integer(n_total - length(excl)))
+      }
+      as.integer(n_total)
+    }
+
+    # Register the badge for the "Peaks" textInput. The returned
+    # reactives are not currently wired into Apply-button logic
+    # because the field is optional (server observer auto-populates
+    # it with resolved peak IDs) — but the badge still gives the
+    # user feedback on what's valid.
+    register_peak_indices_badge(
+      input, output, session,
+      input_id    = "symmetry_peaks_manual",
+      n_peaks     = n_peaks_psym,
+      i18n_r      = i18n_r,
+      n_available = n_available_psym
+    )
+
+    # Disable the Peaks text input - users must use Visual Select or
+    # Include all resolved peaks buttons to change the value.
+    observe({
+      shinyjs::disable(id = "symmetry_peaks_manual")
+    })
+
+    # Visually toggle both Apply Modelling buttons (Basic + Advanced)
+    # in sync with the range check.
+    observe({
+      if (isTRUE(symmetry_inputs_valid())) {
+        shinyjs::enable(id = "apply_symmetry_basic_wrapper")
+        shinyjs::enable(id = "apply_symmetry_advanced_wrapper")
+      } else {
+        shinyjs::disable(id = "apply_symmetry_basic_wrapper")
+        shinyjs::disable(id = "apply_symmetry_advanced_wrapper")
+      }
+    })
+
+    # ---------------------------------------------------------------
+    # Modelled Peaks Plot tab is only meaningful when TPA is selected
+    # (chrom_asym only generates plots for tpa method, see chrom_asym
+    # line ~143). Hide the tab when TPA isn't among selected methods.
+    #
+    # IMPORTANT: input$symmetry_method is built via renderUI() below, so
+    # it's NULL on first server startup. We guard the observer with
+    # req() so it only fires once the input exists. We also use
+    # session$ns() explicitly when calling hideTab/showTab — the
+    # automatic namespacing inside modules has caused issues for some
+    # users, so we resolve the ID at the call site to be safe.
+    # ---------------------------------------------------------------
+    tpa_selected <- reactive({
+      m <- input$symmetry_method
+      if (is.null(m)) return(NULL)  # signal "unknown" — observer won't fire
+      isTRUE(any("tpa" %in% m)) || isTRUE(any("all" %in% m))
+    })
+
+    observe({
+      sel <- tpa_selected()
+      req(!is.null(sel))  # wait until symmetry_method has rendered
+      # Use the namespaced inputId directly. The session= argument
+      # to hideTab/showTab is what handles ns resolution.
+      if (isTRUE(sel)) {
+        showTab(inputId = "deconvolution_asym_output_display",
+                target = "modelled_peaks_plot",
+                session = session)
+      } else {
+        hideTab(inputId = "deconvolution_asym_output_display",
+                target = "modelled_peaks_plot",
+                session = session)
+      }
+    })
+
+    output$symmetry_method_ui <- renderUI({
+      current <- isolate(input$symmetry_method)
+      sel <- if (!is.null(current)) current else config$psym$method$selected
+      selectInput(ns("symmetry_method"),
+                  label = label_tooltip_help(
+                    i18n_r()$t("Modelling Method"),
+                    i18n_r()$t("Peak asymmetry calculation method"),
+                    i18n_r()$t("Select the method(s) for calculating peak asymmetry, such as USP Tailing Factor (Tf), Asymmetry Factor (As), or Total Peak Analysis (TPA)."),
+                    i18n_r()$t("Modelling Method")),
+                  choices = symm_choices(), selected = sel, multiple = TRUE)
     })
 
     symmopt_choices <- reactive({
@@ -59,25 +184,178 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
                             "Nelder-Mead")))
     })
 
-    output$symmetry_optmet <- renderUI({
-      selectInput(ns("symmetry_optmet"), i18n$t("Optimization Method"),
+    output$symmetry_optmet_ui <- renderUI({
+      current <- isolate(input$symmetry_optmet)
+      sel <- if (!is.null(current)) current else config$psym$optmet$selected
+      selectInput(ns("symmetry_optmet"),
+                  label = label_tooltip_help(
+                    i18n_r()$t("Optimization Method"),
+                    i18n_r()$t("Algorithm for Gaussian fitting"),
+                    i18n_r()$t("Select the optimization method used for iterative Gaussian fitting, particularly relevant for Total Peak Analysis (TPA)."),
+                    i18n_r()$t("Optimization Method")),
                   choices = symmopt_choices(),
-                  selected = config$psym$optmet$selected)
+                  selected = sel)
+    })
+
+    # --- Inputs converted to server-rendered for i18n support ---
+
+    output$symmetry_peaks_manual_ui <- renderUI({
+      current <- isolate(input$symmetry_peaks_manual)
+      val <- if (!is.null(current)) current else ""
+      peak_indices_input(
+        ns = ns,
+        input_id = "symmetry_peaks_manual",
+        label_text = i18n_r()$t("Peaks"),
+        value = val,
+        tooltip = i18n_r()$t("Enter peak indices to model (e.g., 1,2,5:7 or 'all'). Only baseline-resolved peaks are eligible for TPA.")
+      )
+    })
+
+    output$auto_crit_width_symm_ui <- renderUI({
+      current <- isolate(input$auto_crit_width_symm)
+      val <- if (!is.null(current)) current else config$psym$manual_crit_s$value
+      checkboxInput(ns("auto_crit_width_symm"),
+                    label = label_with_tooltip(
+                      i18n_r()$t("Determine critical width automatically"),
+                      i18n_r()$t("Automatically compute the optimal critical width based on the chromatogram length.")
+                    ),
+                    value = val)
+    })
+
+    output$symmetry_crit_w_ui <- renderUI({
+      current <- isolate(input$symmetry_crit_w)
+      val <- if (!is.null(current)) current else config$psym$crit_w$value
+      range_badge_input(
+        ns = ns,
+        input_id = "symmetry_crit_w",
+        label_text = i18n_r()$t("Critical Width"),
+        value = val,
+        min_val = 1,
+        max_val = crit_w_psym_max(),
+        step = 1,
+        tooltip = i18n_r()$t("Manual critical width for peak symmetry analysis. Must be within the valid range.")
+      )
+    })
+
+    output$show_widths_ui <- renderUI({
+      current <- isolate(input$show_widths)
+      val <- if (!is.null(current)) current else config$psym$show_widths$value
+      checkboxInput(ns("show_widths"),
+                    label = label_with_tooltip(
+                      i18n_r()$t("Show widths"),
+                      i18n_r()$t("Display peak width measurements (A and B values) at different height percentages in the results table.")
+                    ),
+                    value = val)
     })
 
     #Prevent Lazy-Loading (needed for saved settings to load correctly)
     outputOptions(output, "tab7_HELP", suspendWhenHidden = FALSE)
-    outputOptions(output, "symmetry_method", suspendWhenHidden = FALSE)
-    outputOptions(output, "symmetry_optmet", suspendWhenHidden = FALSE)
+    outputOptions(output, "symmetry_method_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "symmetry_optmet_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "symmetry_peaks_manual_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "auto_crit_width_symm_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "symmetry_crit_w_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "show_widths_ui", suspendWhenHidden = FALSE)
 
-    #TURN OFF OUTPUT SUSPENSION (Avoids errors for objects Shiny sees as HIDDEN)
-    outputOptions(output, "symmetry_optmet", suspendWhenHidden = FALSE)
+    # ------------------------------------------------------------
+    # Output-area gating: see tab4 server for the rationale.
+    # ------------------------------------------------------------
+    output$tab7_ready <- reactive({
+      isTRUE(sync$symmetry$completed)
+    })
+    outputOptions(output, "tab7_ready", suspendWhenHidden = FALSE)
 
-    #Provide numeric peak values when peak selector input is set to "all"
+    observe({
+      # Belt-and-suspenders: addCssClass (works when id maps to a
+      # single element) PLUS sendCustomMessage with the
+      # lcqc_toggle_tabset_disabled handler, which sets inline
+      # styles directly on every <a> inside the tabset's
+      # <ul class='nav-tabs'>. Inline styles are immune to CSS
+      # specificity issues from Bootstrap themes.
+      disabled <- !isTRUE(sync$symmetry$completed)
+      if (disabled) {
+        shinyjs::addCssClass(id = "deconvolution_asym_output_display",
+                             class = "lcqc-output-disabled",
+                             asis = FALSE)
+      } else {
+        shinyjs::removeCssClass(id = "deconvolution_asym_output_display",
+                                class = "lcqc-output-disabled",
+                                asis = FALSE)
+      }
+      session$sendCustomMessage("lcqc_toggle_tabset_disabled", list(
+        id = ns("deconvolution_asym_output_display"),
+        disabled = disabled
+      ))
+    })
+
+    # Auto-populate symmetry_peaks_manual with baseline-resolved peak
+    # IDs whenever peak detection completes. The "all" sentinel from
+    # legacy configs is treated as a request to refresh too.
+    # NOTE: Excluded peaks are filtered out from the results.
+    .resolved_peak_ids <- function() {
+      outs <- sync$peak_detection$outputs
+      if (is.null(outs) || is.null(outs$results$Peak_Extents)) return(integer(0))
+      pe <- outs$results$Peak_Extents
+      # Get baseline-resolved peak IDs (or all if no ptype column)
+      if (!"ptype" %in% colnames(pe)) {
+        ids <- pe$peak
+      } else {
+        ids <- pe$peak[pe$ptype == "B"]
+      }
+      # Exclude any manually excluded peaks
+      excl <- sync$peak_detection$excluded_peaks
+      if (!is.null(excl) && length(excl) > 0) {
+        ids <- ids[!ids %in% excl]
+      }
+      ids
+    }
+
     observe({
       req(sync$peak_detection$outputs)
-      peaknum <- nrow(sync$peak_detection$outputs$results$Peak_Extents)
-      if("all" %in% input$symmetry_peaks_manual) updateTextInput(session, "symmetry_peaks_manual", value = paste0("1:",peaknum))
+      # Also take reactive dependency on excluded_peaks so we update when peaks are excluded
+      excl <- sync$peak_detection$excluded_peaks
+      cur <- input$symmetry_peaks_manual
+      ids <- .resolved_peak_ids()
+      # Only auto-populate if the field is empty, "all", or stale (legacy).
+      if (is.null(cur) || !nzchar(cur) || identical(trimws(cur), "all")) {
+        updateTextInput(session, "symmetry_peaks_manual",
+                        value = paste(ids, collapse = ","))
+      }
+    })
+
+    # Manual Peak Filtering changed (another set of excluded peaks): the
+    # symmetry results may hold peaks that are now excluded, so they are
+    # cleared, and the peak selection is rebuilt from the current peak
+    # detection (resolved peaks minus the excluded ones; re-included peaks
+    # come back). (clear_symmetry is defined below; it runs later.)
+    .last_excl_set <- integer(0)
+    observeEvent(sync$peak_detection$excluded_peaks, {
+      new_set <- sort(unique(as.integer(sync$peak_detection$excluded_peaks)))
+      if (identical(new_set, .last_excl_set)) return()
+      .last_excl_set <<- new_set
+      clear_symmetry()
+      req(sync$peak_detection$outputs)
+      updateTextInput(session, "symmetry_peaks_manual",
+                      value = paste(.resolved_peak_ids(), collapse = ","))
+    }, ignoreInit = FALSE, ignoreNULL = FALSE, priority = -1)
+
+    # "Include all resolved peaks" button: restores the auto-populated
+    # state on demand (e.g. after the user has edited the field manually
+    # and wants to revert).
+    observeEvent(input$symmetry_peaks_resolved_btn, {
+      req(sync$peak_detection$outputs)
+      ids <- .resolved_peak_ids()
+      if (length(ids) == 0) {
+        showNotification(i18n_r()$t("No baseline-resolved peaks available."),
+                         type = "warning", duration = 4)
+        return()
+      }
+      updateTextInput(session, "symmetry_peaks_manual",
+                      value = paste(ids, collapse = ","))
+      showNotification(
+        sprintf(i18n_r()$t("Included %d baseline-resolved peak(s)."), length(ids)),
+        type = "message", duration = 3
+      )
     })
 
     # Parser Function (Secure Implementation)
@@ -129,6 +407,29 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
     symmetry_results <- reactiveVal(NULL)
     plotly_plots_list <- reactiveVal(list())
 
+    # Results of an earlier peak detection no longer apply.
+    clear_symmetry <- function() {
+      symmetry_results(NULL)
+      plotly_plots_list(list())
+      sync$symmetry$completed <- FALSE
+      for (symet in c("As", "Tf", "tpa", "all")) sync$symmetry[[paste0("is_", symet)]] <- NULL
+    }
+
+    # Every NEW peak detection result (or none, e.g. after another file was
+    # loaded) refills the peak selection with its baseline-resolved peaks and
+    # clears the symmetry results of the earlier peaks. Low priority: it runs
+    # after Peak Detection has reset its excluded peaks for the new result.
+    observeEvent(sync$peak_detection$outputs, {
+      clear_symmetry()
+      ids <- .resolved_peak_ids()
+      updateTextInput(session, "symmetry_peaks_manual", value = paste(ids, collapse = ","))
+    }, ignoreNULL = FALSE, ignoreInit = TRUE, priority = -1)
+
+    # Symmetry results cleared elsewhere (e.g. when another file is loaded)
+    observeEvent(sync$symmetry$outputs, {
+      if (is.null(sync$symmetry$outputs) && !is.null(isolate(symmetry_results()))) clear_symmetry()
+    }, ignoreNULL = FALSE, ignoreInit = TRUE)
+
 
     # Logic to handle "all" selection exclusivity for Modelling Method
     observe({
@@ -145,9 +446,35 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
     })
 
 
-    # Event to trigger the chrom_asym calculation
+    # Event to trigger the chrom_asym calculation. An error never ends the
+    # session: it is shown as a notification and the tab is left without
+    # results.
     observeEvent(input$apply_symmetry, {
-      req(sync$peak_detection$outputs)
+      tryCatch(apply_symmetry_now(), error = function(e) {
+        if (inherits(e, "shiny.silent.error")) stop(e)
+        showNotification(error_text(e, "Error calculating peak symmetry:"), type = "error")
+        symmetry_results(NULL)
+        plotly_plots_list(list())
+        sync$symmetry$completed <- FALSE
+      })
+    })
+
+    apply_symmetry_now <- function() {
+      # Defensive guard. The wrapper-div disable above should prevent
+      # the click, but a savvy user could re-enable in DevTools or
+      # fire programmatically. Refuse outright if validity fails.
+      if (!isTRUE(symmetry_inputs_valid())) {
+        showNotification(
+          i18n_r()$t("Cannot apply peak symmetry: one or more parameters are out of range."),
+          type = "error", duration = 5
+        )
+        return()
+      }
+
+      if (is.null(sync$peak_detection$outputs)) {
+        showNotification(i18n_r()$t("No peak detection data available. Please perform peak detection first."), type = "warning")
+        return()
+      }
 
       input_data <- sync$peak_detection$outputs
 
@@ -174,8 +501,17 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
       if (identical(selected_peaks, "all")) {
         selected_peaks <- seq_len(max_peaks)
       }
+      if (length(selected_peaks) == 0) {
+        showNotification(
+          if (length(.resolved_peak_ids()) == 0) i18n_r()$t("No baseline-resolved peaks available.") else i18n_r()$t("Select at least one peak."),
+          type = "warning", duration = 5)
+        return()
+      }
 
-      critical_width <- if (input$symmetry_crit_w == "auto" | isTRUE(input$auto_crit_width_symm)) "auto" else as.numeric(input$symmetry_crit_w)
+      # The textual "auto" check is no longer needed — symmetry_crit_w
+      # is now a numericInput so the auto_crit_width_symm checkbox is
+      # the sole source of "auto" mode.
+      critical_width <- if (isTRUE(input$auto_crit_width_symm)) "auto" else as.numeric(input$symmetry_crit_w)
       show_widths <- input$show_widths
       optimization_method <- input$symmetry_optmet
 
@@ -203,13 +539,14 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
             sync$symmetry$completed <- TRUE
           },
           error = function(e) {
-            showNotification(paste(i18n_r()$t("Error calculating peak symmetry:"), e$message), type = "error")
+            showNotification(error_text(e, "Error calculating peak symmetry:"), type = "error")
             symmetry_results(NULL)
+            plotly_plots_list(list())
             sync$symmetry$completed <- FALSE
           }
         )
       })
-    })
+    }
 
     #Add flag for each symmetry method
     observe({
@@ -229,7 +566,9 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
     observeEvent(symmetry_results(), {
       results <- symmetry_results()
       if (!is.null(results$plots) && length(results$plots) > 0) {
-        plotly_list <- lapply(results$plots, function(p) {
+        # A plot that cannot be converted leaves the plot list empty (the
+        # tab says so) instead of ending the session.
+        plotly_list <- tryCatch(lapply(results$plots, function(p) {
           # Access the data used by the layers
           plot_data <- tryCatch(
             {
@@ -275,7 +614,7 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
           } else {
             ggplotly(p, tooltip = NULL) # Plot without specific tooltip if data missing
           }
-        })
+        }), error = function(e) list())
         test_plot <- ggplot(data.frame(x = 1:10, y = 1:10), aes(x, y)) +
           geom_point()
         test_plotly <- ggplotly(test_plot)
@@ -431,6 +770,18 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
       cols_all <- c("group", "peak", "A05", "B05", "A10", "B10", "A85", "B85", "Tf", "As", "W85", "sigma", "resid_sum", "resid_front", "resid_back", "percent_fronting", "percent_tailing", "tpa_suitability")
       names(cols_all) <- asym_prettynames()
       cols_present <- cols_all[which(cols_all %in% colnames(cleaned_results))]
+      # Drop TPA-specific width columns (A85/B85) when TPA isn't selected
+      # — chrom_asym always emits them as NA when method doesn't include
+      # tpa, which is misleading in the UI.
+      if (!isTRUE(tpa_selected())) {
+        cols_present <- cols_present[!cols_present %in% c("A85", "B85", "W85", "sigma",
+                                                          "resid_sum", "resid_front", "resid_back",
+                                                          "percent_fronting", "percent_tailing",
+                                                          "tpa_suitability")]
+        # Also subset the data frame to match
+        keep_cols <- intersect(colnames(cleaned_results), c(cols_present, "group", "peak"))
+        cleaned_results <- cleaned_results[, keep_cols, drop = FALSE]
+      }
       new_colnames <- names(cols_present)
       # Return the cleaned data frame for DT::renderDataTable
       dt <- DT::datatable(cleaned_results, extensions = "Buttons",
@@ -465,123 +816,90 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
         methods = list(symmetry = selected_method_names)
       )
 
-      HTML(paste0("<h4>", i18n_r()$t("Peak Symmetry Summary Information"), "</h4><hr>", html_content))
+      # Add excluded peaks statement if any are excluded
+      excl <- sync$peak_detection$excluded_peaks
+      excluded_statement <- ""
+      if (!is.null(excl) && length(excl) > 0) {
+        pe <- sync$peak_detection$outputs$results$Peak_Extents
+        n_total <- if (!is.null(pe)) nrow(pe) else 0
+        n_excl <- length(excl)
+        excluded_statement <- sprintf(
+          "<p style='color: #856404; background: #fff3cd; padding: 8px; border-radius: 4px; margin-top: 10px;'><strong>%s:</strong> %s</p>",
+          i18n_r()$t("Manual Peak Filtering"),
+          sprintf(i18n_r()$t("%d of %d peaks were excluded prior to peak symmetry analysis (Peak IDs: %s)."),
+                  n_excl, n_total, paste(excl, collapse = ", "))
+        )
+      }
+
+      HTML(paste0("<h4>", i18n_r()$t("Peak Symmetry Summary Information"), "</h4><hr>", html_content, excluded_statement))
     })
 
 
-    # Peak Symmetry Modal Observer
+    # Peak Symmetry Modal Observer — delegates to the shared
+    # peak_picker_modal() helper in utils/peak_picker_modal.R.
     observeEvent(input$symmetry_peaks_modal_btn, {
       req(sync$peak_detection$outputs)
       peak_data <- sync$peak_detection$outputs$results$Peak_Extents
-      if (is.null(peak_data) || nrow(peak_data) == 0) {
-        showNotification(i18n_r()$t("No peaks detected. Please perform peak detection first."), type = "warning")
-        return(NULL)
-      }
+      # Snapshot the chromatogram data here, eagerly, so the value
+      # captured by the helper's renderPlotly closure is a stable
+      # data.frame — not a deferred promise that could be re-evaluated
+      # in a different reactive context.
+      chrom_data <- sync$peak_detection$outputs$results$Chromatogram
+      max_peaks <- if (is.null(peak_data)) 0 else nrow(peak_data)
 
-      max_peaks <- nrow(peak_data)
-      current_peaks_selection <- tryCatch(
+      current_sel <- tryCatch(
         parse_peak_indices(input$symmetry_peaks_manual, max_peaks),
         error = function(e) integer(0)
       )
 
-      showModal(modalDialog(
-        title = i18n$t("Select Peaks for Peak Symmetry"),
-        size = "l",
-        fluidRow(
-          column(
-            7,
-            h4(i18n$t("Peak Information")),
-            DT::dataTableOutput(ns("modal_symmetry_peak_table"))
-          ),
-          column(
-            5,
-            h4(i18n$t("Peak Selection")),
-            div(
-              style = "max-height: 400px; overflow-y: scroll;",
-              uiOutput(ns("modal_symmetry_peaks_checkboxes"))
-            )
-          )
-        ),
-        uiOutput(ns("modal_symmetry_validation_message")),
-        footer = tagList(
-          modalButton(i18n$t("Cancel")),
-          actionButton(ns("modal_symmetry_apply"), i18n$t("Apply"), class = "btn-primary")
-        )
-      ))
-
-
-      #Prepare column names for modal data table
-      modal_prettynames <- reactive({
-        c(i18n_r()$t("Peak"),
-          i18n_r()$t("RT (min)"),
-          i18n_r()$t("Area"),
-          i18n_r()$t("Signal/Noise"),
-          i18n_r()$t("Width"))
-      })
-
-      output$modal_symmetry_peak_table <- DT::renderDataTable({
-        req(peak_data)
-        modal_cols <- data.frame(
-          Peak = peak_data$peak,
-          RT = peak_data$rt_sigmax,
-          Area = peak_data$top_pa,
-          SN = peak_data$sn_ratio,
-          Width = peak_data$inf_wd
-        )
-        DT::datatable(modal_cols, colnames = modal_prettynames(),
-                      options = list(scrollY = "400px", paging = FALSE, searching = FALSE, language = tablang()),
-                      rownames = FALSE) %>%
-          formatRound(columns = c("RT", "Area", "SN", "Width"), digits = 2)
-      })
-
-      output$modal_symmetry_peaks_checkboxes <- renderUI({
-        labels <- sapply(1:max_peaks, function(i) {
-          sprintf(paste0(i18n_r()$t("Peak"), " %d"), peak_data$peak[i])
-        })
-        checkboxGroupInput(ns("modal_symmetry_peaks_sel"), NULL,
-          choices = setNames(1:max_peaks, labels),
-          selected = current_peaks_selection
-        )
-      })
-    })
-
-    # Live validation for Peak Symmetry modal
-    observe({
-      req(input$modal_symmetry_peaks_sel)
-      len <- length(input$modal_symmetry_peaks_sel)
-
-      output$modal_symmetry_validation_message <- renderUI({
-        if (len == 0) {
-          div(
-            class = "alert alert-info",
-            icon("info-circle"), i18n$t("Select at least one peak")
-          )
-        } else {
-          div(
-            class = "alert alert-success",
-            icon("check-circle"),
-            sprintf(i18n$t("Ready: %d peaks selected"), len)
-          )
+      # Peak Symmetry-specific: grey out peaks that aren't baseline-resolved
+      # (ptype != "B") AND excluded peaks. chrom_asym still computes Tf/As
+      # for these peaks but TPA-related metrics (A85/B85/sigma/...) only
+      # populate for "B" peaks, and the user explicitly wants the modal to
+      # communicate ineligibility. Excluded peaks should not be selectable.
+      # Separate disabled_rows (non-baseline-resolved) from excluded_rows
+      # (manually excluded) so the modal can show the correct tooltip.
+      disabled_rows <- integer(0)
+      excluded_rows <- integer(0)
+      if (!is.null(peak_data)) {
+        # Disable non-baseline-resolved peaks
+        if ("ptype" %in% colnames(peak_data)) {
+          disabled_rows <- which(peak_data$ptype != "B")
         }
-      })
+        # Separately track excluded peaks
+        excl <- sync$peak_detection$excluded_peaks
+        if (!is.null(excl) && length(excl) > 0) {
+          excluded_rows <- which(peak_data$peak %in% excl)
+        }
+      }
 
-      valid <- len > 0
-      shinyjs::toggleState("modal_symmetry_apply", condition = valid)
+      peak_picker_modal(
+        session = session, input = input, output = output,
+        i18n_r = i18n_r, tablang = tablang,
+        ns = ns,
+        title = i18n_r()$t("Select Peaks for Peak Symmetry"),
+        peak_data = peak_data,
+        chromatogram_data = chrom_data,
+        mode = "single",
+        current = list(selection = current_sel),
+        disabled_rows = disabled_rows,
+        excluded_rows = excluded_rows,
+        on_apply = function(selection) {
+          updateTextInput(session, "symmetry_peaks_manual",
+                          value = paste(selection, collapse = ","))
+        },
+        picker_id_suffix = "symmetry"
+      )
     })
 
-    # Apply logic for Peak Symmetry modal
-    observeEvent(input$modal_symmetry_apply, {
-      new_text <- paste(input$modal_symmetry_peaks_sel, collapse = ",")
-      updateTextInput(session, "symmetry_peaks_manual", value = new_text)
-      removeModal()
-    })
-
-    # Disable modal button if no peaks
+    # Disable both visual-select buttons when no peaks are detected.
     observe({
       if (is.null(sync$peak_detection$outputs) || nrow(sync$peak_detection$outputs$results$Peak_Extents) == 0) {
         disable("symmetry_peaks_modal_btn")
+        disable("symmetry_peaks_resolved_btn")
       } else {
         enable("symmetry_peaks_modal_btn")
+        enable("symmetry_peaks_resolved_btn")
       }
     })
 
@@ -589,20 +907,5 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
       stage
     }
 
-    # Symmetry Basic Intro
-    observeEvent(input$symmetry_basic_intro, {
-      shinyjs::runjs(paste0("$('#", ns("peak_symmetry_options"), " a[data-value=\"tab7_panel_basic\"]').tab('show');"))
-      shinyjs::delay(500, {
-        introjs(session, options = intro_steps_tab7_basic(ns, i18n, input))
-      })
-    })
-
-    # Symmetry Advanced Intro
-    observeEvent(input$symmetry_advanced_intro, {
-      shinyjs::runjs(paste0("$('#", ns("peak_symmetry_options"), " a[data-value=\"tab7_panel_advanced\"]').tab('show');"))
-      shinyjs::delay(500, {
-        introjs(session, options = intro_steps_tab7_advanced(ns, i18n))
-      })
-    })
-  })
+})
 }

@@ -1,0 +1,30 @@
+/* Show question-mark cursor on all elements with a title (tooltip)
+   attribute. Ported from supeRcrit's identical rule. */
+[title] {
+  cursor: help;
+}
+
+/* Exclude elements where a pointer cursor is more appropriate — these
+   are interactive controls whose primary affordance is "clickable",
+   and overriding that to a help cursor would mask the click affordance. */
+a[title],
+button[title],
+input[title],
+select[title],
+.btn[title],
+.action-button[title],
+.shiny-bound-input[title],
+.selectize-input[title],
+.selectize-control[title] {
+  cursor: pointer;
+}
+
+/* Disabled elements with titles SHOULD still show the help cursor —
+   the user can't click them anyway, but the title still carries useful
+   explanatory information. Without this rule, disabled controls would
+   inherit cursor: not-allowed and lose the visual cue. */
+.disabled[title],
+[disabled][title],
+.shinyjs-disabled[title] {
+  cursor: help;
+}

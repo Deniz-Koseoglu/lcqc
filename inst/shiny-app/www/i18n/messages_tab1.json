@@ -44,6 +44,71 @@
       "en": "Copy",
       "ru": "Копировать",
       "tr": "Kopyala"
+    },
+    {
+      "en": "Error reading instrument file:",
+      "ru": "Ошибка чтения файла прибора:",
+      "tr": "Cihaz dosyası okunurken hata:"
+    },
+    {
+      "en": "'%s' is not a supported instrument file. Supported are Shimadzu .lcd, .gcd and .qgd files, Shimadzu ASCII (.txt) exports and ANDI/AIA (.cdf) exports. For a simple two-column table, choose the 'CSV File' data source.",
+      "ru": "«%s» не является поддерживаемым файлом прибора. Поддерживаются файлы Shimadzu .lcd, .gcd и .qgd, ASCII-экспорт Shimadzu (.txt) и файлы ANDI/AIA (.cdf). Для простой двухстолбцовой таблицы выберите источник данных «Файл CSV».",
+      "tr": "'%s' dosyası desteklenen bir cihaz dosyası değildir. Desteklenen türler: Shimadzu .lcd, .gcd ve .qgd dosyaları, Shimadzu ASCII (.txt) çıktıları ve ANDI/AIA (.cdf) çıktıları. Basit iki sütunlu bir tablo için 'CSV Dosyası' veri kaynağını seçin."
+    },
+    {
+      "en": "'%s' is truncated or damaged. It may be an incomplete copy: please copy the original file again.",
+      "ru": "Файл «%s» усечён или повреждён. Возможно, он скопирован не полностью: скопируйте исходный файл заново.",
+      "tr": "'%s' dosyası kesik veya hasarlı. Eksik bir kopya olabilir: lütfen orijinal dosyayı yeniden kopyalayın."
+    },
+    {
+      "en": "No chromatogram was found in '%s'. Check that the Chromatogram Mode (GC-FID, GC-MS or HPLC) matches the file.",
+      "ru": "В файле «%s» не найдено ни одной хроматограммы. Проверьте, что «Режим хроматограммы» (ГХ-ПИД, ГХ-МС или ВЭЖХ) соответствует файлу.",
+      "tr": "'%s' dosyasında kromatogram bulunamadı. Kromatogram Modunun (GC-FID, GC-MS veya HPLC) dosyaya uygun olduğunu kontrol edin."
+    },
+    {
+      "en": "'%s' is an instrument file (a Shimadzu file or export, or an ANDI/AIA file). Choose the 'Instrument File' data source to read it.",
+      "ru": "«%s» — файл прибора (файл или экспорт Shimadzu либо файл ANDI/AIA). Чтобы прочитать его, выберите источник данных «Файл прибора».",
+      "tr": "'%s' bir cihaz dosyasıdır (bir Shimadzu dosyası veya çıktısı ya da bir ANDI/AIA dosyası). Okumak için 'Cihaz Dosyası' veri kaynağını seçin."
+    },
+    {
+      "en": "'%s' could not be read as a CSV table. Check the Column Separator, Decimal Separator and Header Row settings.",
+      "ru": "Файл «%s» не удалось прочитать как таблицу CSV. Проверьте параметры «Разделитель столбцов», «Десятичный разделитель» и «Строка заголовка».",
+      "tr": "'%s' dosyası CSV tablosu olarak okunamadı. Sütun Ayırıcı, Ondalık Ayırıcı ve Başlık Satırı ayarlarını kontrol edin."
+    },
+    {
+      "en": "'%s' does not look like a CSV table with a time column and a signal column (at least two columns of numbers were expected). Check the Column Separator, Decimal Separator and Header Row settings.",
+      "ru": "Файл «%s» не похож на таблицу CSV со столбцом времени и столбцом сигнала (ожидалось не менее двух числовых столбцов). Проверьте параметры «Разделитель столбцов», «Десятичный разделитель» и «Строка заголовка».",
+      "tr": "'%s' dosyası, bir zaman sütunu ve bir sinyal sütunu içeren bir CSV tablosuna benzemiyor (en az iki sayı sütunu bekleniyordu). Sütun Ayırıcı, Ondalık Ayırıcı ve Başlık Satırı ayarlarını kontrol edin."
+    },
+    {
+      "en": "'%s': the table was read from line %s of the file; the lines above it were skipped.",
+      "ru": "«%s»: таблица прочитана начиная со строки %s файла; строки над ней пропущены.",
+      "tr": "'%s': tablo dosyanın %s. satırından itibaren okundu; üstündeki satırlar atlandı."
+    },
+    {
+      "en": "Peak tables not retrieved (Extract Peak Table is off)",
+      "ru": "Таблицы пиков не извлечены (параметр «Извлечь таблицу пиков» выключен)",
+      "tr": "Pik tabloları alınmadı (Pik Tablosu Çıkar kapalı)"
+    },
+    {
+      "en": "The PDA wavelengths you entered are not used for this file: they apply only to Shimadzu .lcd files with PDA (3D) data.",
+      "ru": "Введённые длины волн ДМД для этого файла не используются: они применяются только к файлам Shimadzu .lcd с данными ДМД (3D).",
+      "tr": "Girdiğiniz PDA dalga boyları bu dosya için kullanılmaz: yalnızca PDA (3B) verisi içeren Shimadzu .lcd dosyalarına uygulanır."
+    },
+    {
+      "en": "The m/z values you entered are not used for this file: they apply only to Shimadzu .qgd files and ANDI-MS (.cdf) files with mass spectra.",
+      "ru": "Введённые значения m/z для этого файла не используются: они применяются только к файлам Shimadzu .qgd и файлам ANDI-MS (.cdf) с масс-спектрами.",
+      "tr": "Girdiğiniz m/z değerleri bu dosya için kullanılmaz: yalnızca kütle spektrumu içeren Shimadzu .qgd ve ANDI-MS (.cdf) dosyalarına uygulanır."
+    },
+    {
+      "en": "No data points lie between RT Lower and RT Upper, so the later tabs are not available. Change or clear RT Lower / RT Upper.",
+      "ru": "Между «Мин. ВУ» и «Макс. ВУ» нет ни одной точки данных, поэтому следующие вкладки недоступны. Измените или очистите «Мин. ВУ» / «Макс. ВУ».",
+      "tr": "RT Alt Sınır ile RT Üst Sınır arasında hiç veri noktası yok, bu nedenle sonraki sekmeler kullanılamıyor. RT Alt Sınır / RT Üst Sınır değerlerini değiştirin veya temizleyin."
+    },
+    {
+      "en": "'%s' contains no chromatogram: the export holds only tables (or PDA 3D data), or it is incomplete. Export the chromatogram again, or load the instrument's own data file (.lcd, .gcd or .qgd).",
+      "ru": "Файл «%s» не содержит хроматограммы: в экспорте есть только таблицы (или 3D-данные ДМД), либо он неполный. Экспортируйте хроматограмму ещё раз или загрузите исходный файл данных прибора (.lcd, .gcd или .qgd).",
+      "tr": "'%s' bir kromatogram içermiyor: çıktıda yalnızca tablolar (veya PDA 3B verileri) var ya da dosya eksik. Kromatogramı yeniden dışa aktarın veya cihazın kendi veri dosyasını (.lcd, .gcd ya da .qgd) yükleyin."
     }
   ]
 }

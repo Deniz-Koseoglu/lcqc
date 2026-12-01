@@ -39,7 +39,7 @@ these are assumed to be contained within the first two columns of the \code{data
 Defaults to \code{c("Time","Signal")}.}
 
 \item{trange}{A \code{numeric} vector containing the retention time range of \code{chrom} to apply the workflow to. By default, the entire
-chromatogram is processed.}
+chromatogram is processed. A missing (\code{NA}) or infinite end stands for the start or the end of the data.}
 
 \item{det_bunch}{A \code{logical} switch. Should peak bunching be detected and mitigated? Defaults to \code{TRUE}.}
 
@@ -127,6 +127,11 @@ original and (if any) smoothed first/second derivatives, and peak ID assignments
 \item{information}{A \code{character} string containing summary information about the results.}
 \item{call}{The function call.}
 }
+When no peak can be detected in the (selected range of the) data, e.g. because the signal is constant, or the filters
+removed every peak, the function stops with a plain-language message in an error condition of class
+\code{"lcqc_detect_error"}. Points with a missing or infinite time or signal value are removed before processing.
+The same kind of message is given when the time or signal column does not contain numbers, when no usable point is left,
+or when the retention times decrease anywhere (repeated values are accepted).
 }
 \description{
 This function uses a combination of various custom and industry-standard algorithms to automatically detect, filter, and classify

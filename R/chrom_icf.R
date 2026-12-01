@@ -23,7 +23,7 @@
 #' One or more of: \code{"Nelder-Mead"}, \code{"BFGS"}, \code{"L-BFGS-B"}, \code{"SANN"}, or \code{"all"} (default).
 #' @param reprs A \strong{named} \code{character} vector of model representations (where more than one is available).
 #' Names must be present in \code{method}. Currently available representations are:
-#' EMG (\code{"emg1"} or \code{"emg2"}).
+#' EMG (\code{"emg1"} or \code{"emg2"}; both give the same curve, see \strong{Details}).
 #' @param modres A \code{logical} switch which determines whether baseline-resolved peaks are modeled (\code{FALSE} by default).
 #' @param plotset A \code{character} string specifying whether data is visualized/shown via \code{\link{icf_plot}}.
 #' One of \code{"make"} (generates plots without printing; default), \code{"print"} (generates and prints plots), or \code{"none"}.
@@ -68,7 +68,13 @@
 #' Sometimes also written as (Li, 1997):
 #' \deqn{H_{emg} = A/2\tau\times e^{(\sigma^2/2\tau^2 + (t_0-t_R)/\tau)}\times(1+erf((t_R-t_0)/\sqrt{2\sigma} - \sigma/\sqrt{2\tau}))}
 #' Where new parameters \eqn{A} and \eqn{\tau} are, respectively, the peak area and the exponential time constant, which is negative
-#' for fronting peaks and positive for tailing peaks. The EMG model takes longer than GS or EGH to compute and appears to be less stable.
+#' for fronting peaks and positive for tailing peaks. The two expressions are mathematically equal, so both EMG representations
+#' (\code{"emg1"} and \code{"emg2"}) give the same curve; it is evaluated in a form that cannot overflow, and for a negative
+#' \eqn{\tau} the mirrored (fronting) curve is used. The fit starts from \eqn{\tau = \sigma}. The EMG model takes longer than GS or
+#' EGH to compute.
+#'
+#' The modelled curve of a peak is never negative for any of the models (the peak height or area is used as an absolute value),
+#' so the integrated peak areas cannot be negative.
 #'
 #' The EGH model (Lan & Jorgenson, 2001; Li, 2002) is a simplified empirical equation that also accommodates fronting and tailing
 #' peaks by including a truncated exponential component into the equation:
@@ -147,6 +153,9 @@ chrom_icf <- function(input, method = "all", crit_w = "auto", optmet = "all", re
     stop("Model representations 'reprs' must be a named vector with one or more suitable method names: ",
          paste0("'", modnms, "'", collapse = ", "), "!")
   }
+  #EMG representation used both for fitting and for building the fitted curves ('emg1' if not given)
+  emg_repr <- if("emg" %in% names(reprs)) unname(reprs[["emg"]]) else "emg1"
+  if(!isTRUE(emg_repr %in% c("emg1", "emg2"))) stop("The EMG representation in 'reprs' must be one of: 'emg1', 'emg2'!")
 
   optmetnms <- c("all", "Nelder-Mead", "BFGS", "L-BFGS-B", "SANN")
   if(!all(optmet %in% optmetnms)) {
@@ -286,7 +295,8 @@ chrom_icf <- function(input, method = "all", crit_w = "auto", optmet = "all", re
 
         #If necessary, pad 'optpars' with the number of NA's required to complete the ICF parameter set for 5 peaks
         reqlen <- 15
-        optpars <- if(length(optpars)!=reqlen) append(optpars, rep(NA, reqlen-length(optpars)))
+        #(a group of exactly 5 peaks already has the full parameter set)
+        optpars <- if(length(optpars)<reqlen) append(optpars, rep(NA, reqlen-length(optpars))) else optpars
 
         #Build the optimized model
         gs_icf[pks] <- icf_GS(H = optpars[1], center = optpars[2], sigma = optpars[3],
@@ -350,7 +360,8 @@ chrom_icf <- function(input, method = "all", crit_w = "auto", optmet = "all", re
 
         #If necessary, pad 'optpars' with the number of NA's required to complete the ICF parameter set for 5 peaks
         reqlen <- 20
-        optpars <- if(length(optpars)!=reqlen) append(optpars, rep(NA, reqlen-length(optpars)))
+        #(a group of exactly 5 peaks already has the full parameter set)
+        optpars <- if(length(optpars)<reqlen) append(optpars, rep(NA, reqlen-length(optpars))) else optpars
 
         #Build the optimized model
         egh_icf[pks] <- icf_EGH(H = optpars[1], center = optpars[2], sigma = optpars[3], tau = optpars[4],
@@ -368,12 +379,14 @@ chrom_icf <- function(input, method = "all", crit_w = "auto", optmet = "all", re
         peaks_for_integ <- lapply(pkspans, function(x) bln[bln[,"ind"] %in% x, c("x","y")])
         areas <- integ(peaks_for_integ, slnt = TRUE)
 
-        #Other parameters (besides sigma) are 'centers' and lambda, set at 1/log(0.5) - experimentally determined value
-        taus <- rep(1/log(0.5), length(pks))
+        #Other parameters (besides sigma) are 'centers' and tau. The fit starts from a moderately tailing peak (tau = sigma);
+        #it may make tau negative (a fronting peak)
+        taus <- unname(sigmas)
 
-        #Determine parameter limits
-        optlims_l <- unlist(lapply(seq_along(pks), function(x) c(areas[x]*0.5, centers[x]-20*sigmas[x], 0, log(1e-4)))) #1/log(1e-4) #log(areas[x]*0.5)
-        optlims_h <- unlist(lapply(seq_along(pks), function(x) c(areas[x]*1.5, centers[x]+20*sigmas[x], 10*sigmas[x], log(20)))) #1/log(20) #log(areas[x]*1.5)
+        #Determine parameter limits (area between 0 and 1.5 times the area of the whole group; centre within 5 sigma of the
+        #apex; sigma between 1/20 and 10 times its estimate; tau within 10 sigma on either side)
+        optlims_l <- unlist(lapply(seq_along(pks), function(x) c(0, centers[x]-5*sigmas[x], sigmas[x]/20, -10*sigmas[x])))
+        optlims_h <- unlist(lapply(seq_along(pks), function(x) c(1.5*sum(abs(areas)), centers[x]+5*sigmas[x], 10*sigmas[x], 10*sigmas[x])))
         optlims <- list(optlims_l, optlims_h)
         optlims <- lapply(optlims, unname)
 
@@ -389,9 +402,9 @@ chrom_icf <- function(input, method = "all", crit_w = "auto", optmet = "all", re
 
         for(j in seq_along(optmet)) {
           cat("\nOptimizing curve fitting for peak group ", i, " using optimizer: ", optmet[j], " and the EMG model!", sep = "")
-          optlst[[optmet[j]]] <- optres <- try(optim(par = initpars, fn = emg_penalty, input = mod_df, repr = reprs["emg"],
-                                                     lower = if(j=="L-BFGS-B") optlims[[1]] else -Inf,
-                                                     upper = if(j=="L-BFGS-B") optlims[[2]] else Inf,
+          optlst[[optmet[j]]] <- optres <- try(optim(par = initpars, fn = emg_penalty, input = mod_df, repr = emg_repr,
+                                                     lower = if(optmet[j]=="L-BFGS-B") optlims[[1]] else -Inf,
+                                                     upper = if(optmet[j]=="L-BFGS-B") optlims[[2]] else Inf,
                                                      method = optmet[j], control = list(maxit = 5000)), silent = TRUE)
           errchk <- inherits(optres, "try-error")
           if(errchk) cat("\nFitting failed for peak group ", i, " with method: ", optmet[j], ". Proceeding...", sep = "")
@@ -405,7 +418,8 @@ chrom_icf <- function(input, method = "all", crit_w = "auto", optmet = "all", re
 
         #If necessary, pad 'optpars' with the number of NA's required to complete the ICF parameter set for 5 peaks
         reqlen <- 20
-        optpars <- if(length(optpars)!=reqlen) append(optpars, rep(NA, reqlen-length(optpars)))
+        #(a group of exactly 5 peaks already has the full parameter set)
+        optpars <- if(length(optpars)<reqlen) append(optpars, rep(NA, reqlen-length(optpars))) else optpars
 
         #Build the optimized model
         emg_icf[pks] <-icf_EMG(A = optpars[1], center = optpars[2], sigma = optpars[3], tau = optpars[4],
@@ -413,14 +427,15 @@ chrom_icf <- function(input, method = "all", crit_w = "auto", optmet = "all", re
                                A3 = optpars[9], center3 = optpars[10], sigma3 = optpars[11], tau3 = optpars[12],
                                A4 = optpars[13], center4 = optpars[14], sigma4 = optpars[15], tau4 = optpars[16],
                                A5 = optpars[17], center5 = optpars[18], sigma5 = optpars[19], tau5 = optpars[20],
-                               t = mod_df[,"x"])
+                               t = mod_df[,"x"], variant = emg_repr)
       }
 
       #FITTING ETG MODELS
       if(any(method %in% "etg")) {
         #Retrieve parameters required by the ETG model
-        if(any(is.na(tl))) tl[is.na(tl)] <- Hs[is.na(tl)]-sigmas[is.na(tl)]
-        if(any(is.na(tt))) tt[is.na(tt)] <- Hs[is.na(tt)]+sigmas[is.na(tt)]
+        #(a missing inflection point is estimated from the apex retention time and sigma)
+        if(any(is.na(tl))) tl[is.na(tl)] <- centers[is.na(tl)]-sigmas[is.na(tl)]
+        if(any(is.na(tt))) tt[is.na(tt)] <- centers[is.na(tt)]+sigmas[is.na(tt)]
         lamls <- lamrs <- as <- bs <- rep(1, length(pks))
         kls <- kts <- 1/sigmas #or simply 0.25
 
@@ -461,12 +476,13 @@ chrom_icf <- function(input, method = "all", crit_w = "auto", optmet = "all", re
 
         #If necessary, pad 'optpars' with the number of NA's required to complete the ICF parameter set for 5 peaks
         reqlen <- 35
-        optpars <- if(length(optpars)!=reqlen) append(optpars, rep(NA, reqlen-length(optpars)))
+        #(a group of exactly 5 peaks already has the full parameter set)
+        optpars <- if(length(optpars)<reqlen) append(optpars, rep(NA, reqlen-length(optpars))) else optpars
 
         #Also pad inflection point times if needed
         reqinf <- 10/2
-        tl <- if(length(tl)!=reqinf) append(tl, rep(NA, reqinf-length(tl)))
-        tt <- if(length(tt)!=reqinf) append(tt, rep(NA, reqinf-length(tt)))
+        tl <- if(length(tl)<reqinf) append(tl, rep(NA, reqinf-length(tl))) else tl
+        tt <- if(length(tt)<reqinf) append(tt, rep(NA, reqinf-length(tt))) else tt
 
         #Build the optimized model
         etg_icf[pks] <- icf_ETG(H = optpars[1], kl = optpars[2], kt = optpars[3], laml = optpars[4], lamr = optpars[5], a = optpars[6], b = optpars[7],

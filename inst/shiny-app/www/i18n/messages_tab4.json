@@ -11,6 +11,16 @@
       "tr": "Hata."
     },
     {
+      "en": "Error in peak detection:",
+      "ru": "Ошибка при обнаружении пиков:",
+      "tr": "Pik tespitinde hata:"
+    },
+    {
+      "en": "Error details:\n",
+      "ru": "Детали ошибки:\n",
+      "tr": "Hata detayları:\n"
+    },
+    {
       "en": "Index",
       "ru": "Индекс",
       "tr": "İndeks"
@@ -41,14 +51,99 @@
       "tr": "Sonuçlar işleniyor..."
     },
     {
-      "en": "Running chrom_detect...",
-      "ru": "Запуск chrom_detect...",
-      "tr": "chrom_detect çalıştırılıyor..."
+      "en": "Detecting peaks...",
+      "ru": "Обнаружение пиков...",
+      "tr": "Pikler tespit ediliyor..."
     },
     {
       "en": "Z-score Limits",
       "ru": "Пределы Z-оценки",
       "tr": "Z-skoru Sınırları"
+    },
+    {
+      "en": "Peak detection stopped because of an unexpected error. Details:",
+      "ru": "Обнаружение пиков остановлено из-за непредвиденной ошибки. Подробности:",
+      "tr": "Pik tespiti beklenmeyen bir hata nedeniyle durdu. Ayrıntılar:"
+    },
+    {
+      "en": "The signal is constant (for example all zero) in the selected retention time range, so there are no peaks to detect. Check that the right chromatogram (wavelength, m/z or channel) was chosen, or widen the retention time range.",
+      "ru": "В выбранном диапазоне времени удерживания сигнал постоянен (например, везде равен нулю), поэтому пиков для обнаружения нет. Проверьте, что выбрана нужная хроматограмма (длина волны, m/z или канал), или расширьте диапазон времени удерживания.",
+      "tr": "Seçilen alıkonma süresi aralığında sinyal sabit (örneğin tamamı sıfır), bu nedenle tespit edilecek pik yok. Doğru kromatogramın (dalga boyu, m/z veya kanal) seçildiğini kontrol edin ya da alıkonma süresi aralığını genişletin."
+    },
+    {
+      "en": "No data points lie inside the selected retention time range. Please adjust the range.",
+      "ru": "В выбранном диапазоне времени удерживания нет точек данных. Измените диапазон.",
+      "tr": "Seçilen alıkonma süresi aralığında veri noktası yok. Lütfen aralığı ayarlayın."
+    },
+    {
+      "en": "Peak width and smoothing settings could not be estimated automatically: no clear, well-shaped peak was found in the selected data (the signal may be only noise, a drift, a step, or too short). Check the chromatogram and its retention time range, or set the smoothing points/passes and the peak width filter manually.",
+      "ru": "Ширину пиков и параметры сглаживания не удалось оценить автоматически: в выбранных данных не найден чёткий пик правильной формы (сигнал может быть только шумом, дрейфом, ступенькой или слишком коротким). Проверьте хроматограмму и её диапазон времени удерживания или задайте число точек и повторений сглаживания и фильтр ширины пика вручную.",
+      "tr": "Pik genişliği ve yumuşatma ayarları otomatik olarak tahmin edilemedi: seçilen verilerde belirgin, düzgün şekilli bir pik bulunamadı (sinyal yalnızca gürültü, kayma veya basamak olabilir ya da çok kısa olabilir). Kromatogramı ve alıkonma süresi aralığını kontrol edin ya da yumuşatma nokta ve geçiş sayısını ve pik genişliği filtresini elle ayarlayın."
+    },
+    {
+      "en": "Peak detection thresholds could not be estimated from this signal (too few usable data points). Widen the retention time range or check that the chromatogram contains a normal signal.",
+      "ru": "Пороги обнаружения пиков не удалось оценить по этому сигналу (слишком мало пригодных точек данных). Расширьте диапазон времени удерживания или проверьте, что хроматограмма содержит нормальный сигнал.",
+      "tr": "Pik tespit eşikleri bu sinyalden tahmin edilemedi (kullanılabilir veri noktası çok az). Alıkonma süresi aralığını genişletin veya kromatogramın normal bir sinyal içerdiğini kontrol edin."
+    },
+    {
+      "en": "No peaks were found above the detection thresholds in the selected data. Try a wider retention time range or lower peak detection sensitivity values.",
+      "ru": "В выбранных данных не найдено пиков выше порогов обнаружения. Попробуйте расширить диапазон времени удерживания или уменьшить значения чувствительности обнаружения пиков.",
+      "tr": "Seçilen verilerde tespit eşiklerinin üzerinde pik bulunamadı. Daha geniş bir alıkonma süresi aralığı veya daha düşük pik tespiti hassasiyet değerleri deneyin."
+    },
+    {
+      "en": "No peak with a clear start and end could be found in the selected data (every candidate peak lacks a signal maximum or an inflection point on one side). Try a wider retention time range, a different smoothing setting, or lower peak detection sensitivity values.",
+      "ru": "В выбранных данных не найдено ни одного пика с чётким началом и концом (у каждого пика-кандидата нет максимума сигнала или точки перегиба с одной из сторон). Попробуйте расширить диапазон времени удерживания, изменить параметры сглаживания или уменьшить значения чувствительности обнаружения пиков.",
+      "tr": "Seçilen verilerde başlangıcı ve bitişi belirgin bir pik bulunamadı (her aday pikte sinyal maksimumu veya bir taraftaki bükülme noktası eksik). Daha geniş bir alıkonma süresi aralığı, farklı bir yumuşatma ayarı veya daha düşük pik tespiti hassasiyet değerleri deneyin."
+    },
+    {
+      "en": "The minimum height and signal-to-noise filters removed all peaks. Lower these thresholds (or switch them off) and run peak detection again.",
+      "ru": "Фильтры минимальной высоты и отношения сигнал/шум удалили все пики. Уменьшите эти пороги (или отключите их) и снова запустите обнаружение пиков.",
+      "tr": "Minimum yükseklik ve sinyal/gürültü filtreleri tüm pikleri kaldırdı. Bu eşikleri düşürün (veya kapatın) ve pik tespitini yeniden çalıştırın."
+    },
+    {
+      "en": "The peak width and peak area filters removed all peaks. Lower these thresholds (or switch them off) and run peak detection again.",
+      "ru": "Фильтры ширины и площади пика удалили все пики. Уменьшите эти пороги (или отключите их) и снова запустите обнаружение пиков.",
+      "tr": "Pik genişliği ve pik alanı filtreleri tüm pikleri kaldırdı. Bu eşikleri düşürün (veya kapatın) ve pik tespitini yeniden çalıştırın."
+    },
+    {
+      "en": "Done.",
+      "ru": "Готово.",
+      "tr": "Tamamlandı."
+    },
+    {
+      "en": "The time and signal columns must contain numbers. Check which columns were chosen as time and signal.",
+      "ru": "Столбцы времени и сигнала должны содержать числа. Проверьте, какие столбцы выбраны как время и сигнал.",
+      "tr": "Zaman ve sinyal sütunları sayı içermelidir. Zaman ve sinyal olarak hangi sütunların seçildiğini kontrol edin."
+    },
+    {
+      "en": "The chromatogram has no usable data points: every point has a missing or invalid time or signal value. Check the file and the columns chosen as time and signal.",
+      "ru": "В хроматограмме нет пригодных точек данных: у каждой точки значение времени или сигнала отсутствует или недопустимо. Проверьте файл и столбцы, выбранные как время и сигнал.",
+      "tr": "Kromatogramda kullanılabilir veri noktası yok: her noktada zaman veya sinyal değeri eksik ya da geçersiz. Dosyayı ve zaman ile sinyal olarak seçilen sütunları kontrol edin."
+    },
+    {
+      "en": "The retention time values must increase from one data point to the next (they are unsorted, reversed or all the same). Check the time column.",
+      "ru": "Значения времени удерживания должны возрастать от одной точки данных к следующей (сейчас они не упорядочены, идут в обратном порядке или все одинаковы). Проверьте столбец времени.",
+      "tr": "Alıkonma süresi değerleri bir veri noktasından diğerine artmalıdır (şu anda sırasız, ters sırada veya hepsi aynı). Zaman sütununu kontrol edin."
+    },
+    {
+      "en": "The tops of all peaks found lie below zero signal (the signal in the selected range is negative), so no peak could be kept. Apply a baseline correction to bring the baseline to zero, then run peak detection again.",
+      "ru": "Вершины всех найденных пиков лежат ниже нулевого сигнала (сигнал в выбранном диапазоне отрицательный), поэтому ни один пик не удалось сохранить. Выполните коррекцию базовой линии, чтобы привести её к нулю, затем снова запустите обнаружение пиков.",
+      "tr": "Bulunan tüm piklerin tepeleri sıfır sinyalin altında (seçilen aralıktaki sinyal negatif), bu nedenle hiçbir pik tutulamadı. Temel çizgiyi sıfıra getirmek için bir temel çizgi düzeltmesi uygulayın, ardından pik tespitini yeniden çalıştırın."
+    },
+    {
+      "en": "No peak with a complete start and end could be found in the selected data. Try a wider retention time range, a different smoothing setting, or lower peak detection sensitivity values.",
+      "ru": "В выбранных данных не найдено ни одного пика с полностью определёнными началом и концом. Попробуйте расширить диапазон времени удерживания, изменить параметры сглаживания или уменьшить значения чувствительности обнаружения пиков.",
+      "tr": "Seçilen verilerde başlangıcı ve bitişi tam olarak belirlenebilen bir pik bulunamadı. Daha geniş bir alıkonma süresi aralığı, farklı bir yumuşatma ayarı veya daha düşük pik tespiti hassasiyet değerleri deneyin."
+    },
+    {
+      "en": "No peak with a complete start and end could be found in the selected data, and the peaks whose tops lie below zero signal were not kept. If the baseline is below zero, apply a baseline correction, then run peak detection again.",
+      "ru": "В выбранных данных не найдено ни одного пика с полностью определёнными началом и концом, а пики, вершины которых лежат ниже нулевого сигнала, не были сохранены. Если базовая линия ниже нуля, выполните коррекцию базовой линии, затем снова запустите обнаружение пиков.",
+      "tr": "Seçilen verilerde başlangıcı ve bitişi tam olarak belirlenebilen bir pik bulunamadı ve tepeleri sıfır sinyalin altında olan pikler tutulmadı. Temel çizgi sıfırın altındaysa bir temel çizgi düzeltmesi uygulayın, ardından pik tespitini yeniden çalıştırın."
+    },
+    {
+      "en": "The peak width and peak area filters removed the peaks that were left after the peaks whose tops lie below zero signal were dropped. If the baseline is below zero, apply a baseline correction; otherwise lower the width and area thresholds (or switch them off). Then run peak detection again.",
+      "ru": "Фильтры ширины и площади пика удалили пики, оставшиеся после отбрасывания пиков, вершины которых лежат ниже нулевого сигнала. Если базовая линия ниже нуля, выполните коррекцию базовой линии; в противном случае уменьшите пороги ширины и площади (или отключите их). Затем снова запустите обнаружение пиков.",
+      "tr": "Pik genişliği ve pik alanı filtreleri, tepeleri sıfır sinyalin altında olan pikler çıkarıldıktan sonra kalan pikleri kaldırdı. Temel çizgi sıfırın altındaysa bir temel çizgi düzeltmesi uygulayın; değilse genişlik ve alan eşiklerini düşürün (veya kapatın). Ardından pik tespitini yeniden çalıştırın."
     }
   ]
 }

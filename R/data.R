@@ -133,11 +133,16 @@
 #' An experimental example two column HPLC chromatogram (11 of 11)
 #'
 #' @format ## `exlc11`
-#' A data frame with 3282 rows and 2 columns
+#' A data frame with 3283 rows and 2 columns
 #' \describe{
 #'   \item{Time}{Retention time of chromatogram}
 #'   \item{Signal}{Signal of chromatogram}
 #' }
+#'
+#' @source The 254 nm PDA chromatogram of the Shimadzu LabSolutions ASCII export
+#' \code{system.file("extdata", "exlc_shim1.txt", package = "lcqc")}, read with \code{\link{read_shim}}
+#' (script \code{data-raw/bundled_chromatograms.R} of the package sources). The same data are bundled as the CSV
+#' file \code{system.file("extdata", "exlc11.csv", package = "lcqc")}.
 #'
 "exlc11"
 
@@ -146,11 +151,15 @@
 #' An experimental example two column GC-MS chromatogram (1 of 2)
 #'
 #' @format ## `exgc1`
-#' A data frame with 2141 rows and 2 columns
+#' A data frame with 2142 rows and 2 columns
 #' \describe{
 #'   \item{Time}{Retention time of chromatogram}
 #'   \item{Signal}{Signal of chromatogram}
 #' }
+#'
+#' @source The TIC (absolute intensity) of the Shimadzu GCMSsolution ASCII export
+#' \code{system.file("extdata", "exgcms_shim3.txt", package = "lcqc")}, read with \code{\link{read_shim}}
+#' (script \code{data-raw/bundled_chromatograms.R} of the package sources).
 #'
 "exgc1"
 
@@ -159,11 +168,15 @@
 #' An experimental example two column GC-MS chromatogram (2 of 2)
 #'
 #' @format ## `exgc2`
-#' A data frame with 2141 rows and 2 columns
+#' A data frame with 2142 rows and 2 columns
 #' \describe{
 #'   \item{Time}{Retention time of chromatogram}
 #'   \item{Signal}{Signal of chromatogram}
 #' }
+#'
+#' @source The TIC (absolute intensity) of the Shimadzu GCMSsolution ASCII export
+#' \code{system.file("extdata", "exgcms_shim1.txt", package = "lcqc")}, read with \code{\link{read_shim}}
+#' (script \code{data-raw/bundled_chromatograms.R} of the package sources).
 #'
 "exgc2"
 

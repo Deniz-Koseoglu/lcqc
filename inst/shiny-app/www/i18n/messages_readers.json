@@ -1,0 +1,234 @@
+{
+  "translation": [
+    {
+      "en": "Wavelength %s nm is outside the recorded PDA range (%s-%s nm) and was skipped.",
+      "ru": "Длина волны %s нм находится вне записанного диапазона ДМД (%s–%s нм) и пропущена.",
+      "tr": "%s nm dalga boyu kaydedilen PDA aralığının (%s-%s nm) dışında olduğu için atlandı."
+    },
+    {
+      "en": "No ion signal was found at m/z %s (+/- %s) in '%s' (recorded m/z range %s-%s); the extracted-ion chromatogram is all zero.",
+      "ru": "Сигнал иона при m/z %s (±%s) в файле «%s» не найден (записанный диапазон m/z %s–%s); хроматограмма по выделенному иону полностью нулевая.",
+      "tr": "m/z %s (±%s) için '%s' dosyasında iyon sinyali bulunamadı (kaydedilen m/z aralığı %s-%s); seçilmiş iyon kromatogramının tamamı sıfırdır."
+    },
+    {
+      "en": "No ion signal was found at m/z %s (+/- %s) in '%s' (recorded m/z range %s-%s); the extracted-ion chromatograms are all zero.",
+      "ru": "Сигналы ионов при m/z %s (±%s) в файле «%s» не найдены (записанный диапазон m/z %s–%s); хроматограммы по выделенным ионам полностью нулевые.",
+      "tr": "m/z %s (±%s) için '%s' dosyasında iyon sinyali bulunamadı (kaydedilen m/z aralığı %s-%s); seçilmiş iyon kromatogramlarının tamamı sıfırdır."
+    },
+    {
+      "en": "No ion signal was found at m/z %s (+/- %s) in '%s'; the extracted-ion chromatogram is all zero.",
+      "ru": "Сигнал иона при m/z %s (±%s) в файле «%s» не найден; хроматограмма по выделенному иону полностью нулевая.",
+      "tr": "m/z %s (±%s) için '%s' dosyasında iyon sinyali bulunamadı; seçilmiş iyon kromatogramının tamamı sıfırdır."
+    },
+    {
+      "en": "No ion signal was found at m/z %s (+/- %s) in '%s'; the extracted-ion chromatograms are all zero.",
+      "ru": "Сигналы ионов при m/z %s (±%s) в файле «%s» не найдены; хроматограммы по выделенным ионам полностью нулевые.",
+      "tr": "m/z %s (±%s) için '%s' dosyasında iyon sinyali bulunamadı; seçilmiş iyon kromatogramlarının tamamı sıfırdır."
+    },
+    {
+      "en": "Arguments 'mz' (numeric m/z values) and 'mz_tol' (a single non-negative number) are invalid.",
+      "ru": "Недопустимые значения аргументов 'mz' (числовые значения m/z) и 'mz_tol' (одно неотрицательное число).",
+      "tr": "'mz' (sayısal m/z değerleri) ve 'mz_tol' (negatif olmayan tek bir sayı) bağımsız değişkenleri geçersiz."
+    },
+    {
+      "en": "PDA channel %s of '%s' has no wavelength (0 nm) in the channel table and was not extracted. Specify the wavelengths to extract it.",
+      "ru": "Канал ДМД %s файла «%s» не имеет длины волны (0 нм) в таблице каналов и не был извлечён. Чтобы извлечь его, задайте длины волн.",
+      "tr": "PDA kanalı %s ('%s' dosyası) kanal tablosunda bir dalga boyuna sahip değil (0 nm) ve çıkarılmadı. Çıkarmak için dalga boylarını belirtin."
+    },
+    {
+      "en": "PDA channels %s of '%s' have no wavelength (0 nm) in the channel table and were not extracted. Specify the wavelengths to extract them.",
+      "ru": "Каналы ДМД %s файла «%s» не имеют длины волны (0 нм) в таблице каналов и не были извлечены. Чтобы извлечь их, задайте длины волн.",
+      "tr": "PDA kanalları %s ('%s' dosyası) kanal tablosunda bir dalga boyuna sahip değil (0 nm) ve çıkarılmadı. Çıkarmak için dalga boylarını belirtin."
+    },
+    {
+      "en": "No PDA channel with a wavelength is set up in '%s'; a chromatogram is extracted at 254 nm. Specify the wavelengths to extract other channels.",
+      "ru": "В файле «%s» не задан ни один канал ДМД с длиной волны; извлекается хроматограмма при 254 нм. Чтобы извлечь другие каналы, задайте длины волн.",
+      "tr": "'%s' dosyasında dalga boyu tanımlı bir PDA kanalı yok; 254 nm'de bir kromatogram çıkarılır. Başka kanalları çıkarmak için dalga boylarını belirtin."
+    },
+    {
+      "en": "No PDA channel (wavelength) table was found in '%s'; a chromatogram is extracted at 254 nm. Specify the wavelengths to extract other channels.",
+      "ru": "В файле «%s» не найдена таблица каналов (длин волн) ДМД; извлекается хроматограмма при 254 нм. Чтобы извлечь другие каналы, задайте длины волн.",
+      "tr": "'%s' dosyasında PDA kanal (dalga boyu) tablosu bulunamadı; 254 nm'de bir kromatogram çıkarılır. Başka kanalları çıkarmak için dalga boylarını belirtin."
+    },
+    {
+      "en": "In '%s', LabSolutions integrated %s on spectrally processed chromatograms (i-DReC range extension or i-PDeA II deconvolution). The extracted chromatograms are plain absorbance, so the heights and areas in these tables may not match them.",
+      "ru": "В файле «%s» LabSolutions интегрировал %s по спектрально обработанным хроматограммам (расширение диапазона i-DReC или деконволюция i-PDeA II). Извлечённые хроматограммы — это обычное поглощение, поэтому высоты и площади в этих таблицах могут с ними не совпадать.",
+      "tr": "'%s' dosyasında LabSolutions şu tabloları spektral olarak işlenmiş kromatogramlar üzerinde (i-DReC aralık genişletme veya i-PDeA II dekonvolüsyon) integre etti: %s. Çıkarılan kromatogramlar düz absorbanstır; bu nedenle bu tablolardaki yükseklik ve alanlar onlarla eşleşmeyebilir."
+    },
+    {
+      "en": "In '%s', LabSolutions integrated %s on derivative chromatograms (i-PDeA). The extracted chromatograms are plain absorbance, so the heights and areas in these tables will not match them.",
+      "ru": "В файле «%s» LabSolutions интегрировал %s по производным хроматограммам (i-PDeA). Извлечённые хроматограммы — это обычное поглощение, поэтому высоты и площади в этих таблицах не будут с ними совпадать.",
+      "tr": "'%s' dosyasında LabSolutions şu tabloları türev kromatogramlar üzerinde (i-PDeA) integre etti: %s. Çıkarılan kromatogramlar düz absorbanstır; bu nedenle bu tablolardaki yükseklik ve alanlar onlarla eşleşmeyecektir."
+    },
+    {
+      "en": "In '%s', LabSolutions integrated %s on derivative chromatograms (i-PDeA) and %s on spectrally processed chromatograms (i-DReC range extension or i-PDeA II deconvolution). The extracted chromatograms are plain absorbance, so the heights and areas in these tables may not match them.",
+      "ru": "В файле «%s» LabSolutions интегрировал %s по производным хроматограммам (i-PDeA) и %s по спектрально обработанным хроматограммам (расширение диапазона i-DReC или деконволюция i-PDeA II). Извлечённые хроматограммы — это обычное поглощение, поэтому высоты и площади в этих таблицах могут с ними не совпадать.",
+      "tr": "'%s' dosyasında LabSolutions şu tabloları türev kromatogramlar üzerinde (i-PDeA) integre etti: %s; şunları ise spektral olarak işlenmiş kromatogramlar üzerinde (i-DReC aralık genişletme veya i-PDeA II dekonvolüsyon): %s. Çıkarılan kromatogramlar düz absorbanstır; bu nedenle bu tablolardaki yükseklik ve alanlar onlarla eşleşmeyebilir."
+    },
+    {
+      "en": "No data item describes detector channel %s of '%s': its values are given as stored (not converted to the detector's unit) and its retention times start at 0.",
+      "ru": "Ни один элемент данных не описывает канал детектора %s файла «%s»: его значения приведены в том виде, в каком они хранятся (без пересчёта в единицы детектора), а его времена удерживания начинаются с 0.",
+      "tr": "%s dedektör kanalını tanımlayan bir veri öğesi '%s' dosyasında yok: değerleri saklandığı gibi verilir (dedektörün birimine dönüştürülmez) ve alıkonma süreleri 0'dan başlar."
+    },
+    {
+      "en": "No data item describes detector channels %s of '%s': their values are given as stored (not converted to the detector's unit) and their retention times start at 0.",
+      "ru": "Ни один элемент данных не описывает каналы детектора %s файла «%s»: их значения приведены в том виде, в каком они хранятся (без пересчёта в единицы детектора), а их времена удерживания начинаются с 0.",
+      "tr": "%s dedektör kanallarını tanımlayan bir veri öğesi '%s' dosyasında yok: değerleri saklandığı gibi verilir (dedektörün birimine dönüştürülmez) ve alıkonma süreleri 0'dan başlar."
+    },
+    {
+      "en": "The detector channels of '%s' could not be matched to their data items by channel number; they were matched in detector order (%s). Check the detector names, units and retention times.",
+      "ru": "Каналы детектора файла «%s» не удалось сопоставить с их элементами данных по номеру канала; они сопоставлены в порядке детекторов (%s). Проверьте названия детекторов, единицы и времена удерживания.",
+      "tr": "'%s' dosyasının dedektör kanalları veri öğeleriyle kanal numarasına göre eşleştirilemedi; dedektör sırasına göre eşleştirildi (%s). Dedektör adlarını, birimleri ve alıkonma sürelerini kontrol edin."
+    },
+    {
+      "en": "The detector channels of '%s' match their data items differently by channel number and by other identifiers; they were matched by channel number (%s). Check the detector names, units and retention times.",
+      "ru": "Каналы детектора файла «%s» сопоставляются с элементами данных по-разному по номеру канала и по другим идентификаторам; они сопоставлены по номеру канала (%s). Проверьте названия детекторов, единицы и времена удерживания.",
+      "tr": "'%s' dosyasının dedektör kanalları, kanal numarasına ve diğer tanımlayıcılara göre veri öğeleriyle farklı eşleşiyor; kanal numarasına göre eşleştirildi (%s). Dedektör adlarını, birimleri ve alıkonma sürelerini kontrol edin."
+    },
+    {
+      "en": "'%s' does not contain ANDI chromatography data ('ordinate_values') or ANDI-MS data ('scan_acquisition_time' with 'total_intensity').",
+      "ru": "Файл «%s» не содержит ни хроматографических данных ANDI ('ordinate_values'), ни данных ANDI-MS ('scan_acquisition_time' с 'total_intensity').",
+      "tr": "'%s' dosyası ne ANDI kromatografi verisi ('ordinate_values') ne de ANDI-MS verisi ('total_intensity' ile birlikte 'scan_acquisition_time') içeriyor."
+    },
+    {
+      "en": "'%s' contains no chromatogram data points (empty 'ordinate_values').",
+      "ru": "Файл «%s» не содержит точек данных хроматограммы (пустой 'ordinate_values').",
+      "tr": "'%s' dosyası hiç kromatogram veri noktası içermiyor ('ordinate_values' boş)."
+    },
+    {
+      "en": "'%s': 'raw_data_retention' does not hold a usable time axis; retention times were calculated from the sampling interval instead.",
+      "ru": "Файл «%s»: 'raw_data_retention' не содержит пригодной оси времени; времена удерживания рассчитаны по интервалу дискретизации.",
+      "tr": "'%s': 'raw_data_retention' kullanılabilir bir zaman ekseni içermiyor; alıkonma süreleri bunun yerine örnekleme aralığından hesaplandı."
+    },
+    {
+      "en": "'%s' contains no usable sampling interval or run time; a spacing of 1 second per point was assumed.",
+      "ru": "Файл «%s» не содержит пригодного интервала дискретизации или длительности анализа; принят шаг 1 секунда на точку.",
+      "tr": "'%s' dosyası kullanılabilir bir örnekleme aralığı veya analiz süresi içermiyor; nokta başına 1 saniyelik aralık varsayıldı."
+    },
+    {
+      "en": "The peak table of '%s' could not be read (%s).",
+      "ru": "Не удалось прочитать таблицу пиков файла «%s» (%s).",
+      "tr": "'%s' dosyasının pik tablosu okunamadı (%s)."
+    },
+    {
+      "en": "'%s' contains no mass spectra (empty 'scan_acquisition_time').",
+      "ru": "Файл «%s» не содержит масс-спектров (пустой 'scan_acquisition_time').",
+      "tr": "'%s' dosyası kütle spektrumu içermiyor ('scan_acquisition_time' boş)."
+    },
+    {
+      "en": "'%s' contains no usable scan times ('scan_acquisition_time' holds only missing values).",
+      "ru": "Файл «%s» не содержит пригодных времён сканов ('scan_acquisition_time' содержит только пропущенные значения).",
+      "tr": "'%s' dosyası kullanılabilir tarama süreleri içermiyor ('scan_acquisition_time' yalnızca eksik değerler içeriyor)."
+    },
+    {
+      "en": "'%s' contains neither a usable 'total_intensity' nor the mass spectra needed to calculate it.",
+      "ru": "Файл «%s» не содержит ни пригодного 'total_intensity', ни масс-спектров, необходимых для его расчёта.",
+      "tr": "'%s' dosyası ne kullanılabilir bir 'total_intensity' ne de onu hesaplamak için gereken kütle spektrumlarını içeriyor."
+    },
+    {
+      "en": "'%s' contains no mass spectra; extracted-ion chromatograms could not be built.",
+      "ru": "Файл «%s» не содержит масс-спектров; хроматограммы по выделенным ионам построить не удалось.",
+      "tr": "'%s' dosyası kütle spektrumu içermiyor; seçilmiş iyon kromatogramları oluşturulamadı."
+    },
+    {
+      "en": "'%s' contains no 'mass_values'; extracted-ion chromatograms could not be built.",
+      "ru": "Файл «%s» не содержит 'mass_values'; хроматограммы по выделенным ионам построить не удалось.",
+      "tr": "'%s' dosyası 'mass_values' içermiyor; seçilmiş iyon kromatogramları oluşturulamadı."
+    },
+    {
+      "en": "'%s' is a netCDF-4/HDF5 file, which is not supported. Only netCDF classic files (the format of ANDI/AIA exports) can be read: export the data from the instrument software as ANDI/AIA, or re-save the file as netCDF classic (e.g. format 'NETCDF3_CLASSIC').",
+      "ru": "Файл «%s» имеет формат netCDF-4/HDF5, который не поддерживается. Читаются только файлы netCDF classic (формат экспорта ANDI/AIA): экспортируйте данные из программы прибора в формате ANDI/AIA или пересохраните файл как netCDF classic (например, в формате 'NETCDF3_CLASSIC').",
+      "tr": "'%s' bir netCDF-4/HDF5 dosyasıdır ve desteklenmez. Yalnızca klasik netCDF dosyaları (ANDI/AIA çıktılarının formatı) okunabilir: verileri cihaz yazılımından ANDI/AIA olarak dışa aktarın ya da dosyayı klasik netCDF olarak yeniden kaydedin (örn. 'NETCDF3_CLASSIC' formatı)."
+    },
+    {
+      "en": "'%s' is a 64-bit-data netCDF (CDF-5) file, which is not supported. Only netCDF classic files (CDF-1/CDF-2, the format of ANDI/AIA exports) can be read: re-save the file as netCDF classic.",
+      "ru": "Файл «%s» имеет формат netCDF с 64-битными данными (CDF-5), который не поддерживается. Читаются только файлы netCDF classic (CDF-1/CDF-2, формат экспорта ANDI/AIA): пересохраните файл как netCDF classic.",
+      "tr": "'%s' 64 bit veri içeren bir netCDF (CDF-5) dosyasıdır ve desteklenmez. Yalnızca klasik netCDF dosyaları (CDF-1/CDF-2, ANDI/AIA çıktılarının formatı) okunabilir: dosyayı klasik netCDF olarak yeniden kaydedin."
+    },
+    {
+      "en": "'%s' is not a netCDF classic file.",
+      "ru": "Файл «%s» не является файлом netCDF classic.",
+      "tr": "'%s' klasik bir netCDF dosyası değil."
+    },
+    {
+      "en": "No chromatogram data found in '%s'.",
+      "ru": "В файле «%s» не найдены данные хроматограммы.",
+      "tr": "'%s' dosyasında kromatogram verisi bulunamadı."
+    },
+    {
+      "en": "Detector channel '%s' in '%s' could not be decoded and was skipped%s.",
+      "ru": "Канал детектора «%s» в файле «%s» не удалось декодировать, и он пропущен%s.",
+      "tr": "'%s' dedektör kanalı ('%s' dosyası) çözülemedi ve atlandı%s."
+    },
+    {
+      "en": "Detector channel '%s' in '%s': only %s of %s data points could be decoded.",
+      "ru": "Канал детектора «%s» в файле «%s»: удалось декодировать только %s из %s точек данных.",
+      "tr": "'%s' dedektör kanalı ('%s' dosyası): veri noktalarının yalnızca %s / %s kadarı çözülebildi."
+    },
+    {
+      "en": "The PDA time axis of '%s' (%s spectra from %s min every %s ms) does not end at the stored end time (%s min); check the retention times.",
+      "ru": "Ось времени ДМД файла «%s» (%s спектров, начиная с %s мин, с шагом %s мс) не заканчивается в записанное время окончания (%s мин); проверьте времена удерживания.",
+      "tr": "'%s' dosyasının PDA zaman ekseni (%s spektrum, %s dk'dan başlayarak her %s ms'de bir) kayıtlı bitiş zamanında (%s dk) sona ermiyor; alıkonma sürelerini kontrol edin."
+    },
+    {
+      "en": "The PDA data of '%s' declare a non-zero zero-adjustment time (ZDT = %s); lcqc zeroes the spectra against the first spectrum, so absorbance values may be offset from LabSolutions.",
+      "ru": "В данных ДМД файла «%s» указано ненулевое время установки нуля (ZDT = %s); LCQC обнуляет спектры по первому спектру, поэтому значения поглощения могут быть смещены относительно LabSolutions.",
+      "tr": "'%s' dosyasının PDA verileri sıfırdan farklı bir sıfırlama zamanı bildiriyor (ZDT = %s); LCQC spektrumları ilk spektruma göre sıfırladığından absorbans değerleri LabSolutions'takilerden kayık olabilir."
+    },
+    {
+      "en": "No chromatogram or PDA data found in '%s'.",
+      "ru": "В файле «%s» не найдены ни хроматограммы, ни данные ДМД.",
+      "tr": "'%s' dosyasında kromatogram veya PDA verisi bulunamadı."
+    },
+    {
+      "en": "No TIC data found in '%s'.",
+      "ru": "В файле «%s» не найдены данные TIC.",
+      "tr": "'%s' dosyasında TIC verisi bulunamadı."
+    },
+    {
+      "en": "Only %s of the %s scans of '%s' were found in its raw MS data; the remaining TIC points still include the detector base level that GCMSsolution subtracts.",
+      "ru": "Только %s из %s сканов файла «%s» найдены в его исходных данных МС; остальные точки TIC по-прежнему включают базовый уровень детектора, который вычитает GCMSsolution.",
+      "tr": "Taramaların yalnızca %s / %s kadarı ('%s' dosyası) ham MS verilerinde bulundu; kalan TIC noktaları GCMSsolution'ın çıkardığı dedektör taban seviyesini hâlâ içeriyor."
+    },
+    {
+      "en": "The raw MS scans of '%s' do not line up with its TIC; the TIC is returned as stored, including the detector base level that GCMSsolution subtracts.",
+      "ru": "Исходные сканы МС файла «%s» не совпадают с его TIC; TIC приводится в том виде, в каком он хранится, включая базовый уровень детектора, который вычитает GCMSsolution.",
+      "tr": "'%s' dosyasının ham MS taramaları TIC ile örtüşmüyor; TIC, GCMSsolution'ın çıkardığı dedektör taban seviyesi dahil, saklandığı gibi verilir."
+    },
+    {
+      "en": "The raw MS scans of '%s' do not line up with its TIC; the TIC is returned as stored, including the detector base level that GCMSsolution subtracts, and extracted-ion chromatograms may be incomplete.",
+      "ru": "Исходные сканы МС файла «%s» не совпадают с его TIC; TIC приводится в том виде, в каком он хранится, включая базовый уровень детектора, который вычитает GCMSsolution, а хроматограммы по выделенным ионам могут быть неполными.",
+      "tr": "'%s' dosyasının ham MS taramaları TIC ile örtüşmüyor; TIC, GCMSsolution'ın çıkardığı dedektör taban seviyesi dahil, saklandığı gibi verilir ve seçilmiş iyon kromatogramları eksik olabilir."
+    },
+    {
+      "en": "The raw MS scans of '%s' were not found; the TIC is returned as stored, including the detector base level that GCMSsolution subtracts.",
+      "ru": "Исходные сканы МС файла «%s» не найдены; TIC приводится в том виде, в каком он хранится, включая базовый уровень детектора, который вычитает GCMSsolution.",
+      "tr": "'%s' dosyasının ham MS taramaları bulunamadı; TIC, GCMSsolution'ın çıkardığı dedektör taban seviyesi dahil, saklandığı gibi verilir."
+    },
+    {
+      "en": "The raw MS scans of '%s' were not found; the TIC is returned as stored, including the detector base level that GCMSsolution subtracts, and extracted-ion chromatograms may be incomplete.",
+      "ru": "Исходные сканы МС файла «%s» не найдены; TIC приводится в том виде, в каком он хранится, включая базовый уровень детектора, который вычитает GCMSsolution, а хроматограммы по выделенным ионам могут быть неполными.",
+      "tr": "'%s' dosyasının ham MS taramaları bulunamadı; TIC, GCMSsolution'ın çıkardığı dedektör taban seviyesi dahil, saklandığı gibi verilir ve seçilmiş iyon kromatogramları eksik olabilir."
+    },
+    {
+      "en": "No supported chromatographic data were found in '%s'.",
+      "ru": "В файле «%s» не найдены поддерживаемые хроматографические данные.",
+      "tr": "'%s' dosyasında desteklenen kromatografik veri bulunamadı."
+    },
+    {
+      "en": "The decimal separator ('decsep') and text delimiter ('sep') must not be equal!",
+      "ru": "Десятичный разделитель и разделитель столбцов не должны совпадать.",
+      "tr": "Ondalık ayırıcı ile sütun ayırıcı aynı olmamalıdır."
+    },
+    {
+      "en": "Chromatogram not found!",
+      "ru": "Хроматограмма не найдена.",
+      "tr": "Kromatogram bulunamadı."
+    },
+    {
+      "en": "Peak table not found!",
+      "ru": "Таблица пиков не найдена.",
+      "tr": "Pik tablosu bulunamadı."
+    }
+  ]
+}

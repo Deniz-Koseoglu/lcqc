@@ -4,7 +4,7 @@
       "en": "Chromatogram with integration baselines",
       "ru": "Хроматограмма с линиями интегрирования",
       "tr": "Entegrasyon çizgileriyle kromatogram"
-    },    
+    },
     {
       "en": "Integration",
       "ru": "Интеграция",
@@ -22,7 +22,7 @@
     },
     {
       "en": "Basics",
-      "tr": "Temeller",
+      "tr": "Temel",
       "ru": "Основы"
     },
     {
@@ -99,6 +99,56 @@
       "en": "Summary Information",
       "tr": "Özet Bilgiler",
       "ru": "Сводная Информация"
+    },
+    {
+      "en": "Skim Ratio — child-peak-to-valley height ratio threshold; skimming proceeds only when the observed ratio is below this value",
+      "ru": "Коэффициент Skim — пороговое отношение высоты дочернего пика к высоте впадины; снятие выполняется только когда наблюдаемое отношение ниже этого значения",
+      "tr": "Skim Oranı — alt pik tepesinin vadi yüksekliğine oranı için eşik; ayıklama yalnızca gözlemlenen oran bu değerin altında olduğunda gerçekleştirilir"
+    },
+    {
+      "en": "Dyson Criterion — parent-to-child peak height ratio threshold; skimming proceeds only when the observed ratio exceeds this value",
+      "ru": "Критерий Дайсона — пороговое отношение высоты родительского пика к высоте дочернего; снятие выполняется только когда наблюдаемое отношение превышает это значение",
+      "tr": "Dyson Kriteri — ana pikin alt pike yükseklik oranı için eşik; ayıklama yalnızca gözlemlenen oran bu değeri aştığında gerçekleştirilir"
+    },
+    {
+      "en": "Select the desired integration method. Options include Gaussian skim, perpendicular drop, tangent skim, and exponential skim.",
+      "ru": "Выберите метод интегрирования. Варианты: гауссовский скимминг, перпендикулярное опускание, тангенциальный скимминг, экспоненциальный скимминг.",
+      "tr": "İstenen entegrasyon yöntemini seçin. Seçenekler arasında Gauss kesme, dik düşüş, teğet kesme ve üstel kesme bulunur."
+    },
+    {
+      "en": "Choose whether the critical width should be determined automatically or specified manually.",
+      "ru": "Выберите, определять критическую ширину автоматически или вручную.",
+      "tr": "Kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
+    },
+    {
+      "en": "Manual value for the critical width used during integration (smallest peak width in points considered valid).",
+      "ru": "Ручное значение критической ширины, используемой при интегрировании (наименьшая ширина пика в точках, считающаяся допустимой).",
+      "tr": "Entegrasyon sırasında kullanılan kritik genişlik için manuel değer (geçerli kabul edilen en küçük pik genişliği, nokta cinsinden)."
+    },
+    {
+      "en": "Skim Ratio criterion controlling how aggressively parent-child peak pairs are skimmed.",
+      "ru": "Критерий Skim Ratio, контролирующий агрессивность скимминга пар родительский-дочерний пик.",
+      "tr": "Ana-alt pik çiftlerinin ne kadar agresif kesileceğini kontrol eden Kesme Oranı kriteri."
+    },
+    {
+      "en": "Dyson Criterion used to resolve overlapping peaks during integration.",
+      "ru": "Критерий Дайсона, используемый для разрешения перекрывающихся пиков при интегрировании.",
+      "tr": "Entegrasyon sırasında çakışan pikleri çözmek için kullanılan Dyson Kriteri."
+    },
+    {
+      "en": "Manual Peak Filtering",
+      "ru": "Ручная фильтрация пиков",
+      "tr": "Manuel Pik Filtreleme"
+    },
+    {
+      "en": "%d of %d peaks were excluded prior to integration (Peak IDs: %s).",
+      "ru": "%d из %d пиков были исключены перед интегрированием (ID пиков: %s).",
+      "tr": "%d adet pik (toplam %d), entegrasyondan önce hariç tutuldu (Pik ID'leri: %s)."
+    },
+    {
+      "en": "Peak area calculation algorithm",
+      "ru": "Алгоритм расчёта площади пика",
+      "tr": "Pik alanı hesaplama algoritması"
     }
   ]
 }

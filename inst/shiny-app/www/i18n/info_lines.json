@@ -649,6 +649,21 @@
       "en": "ISREA",
       "ru": "ISREA",
       "tr": "ISREA"
+    },
+    {
+      "en": "%s data points with a missing or infinite time or signal value were removed.",
+      "ru": "Удалено точек данных с отсутствующим или бесконечным значением времени или сигнала: %s.",
+      "tr": "Zaman veya sinyal değeri eksik ya da sonsuz olan %s veri noktası kaldırıldı."
+    },
+    {
+      "en": "The detected peak regions covered (almost) the whole chromatogram, so derivative noise was estimated from all data points.",
+      "ru": "Обнаруженные области пиков охватили (почти) всю хроматограмму, поэтому шум производных был оценён по всем точкам данных.",
+      "tr": "Tespit edilen pik bölgeleri kromatogramın (neredeyse) tamamını kapsadığından türev gürültüsü tüm veri noktalarından tahmin edildi."
+    },
+    {
+      "en": "%s additional peak region(s) were recovered for derivative threshold calculation.",
+      "ru": "Для расчёта порогов производных восстановлено дополнительных областей пиков: %s.",
+      "tr": "Türev eşiklerinin hesaplanması için %s ek pik bölgesi geri kazanıldı."
     }
   ]
 }

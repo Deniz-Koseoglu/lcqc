@@ -15,16 +15,59 @@ get_module_names <- function() {
   )
 }
 
-# Helper function to collect current settings from the UI
-get_current_settings <- function(main_input, i18n) {
+# Coerce a saved value to numeric for updateNumericInput. Legacy
+# saved-method JSONs (pre-refactor) may carry literal text strings
+# like "auto" for Critical Width fields that used to be textInputs
+# but are now numeric range_badge_inputs. Anything that fails to
+# parse as numeric becomes NA, which updateNumericInput accepts as
+# "blank field" — matching the UX of the new range_badge widget when
+# the auto checkbox is ticked.
+coerce_num <- function(x) {
+  if (is.null(x) || (length(x) == 1 && is.na(x))) return(NA_real_)
+  if (is.numeric(x)) return(as.numeric(x))
+  # Try to parse string -> number. suppressWarnings because as.numeric
+  # warns on non-parseable strings (e.g. "auto") before returning NA.
+  suppressWarnings(as.numeric(x))
+}
+
+# Saved value of a peak filter box of the Peak Detection tab (Signal/Noise,
+# Minimum Height, Peak Width, Peak Area; config$pdet$rej$<key>), for
+# updateNumericInput(). A blank box is saved as null (or "NA" / {} by some
+# versions) and means 'not filtered', like the 'auto' Peak Width that older
+# versions saved: all of these give NA, which empties the box (a NULL value
+# would leave the box as it is). A number is kept. Older files may hold the
+# value directly instead of in 'value'. A file without the entry (no 'rej'
+# block, or no entry for this box: a partial or hand-edited file) gives NULL,
+# which leaves the box as it is, like other settings missing from a file.
+rej_box_value <- function(config, key) {
+  if (!key %in% names(config$pdet$rej)) return(NULL)
+  x <- config$pdet$rej[[key]]
+  if (is.list(x)) x <- x$value
+  v <- suppressWarnings(as.numeric(unlist(x)))
+  if (length(v) == 1 && is.finite(v)) v else NA_real_
+}
+
+# Helper function to collect current settings from the UI.
+# 'rt_user' (optional): the RT windows the user actually set, as kept by the
+# Data Import module (list(shim = c(lower, upper), csv = c(lower, upper)),
+# NA = not set). When given, only those limits are saved and the range the
+# app auto-filled for the loaded file is saved as "" (= full chromatogram),
+# so importing the settings later never cuts a different file to that range.
+get_current_settings <- function(main_input, i18n, rt_user = NULL) {
   config <- list()
+
+  rt_value <- function(input_id, which, side) {
+    win <- rt_user[[which]]
+    if (is.numeric(win) && length(win) == 2) return(if (is.na(win[side])) "" else win[side])
+    main_input[[input_id]]
+  }
 
   # dimp
   config$dimp <- list(
     dataSource = list(selected = main_input[['infile-dataSource']]),
     mode = list(selected = main_input[['infile-mode']]),
-    shim_trange_lower = list(value = main_input[['infile-shim_trange_lower']]),
-    shim_trange_upper = list(value = main_input[['infile-shim_trange_upper']]),
+    shim_trange_lower = list(value = rt_value('infile-shim_trange_lower', "shim", 1)),
+    shim_trange_upper = list(value = rt_value('infile-shim_trange_upper', "shim", 2)),
     simtable = list(value = main_input[['infile-simtable']]),
     ptable = list(value = main_input[['infile-ptable']]),
     pnames = list(value = main_input[['infile-pnames']]),
@@ -34,8 +77,10 @@ get_current_settings <- function(main_input, i18n) {
     decsep = list(selected = main_input[['infile-decsep']]),
     fix_names = list(value = main_input[['infile-fix_names']]),
     fil_cols = list(value = main_input[['infile-fil_cols']]),
-    csv_trange_lower = list(value = main_input[['infile-csv_trange_lower']]),
-    csv_trange_upper = list(value = main_input[['infile-csv_trange_upper']]),
+    pda_wavelengths = list(value = main_input[['infile-pda_wavelengths']] %||% ""),
+    ms_mz = list(value = main_input[['infile-ms_mz']] %||% ""),
+    csv_trange_lower = list(value = rt_value('infile-csv_trange_lower', "csv", 1)),
+    csv_trange_upper = list(value = rt_value('infile-csv_trange_upper', "csv", 2)),
     csvSep = list(selected = main_input[['infile-csvSep']]),
     csvDecsep = list(selected = main_input[['infile-csvDecsep']]),
     csvHeader = list(value = main_input[['infile-csvHeader']])
@@ -106,12 +151,11 @@ get_current_settings <- function(main_input, i18n) {
     der_thres_method2 = list(selected = main_input[['peak_detect-der_thres_method2']]),
     fast_chrom_critical_width = list(value = main_input[['peak_detect-fast_chrom_critical_width']]),
     enable_fast_chrom = list(value = main_input[['peak_detect-enable_fast_chrom']]),
-    rej = list(
-      sn = list(value = main_input[['peak_detect-rej_sn']]),
-      ht = list(value = main_input[['peak_detect-rej_ht']]),
-      wd = list(value = main_input[['peak_detect-rej_wd']]),
-      pa = list(value = main_input[['peak_detect-rej_pa']])
-    ),
+    # a blank filter box (not filtered) is saved as null
+    rej = lapply(c(sn = "rej_sn", ht = "rej_ht", wd = "rej_wd", pa = "rej_pa"), function(id) {
+      v <- suppressWarnings(as.numeric(unlist(main_input[[paste0("peak_detect-", id)]])))
+      list(value = if (length(v) == 1 && is.finite(v)) v else NA)
+    }),
     ma = list(
       pts_first = list(selected = main_input[['peak_detect-ma_pts_first']]),
       pts_second = list(value = main_input[['peak_detect-ma_pts_second']]),
@@ -231,9 +275,10 @@ get_current_settings <- function(main_input, i18n) {
   # rpr
   config$rpr <- list(
     which_chart = list(selected = main_input[['rep-which_chart']]),
-    which_pks = main_input[['rep-which_pks']],
+    # Note: which_pks is derived from peak_indices, not a direct input
+    which_pks = main_input[['rep-peak_indices']],
     pnms = main_input[['rep-pnms']],
-    pcons = main_input[['rep-pcons']],
+    pcons = main_input[['rep-pconcs']],
     add_tpa = main_input[['rep-add_tpa']],
     add_addmets = main_input[['rep-add_addmets']],
     add_asym = main_input[['rep-add_asym']],
@@ -288,6 +333,8 @@ update_dimp_inputs <- function(session, config, i18n) {
     updateSelectInput(session, "infile-decsep", selected = config$dimp$decsep$selected)
     updateCheckboxInput(session, "infile-fix_names", value = config$dimp$fix_names$value)
     updateCheckboxInput(session, "infile-fil_cols", value = config$dimp$fil_cols$value)
+    updateTextInput(session, "infile-pda_wavelengths", value = config$dimp$pda_wavelengths$value %||% "")
+    updateTextInput(session, "infile-ms_mz", value = config$dimp$ms_mz$value %||% "")
     updateNumericInput(session, "infile-csv_trange_lower", value = config$dimp$csv_trange_lower$value)
     updateNumericInput(session, "infile-csv_trange_upper", value = config$dimp$csv_trange_upper$value)
     updateSelectInput(session, "infile-csvSep", selected = config$dimp$csvSep$selected)
@@ -346,6 +393,8 @@ update_pdet_inputs <- function(session, config, i18n) {
   tryCatch({
     updateSelectInput(session, "peak_detect-amp_thres_method", selected = config$pdet$amp_thres_method$selected)
     updateCheckboxInput(session, "peak_detect-use_manual_amp_thres", value = config$pdet$amp_thres_manual$value)
+    updateNumericInput(session, "peak_detect-manual_amp_thres", value = config$pdet$amp_manual$value)
+    updateNumericInput(session, "peak_detect-ampfrac_advanced", value = config$pdet$ampfrac$value)
     updateNumericInput(session, "peak_detect-amp_thres_pars_quant", value = config$pdet$amp_thres_pars$quant$value)
     updateNumericInput(session, "peak_detect-amp_thres_pars_diff", value = config$pdet$amp_thres_pars$diff$value)
     updateNumericInput(session, "peak_detect-amp_thres_pars_zscore_lag", value = config$pdet$amp_thres_pars$zscore$lag$value)
@@ -357,11 +406,11 @@ update_pdet_inputs <- function(session, config, i18n) {
     updateCheckboxInput(session, "peak_detect-det_bunch", value = config$pdet$det_bunch$value)
     updateSelectInput(session, "peak_detect-der_thres_method1", selected = config$pdet$der_thres_method1$selected)
     updateSelectInput(session, "peak_detect-der_thres_method2", selected = config$pdet$der_thres_method2$selected)
-    updateNumericInput(session, "peak_detect-fast_chrom_critical_width", value = config$pdet$fast_chrom_critical_width$value)
-    updateNumericInput(session, "peak_detect-rej_sn", value = config$pdet$rej$sn$value)
-    updateNumericInput(session, "peak_detect-rej_ht", value = config$pdet$rej$ht$value)
-    updateNumericInput(session, "peak_detect-rej_wd", value = config$pdet$rej$wd$value)
-    updateNumericInput(session, "peak_detect-rej_pa", value = config$pdet$rej$pa$value)
+    updateNumericInput(session, "peak_detect-fast_chrom_critical_width", value = coerce_num(config$pdet$fast_chrom_critical_width$value))
+    updateNumericInput(session, "peak_detect-rej_sn", value = rej_box_value(config, "sn"))
+    updateNumericInput(session, "peak_detect-rej_ht", value = rej_box_value(config, "ht"))
+    updateNumericInput(session, "peak_detect-rej_wd", value = rej_box_value(config, "wd"))
+    updateNumericInput(session, "peak_detect-rej_pa", value = rej_box_value(config, "pa"))
     updateSelectInput(session, "peak_detect-ma_pts_first", selected = config$pdet$ma$pts_first$selected)
     updateNumericInput(session, "peak_detect-ma_pts_second", value = config$pdet$ma$pts_second$value)
     updateSelectInput(session, "peak_detect-ma_passes_first", selected = config$pdet$ma$passes_first$selected)
@@ -386,7 +435,7 @@ update_integ_inputs <- function(session, config, i18n) {
     updateSelectInput(session, "integration-integration_method", selected = config$integ$method$selected)
     updateNumericInput(session, "integration-integration_skim", value = config$integ$skim$value)
     updateNumericInput(session, "integration-integration_dyson", value = config$integ$dyson$value)
-    updateNumericInput(session, "integration-manual_width_int", value = config$integ$crit_w$value)
+    updateNumericInput(session, "integration-manual_width_int", value = coerce_num(config$integ$crit_w$value))
     updateCheckboxInput(session, "integration-auto_crit_width_int", value = config$integ$manual_crit$value)
   }, error = function(e) {
     warning(paste("Error updating integ inputs:", e$message))
@@ -397,11 +446,12 @@ update_integ_inputs <- function(session, config, i18n) {
 update_dconv_inputs <- function(session, config, i18n) {
   tryCatch({
     updateSelectInput(session, "deconvolution-deconvolution_method", selected = config$dconv$method$selected)
-    updateNumericInput(session, "deconvolution-manual_width_decon", value = config$dconv$crit_w_d$value)
+    updateNumericInput(session, "deconvolution-manual_width_decon", value = coerce_num(config$dconv$crit_w_d$value))
     updateCheckboxInput(session, "deconvolution-auto_crit_width_decon", value = config$dconv$manual_crit_d$value)
     updateCheckboxInput(session, "deconvolution-deconvolution_modres", value = config$dconv$modres$value)
     updateCheckboxInput(session, "deconvolution-deconvolution_optmet", value = config$dconv$optmet$selected)
-    updateCheckboxInput(session, "deconvolution-deconvolution_reprs_emg", value = config$dconv$reprs_emg$value)
+    updateSelectInput(session, "deconvolution-deconvolution_reprs_emg",
+                      selected = switch(as.character(config$dconv$reprs_emg$value %||% "emg1"), exact = "emg1", approx = "emg2", emg2 = "emg2", "emg1"))
   }, error = function(e) {
     warning(paste("Error updating dconv inputs:", e$message))
   })
@@ -413,7 +463,7 @@ update_psym_inputs <- function(session, config, i18n) {
     updateSelectInput(session, "symmetry-symmetry_method", selected = config$psym$method$selected)
     updateNumericInput(session, "symmetry-symmetry_start_peak", value = config$psym$start_peak$value)
     updateNumericInput(session, "symmetry-symmetry_end_peak", value = config$psym$end_peak$value)
-    updateNumericInput(session, "symmetry-symmetry_crit_w", value = config$psym$crit_w_s$value)
+    updateNumericInput(session, "symmetry-symmetry_crit_w", value = coerce_num(config$psym$crit_w_s$value))
     updateCheckboxInput(session, "symmetry-auto_crit_width_symm", value = config$psym$manual_crit_s$value)
     updateCheckboxInput(session, "symmetry-show_widths", value = config$psym$show_widths$value)
     updateSelectInput(session, "symmetry-symmetry_optmet", selected = config$psym$optmet$selected)
@@ -432,14 +482,14 @@ update_perf_inputs <- function(session, config, i18n) {
     updateSelectInput(session, "performance-res_t0_mode", selected = config$perf$res$t0_mode$selected)
     updateNumericInput(session, "performance-res_ks_manual", value = config$perf$res$ks_manual$value)
     updateNumericInput(session, "performance-res_ks_peak_index", value = config$perf$res$ks_peak_index$value)
-    updateNumericInput(session, "performance-res_crit_w", value = config$perf$res$crit_w_res$value)
+    updateNumericInput(session, "performance-res_crit_w", value = coerce_num(config$perf$res$crit_w_res$value))
     updateCheckboxInput(session, "performance-auto_crit_width_res", value = config$perf$res$manual_crit_res$value)
 
     updateSelectInput(session, "performance-retf_t0_mode", selected = config$perf$retf$t0_mode$selected)
     updateNumericInput(session, "performance-retf_t0_manual", value = config$perf$retf$t0_manual$value)
     updateNumericInput(session, "performance-retf_t0_peak_index", value = config$perf$retf$t0_peak_index$value)
     updateTextInput(session, "performance-retf_peaks_manual", value = config$perf$retf$peaks_manual$value)
-    updateNumericInput(session, "performance-retf_crit_w", value = config$perf$retf$crit_w_retf$value)
+    updateNumericInput(session, "performance-retf_crit_w", value = coerce_num(config$perf$retf$crit_w_retf$value))
     updateCheckboxInput(session, "performance-auto_crit_width_retf", value = config$perf$retf$manual_crit_retf$value)
 
     updateTextInput(session, "performance-sepf_peaks1_manual", value = config$perf$sepf$peaks1_manual$value)
@@ -447,14 +497,14 @@ update_perf_inputs <- function(session, config, i18n) {
     updateSelectInput(session, "performance-sepf_t0_mode", selected = config$perf$sepf$t0_mode$selected)
     updateNumericInput(session, "performance-sepf_ks_manual", value = config$perf$sepf$ks_manual$value)
     updateNumericInput(session, "performance-sepf_ks_peak_index", value = config$perf$sepf$ks_peak_index$value)
-    updateNumericInput(session, "performance-sepf_crit_w", value = config$perf$sepf$crit_w_sepf$value)
+    updateNumericInput(session, "performance-sepf_crit_w", value = coerce_num(config$perf$sepf$crit_w_sepf$value))
     updateCheckboxInput(session, "performance-auto_crit_width_sepf", value = config$perf$sepf$manual_crit_sepf$value)
 
     updateSelectInput(session, "performance-tplate_method", selected = config$perf$tplate$method$selected)
     updateNumericInput(session, "performance-tplate_len", value = config$perf$tplate$len$value)
     updateNumericInput(session, "performance-tplate_dp", value = config$perf$tplate$dp$value)
     updateCheckboxInput(session, "performance-tplate_show_widths", value = config$perf$tplate$show_widths$value)
-    updateNumericInput(session, "performance-tplate_crit_w", value = config$perf$tplate$crit_w_tplate$value)
+    updateNumericInput(session, "performance-tplate_crit_w", value = coerce_num(config$perf$tplate$crit_w_tplate$value))
     updateCheckboxInput(session, "performance-auto_crit_width_tplate", value = config$perf$tplate$manual_crit_tplate$value)
     updateNumericInput(session, "performance-tplate_deltap", value = config$perf$tplate$deltap$value)
     updateNumericInput(session, "performance-tplate_visc", value = config$perf$tplate$visc$value)
@@ -483,10 +533,10 @@ update_perf_inputs <- function(session, config, i18n) {
 # Helper function to update inputs for rpr module
 update_rpr_inputs <- function(session, config, i18n) {
   tryCatch({
-    updateSelectInput(session, "rep-which_pks", selected = config$rpr$which_pks)
+    # Note: which_pks is not a direct UI input - it's derived from peak_indices
     updateSelectInput(session, "rep-which_chart", selected = config$rpr$which_chart$selected)
     updateTextInput(session, "rep-pnms", value = config$rpr$pnms)
-    updateTextInput(session, "rep-pcons", value = config$rpr$pcons)
+    updateTextInput(session, "rep-pconcs", value = config$rpr$pcons)
     updateCheckboxInput(session, "rep-add_tpa", value = config$rpr$add_tpa)
     updateCheckboxInput(session, "rep-add_addmets", value = config$rpr$add_addmets)
     updateCheckboxInput(session, "rep-add_asym", value = config$rpr$add_asym)
@@ -503,21 +553,21 @@ update_rpr_inputs <- function(session, config, i18n) {
     updateTextInput(session, "rep-spec_As", value = config$rpr$spec_As)
     updateTextInput(session, "rep-spec_Tf", value = config$rpr$spec_Tf)
     updateTextInput(session, "rep-peak_indices", value = config$rpr$peak_indices)
-    updateTextInput(session, "rep-tpars_dnum", value = config$rpr$tpars_dnum)
-    updateTextInput(session, "rep-tpars_oper", value = config$rpr$tpars_oper)
-    updateTextInput(session, "rep-tpars_sn", value = config$rpr$tpars_sn)
-    updateTextInput(session, "rep-tpars_pn", value = config$rpr$tpars_pn)
-    updateTextInput(session, "rep-tpars_desc", value = config$rpr$tpars_desc)
-    updateTextInput(session, "rep-tpars_bn", value = config$rpr$tpars_bn)
-    updateTextInput(session, "rep-tpars_mp", value = config$rpr$tpars_mp)
-    updateTextInput(session, "rep-tpars_sp", value = config$rpr$tpars_sp)
-    updateTextInput(session, "rep-tpars_bp", value = config$rpr$tpars_bp)
-    updateTextInput(session, "rep-tpars_flow", value = config$rpr$tpars_flow)
-    updateTextInput(session, "rep-tpars_temp", value = config$rpr$tpars_temp)
-    updateTextInput(session, "rep-tpars_inj", value = config$rpr$tpars_inj)
+    updateTextAreaInput(session, "rep-tpars_dnum", value = config$rpr$tpars_dnum)
+    updateTextAreaInput(session, "rep-tpars_oper", value = config$rpr$tpars_oper)
+    updateTextAreaInput(session, "rep-tpars_sn", value = config$rpr$tpars_sn)
+    updateTextAreaInput(session, "rep-tpars_pn", value = config$rpr$tpars_pn)
+    updateTextAreaInput(session, "rep-tpars_desc", value = config$rpr$tpars_desc)
+    updateTextAreaInput(session, "rep-tpars_bn", value = config$rpr$tpars_bn)
+    updateTextAreaInput(session, "rep-tpars_mp", value = config$rpr$tpars_mp)
+    updateTextAreaInput(session, "rep-tpars_sp", value = config$rpr$tpars_sp)
+    updateTextAreaInput(session, "rep-tpars_bp", value = config$rpr$tpars_bp)
+    updateTextAreaInput(session, "rep-tpars_flow", value = config$rpr$tpars_flow)
+    updateTextAreaInput(session, "rep-tpars_temp", value = config$rpr$tpars_temp)
+    updateTextAreaInput(session, "rep-tpars_inj", value = config$rpr$tpars_inj)
     updateTextInput(session, "rep-tpars_unitc", value = config$rpr$tpars_unitc)
-    updateNumericInput(session, "rep-asprat", value = config$rpr$asprat)
-    updateNumericInput(session, "rep-asprat_tpa", value = config$rpr$asprat_tpa)
+    updateSliderInput(session, "rep-asprat", value = config$rpr$asprat)
+    updateSliderInput(session, "rep-asprat_tpa", value = config$rpr$asprat_tpa)
     updateNumericInput(session, "rep-fontsize", value = config$rpr$fontsize)
     updateTextInput(session, "rep-expath", value = config$rpr$expath)
   }, error = function(e) {
@@ -566,7 +616,7 @@ update_selected_inputs <- function(session, config, selected_modules, i18n) {
     }
 
   }, error = function(e) {
-    shinyalert("Warning", paste(i18n$t("Could not update all settings. The settings file might be outdated or corrupted. Error:"), e$message), type = "warning")
+    shinyalert(i18n$t("Warning"), paste(i18n$t("Could not update all settings. The settings file might be outdated or corrupted. Error:"), e$message), type = "warning")
   })
 }
 
@@ -590,17 +640,65 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
     # Store selected modules state (initialize with all selected)
     selected_modules_state <- reactiveVal(names(get_module_names()))
 
+    # Store the last selected import file info to persist across modal opens
+    # (fileInput cannot be set programmatically due to browser security)
+    stored_import_file <- reactiveVal(NULL)
+
     # Observe checkbox changes and save state (only when not NULL)
     observeEvent(input$import_modules, {
       selected_modules_state(input$import_modules)
     }, ignoreNULL = TRUE, ignoreInit = TRUE)
 
+    # Select All / Deselect All — bound to the actionButtons in
+    # settings_modal_ui.R. Each handler does two things:
+    #   1. Update selected_modules_state() so subsequent re-renders
+    #      of module_checkboxes (e.g. on language switch) come up
+    #      with the correct selection.
+    #   2. Call updateCheckboxGroupInput() so the currently visible
+    #      checkboxes immediately reflect the change without waiting
+    #      for the user to interact.
+    # ignoreInit = TRUE prevents firing on first render.
+    observeEvent(input$select_all_modules, {
+      all_modules <- names(get_module_names())
+      selected_modules_state(all_modules)
+      updateCheckboxGroupInput(session, "import_modules",
+                               selected = all_modules)
+    }, ignoreInit = TRUE)
+
+    observeEvent(input$deselect_all_modules, {
+      selected_modules_state(character(0))
+      updateCheckboxGroupInput(session, "import_modules",
+                               selected = character(0))
+    }, ignoreInit = TRUE)
+
+    # Store the import file when selected
+    observeEvent(input$import_file, {
+      if (!is.null(input$import_file)) {
+        stored_import_file(input$import_file)
+      }
+    })
+
     # Render UI elements
-    # JSON upload
-    output$import_file <- renderUI({
-      fileInput(ns("import_file"), i18n_r()$t("Choose JSON File"),
-                multiple = FALSE,
-                accept = c("application/json", ".json"), buttonLabel = i18n_r()$t("Browse"), placeholder = i18n_r()$t("No file selected"))
+    # JSON upload with stored file indicator ('_ui': an output and an input
+    # must not share an HTML id)
+    output$import_file_ui <- renderUI({
+      stored <- stored_import_file()
+      tagList(
+        fileInput(ns("import_file"), i18n_r()$t("Choose JSON File"),
+                  multiple = FALSE,
+                  accept = c("application/json", ".json"),
+                  buttonLabel = i18n_r()$t("Browse"),
+                  placeholder = i18n_r()$t("No file selected")),
+        # Show previously selected file if available
+        if (!is.null(stored)) {
+          tags$div(
+            style = "margin-top: -10px; margin-bottom: 10px; padding: 8px; background-color: #e8f5e9; border-radius: 4px; font-size: 13px;",
+            icon("file-code", style = "color: #2e7d32; margin-right: 6px;"),
+            tags$span(i18n_r()$t("Previously selected: "), style = "color: #555;"),
+            tags$strong(stored$name, style = "color: #2e7d32;")
+          )
+        }
+      )
     })
 
     # Render module checkboxes with translated labels in two columns
@@ -690,8 +788,11 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
     # })
 
     observeEvent(input$confirm_import, {
-      # Check if a JSON file is selected
-      if (is.null(input$import_file)) {
+      # Use current input file if available, otherwise fall back to stored file
+      import_file <- if (!is.null(input$import_file)) input$import_file else stored_import_file()
+
+      # Check if a JSON file is selected (current or stored)
+      if (is.null(import_file)) {
         shinyalert(
           i18n$t("Warning"),
           i18n$t("Please select a JSON file to import."),
@@ -711,7 +812,7 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
         return()
       }
 
-      filepath <- input$import_file$datapath
+      filepath <- import_file$datapath
       tryCatch({
         imported_config <- jsonlite::read_json(filepath)
 
@@ -719,7 +820,7 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
         update_selected_inputs(main_session, imported_config, selected_modules, i18n)
 
         # Update status bar
-        settings_name <- tools::file_path_sans_ext(basename(input$import_file$name))
+        settings_name <- tools::file_path_sans_ext(basename(import_file$name))
         sync$settings$name <- settings_name
 
         # Create message showing which modules were imported
@@ -735,7 +836,7 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
                    timer = 3000, showConfirmButton = FALSE)
         removeModal()
       }, error = function(e) {
-        shinyalert("Error", paste(i18n$t("Failed to import file:"), e$message), type = "error")
+        shinyalert(i18n$t("Error"), paste(i18n$t("Failed to import file:"), e$message), type = "error")
       })
     })
 
@@ -787,7 +888,7 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
                    timer = 3000, showConfirmButton = FALSE)
         removeModal()
       }, error = function(e) {
-        shinyalert("Error", paste(i18n$t("Failed to load default settings:"), e$message), type = "error")
+        shinyalert(i18n$t("Error"), paste(i18n$t("Failed to load default settings:"), e$message), type = "error")
       })
     })
 
@@ -797,8 +898,17 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
         trimws(input$export_filename)
       },
       content = function(file) {
-        current_settings <- get_current_settings(main_input, i18n)
+        current_settings <- get_current_settings(
+          main_input, i18n,
+          rt_user = list(shim = isolate(sync$infile$rt_user), csv = isolate(sync$infile$csv_rt_user))
+        )
         jsonlite::write_json(current_settings, file, pretty = TRUE, auto_unbox = TRUE)
+        # Show success notification
+        showNotification(
+          paste0(i18n$t("Settings exported successfully as "), trimws(input$export_filename)),
+          type = "message",
+          duration = 5
+        )
       }
     )
 

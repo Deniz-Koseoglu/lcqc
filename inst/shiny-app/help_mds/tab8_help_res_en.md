@@ -23,3 +23,19 @@ of $R$ may also be related to peak retention factors ($k_1$ and $k_2$), separati
 theoretical plates $\overline{N}$ by the following equation (sometimes referred to as the **Fundamental Resolution Equation**):
 
 $$ R = (\sqrt{\overline{N}}/4)\times[(\alpha-1)/\alpha]\times[k_2/(1+k_2)] $$
+
+In this equation, LCQC uses one mean plate number $\overline{N}$ for the whole chromatogram: the mean of the plate numbers
+(European Pharmacopoeia method) of all peaks in all selected pairs, not only of the two peaks of a pair. The result of this
+method for a pair therefore also changes when other peaks are added to or removed from the pairs.
+
+The retention factors need the dead time $t_0$. If it is taken from a peak, at least three peaks are needed after the
+dead-time peak; if it is entered in minutes, at least two peaks that elute after it are needed. A message says so when there
+are fewer. Next to the dead-time peak, a label shows the dead time that is used, to 3 decimals (the time of the top of that
+peak as it is fitted between the data points).
+
+---
+
+#### References
+
+Meyer, V.R. (2010). *Practical High-Performance Liquid Chromatography*, 5th Edition, John Wiley & Sons. DOI: <https://doi.org/10.1002/0470032677>.
+

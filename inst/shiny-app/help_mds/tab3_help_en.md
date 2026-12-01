@@ -22,3 +22,10 @@ but may distort wider peaks.
 Here, the number of smoothing **points** and **passes** may be set (defaults to 3 and 3). Alternatively,
 these may also be determined automatically using an iterative algorithm developed for LCQC. If automatic
 determination is selected, a best-guess number of points and passes must be provided to begin optimization.
+
+---
+
+#### References
+
+Savitsky, A., Golay, M.J.E. (1964). 'Smoothing and Differentiation of Data by Simplified Least Squares Procedures', *Analytical Chemistry* **36** (8), pp. 1627-1639. DOI: <https://doi.org/10.1021/ac60214a047>.
+

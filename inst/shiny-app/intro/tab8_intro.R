@@ -3,8 +3,7 @@ intro_steps_current_tab8 <- function(i18n) {
     steps = list(
       list(
         element = "a[data-value='perf']",
-        intro = i18n$t("This module allows you to calculate various performance metrics for your HPLC column, including theoretical plates,
-                       resolution, retention factor, separation factor, and additional column-specific metrics."),
+        intro = i18n$t("This module allows you to calculate various performance metrics for your HPLC column, including theoretical plates, resolution, retention factor, separation factor, and additional column-specific metrics."),
         position = "bottom"
       )
     ),

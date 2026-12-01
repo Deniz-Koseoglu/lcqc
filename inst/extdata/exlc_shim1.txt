@@ -1,7 +1,7 @@
 [Header]
 Application Name	LabSolutions
 Version	5.117
-Data File Name	C:\LabSolutions\Data\NormHayv_Capsaicin_28-08-2023\Data\NormHayv_LeaderCapsaicin_Repl1_28-08-2023.lcd
+Data File Name	C:\LabSolutions\Data\Example\Data\example_lc_1.lcd
 Output Date	12/7/2023
 Output Time	2:59:51 PM
 
@@ -17,7 +17,7 @@ Operator Name	user
 Acquired	8/28/2023 11:01:08 PM
 Sample Type	0:Unknown
 Level	0
-Sample Name	NormHayv_LeaderCapsaicin_Repl1_28-08-2023
+Sample Name	example_lc_1
 Sample ID	
 ISTD Amount1	1
 ISTD Amount2	1
@@ -57,9 +57,9 @@ Vial#	6
 Injection Volume	10
 
 [Original Files]
-Data File	C:\LabSolutions\Data\NormHayv_Capsaicin_28-08-2023\Data\NormHayv_LeaderCapsaicin_Repl1_28-08-2023.lcd
-Method File	C:\LabSolutions\Data\Main Methods\Capsaicin_35min_28-07-2023.lcm
-Batch File	C:\LabSolutions\Data\NormHayv_Capsaicin_28-08-2023\Batches\IrfanBey_Capsaicin_Cal_and_Samples_28-08-2023.lcb
+Data File	C:\LabSolutions\Data\Example\Data\example_lc_1.lcd
+Method File	C:\LabSolutions\Data\Example\Methods\example_lc_method.lcm
+Batch File	C:\LabSolutions\Data\Example\Batches\example_lc_batch.lcb
 Report Format File	C:\LabSolutions\System\DEFAULT.lsr
 
 [File Description]

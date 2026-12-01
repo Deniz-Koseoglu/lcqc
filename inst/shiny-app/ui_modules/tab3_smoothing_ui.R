@@ -5,9 +5,11 @@ smoothing_ui <- function(id, config, i18n) {
     sidebarPanel(
       width = 3,
 
-      # Display the tab title and HELP icon (green)
-      div(id = "tab3_title_div", style = "vertical-align:center;", fluidRow(column(10, h3(i18n$t("Smoothing"), style = "margin-top:0;")),
-                                                                            column(2, uiOutput(ns("tab3_HELP"))))),
+      # Display the tab title and HELP icon
+      div(id = "tab3_title_div",
+             style = "display:flex; align-items:center; gap:8px; margin-bottom:10px;",
+             h3(i18n$t("Smoothing"), style = "margin:0; line-height:1;"),
+             uiOutput(ns("tab3_HELP"), inline = TRUE)),
 
       tabsetPanel(
         id = "smooting_options",
@@ -15,48 +17,39 @@ smoothing_ui <- function(id, config, i18n) {
           value = "tab3_panel_basic",
           title = i18n$t("Basic"),
           div(
-
-            actionButton(ns("smoothing_basic_intro"),
-              "",
-              style = "float: right; margin-top: -2px; margin-right:15px;",
-              icon = icon("info-circle"),
-              class = "btn-light btn-xs"
-            )
-          ),
-          div(
             id = ns("signal_smoothing_method_div"),
-            uiOutput(ns("signal_smoothing_method"))
+            uiOutput(ns("signal_smoothing_method_ui"))
           ),
           div(
             id = ns("deriv_smoothing_method_div"),
-            uiOutput(ns("deriv_smoothing_method"))
+            uiOutput(ns("deriv_smoothing_method_ui"))
           ),
           div(
             id = ns("apply_smoothing_div"),
-            # Button for "None" method
+            # Button for "None" method. This 'Skip' button is the only
+            # element with the input's id (it is never disabled); the
+            # 'Apply Smoothing' buttons and the Advanced tab's copies click
+            # it (two buttons with one id clashed).
             conditionalPanel(
               condition = "input['smoothing-signal_smoothing_method'] == 'None'",
               actionButton(ns("apply_smoothing"), i18n$t("Skip"))
             ),
-            # Button for other methods
+            # Button for other methods — wrapped in a div with a stable ID
+            # so the server can toggle its disabled state independently
+            # of the Skip button (Task 7: disable Apply when range checks
+            # fail, but always allow Skip).
             conditionalPanel(
               condition = "input['smoothing-signal_smoothing_method'] != 'None'",
-              actionButton(ns("apply_smoothing"), i18n$t("Apply Smoothing"), icon = icon("play"))
+              div(
+                id = ns("apply_smoothing_basic_wrapper"),
+                lcqc_click_copy(ns("apply_smoothing"), i18n$t("Apply Smoothing"), icon = icon("play"), class = "btn-primary")
+              )
             )
           )
         ),
         tabPanel(
           value = "tab3_panel_advanced",
           title = i18n$t("Advanced"),
-          div(
-
-            actionButton(ns("smoothing_advanced_intro"),
-              "",
-              style = "float: right; margin-top: -2px; margin-right:15px;",
-              icon = icon("info-circle"),
-              class = "btn-light btn-xs"
-            )
-          ),
           div(
             id = ns("selected_smoothing_method_div"),
             fluidRow(
@@ -68,23 +61,26 @@ smoothing_ui <- function(id, config, i18n) {
               column(width = 12, textOutput(ns("selected_deriv_smoothing_method")))
             )
           ),
-          div(id = ns("basic_auto_smoothing_div"),
-              checkboxInput(ns("basic_auto_smoothing"), i18n$t("Automatically Estimate Smoothing Points and Passes"), value = config$smooth$autosmooth)
-          ),
+          div(id = ns("basic_auto_smoothing_div"), uiOutput(ns("basic_auto_smoothing_ui"))),
           conditionalPanel(
             condition = "!input['smoothing-basic_auto_smoothing']",
             div(
               id = ns("manual_smoothing_div"),
-              numericInput(ns("smoothing_pts"), i18n$t("Points"), value = config$smooth$smoothing_pts$value, step = 1),
-              numericInput(ns("smoothing_passes"), i18n$t("Passes"), value = config$smooth$smoothing_passes$value, step = 1)
+              # Task 7: range-checked points + passes (manual mode).
+              # Static bounds are baked into the HTML constraints; the
+              # server module passes a reactive max for smoothing_pts so
+              # the upper bound tracks chromatogram length.
+              uiOutput(ns("smoothing_pts_ui")),
+              uiOutput(ns("smoothing_passes_ui"))
             )
           ),
           conditionalPanel(
             condition = "input['smoothing-basic_auto_smoothing']",
             div(
               id = ns("auto_smoothing_div"),
-              numericInput(ns("start_smooth_pts"), i18n$t("Starting Points for Auto-Smoothing"), value = config$smooth$start_smooth$pts, step = 1),
-              numericInput(ns("start_smooth_passes"), i18n$t("Starting Passes for Auto-Smoothing"), value = config$smooth$start_smooth$passes, step = 1)
+              # Task 7: range-checked starting points + passes (auto mode).
+              uiOutput(ns("start_smooth_pts_ui")),
+              uiOutput(ns("start_smooth_passes_ui"))
             )
           ),
           div(
@@ -92,12 +88,16 @@ smoothing_ui <- function(id, config, i18n) {
             # Button for "None" method
             conditionalPanel(
               condition = "input['smoothing-signal_smoothing_method'] == 'None'",
-              actionButton(ns("apply_smoothing"), i18n$t("Skip"))
+              lcqc_click_copy(ns("apply_smoothing"), i18n$t("Skip"))
             ),
-            # Button for other methods
+            # Button for other methods — wrapped for selective disable
+            # (Task 7: see basic-tab comment).
             conditionalPanel(
               condition = "input['smoothing-signal_smoothing_method'] != 'None'",
-              actionButton(ns("apply_smoothing"), i18n$t("Apply Smoothing"), icon = icon("play"))
+              div(
+                id = ns("apply_smoothing_advanced_wrapper"),
+                lcqc_click_copy(ns("apply_smoothing"), i18n$t("Apply Smoothing"), icon = icon("play"), class = "btn-primary")
+              )
             )
           )
         )
@@ -105,7 +105,16 @@ smoothing_ui <- function(id, config, i18n) {
     ),
     mainPanel(
       width = 9,
-      plotlyOutput(ns("smoothing_plot"))
+      # Output area. Empty-state placeholder is shown until the user
+      # has clicked Apply Smoothing (or Skip — both flip
+      # sync$smoothing$completed). Flag is flipped in the click
+      # path, not inside renderPlotly — see tab2 for the rationale.
+      conditionalPanel(condition = "!output.tab3_ready", ns = ns,
+        empty_state_div("chart-area",
+          i18n$t("Output data will appear here"),
+          i18n$t("Click \"Apply Smoothing\" to generate output."))),
+      conditionalPanel(condition = "output.tab3_ready", ns = ns,
+        plotlyOutput(ns("smoothing_plot")))
     )
   )
 }

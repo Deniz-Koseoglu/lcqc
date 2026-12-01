@@ -3,14 +3,12 @@ intro_steps_general <- function(i18n) {
     steps = list(
       list(
         element = "#navbuts",
-        intro = i18n$t("LCQC is designed to pre-process, detect, integrate, model, and calculate domain-specific performance metrics from simple chromatographic data.
-                       The application includes modules for data import, baseline correction, smoothing, peak detection, integration, modeling,
-                       peak symmetry and performance metrics calculation, and reporting of all data in .PDF format."),
+        intro = i18n$t("LCQC is designed to pre-process, detect, integrate, model, and calculate domain-specific performance metrics for HPLC columns from simple chromatographic data. The application includes modules for data import, baseline correction, smoothing, peak detection, integration, modeling, peak symmetry and performance metrics calculation, and reporting of all data in .PDF format."),
         position = "bottom"
       ),
       list(
         element = "#status_bar_div",
-        intro = i18n$t("This field shows the currently imported data (.CSV/.TXT) and/or settings (.JSON) file."),
+        intro = i18n$t("This field shows the currently imported data file and/or settings (.JSON) file."),
         position = "bottom"
       ),
       list(
@@ -35,7 +33,7 @@ intro_steps_general <- function(i18n) {
       ),
       list(
         element = "a[data-value='dimp']",
-        intro = i18n$t("Use this to import chromatographic data in .CSV or .TXT format."),
+        intro = i18n$t("Use this to import chromatographic data from instrument files (Shimadzu .lcd/.gcd/.qgd/.txt or ANDI/AIA .cdf) or simple two-column .CSV files."),
         position = "bottom"
       ),
       list(
@@ -50,8 +48,7 @@ intro_steps_general <- function(i18n) {
       ),
       list(
         element = "a[data-value='pdet']",
-        intro = i18n$t("This module is used for flexible, derivative-based peak detection using the optionally pre-processed chromatographic signal.
-                       Accurate peak apices, inflection points, upslope points, and peak boundaries are detected using various algorithms."),
+        intro = i18n$t("This module is used for flexible, derivative-based peak detection using the optionally pre-processed chromatographic signal. Accurate peak apices, inflection points, upslope points, and peak boundaries are detected using various algorithms."),
         position = "bottom"
       ),
       list(
@@ -71,8 +68,7 @@ intro_steps_general <- function(i18n) {
       ),
       list(
         element = "a[data-value='perf']",
-        intro = i18n$t("This module allows you to calculate various performance metrics for your HPLC column, including theoretical plates,
-                       resolution, retention factor, separation factor, and additional column-specific metrics."),
+        intro = i18n$t("This module allows you to calculate various performance metrics for your HPLC column, including theoretical plates, resolution, retention factor, separation factor, and additional column-specific metrics."),
         position = "bottom"
       ),
       list(

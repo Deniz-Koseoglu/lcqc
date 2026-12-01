@@ -7,12 +7,18 @@
 \format{
 \subsection{\code{exlc11}}{
 
-A data frame with 3282 rows and 2 columns
+A data frame with 3283 rows and 2 columns
 \describe{
 \item{Time}{Retention time of chromatogram}
 \item{Signal}{Signal of chromatogram}
 }
 }
+}
+\source{
+The 254 nm PDA chromatogram of the Shimadzu LabSolutions ASCII export
+\code{system.file("extdata", "exlc_shim1.txt", package = "lcqc")}, read with \code{\link{read_shim}}
+(script \code{data-raw/bundled_chromatograms.R} of the package sources). The same data are bundled as the CSV
+file \code{system.file("extdata", "exlc11.csv", package = "lcqc")}.
 }
 \usage{
 exlc11

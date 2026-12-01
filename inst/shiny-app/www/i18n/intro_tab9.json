@@ -91,9 +91,9 @@
       "tr": "PDF raporunu oluşturun."
     },
     {
-      "en": "Manually or interactively select specific peaks to include in the report.",
-      "ru": "Вручную или интерактивно выберите конкретные пики для включения в отчет.",
-      "tr": "Rapora dahil edilecek belirli pikleri manuel veya etkileşimli olarak seçin."
+      "en": "Choose the peaks to include in the report with Visual Select. The box lists the chosen peaks; it cannot be typed into.",
+      "ru": "Выберите пики для включения в отчёт с помощью кнопки «Визуальный выбор». В поле перечислены выбранные пики; вводить их вручную нельзя.",
+      "tr": "Rapora dahil edilecek pikleri Detaylı Seçim düğmesiyle seçin. Kutu, seçilen pikleri listeler; içine elle yazılamaz."
     },
     {
       "en": "Provide a brief description of the column.",
@@ -134,6 +134,11 @@
       "en": "View report generation messages.",
       "ru": "Просмотрите сообщения о генерации отчета.",
       "tr": "Rapor oluşturma mesajlarını görüntüleyin."
+    },
+    {
+      "en": "Select which asymmetry metrics to use and specify their QC limits. If available, the inclusion of Total Peak Analysis (TPA) plots may also be toggled here.",
+      "ru": "Выберите, какие метрики асимметрии использовать, и укажите их пределы QC. Если доступно, здесь также можно включить или отключить графики Total Peak Analysis (TPA).",
+      "tr": "Hangi asimetri metriklerinin kullanılacağını seçin ve QC sınırlarını belirtin. Varsa, Total Peak Analysis (TPA) grafiklerinin dahil edilmesi de buradan açılıp kapatılabilir."
     }
   ]
 }
