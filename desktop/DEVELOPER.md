@@ -107,7 +107,9 @@ support.
 
 ### Release checklist
 
-1. Bump `Version` in DESCRIPTION and commit everything (`git status` clean).
+1. Run the full test suite, including the heavy regression tests that `check()` skips:
+   `Sys.setenv(LCQC_FULL_TESTS = "true"); devtools::test()`. Then bump `Version` in DESCRIPTION and commit
+   everything (`git status` clean).
 2. Tag and push: `git tag v<ver>` then `git push origin master v<ver>`.
 3. Build, signed, saving the package set and the sources:
    `Rscript desktop/build_desktop.R --freeze --sources --sign-thumbprint=<thumbprint>`. To keep the previous

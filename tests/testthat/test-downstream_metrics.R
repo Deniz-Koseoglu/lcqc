@@ -8,6 +8,8 @@
 # - tabs 5, 7 and 8 drop the results of an earlier peak detection, and tab 7 refills its peak list.
 # Only synthetic data and the bundled example datasets are used.
 
+skip_unless_full_tests()
+
 # --- helpers -------------------------------------------------------------------------------------------
 
 # Peak detection with the app's default settings (tab 4)

@@ -2,6 +2,8 @@
 #empty peak tables, ANSI text, padded exports, chromatogram names, and the bundled datasets made from the
 #exports in inst/extdata. All exports below are synthetic; every value in them is made up.
 
+skip_unless_full_tests()
+
 quiet_rs <- function(...) {
   r <- NULL
   invisible(utils::capture.output(r <- suppressWarnings(read_shim(...))))

@@ -7,6 +7,8 @@
 #and the vendor's ASCII exports of the same runs when they are available (see helper-groundtruth.R for the
 #environment variables) and are skipped otherwise. Finding numbers (Fnn) refer to the review of the readers.
 
+skip_unless_full_tests()
+
 quiet <- function(expr) { utils::capture.output(res <- suppressWarnings(expr)); res }  #no printing, no warnings
 quiet_out <- function(expr) { utils::capture.output(res <- expr); res }                 #no printing, warnings kept
 local_tz <- function(tz, envir = parent.frame()) withr::local_envvar(TZ = tz, .local_envir = envir)

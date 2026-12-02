@@ -5,6 +5,8 @@
 #All files are synthetic and written at test time (helper-cfb.R primitives); every value is made up here.
 #Real-file checks are skipped when the developer's data are not available.
 
+skip_unless_full_tests()
+
 quiet2 <- function(expr) suppressMessages({ out <- NULL; invisible(utils::capture.output(out <- expr)); out })
 warns2 <- function(expr) {
   w <- character(0)

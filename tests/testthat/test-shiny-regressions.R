@@ -4,6 +4,8 @@
 # update*Input() back to the server as input changes, as a browser does. Only synthetic data are used: the
 # example files in inst/extdata and files made by the test helpers.
 
+skip_unless_full_tests()
+
 # --- harness ------------------------------------------------------------------------------------------
 
 fix2_app_dir <- function() {
