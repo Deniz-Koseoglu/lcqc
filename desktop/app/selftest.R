@@ -89,6 +89,21 @@ check("PDF report (built-in engine)", {
   sprintf("%.0f kB", kb)
 })
 
+check("Background deconvolution worker (callr)", {
+  # Tab 6 runs chrom_icf() in a separate R process (so it can be cancelled): it must start the bundled R and lcqc
+  d <- lcqc::exlc1
+  det <- quiet(lcqc::chrom_detect(d, vars = colnames(d)[1:2]))
+  out <- callr::r(function(det) {
+    suppressPackageStartupMessages(library(lcqc))
+    res <- suppressWarnings(lcqc::chrom_icf(det, method = "gs", optmet = "Nelder-Mead", plotset = "none"))
+    list(home = R.home(), pid = Sys.getpid(), n = nrow(res$integ_res))
+  }, args = list(det = det), libpath = .libPaths())
+  if (!under(out$home, R.home())) stop("worker used another R: ", out$home)
+  if (out$pid == Sys.getpid()) stop("ran in this R process")
+  if (!isTRUE(out$n > 0)) stop("no deconvolution result")
+  sprintf("%d peaks fitted in a worker (PID %d)", out$n, out$pid)
+})
+
 app_dir <- system.file("shiny-app", package = "lcqc")
 app <- NULL
 check("Shiny app loads (app.R + all modules sourced)", {
