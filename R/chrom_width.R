@@ -46,7 +46,7 @@ chrom_width <- function(rtime, sig, start_smooth = c(7,1), bcorr = "none", bpars
   }
 
   if(any(smooth_method[2] %in% c("sg_quad", "sg_quart"))) {
-    stop("Savitsky-Golay smoothing ('sg_quad' or 'sg_quart') is not supported for derivatives! Use 'tri' or 'rect' instead!")
+    stop("Savitzky-Golay smoothing ('sg_quad' or 'sg_quart') is not supported for derivatives! Use 'tri' or 'rect' instead!")
   }
 
   #Apply baseline correction, if any

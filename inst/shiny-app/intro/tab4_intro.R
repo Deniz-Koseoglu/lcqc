@@ -80,7 +80,7 @@ intro_steps_tab4_basic <- function(ns, i18n, input) {
     ),
     list(
       element = paste0("#", ns("der_thres_method2_div")),
-      intro = i18n$t("Optionally combine a second derivative-based method to improve robustness."),
+      intro = i18n$t("Optionally remove outliers from the derivative noise before the derivative thresholds are calculated."),
       position = "auto"
     )
   ))

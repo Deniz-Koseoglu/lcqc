@@ -50,10 +50,10 @@ addnms <- function(x, nms, whichpks = NA) {
 #' @description This function uses a combination of various custom and industry-standard algorithms to automatically detect, filter, and classify
 #' chromatographic peaks using 1-dimensional data (only retention time and signal). This is the most complex function in \pkg{lcqc}.
 #'
-#' @param chrom A \code{data.frame} containing the chromatogram. Must include x- and y-axis data variables as listed in \code{vars}. When \code{NA},
-#' these are assumed to be contained within the first two columns of the \code{data.frame}.
+#' @param chrom A \code{data.frame} containing the chromatogram (e.g. an element of \code{$chromatogram} returned by
+#' \code{\link{read_chrom}}), or the path to a .csv file. Must include x- and y-axis data variables as listed in \code{vars}.
 #' @param vars Variable names of \code{chrom} corresponding to the retention time (x-axis) and signal (y-axis), in that order.
-#' Defaults to \code{c("Time","Signal")}.
+#' Defaults to \code{c("Time","Signal")}. When \code{"auto"}, the first two columns of \code{chrom} are used.
 #' @param trange A \code{numeric} vector containing the retention time range of \code{chrom} to apply the workflow to. By default, the entire
 #' chromatogram is processed. A missing (\code{NA}) or infinite end stands for the start or the end of the data.
 #' @param det_bunch A \code{logical} switch. Should peak bunching be detected and mitigated? Defaults to \code{TRUE}.
@@ -63,26 +63,31 @@ addnms <- function(x, nms, whichpks = NA) {
 #' via the helper function \code{\link{addnms}}.
 #' @param bline_method Baseline correction method to use (if any). Defaults to \code{"none"}. Possible methods are:
 #' \code{"als"}, \code{"chang"}, \code{"poly"}, or \code{"isrea"}. See \code{\link{chrom_bline}} for details.
-#' @param bline_pars Parameters of the baseline correction. Set to \code{"default"} (sensible defaults. Otherwise, a \strong{named} \code{numeric}
+#' @param bline_pars Parameters of the baseline correction. Set to \code{"default"} (sensible defaults). Otherwise, a \strong{named} \code{numeric}
 #' vector of parameters unique to the chosen baseline correction method (\code{bline_method}). See \code{\link{chrom_bline}} for further details.
 #' @param smooth A \code{character} vector of length 2 specifying the smoothing method to use for signal and first/second derivatives, respectively.
 #' Defaults to \code{rep("tri",2)} (triangular smoothing for both). A single \code{character} value may also be provided and the same method is then
-#' applied to both signal and derivatives. For further details, see \code{\link{chrom_smooth}}.
+#' applied to both signal and derivatives. Possible methods are \code{"rect"}, \code{"tri"}, \code{"sg_quad"}, \code{"sg_quart"}
+#' (Savitzky-Golay; signal only, and only for regularly-spaced data) and \code{"none"}. For further details, see \code{\link{chrom_smooth}}.
 #' @param mpts A \code{numeric} vector of length 2 specifying the number of points to survey on either side to confirm (or reject) detected
 #' signal (\strong{first element}) and derivative (\strong{second element}) extremes (i.e. maxima and minima). A single \code{numeric} value
 #' may also be provided and will then be used for both data types. Defaults to \code{c(3,3)}.
 #' @param crosspts A \code{numeric} vector of length 2 specifying the number of points to survey on either side to confirm (or reject) detected
 #' zero crossings (downcrosses and upcrosses) for signal (\strong{first element}) and derivatives (\strong{second element}).
-#' @param ma_pts,ma_passes The \code{numeric} vector of length 2 specifying the number of smoothing \strong{points} (\code{ma_pts})
-#' and \strong{passes} (\code{ma_passes}) to use to calculate smoothed signal and derivatives using the method(s) given in \code{smooth}.
+#' Defaults to \code{c(2,2)}.
+#' @param ma_pts,ma_passes The number of smoothing \strong{points} (\code{ma_pts}; a \code{numeric} vector of length 2, for the signal
+#' and the derivatives) and \strong{passes} (\code{ma_passes}; a \code{numeric} vector of length 3, for the signal, the first and the
+#' second derivative) to use to calculate smoothed signal and derivatives using the method(s) given in \code{smooth}.
 #' The first element may also be set to \code{"auto"}, in which case \code{ma_pts} and/or \code{ma_passes} will be \strong{automatically} determined
 #' via \code{\link{chrom_width}}. The second element must then be a \strong{number} specifying the starting points/passes to use in
 #' \code{\link{chrom_width}}. The defaults for \code{ma_pts} and \code{ma_passes} are \code{c("auto",7)} and \code{c("auto",1)}, respectively.
+#' Even numbers of points are reduced by 1.
 #' @param sens A \code{numeric} vector of sensitivity parameters used for fine-tuning the first and second derivative peak detection thresholds
 #' via function \code{\link{chrom_derlims}} (first two elements, respectively), and the amplitude limit obtained via \code{\link{chrom_amplim}}
 #' (when \code{amp_thres} includes \code{"zscore"}). Defaults to \code{c(2,1,3)}.
 #' @param amp_thres A \code{character} value/vector specifying method(s) to use for determination of the amplitude limit for peak detection.
-#' \strong{One or more} of: \code{"quant"}, \code{"diff"}, or \code{"zscore"} (see \code{\link{chrom_amplim}}) for details).
+#' \strong{One or more} of: \code{"quant"}, \code{"diff"}, or \code{"zscore"} (default; see \code{\link{chrom_amplim}} for details).
+#' A \code{numeric} value is used directly as the amplitude limit.
 #' @param ampfrac A parameter for \code{\link{chrom_amplim}} that helps determine the amplitude threshold via method(s) specified in \code{amp_thres}.
 #' @param der_thres A \code{character} vector of length 2 specifying the methods to use for determination of derivative-based peak detection thresholds
 #' via \code{\link{chrom_derlims}}. The \strong{first} element must be one of \code{"vaz"}, \code{"zscore"}, or \code{"ncore"}, while possible values
@@ -92,16 +97,17 @@ addnms <- function(x, nms, whichpks = NA) {
 #' Possible names are:
 #' \enumerate{
 #' \item For \strong{pre-}classification (filtering round 1): minimum height (\code{"ht"}), S/N ratio (\code{"sn"}).
-#' \item For \strong{post-}classification (filtering round 2): inflection point width (\code{"wd"}) and peak area (\code{"pa"}).
+#' \item For \strong{post-}classification (filtering round 2): inflection point width (\code{"wd"}, in data points) and peak area (\code{"pa"}).
 #'}
-#' All values default to \code{NA} (no filters are applied).
+#' Filters set to \code{NA} are not applied. By default, \code{"wd"} is \code{"auto"} (the average inflection point width estimated
+#' by \code{\link{chrom_width}}) and all other filters are \code{NA}; filters that are not named keep these defaults.
 #' @param asprat Aspect ratio of plots (defaults to \code{0.71}).
 #' @param rej_logic A \code{character} vector of length 2 specifying the logic to use for two rounds of peak filtering (\strong{pre-} and \strong{post-}classification).
 #' Possible values are \code{"OR"} or \code{"AND"}. Defaults to \code{rep("OR",2)}. A single value may also be provided, in which case the same logic will
 #' be applied for both rounds of peak filtering.
 #' When the second round rejects a shoulder or fused peak, the kept peak next to it takes over the outer boundary of the
 #' rejected peak if that boundary lies lower on the signal, so that the kept peak does not start or end on its own flank.
-#' @param zscore_pars Either \code{"default"} or a \code{list} of \code{numeric} vectors providing sequences of 3 parameters to use for \code{\link{z_optim}}.
+#' @param zscore_pars Either \code{"default"} or a \code{list} providing the parameters to use for \code{\link{z_optim}}: the lag range (as fractions of the number of data points), the threshold range, the peak and noise thresholds (fractions), and optionally, as a fourth element, the influence (0 to 1; default 0).
 #' @param fchrom Either \code{NA} (default) or a \code{numeric} value of critical width to use for FastChrom baseline correction.
 #' Applies to resolved peaks only. See \code{\link{fastchrom_bline}} for details.
 #' @param plot_corr A \code{logical} switch. Should the baseline-corrected signal be plotted?
@@ -110,14 +116,19 @@ addnms <- function(x, nms, whichpks = NA) {
 #' One of \code{"make"} (generates plots without printing; default), \code{"print"} (generates and prints plots), or \code{"none"}.
 #'
 #' @return A \strong{list of lists} containing named elements \code{results} and \code{plots}.
-#' The latter includes 3 \code{ggplot}-class plot objects including the chromatogram with detected peak markers as well as both first and second derivative-based noise plots.
+#' The latter includes 3 \code{ggplot}-class plot objects: the chromatogram with detected peak markers (\code{Chromatogram}) as well as
+#' both first and second derivative-based noise plots (\code{FD_noise} and \code{SD_noise}), plus the baseline correction plot
+#' (\code{Baseline_Plot}) when \code{bline_method} is not \code{"none"}. With \code{plotset = "none"}, it is a message instead.
 #' Element \code{results} contains the following elements in a \code{list}:
 #' \describe{
 #'  \item{Chromatogram}{The chromatogram \code{data.frame} containing retention times, signal, baseline-corrected and/or smoothed signals (if any),
 #'  original and (if any) smoothed first/second derivatives, and peak ID assignments.}
 #'  \item{Derivative_Noise}{A 2-column \code{data.frame} containing the first and second derivative noise from \code{\link{chrom_derlims}}.}
 #'  \item{Peaks}{A \code{list} of \code{data.frame} objects, each containing data for an individual detected peak. This includes retention time, original and (if any) smoothed signals, and associated first/second derivatives.}
-#'  \item{Peak_Extents}{A \code{data.frame} containing key information about the detected peaks as detailed in \code{\link{peakfind}} (such as peak types, boundary types, inflection and upslope points etc.).}
+#'  \item{Peak_Extents}{A \code{data.frame} containing key information about the detected peaks as detailed in \code{\link{peakfind}} (such as peak types, boundary types, inflection and upslope points etc.).
+#'  Peak types (\code{ptype}) and left/right boundary types (\code{lb_type}, \code{rb_type}) are \code{"B"} (baseline-resolved),
+#'  \code{"F"} (fused), \code{"S"} (shoulder) or \code{"R"} (round). Peaks are divided into baseline-resolved \code{group}s: a boundary
+#'  shared by neighbouring peaks is never a baseline (\code{"B"}) boundary, and a peak is of type \code{"B"} only if both its boundaries are.}
 #'  \item{Amplitude_Limit}{The \code{numeric} peak detection amplitude limit.}
 #'  \item{Derivative_Limits}{A \code{list} with lower and upper peak detection thresholds derived from first and second derivatives (elements \code{FD} and \code{SD}, respectively).}
 #'  \item{Zscore_Limits}{A \code{numeric} vector of starting and ending retention times of peak regions derived from \code{\link{z_optim}}.}
@@ -184,8 +195,8 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
 
   if(!is.logical(plot_corr)) stop("Argument 'plot_corr' must be logical!")
 
-  if((length(zscore_pars)!=3 & is.list(zscore_pars)) | (length(zscore_pars)!=2 & is.atomic(zscore_pars)) | (!is.atomic(zscore_pars) & !is.list(zscore_pars))) {
-    stop("Z-score algorithm parameters ('zscore_pars') must be either a numeric list of length 3 or numeric vector of length 2!")
+  if((!length(zscore_pars) %in% 3:4 & is.list(zscore_pars)) | (length(zscore_pars)!=2 & is.atomic(zscore_pars)) | (!is.atomic(zscore_pars) & !is.list(zscore_pars))) {
+    stop("Z-score algorithm parameters ('zscore_pars') must be either a numeric list of length 3 (or 4, with the influence) or numeric vector of length 2!")
   }
 
   if(!all(bline_method %in% c("als", "chang", "poly", "isrea", "none"))) {
@@ -197,7 +208,7 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   }
 
   if(any(smooth[2] %in% c("sg_quad", "sg_quart"))) {
-    stop("Savitsky-Golay smoothing ('sg_quad' or 'sg_quart') is not supported for derivatives! Use 'tri' or 'rect' instead!")
+    stop("Savitzky-Golay smoothing ('sg_quad' or 'sg_quart') is not supported for derivatives! Use 'tri' or 'rect' instead!")
   }
 
   if(!any(c("quant", "diff", "zscore") %in% amp_thres) & !is.numeric(amp_thres)) {
@@ -236,7 +247,7 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
     stop("Argument 'ma_pts' must be a numeric vector of length 2 or set to 'auto'!")
   } else if(is.numeric(ma_pts)) {
     if(any(is.even(ma_pts))) {
-      cat("\nThe number of moving average or Savitsky-Golay smoothing points must be an odd integer! Adjusting...")
+      cat("\nThe number of moving average or Savitzky-Golay smoothing points must be an odd integer! Adjusting...")
       ma_pts[which(is.even(ma_pts))] <- ma_pts[which(is.even(ma_pts))]-1
       cat("\nNumbers of points for smoothing adjusted to: ", paste0(ma_pts, collapse = ", "), "...", sep = "")
     }
@@ -263,7 +274,7 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   }
 
   if(length(unique(round(diff(data[,1])),2))>2 & any(c("sg_quad", "sg_quart") %in% smooth[1])) {
-    cat("\nSavitsky-Golay (SG) smoothing only possible for regularly-spaced data! Switching to Rectangular ('rect')...")
+    cat("\nSavitzky-Golay (SG) smoothing only possible for regularly-spaced data! Switching to Rectangular ('rect')...")
     smooth <- rep("rect", 2)
   }
 
@@ -380,7 +391,7 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   if(smooth[1]!="none") {
 
     #Information about smoothing parameters
-    smetxt <- c(rect = "Rectangular", tri = "Triangular", sg_quad = "Savitsky-Golay (quadratic)", sq_quart = "Savitsky-Golay (quartic)")
+    smetxt <- c(rect = "Rectangular", tri = "Triangular", sg_quad = "Savitzky-Golay (quadratic)", sq_quart = "Savitzky-Golay (quartic)")
     information <- paste0(information, "\nThe chromatogram signal was smoothed using method: ", smetxt[smooth[1]], " ('", smooth[1], "') with ", ma_pts[1], " points and ", ma_passes[1], " passes ", autoest_suffix)
 
     cat("\nSmoothing the chromatogram! Method: ", smooth[1], "...", sep = "")
@@ -424,9 +435,10 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   #Peak Detection
   #Carry out z-score peak detection runs and save optimal run results for later
   cat("\nCarrying out z-score analysis to approximate signal/peak regions...")
-  if(is.list(zscore_pars) & length(zscore_pars)==3) {
+  if(is.list(zscore_pars) & length(zscore_pars) %in% 3:4) {
     z_reslist <- z_optim(ssig, lag_rng = zscore_pars[[1]], thres_rng = zscore_pars[[2]],
-                         peak_thres = zscore_pars[[3]][1], noise_thres = zscore_pars[[3]][2], mode = "percent")
+                         peak_thres = zscore_pars[[3]][1], noise_thres = zscore_pars[[3]][2], mode = "percent",
+                         influence = if(length(zscore_pars) == 4) as.numeric(zscore_pars[[4]][1]) else 0)
     zrle_df <- z_reslist[[1]]
     opt_run <- z_reslist[[2]]
   }

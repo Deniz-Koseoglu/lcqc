@@ -180,7 +180,8 @@ init_egh <- function(A = NA, B = NA, frac = NA) {
 #'
 #' @param H,H2,H3,H4,H5 The height at peak maximum for 1-5 peaks.
 #' @param center,center2,center3,center4,center5 The retention time at peak maximum for 1-5 peaks.
-#' @param sigma,sigma2,sigma3,sigma4,sigma5 The standard deviation of the Gaussian curve for 1-5 peaks.
+#' @param sigma,sigma2,sigma3,sigma4,sigma5 The width parameter of the Gaussian curve for 1-5 peaks: the curve is
+#' \eqn{H e^{-((t-center)/2\sigma)^2}}, so its standard deviation is \eqn{\sqrt{2}\sigma}.
 #' @param t A \code{numeric} vector of peak retention times.
 #'
 #' @return A \code{list} of \code{numeric} vectors of Gaussian curve modeled signal corresponding to and equal
@@ -537,7 +538,8 @@ icf_ETG <- function(H, tl, tt, kl, kt, laml, lamr, a, b,
 #' @param repr Some models may be written/represented in more than one way mathematically (some are more stable than others for optimization).
 #' Current representations include: EMG (\code{"emg1"} or \code{"emg2"}).
 #'
-#' @return The \code{numeric} Root Mean Squared Error (RMSE) of the model derived using chosen \code{pars}.
+#' @return The \code{numeric} fitting error of the model derived using chosen \code{pars}: the mean absolute residual
+#' (reported as \code{"model_rmse"} by \code{\link{chrom_icf}}).
 #'
 #' @seealso \code{\link{chrom_icf}}, \code{\link{icf_GS}}, \code{\link{icf_EGH}}, \code{\link{icf_EMG}}, \code{\link{icf_ETG}}
 #'

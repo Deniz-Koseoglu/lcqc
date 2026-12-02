@@ -57,8 +57,8 @@
     },
     {
       "en": "Manual Amplitude Threshold",
-      "ru": "Введите порог амплитуды",
-      "tr": "Sinyal sınırını giriniz"
+      "ru": "Ручной порог амплитуды",
+      "tr": "Manuel Genlik Eşiği"
     },
     {
       "en": "Methods for derivative threshold:",
@@ -187,7 +187,7 @@
     },
     {
       "en": "Detect and mitigate peak bunching:",
-      "ru": "Выявление и предотвращение образования групп пиков:",
+      "ru": "Обнаружение и устранение скоплений пиков:",
       "tr": "Pik kümelenmesini tespit et ve azalt:"
     },
     {
@@ -207,8 +207,8 @@
     },
     {
       "en": "Noise core estimator",
-      "ru": "Оценка уровня шума",
-      "tr": "Gürültü çekirdeği algılama"
+      "ru": "Оценка ядра шума",
+      "tr": "Gürültü çekirdeği tahmini"
     },
     {
       "en": "Z-score based",
@@ -247,8 +247,8 @@
     },
     {
       "en": "ApexTrack Baseline Expansion Parameters",
-      "ru": "Экспансия пиков ApexTrack",
-      "tr": "ApexTrack Pik Algılama Ayarları"
+      "ru": "Параметры расширения базовой линии ApexTrack",
+      "tr": "ApexTrack Taban Çizgisi Genişletme Parametreleri"
     },
     {
       "en": "Liftoff (%)",
@@ -261,14 +261,14 @@
       "tr": "Sağ sınır (%)"
     },
     {
-      "en": "Moving Average/SD Lag (integer)",
-      "ru": "Лаг",
-      "tr": "Hareketli ortalama / Standart Sapma Gecikmesi (tam sayı)"
+      "en": "Moving Average/SD Lag (% of data points)",
+      "ru": "Лаг скользящего среднего/SD (% точек данных)",
+      "tr": "Hareketli Ortalama/SS Gecikmesi (veri noktalarının %'si)"
     },
     {
       "en": "Threshold (factor of standard deviation)",
       "ru": "Порог",
-      "tr": "Sınır (standart sapma faktörü)"
+      "tr": "Eşik (standart sapma katsayısı)"
     },
     {
       "en": "Sensitivity to average and SD",
@@ -282,7 +282,7 @@
     },
     {
       "en": "Reset Filters",
-      "ru": "Сбросить",
+      "ru": "Сбросить фильтры",
       "tr": "Filtreleri Sıfırla"
     },
     {
@@ -298,17 +298,17 @@
     {
       "en": "Use Manual Amplitude Threshold",
       "ru": "Использовать ручной порог амплитуды",
-      "tr": "Manuel Sinyal Sınırı Kullan"
+      "tr": "Manuel Genlik Eşiği Kullan"
     },
     {
       "en": "Amplitude Threshold Method",
       "ru": "Метод определения пороговой амплитуды",
-      "tr": "Sinyal Sınır Belirleme Yöntemi"
+      "tr": "Genlik Eşiği Belirleme Yöntemi"
     },
     {
       "en": "Amplitude Threshold Method:",
       "ru": "Метод определения пороговой амплитуды:",
-      "tr": "Sinyal Sınır Belirleme Yöntemi:"
+      "tr": "Genlik Eşiği Belirleme Yöntemi:"
     },
     {
       "en": "Quantile Probability (0.001-50%)",
@@ -342,18 +342,18 @@
     },
     {
       "en": "Detect and mitigate peak bunching",
-      "ru": "Обнаружение и удаление соэлюированных пиков",
+      "ru": "Обнаружение и устранение скоплений пиков",
       "tr": "Pik kümelenmesini tespit et ve azalt"
     },
     {
       "en": "Derivative-based peak detection method",
-      "ru": "Порог обнаружения пиков из производных",
+      "ru": "Метод обнаружения пиков по производным",
       "tr": "Türev bazlı pik algılama yöntemi"
     },
     {
       "en": "Outlier detection method",
-      "ru": "Порог обнаружения исключений",
-      "tr": "İstisna değer algılama yöntemi"
+      "ru": "Метод обнаружения выбросов",
+      "tr": "Aykırı değer tespit yöntemi"
     },
     {
       "en": "Peak Rejection Filters",
@@ -476,16 +476,6 @@
       "tr": "Ve ('AND' mantığı)"
     },
     {
-      "en": "First derivative sensitivity — fine-tunes the first-derivative peak detection threshold",
-      "ru": "Чувствительность первой производной — точная настройка порога обнаружения пиков по первой производной",
-      "tr": "Birinci türev hassasiyeti — birinci türev pik algılama eşiğinin ince ayarı"
-    },
-    {
-      "en": "Second derivative sensitivity — fine-tunes the second-derivative peak detection threshold",
-      "ru": "Чувствительность второй производной — точная настройка порога обнаружения пиков по второй производной",
-      "tr": "İkinci türev hassasiyeti — ikinci türev pik algılama eşiğinin ince ayarı"
-    },
-    {
       "en": "Signal Confirmation Points — points surveyed on either side to confirm or reject signal extrema",
       "ru": "Точки подтверждения сигнала — число точек по обе стороны для подтверждения или отклонения экстремумов сигнала",
       "tr": "Sinyal onay noktaları — sinyal ekstremlerini doğrulamak veya reddetmek için her iki tarafta incelenen nokta sayısı"
@@ -517,53 +507,38 @@
     },
     {
       "en": "Signal-to-noise threshold below which peaks are discarded. Peaks failing this test are removed before classification, so they don't influence how the surviving peaks are typed (baseline-resolved, fused, shoulder, round). Leave blank or at 0 to disable. Typical chromatographic cutoffs are around 3-10. Combined with the Minimum Height filter using the Pre-Class. Logic dropdown.",
-      "ru": "Порог отношения сигнал/шум, ниже которого пики отбрасываются. Не прошедшие тест пики удаляются до классификации, поэтому не влияют на типизацию оставшихся (разрешённые по базовой линии, слитые, плечевые, круглые). Оставьте пустым или 0, чтобы отключить. Типичные хроматографические значения: 3-10. Сочетается с фильтром минимальной высоты через выпадающий список Pre-Class. Logic.",
-      "tr": "Piklerin atıldığı sinyal/gürültü eşiği. Bu testi geçemeyen pikler sınıflandırmadan önce kaldırılır; bu nedenle hayatta kalan piklerin tiplenmesini (taban çizgisi ile ayrılmış, kaynaşmış, omuz, yuvarlak) etkilemezler. Devre dışı bırakmak için boş veya 0 bırakın. Tipik kromatografik kesim değerleri 3-10 civarındadır. Pre-Class. Logic açılır menüsü kullanılarak Minimum Yükseklik filtresi ile birleştirilir."
+      "ru": "Порог отношения сигнал/шум, ниже которого пики отбрасываются. Не прошедшие тест пики удаляются до классификации, поэтому не влияют на типизацию оставшихся (разрешённые по базовой линии, слитые, плечевые, круглые). Оставьте пустым или 0, чтобы отключить. Типичные хроматографические значения: 3-10. Сочетается с фильтром минимальной высоты через выпадающий список «Логика до клас.».",
+      "tr": "Piklerin atıldığı sinyal/gürültü eşiği. Bu testi geçemeyen pikler sınıflandırmadan önce kaldırılır; bu nedenle kalan piklerin tiplenmesini (taban çizgisi ayrık, kaynaşık, omuz, yuvarlak) etkilemezler. Devre dışı bırakmak için boş veya 0 bırakın. Tipik kromatografik kesim değerleri 3-10 civarındadır. 'Sınıf. Öncesi Mantık' açılır menüsü kullanılarak Minimum Yükseklik filtresi ile birleştirilir."
     },
     {
       "en": "Minimum apex height below which peaks are discarded, in the same units as the chromatogram's intensity. Peaks failing this test are removed before classification, so they don't influence how the surviving peaks are typed. Leave blank or at 0 to disable. Combined with the S/N filter using the Pre-Class. Logic dropdown.",
-      "ru": "Минимальная высота вершины, ниже которой пики отбрасываются, в тех же единицах, что и интенсивность хроматограммы. Не прошедшие тест пики удаляются до классификации, поэтому не влияют на типизацию оставшихся. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром S/N через выпадающий список Pre-Class. Logic.",
-      "tr": "Piklerin atıldığı, kromatogramın yoğunluğuyla aynı birimde minimum tepe yüksekliği. Bu testi geçemeyen pikler sınıflandırmadan önce kaldırılır; bu nedenle hayatta kalan piklerin tiplenmesini etkilemezler. Devre dışı bırakmak için boş veya 0 bırakın. Pre-Class. Logic açılır menüsü kullanılarak S/N filtresi ile birleştirilir."
+      "ru": "Минимальная высота вершины, ниже которой пики отбрасываются, в тех же единицах, что и интенсивность хроматограммы. Не прошедшие тест пики удаляются до классификации, поэтому не влияют на типизацию оставшихся. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром S/N через выпадающий список «Логика до клас.».",
+      "tr": "Piklerin atıldığı, kromatogramın yoğunluğuyla aynı birimde minimum tepe yüksekliği. Bu testi geçemeyen pikler sınıflandırmadan önce kaldırılır; bu nedenle kalan piklerin tiplenmesini etkilemezler. Devre dışı bırakmak için boş veya 0 bırakın. 'Sınıf. Öncesi Mantık' açılır menüsü kullanılarak S/N filtresi ile birleştirilir."
     },
     {
       "en": "Minimum peak width — measured between the inflection points on the leading and trailing slopes — below which peaks are discarded. Applied after classification, so the typing (baseline-resolved, fused, shoulder, round) is already locked in. Leave blank or at 0 to disable. Combined with the Peak Area filter using the Post-Class. Logic dropdown.",
-      "ru": "Минимальная ширина пика, измеренная между точками перегиба переднего и заднего склонов, ниже которой пики отбрасываются. Применяется после классификации, поэтому типизация (разрешённые, слитые, плечевые, круглые) уже зафиксирована. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром площади пика через выпадающий список Post-Class. Logic.",
-      "tr": "Piklerin atıldığı, ön ve arka eğimlerdeki dönüm noktaları arasında ölçülen minimum pik genişliği. Sınıflandırmadan sonra uygulanır; dolayısıyla tipleme (taban çizgisi ile ayrılmış, kaynaşmış, omuz, yuvarlak) zaten kilitlenmiştir. Devre dışı bırakmak için boş veya 0 bırakın. Post-Class. Logic açılır menüsü kullanılarak Pik Alanı filtresi ile birleştirilir."
-    },
-    {
-      "en": "Minimum peak area below which peaks are discarded. Applied after classification, so the typing has already been assigned. Useful for catching low-area artefacts that slip through the height and S/N filters but never amount to much in integrated signal. Leave blank or at 0 to disable. Combined with the Peak Width filter using the Post-Class. Logic dropdown.",
-      "ru": "Минимальная площадь пика, ниже которой пики отбрасываются. Применяется после классификации, поэтому типизация уже назначена. Полезно для отсева малоплощадных артефактов, прошедших фильтры высоты и S/N, но не дающих заметного интегрального сигнала. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром ширины пика через выпадающий список Post-Class. Logic.",
-      "tr": "Piklerin atıldığı minimum pik alanı. Sınıflandırmadan sonra uygulanır; dolayısıyla tipleme zaten atanmıştır. Yükseklik ve S/N filtrelerinden geçen ancak entegre sinyalde fazla anlam ifade etmeyen düşük alanlı kalıntıları yakalamak için yararlıdır. Devre dışı bırakmak için boş veya 0 bırakın. Post-Class. Logic açılır menüsü kullanılarak Pik Genişliği filtresi ile birleştirilir."
-    },
-    {
-      "en": "Sensitivity for the first-derivative peak detection threshold. Larger values broaden the band of derivative variation considered noise — fewer peaks are detected (more conservative). Smaller values narrow that band, so more candidate peaks are flagged (more sensitive). A value around 4 is typical for chromatographic data, following the common rule of thumb that genuine chromatographic noise lives within roughly four standard deviations of the mean. Valid range: 1-10.",
-      "ru": "Чувствительность порога обнаружения пиков по первой производной. Большие значения расширяют полосу вариаций производной, считающихся шумом, — обнаруживается меньше пиков (более консервативно). Меньшие значения сужают эту полосу, и регистрируется больше пиков-кандидатов (более чувствительно). Значение около 4 типично для хроматографических данных и соответствует распространённому правилу: хроматографический шум укладывается примерно в четыре стандартных отклонения от среднего. Допустимый диапазон: 1-10.",
-      "tr": "Birinci türev pik tespit eşiği için hassasiyet. Daha büyük değerler, gürültü olarak değerlendirilen türev varyasyon bandını genişletir — daha az pik tespit edilir (daha muhafazakar). Daha küçük değerler bu bandı daraltır, bu nedenle daha fazla aday pik işaretlenir (daha hassas). 4 civarındaki bir değer kromatografik veriler için tipiktir; bu, gerçek kromatografik gürültünün ortalamadan yaklaşık dört standart sapma içinde kaldığına dair yaygın kuralla uyumludur. Geçerli aralık: 1-10."
-    },
-    {
-      "en": "Sensitivity for the second-derivative peak detection threshold, working inversely to the first-derivative sensitivity. Larger values tighten the threshold around the second-derivative noise band, so more inflection features are flagged (more sensitive). Smaller values widen the band (more conservative). Usually left at its default while the first-derivative sensitivity is tuned, and only adjusted when the second-derivative signal is particularly noisy. Valid range: 1-10.",
-      "ru": "Чувствительность порога обнаружения пиков по второй производной, работающая обратно по отношению к чувствительности первой производной. Большие значения сжимают порог вокруг полосы шума второй производной, поэтому регистрируется больше точек перегиба (более чувствительно). Меньшие значения расширяют полосу (более консервативно). Обычно остаётся по умолчанию, пока настраивается чувствительность первой производной; корректируется только при особенно шумной второй производной. Допустимый диапазон: 1-10.",
-      "tr": "İkinci türev pik tespit eşiği için hassasiyet; birinci türev hassasiyetine ters yönde çalışır. Daha büyük değerler ikinci türev gürültü bandı çevresinde eşiği sıkar; böylece daha fazla dönüm noktası işaretlenir (daha hassas). Daha küçük değerler bandı genişletir (daha muhafazakar). Genellikle birinci türev hassasiyeti ayarlanırken varsayılanda bırakılır ve yalnızca ikinci türev sinyali özellikle gürültülü olduğunda ayarlanır. Geçerli aralık: 1-10."
+      "ru": "Минимальная ширина пика, измеренная между точками перегиба переднего и заднего склонов, ниже которой пики отбрасываются. Применяется после классификации, поэтому типизация (разрешённые, слитые, плечевые, круглые) уже зафиксирована. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром площади пика через выпадающий список «Логика после клас.».",
+      "tr": "Piklerin atıldığı, ön ve arka eğimlerdeki dönüm noktaları arasında ölçülen minimum pik genişliği. Sınıflandırmadan sonra uygulanır; dolayısıyla tipleme (taban çizgisi ayrık, kaynaşık, omuz, yuvarlak) zaten kilitlenmiştir. Devre dışı bırakmak için boş veya 0 bırakın. 'Sınıf. Sonrası Mantık' açılır menüsü kullanılarak Pik Alanı filtresi ile birleştirilir."
     },
     {
       "en": "Sensitivity of the amplitude threshold when the Z-Scores method is chosen. Larger values lower the threshold, so weaker peaks make it through (more sensitive). Smaller values raise the threshold, so only stronger peaks are admitted (more conservative). Only used when 'Z-Scores' is among the selected Amplitude Threshold Methods. Valid range: 1-10.",
-      "ru": "Чувствительность амплитудного порога при выборе метода Z-Scores. Большие значения снижают порог — пропускаются более слабые пики (более чувствительно). Меньшие значения повышают порог — допускаются только более сильные пики (более консервативно). Используется только когда 'Z-Scores' входит в выбранные методы амплитудного порога. Допустимый диапазон: 1-10.",
-      "tr": "Z-Scores yöntemi seçildiğinde genlik eşiğinin hassasiyeti. Daha büyük değerler eşiği düşürür; böylece daha zayıf pikler geçer (daha hassas). Daha küçük değerler eşiği yükseltir; böylece yalnızca daha güçlü pikler kabul edilir (daha muhafazakar). Yalnızca seçilen Genlik Eşiği Yöntemleri arasında 'Z-Scores' bulunduğunda kullanılır. Geçerli aralık: 1-10."
+      "ru": "Чувствительность порога амплитуды при выборе метода «Z-оценки». Большие значения снижают порог — проходят и более слабые пики (более чувствительно). Меньшие значения повышают порог — допускаются только более сильные пики (более консервативно). Используется, только если «Z-оценки» входят в выбранные методы определения пороговой амплитуды. Допустимый диапазон: 1-10.",
+      "tr": "'Z-skorlar' yöntemi seçildiğinde genlik eşiğinin hassasiyeti. Daha büyük değerler eşiği düşürür; böylece daha zayıf pikler de geçer (daha hassas). Daha küçük değerler eşiği yükseltir; böylece yalnızca daha güçlü pikler kabul edilir (daha muhafazakar). Yalnızca seçilen Genlik Eşiği Belirleme Yöntemleri arasında 'Z-skorlar' bulunduğunda kullanılır. Geçerli aralık: 1-10."
     },
     {
-      "en": "Window length, in chromatogram points, that the Z-Scores method looks back over to characterize the local baseline. Smaller windows follow local changes closely — useful for chromatograms with rapidly shifting baselines, but noisier. Larger windows track the broader trend, giving a smoother reference at the cost of slower response to genuine signal changes. The upper bound is constrained relative to chromatogram length to keep the window meaningful.",
-      "ru": "Длина окна (в точках хроматограммы), по которой метод Z-Scores оценивает локальную базовую линию. Меньшие окна точнее следуют за локальными изменениями — полезно при быстро меняющейся базовой линии, но более шумно. Большие окна отслеживают общую тенденцию, давая более гладкую опорную линию ценой более медленной реакции на реальные изменения сигнала. Верхняя граница ограничена пропорционально длине хроматограммы.",
-      "tr": "Z-Scores yönteminin yerel taban çizgisini karakterize etmek için geriye baktığı pencere uzunluğu (kromatogram noktası cinsinden). Daha küçük pencereler yerel değişimleri yakından izler — taban çizgisinin hızla değiştiği kromatogramlar için yararlıdır ancak daha gürültülüdür. Daha büyük pencereler genel eğilimi izler ve gerçek sinyal değişimlerine daha yavaş tepki verme pahasına daha pürüzsüz bir referans verir. Üst sınır, pencerenin anlamlı kalması için kromatogram uzunluğuna göre kısıtlanmıştır."
+      "en": "Window length that the Z-Scores method looks back over to characterize the local baseline, as a percentage of the number of data points in the chromatogram (1% of 6000 points = 60 points). LCQC tests the lag from 80% to 120% of this value. Smaller windows follow local changes closely — useful for chromatograms with rapidly shifting baselines, but noisier. Larger windows track the broader trend, giving a smoother reference at the cost of slower response to genuine signal changes. Valid range: 0.1-20.",
+      "ru": "Длина окна, по которой метод «Z-оценки» оценивает локальную базовую линию, в процентах от числа точек хроматограммы (1% от 6000 точек = 60 точек). LCQC проверяет лаг в диапазоне от 80% до 120% этого значения. Меньшие окна точнее следуют за локальными изменениями — полезно при быстро меняющейся базовой линии, но более шумно. Большие окна отслеживают общую тенденцию, давая более гладкую опорную линию ценой более медленной реакции на реальные изменения сигнала. Допустимый диапазон: 0,1–20.",
+      "tr": "'Z-skorlar' yönteminin yerel taban çizgisini karakterize etmek için geriye baktığı pencere uzunluğu; kromatogramdaki veri noktası sayısının yüzdesi olarak (6000 noktanın %1'i = 60 nokta). LCQC gecikmeyi bu değerin %80'i ile %120'si arasında dener. Daha küçük pencereler yerel değişimleri yakından izler — taban çizgisinin hızla değiştiği kromatogramlar için yararlıdır ancak daha gürültülüdür. Daha büyük pencereler genel eğilimi izler ve gerçek sinyal değişimlerine daha yavaş tepki verme pahasına daha pürüzsüz bir referans verir. Geçerli aralık: 0,1-20."
     },
     {
       "en": "How far a point must deviate from the local baseline trend before the Z-Scores method considers it part of a peak. Lower values flag more points (more peaks detected, with a higher chance of catching noise). Higher values are stricter and surface only stronger deviations. Typical values lie around 3-5 for routine chromatograms and 5-6 for noisy data. Valid range: 1-6.",
-      "ru": "Насколько точка должна отклоняться от локального тренда базовой линии, чтобы метод Z-Scores счёл её частью пика. Меньшие значения отмечают больше точек (больше обнаруженных пиков, с большей вероятностью захвата шума). Большие значения строже и выявляют только более сильные отклонения. Типичные значения: 3-5 для обычных хроматограмм и 5-6 для шумных данных. Допустимый диапазон: 1-6.",
-      "tr": "Z-Scores yönteminin bir noktayı pik parçası olarak değerlendirmesi için noktanın yerel taban çizgisi eğiliminden ne kadar sapması gerektiği. Daha düşük değerler daha fazla nokta işaretler (daha fazla pik tespit edilir, gürültü yakalama olasılığı daha yüksektir). Daha yüksek değerler daha katıdır ve yalnızca daha güçlü sapmaları gösterir. Tipik değerler rutin kromatogramlar için 3-5 ve gürültülü veriler için 5-6 civarındadır. Geçerli aralık: 1-6."
+      "ru": "Насколько точка должна отклоняться от локального тренда базовой линии, чтобы метод «Z-оценки» счёл её частью пика. Меньшие значения отмечают больше точек (больше обнаруженных пиков, с большей вероятностью захвата шума). Большие значения строже и выявляют только более сильные отклонения. Типичные значения: 3-5 для обычных хроматограмм и 5-6 для шумных данных. Допустимый диапазон: 1-6.",
+      "tr": "'Z-skorlar' yönteminin bir noktayı pik parçası olarak değerlendirmesi için noktanın yerel taban çizgisi eğiliminden ne kadar sapması gerektiği. Daha düşük değerler daha fazla nokta işaretler (daha fazla pik tespit edilir, gürültü yakalama olasılığı daha yüksektir). Daha yüksek değerler daha katıdır ve yalnızca daha güçlü sapmaları gösterir. Tipik değerler rutin kromatogramlar için 3-5 ve gürültülü veriler için 5-6 civarındadır. Geçerli aralık: 1-6."
     },
     {
       "en": "How much weight the Z-Scores method gives points that have already been flagged as part of a peak when updating its running view of the baseline. A value of 0 (or near it) keeps peaks out of the baseline estimate, which is the usual choice for sparse-peak chromatograms. A value of 1 lets peaks influence the baseline estimate fully — useful only when peaks are very frequent and the running statistics need to reflect them. Valid range: 0-1.",
-      "ru": "Какой вес метод Z-Scores придаёт точкам, уже отмеченным как часть пика, при обновлении скользящей оценки базовой линии. Значение 0 (или близкое) сохраняет пики вне оценки базовой линии — обычный выбор для хроматограмм с редкими пиками. Значение 1 позволяет пикам полностью влиять на оценку базовой линии — полезно только при очень частых пиках, когда скользящая статистика должна их отражать. Допустимый диапазон: 0-1.",
-      "tr": "Z-Scores yöntemi, çalışan taban çizgisi görünümünü güncellerken pik parçası olarak işaretlenmiş noktalara ne kadar ağırlık verir. 0 (veya yakını) değeri pikleri taban çizgisi tahmininden uzak tutar; bu, seyrek pikli kromatogramlar için olağan seçimdir. 1 değeri piklerin taban çizgisi tahminini tam etkilemesine izin verir — yalnızca pikler çok sık olduğunda ve çalışan istatistiklerin onları yansıtması gerektiğinde yararlıdır. Geçerli aralık: 0-1."
+      "ru": "Какой вес метод «Z-оценки» придаёт точкам, уже отмеченным как часть пика, при обновлении скользящей оценки базовой линии. Значение 0 (или близкое) сохраняет пики вне оценки базовой линии — обычный выбор для хроматограмм с редкими пиками. Значение 1 позволяет пикам полностью влиять на оценку базовой линии — полезно только при очень частых пиках, когда скользящая статистика должна их отражать. Допустимый диапазон: 0-1.",
+      "tr": "'Z-skorlar' yönteminin, taban çizgisinin sürekli güncellenen tahminini hesaplarken pik parçası olarak işaretlenmiş noktalara verdiği ağırlık. 0 (veya yakını) değeri pikleri taban çizgisi tahmininden uzak tutar; bu, seyrek pikli kromatogramlar için olağan seçimdir. 1 değeri piklerin taban çizgisi tahminini tam etkilemesine izin verir — yalnızca pikler çok sık olduğunda ve çalışan istatistiklerin onları yansıtması gerektiğinde yararlıdır. Geçerli aralık: 0-1."
     },
     {
       "en": "Minimum width of a baseline-above-signal stretch that triggers a FastChrom baseline refit beneath a resolved peak. Larger values give a more conservative correction — only blatant overshoots get refitted. Smaller values refit more aggressively. Set this to 0 to skip FastChrom altogether. Typical values are 1-5 points.",
@@ -579,16 +554,6 @@
       "en": "How many points on either side of a candidate extremum in the first or second derivative must support it before it's accepted. Derivatives tend to be smoother than the raw signal, so this can usually be set to the same value as the signal confirmation points or slightly lower. Used to filter out spurious derivative extrema caused by noise. Valid range: 1-20.",
       "ru": "Сколько точек по обе стороны от кандидатного экстремума первой или второй производной должны его поддерживать для подтверждения. Производные обычно более гладкие, чем исходный сигнал, поэтому значение можно задать таким же, как для сигнала, или немного меньше. Используется для отсева ложных экстремумов производных, вызванных шумом. Допустимый диапазон: 1-20.",
       "tr": "Birinci veya ikinci türevdeki bir aday ekstremumun kabul edilmesinden önce her iki yanında kaç noktanın onu desteklemesi gerektiği. Türevler genellikle ham sinyalden daha pürüzsüzdür; bu nedenle bu değer sinyal onay noktalarıyla aynı veya biraz daha düşük ayarlanabilir. Gürültüden kaynaklanan sahte türev ekstremumlarını filtrelemek için kullanılır. Geçerli aralık: 1-20."
-    },
-    {
-      "en": "ApexTrack liftoff (%): the height above baseline, expressed as a percentage of apex height, at which the peak's leading boundary is allowed to start. Higher values place the boundary further up the leading edge — narrower peaks, more conservative. 0% lets the boundary extend all the way down to baseline. Used alongside Touchdown to control how aggressively ApexTrack expands the peak boundaries.",
-      "ru": "ApexTrack liftoff (%): высота над базовой линией (в процентах от высоты вершины), на которой может начинаться передняя граница пика. Большие значения сдвигают границу вверх по переднему фронту — пики уже, более консервативно. 0% позволяет границе спускаться до базовой линии. Используется вместе с Touchdown для управления агрессивностью расширения границ пика в ApexTrack.",
-      "tr": "ApexTrack liftoff (%): pikin ön sınırının başlamasına izin verilen, tepe yüksekliğinin yüzdesi olarak taban çizgisi üzerindeki yükseklik. Daha yüksek değerler sınırı ön kenarın daha yukarısına yerleştirir — daha dar pikler, daha muhafazakar. 0% sınırın taban çizgisine kadar inmesine izin verir. ApexTrack'in pik sınırlarını ne kadar agresif genişleteceğini kontrol etmek için Touchdown ile birlikte kullanılır."
-    },
-    {
-      "en": "ApexTrack touchdown (%): the height above baseline, expressed as a percentage of apex height, at which the peak's trailing boundary is closed off. Higher values place the boundary further up the trailing edge — narrower peaks, more conservative. 0% lets the boundary extend all the way down to baseline. Used alongside Liftoff to control how aggressively ApexTrack expands the peak boundaries.",
-      "ru": "ApexTrack touchdown (%): высота над базовой линией (в процентах от высоты вершины), на которой замыкается задняя граница пика. Большие значения сдвигают границу вверх по заднему фронту — пики уже, более консервативно. 0% позволяет границе спускаться до базовой линии. Используется вместе с Liftoff для управления агрессивностью расширения границ пика в ApexTrack.",
-      "tr": "ApexTrack touchdown (%): pikin arka sınırının kapatıldığı, tepe yüksekliğinin yüzdesi olarak taban çizgisi üzerindeki yükseklik. Daha yüksek değerler sınırı arka kenarın daha yukarısına yerleştirir — daha dar pikler, daha muhafazakar. 0% sınırın taban çizgisine kadar inmesine izin verir. ApexTrack'in pik sınırlarını ne kadar agresif genişleteceğini kontrol etmek için Liftoff ile birlikte kullanılır."
     },
     {
       "en": "How many points on either side of a candidate signal zero-crossing must sit cleanly on opposite sides of zero before the crossing is accepted. Larger values are stricter and reject false crossings caused by noise — useful when peak boundaries are spurious. Smaller values follow sharper transitions more faithfully. The default of 2 suits most chromatograms.",
@@ -608,27 +573,12 @@
     {
       "en": "Enable detection and mitigation of closely eluting (bunched) peaks.",
       "ru": "Включает обнаружение и компенсацию плотно сгруппированных пиков.",
-      "tr": "Yakın eluasyon yapan (kümeli) piklerin tespiti ve azaltılmasını etkinleştirir."
+      "tr": "Birbirine çok yakın elüe olan (kümelenmiş) piklerin tespitini ve azaltılmasını etkinleştirir."
     },
     {
       "en": "Enable or disable FastChrom baseline correction for complex chromatograms.",
       "ru": "Включает или отключает коррекцию базовой линии FastChrom для сложных хроматограмм.",
       "tr": "Karmaşık kromatogramlar için FastChrom taban çizgisi düzeltmesini etkinleştirir veya devre dışı bırakır."
-    },
-    {
-      "en": "Method used to set the amplitude threshold below which peak detection is skipped. Pick one or more — when multiple are selected, the most permissive limit is used. Options: Simple Quantiles — uses a single quantile of the signal as the threshold (controlled by Amplitude Fraction). Relative Differences — scans the signal's quantile distribution for the earliest quantile whose jump from the previous one exceeds the chosen fraction of the largest jump, and uses that quantile. Z-scores — derives the threshold from the moving average and standard deviation of the signal, with sensitivity controlled in the Advanced tab.",
-      "ru": "Метод определения амплитудного порога, ниже которого детекция пиков не выполняется. Можно выбрать один или несколько — при нескольких используется самый мягкий предел. Варианты: Простые квантили — порогом служит выбранный квантиль сигнала (управляется через Amplitude Fraction). Относительные разности — сканирует распределение квантилей и берёт самый ранний квантиль, скачок от предыдущего у которого превышает выбранную долю наибольшего скачка. Z-оценки — порог рассчитывается по скользящему среднему и стандартному отклонению сигнала, с настройкой чувствительности на вкладке Advanced.",
-      "tr": "Pik tespitinin atlandığı genlik eşiğini belirlemek için kullanılan yöntem. Bir veya daha fazlasını seçin — birden fazla seçildiğinde en hoşgörülü sınır kullanılır. Seçenekler: Simple Quantiles — sinyalin tek bir kantilini eşik olarak kullanır (Amplitude Fraction tarafından kontrol edilir). Relative Differences — sinyalin kantil dağılımını tarar ve önceki kantilden sıçraması en büyük sıçramanın seçilen oranını aşan en erken kantili eşik olarak alır. Z-scores — eşik, sinyalin hareketli ortalaması ve standart sapmasından türetilir; hassasiyet Advanced sekmesinden ayarlanır."
-    },
-    {
-      "en": "Primary algorithm for setting the first/second derivative thresholds that delimit peak regions. Options: Noise core estimator — places thresholds at the standard-deviation distance from the mean of the derivative noise (the classic noise-core approach). Z-score based — a simpler variant relying only on the median of the derivatives. Vaz method — measures differences between the derivative signal and its global median, deriving thresholds from the spread of those differences (more robust to outliers and asymmetric noise).",
-      "ru": "Основной алгоритм задания порогов первой/второй производной, ограничивающих области пиков. Варианты: Noise core estimator — пороги выставляются на расстоянии стандартного отклонения от среднего шума производной (классический подход «шумового ядра»). Z-score based — более простой вариант, использующий только медиану производной. Метод Vaz — вычисляет различия между сигналом производной и её глобальной медианой и выводит пороги из разброса этих различий (устойчивее к выбросам и асимметричному шуму).",
-      "tr": "Pik bölgelerini sınırlayan birinci/ikinci türev eşiklerini belirleyen birincil algoritma. Seçenekler: Noise core estimator — eşikleri türev gürültüsünün ortalamasından standart sapma uzaklığa yerleştirir (klasik gürültü-çekirdek yaklaşımı). Z-score based — yalnızca türevlerin medyanına dayanan daha basit bir varyant. Vaz yöntemi — türev sinyali ile küresel medyan arasındaki farkları ölçer ve eşikleri bu farkların yayılımından türetir (aykırı değerlere ve asimetrik gürültüye karşı daha sağlamdır)."
-    },
-    {
-      "en": "Optional outlier filter applied to derivative noise before the derivative thresholds are computed. Removing noise outliers makes the threshold estimate cleaner and less sensitive to sporadic spikes. Options: No filtering — keep all noise points. All methods — apply IQR, quantile, and SD filtering in combination (most aggressive). Interquartile range — drop points outside the inner-quartile fence (Q1 - 1.5·IQR and Q3 + 1.5·IQR). Quantile-based — drop points outside the 2.5% and 97.5% quantiles. Standard deviation-based — drop points beyond about 2.24 standard deviations from the mean.",
-      "ru": "Опциональный фильтр выбросов, применяемый к шуму производной перед расчётом порогов. Удаление выбросов делает оценку порога чище и менее чувствительной к редким всплескам. Варианты: No filtering — оставить все точки шума. All methods — применить IQR, квантильную и SD-фильтрацию вместе (наиболее агрессивно). Interquartile range — отбросить точки вне границ Q1 - 1.5·IQR и Q3 + 1.5·IQR. Quantile-based — отбросить точки вне квантилей 2.5% и 97.5%. Standard deviation-based — отбросить точки, отстоящие от среднего более чем примерно на 2.24 стандартных отклонения.",
-      "tr": "Türev eşikleri hesaplanmadan önce türev gürültüsüne uygulanan isteğe bağlı aykırı değer filtresi. Gürültü aykırı değerlerinin kaldırılması eşik tahminini temizler ve seyrek yükselmelere karşı daha az duyarlı hale getirir. Seçenekler: No filtering — tüm gürültü noktalarını koru. All methods — IQR, kantil ve SD filtrelemesini birlikte uygula (en agresif). Interquartile range — Q1 - 1.5·IQR ve Q3 + 1.5·IQR sınırlarının dışındaki noktaları at. Quantile-based — %2.5 ve %97.5 kantillerinin dışındaki noktaları at. Standard deviation-based — ortalamadan yaklaşık 2.24 standart sapmadan uzak noktaları at."
     },
     {
       "en": "Logic combining S/N and height filters applied before peak classification (Or = peak rejected if any filter triggers; And = peak rejected only if all filters trigger).",
@@ -1031,11 +981,6 @@
       "tr": "Genişlik ve alan filtreleri için mantık"
     },
     {
-      "en": "Amplitude Fraction — percentage of maximum signal used for threshold calculation",
-      "ru": "Доля амплитуды — процент от максимального сигнала для расчёта порога",
-      "tr": "Genlik Oranı — eşik hesaplaması için maksimum sinyalin yüzdesi"
-    },
-    {
       "en": "S/N ratio threshold — peaks below this value are discarded",
       "ru": "Порог S/N — пики ниже этого значения отбрасываются",
       "tr": "S/N oranı eşiği — bu değerin altındaki pikler atılır"
@@ -1051,19 +996,14 @@
       "tr": "Minimum pik genişliği — bundan dar pikler atılır"
     },
     {
-      "en": "Minimum peak area — peaks with area below this are discarded",
-      "ru": "Минимальная площадь пика — пики с меньшей площадью отбрасываются",
-      "tr": "Minimum pik alanı — bundan küçük alanlı pikler atılır"
-    },
-    {
       "en": "Amplitude limit sensitivity for Z-score method — controls threshold strictness",
       "ru": "Чувствительность предела амплитуды для метода Z-оценки — управляет строгостью порога",
       "tr": "Z-skoru yöntemi için genlik limiti hassasiyeti — eşik katılığını kontrol eder"
     },
     {
-      "en": "Z-score lag — window length for moving average/SD calculation",
-      "ru": "Z-оценка лаг — длина окна для расчёта скользящего среднего/SD",
-      "tr": "Z-skoru gecikmesi — hareketli ortalama/SD hesaplaması için pencere uzunluğu"
+      "en": "Z-score lag — window length for the moving average/SD, as % of the data points",
+      "ru": "Лаг Z-оценки — длина окна для скользящего среднего/SD в % от числа точек",
+      "tr": "Z-skoru gecikmesi — hareketli ortalama/SS penceresinin uzunluğu, veri noktalarının %'si olarak"
     },
     {
       "en": "Z-score threshold — deviation required to flag as peak (in SD units)",
@@ -1076,14 +1016,74 @@
       "tr": "Z-skoru hassasiyeti — taban çizgisi tahmininde işaretli piklerin ağırlığı"
     },
     {
-      "en": "Liftoff — leading boundary height as percentage of apex height",
-      "ru": "Liftoff — высота передней границы как процент от высоты вершины",
-      "tr": "Liftoff — tepe yüksekliğinin yüzdesi olarak ön sınır yüksekliği"
+      "en": "Method used to set the amplitude threshold below which peak detection is skipped. Pick one or more — when several are selected, the mean of their limits is used. Options: Simple Quantiles — uses a single quantile of the signal as the threshold (its probability is the Amplitude Fraction). Relative Differences — scans the signal's quantile distribution for the earliest quantile whose jump from the previous one exceeds the Amplitude Fraction of the largest jump, and uses that quantile. Z-scores — derives the threshold from the moving average and standard deviation of the signal, with sensitivity controlled in the Advanced tab.",
+      "ru": "Метод определения порога амплитуды, ниже которого обнаружение пиков не выполняется. Можно выбрать один или несколько — если выбрано несколько, используется среднее их порогов. Варианты: Простые квантили — порогом служит квантиль сигнала (его вероятность задаётся параметром «Доля амплитуды»). Относительные различия — просматривает распределение квантилей и берёт самый ранний квантиль, скачок которого от предыдущего превышает «Долю амплитуды» от наибольшего скачка. Z-оценки — порог рассчитывается по скользящему среднему и стандартному отклонению сигнала, чувствительность настраивается на вкладке «Расширенные».",
+      "tr": "Altında pik tespiti yapılmayan genlik eşiğini belirlemek için kullanılan yöntem. Bir veya daha fazlasını seçin — birden fazla seçildiğinde sınırlarının ortalaması kullanılır. Seçenekler: Basit kantiller — sinyalin bir kantilini eşik olarak kullanır (olasılığı Genlik Oranı'dır). Bağıl Farklılıklar — sinyalin kantil dağılımını tarar ve önceki kantilden sıçraması en büyük sıçramanın Genlik Oranı kadarını aşan en erken kantili eşik olarak alır. Z-skorlar — eşik, sinyalin hareketli ortalaması ve standart sapmasından türetilir; hassasiyet Gelişmiş sekmesinden ayarlanır."
     },
     {
-      "en": "Touchdown — trailing boundary height as percentage of apex height",
-      "ru": "Touchdown — высота задней границы как процент от высоты вершины",
-      "tr": "Touchdown — tepe yüksekliğinin yüzdesi olarak arka sınır yüksekliği"
+      "en": "Primary algorithm for setting the first/second derivative thresholds that delimit peak regions. Options: Noise core estimator — places thresholds at a multiple of the standard deviation from the mean of the derivative noise (the classic noise-core approach). Z-score based — a simpler variant based on the median of the absolute differences between each derivative value and the mean of its two neighbours. Vaz method — measures differences between the derivative signal and its global median, deriving thresholds from the median of those differences.",
+      "ru": "Основной алгоритм задания порогов первой/второй производной, ограничивающих области пиков. Варианты: Оценка ядра шума — пороги выставляются на расстоянии, кратном стандартному отклонению, от среднего шума производной (классический подход «ядра шума»). На основе Z-оценки — упрощённый вариант, основанный на медиане абсолютных разностей между каждым значением производной и средним двух соседних значений. Метод Vaz — вычисляет разности между производной и её глобальной медианой и выводит пороги из медианы этих разностей.",
+      "tr": "Pik bölgelerini sınırlayan birinci/ikinci türev eşiklerini belirleyen birincil algoritma. Seçenekler: Gürültü çekirdeği tahmini — eşikleri türev gürültüsünün ortalamasından standart sapmanın bir katı uzaklığa yerleştirir (klasik gürültü çekirdeği yaklaşımı). Z-skoruna dayalı — her türev değeri ile iki komşusunun ortalaması arasındaki mutlak farkların medyanına dayanan daha basit bir varyant. Vaz yöntemi — türev sinyali ile küresel medyanı arasındaki farkları ölçer ve eşikleri bu farkların medyanından türetir."
+    },
+    {
+      "en": "Optional outlier filter applied to derivative noise before the derivative thresholds are computed. Removing noise outliers makes the threshold estimate cleaner and less sensitive to sporadic spikes. Options: No filtering — keep all noise points. All methods — apply the IQR, quantile and SD criteria together; a point is removed only if all three flag it. Interquartile range — drop points outside the inner-quartile fence (Q1 - 1.5·IQR and Q3 + 1.5·IQR). Quantile-based — drop points outside the 2.5% and 97.5% quantiles. Standard deviation-based — drop points beyond 2.24 standard deviations from the mean.",
+      "ru": "Необязательный фильтр выбросов, применяемый к шуму производных перед расчётом порогов. Удаление выбросов делает оценку порога точнее и менее чувствительной к случайным всплескам. Варианты: Не применять фильтрацию — сохраняются все точки шума. Все методы — критерии IQR, квантилей и SD применяются вместе; точка удаляется, только если её отмечают все три. Межквартильный размах — отбрасываются точки вне границ Q1 - 1.5·IQR и Q3 + 1.5·IQR. На основе квантилей — отбрасываются точки вне квантилей 2.5% и 97.5%. На основе стандартного отклонения — отбрасываются точки, отстоящие от среднего более чем на 2.24 стандартного отклонения.",
+      "tr": "Türev eşikleri hesaplanmadan önce türev gürültüsüne uygulanan isteğe bağlı aykırı değer filtresi. Gürültüdeki aykırı değerlerin kaldırılması eşik tahminini iyileştirir ve ara sıra görülen sıçramalara karşı daha az duyarlı hale getirir. Seçenekler: Filtreleme yok — tüm gürültü noktaları korunur. Tüm metotlar — IQR, kantil ve SD kriterleri birlikte uygulanır; bir nokta yalnızca üçü de onu işaretlerse kaldırılır. Çeyrekler açıklığı — Q1 - 1.5·IQR ve Q3 + 1.5·IQR sınırlarının dışındaki noktalar atılır. Kantil tabanlı — %2.5 ve %97.5 kantillerinin dışındaki noktalar atılır. Standart sapmaya dayalı — ortalamadan 2.24 standart sapmadan daha uzak noktalar atılır."
+    },
+    {
+      "en": "First derivative sensitivity (sens1) — multiplies the noise band of the first- and second-derivative peak detection thresholds",
+      "ru": "Чувствительность sens1 — множитель полосы шума порогов обнаружения пиков по первой и второй производной",
+      "tr": "Birinci türev hassasiyeti (sens1) — birinci ve ikinci türev pik tespit eşiklerinin gürültü bandını çarpar"
+    },
+    {
+      "en": "Sensitivity factor sens1 of the derivative peak detection thresholds; it applies to both the first- and the second-derivative thresholds. Larger values broaden the band of derivative variation considered noise — fewer peaks are detected (more conservative). Smaller values narrow that band, so more candidate peaks are flagged (more sensitive). With the noise core estimator, a value of 4 (with a second-derivative sensitivity of 1) follows the common rule of thumb that chromatographic noise lies within about four standard deviations of the mean. Valid range: 1-10.",
+      "ru": "Коэффициент чувствительности sens1 порогов обнаружения пиков по производным; действует на пороги как первой, так и второй производной. Большие значения расширяют полосу изменений производной, считающихся шумом, — обнаруживается меньше пиков (более консервативно). Меньшие значения сужают эту полосу, и отмечается больше пиков-кандидатов (более чувствительно). Для оценки ядра шума значение 4 (при чувствительности второй производной 1) соответствует распространённому правилу: хроматографический шум лежит примерно в пределах четырёх стандартных отклонений от среднего. Допустимый диапазон: 1-10.",
+      "tr": "Türev tabanlı pik tespit eşiklerinin hassasiyet katsayısı sens1; hem birinci hem de ikinci türev eşiklerine uygulanır. Daha büyük değerler gürültü olarak kabul edilen türev değişim bandını genişletir — daha az pik tespit edilir (daha muhafazakar). Daha küçük değerler bu bandı daraltır, böylece daha fazla aday pik işaretlenir (daha hassas). Gürültü çekirdeği tahmininde 4 değeri (ikinci türev hassasiyeti 1 iken), kromatografik gürültünün ortalamadan yaklaşık dört standart sapma içinde kaldığı yönündeki yaygın kurala karşılık gelir. Geçerli aralık: 1-10."
+    },
+    {
+      "en": "Second derivative sensitivity (sens2) — divides the noise band of the first- and second-derivative peak detection thresholds",
+      "ru": "Чувствительность sens2 — делитель полосы шума порогов обнаружения пиков по первой и второй производной",
+      "tr": "İkinci türev hassasiyeti (sens2) — birinci ve ikinci türev pik tespit eşiklerinin gürültü bandını böler"
+    },
+    {
+      "en": "Sensitivity factor sens2 of the derivative peak detection thresholds, working inversely to the first-derivative sensitivity; it applies to both the first- and the second-derivative thresholds. Larger values narrow the noise band, so more peaks are flagged (more sensitive). Smaller values widen the band (more conservative). Usually left at its default while the first-derivative sensitivity is tuned. Valid range: 1-10.",
+      "ru": "Коэффициент чувствительности sens2 порогов обнаружения пиков по производным, действующий обратно чувствительности первой производной; применяется к порогам как первой, так и второй производной. Большие значения сужают полосу шума, и отмечается больше пиков (более чувствительно). Меньшие значения расширяют полосу (более консервативно). Обычно остаётся по умолчанию, а настраивается чувствительность первой производной. Допустимый диапазон: 1-10.",
+      "tr": "Türev tabanlı pik tespit eşiklerinin hassasiyet katsayısı sens2; birinci türev hassasiyetine ters yönde çalışır ve hem birinci hem de ikinci türev eşiklerine uygulanır. Daha büyük değerler gürültü bandını daraltır, böylece daha fazla pik işaretlenir (daha hassas). Daha küçük değerler bandı genişletir (daha muhafazakar). Genellikle varsayılan değerinde bırakılır ve birinci türev hassasiyeti ayarlanır. Geçerli aralık: 1-10."
+    },
+    {
+      "en": "Minimum peak area (between the inflection points) — peaks with a smaller area are discarded",
+      "ru": "Минимальная площадь пика (между точками перегиба) — пики с меньшей площадью отбрасываются",
+      "tr": "Minimum pik alanı (dönüm noktaları arasında) — daha küçük alanlı pikler atılır"
+    },
+    {
+      "en": "Minimum peak area, measured between the two inflection points of the peak, below which peaks are discarded. Applied after classification, so the typing has already been assigned. Useful for catching low-area artefacts that slip through the height and S/N filters. Leave blank or at 0 to disable. Combined with the Peak Width filter using the Post-Class. Logic dropdown.",
+      "ru": "Минимальная площадь пика, измеренная между двумя его точками перегиба, ниже которой пики отбрасываются. Применяется после классификации, поэтому тип пиков уже назначен. Полезно для отсева артефактов с малой площадью, прошедших фильтры высоты и S/N. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром ширины пика через выпадающий список «Логика после клас.».",
+      "tr": "Pikin iki dönüm noktası arasında ölçülen ve altındaki piklerin atıldığı minimum pik alanı. Sınıflandırmadan sonra uygulanır; dolayısıyla pik tipleri zaten atanmıştır. Yükseklik ve S/N filtrelerinden geçen düşük alanlı yapay pikleri yakalamak için yararlıdır. Devre dışı bırakmak için boş veya 0 bırakın. 'Sınıf. Sonrası Mantık' açılır menüsü kullanılarak Pik Genişliği filtresi ile birleştirilir."
+    },
+    {
+      "en": "Amplitude Fraction — quantile probability (Simple Quantiles) or percentage of the largest quantile jump (Relative Differences), in %",
+      "ru": "Доля амплитуды — вероятность квантиля (Простые квантили) или доля наибольшего скачка между квантилями (Относительные различия), в %",
+      "tr": "Genlik Oranı — kantil olasılığı (Basit kantiller) veya en büyük kantil sıçramasının yüzdesi (Bağıl Farklılıklar), % cinsinden"
+    },
+    {
+      "en": "Liftoff — slope criterion (in % of the inflection-point slope difference) that ends the expansion of the leading boundary",
+      "ru": "Liftoff — критерий наклона (в % от разности наклонов в точке перегиба), завершающий расширение передней границы",
+      "tr": "Liftoff — ön sınırın genişletilmesini sonlandıran eğim kriteri (dönüm noktası eğim farkının %'si olarak)"
+    },
+    {
+      "en": "ApexTrack liftoff (%): starting at the left inflection point, the peak start is moved outwards until the slope at the boundary differs from the baseline slope by less than this percentage of the difference between the inflection-point slope and the initial baseline slope. Higher values stop the expansion earlier — narrower peaks, more conservative. At 0% the boundary is expanded as long as the signal keeps falling away from the peak. Used alongside Touchdown to control how far ApexTrack expands the peak boundaries.",
+      "ru": "ApexTrack liftoff (%): начиная от левой точки перегиба, начало пика сдвигается наружу, пока наклон на границе не будет отличаться от наклона базовой линии меньше чем на этот процент от разности между наклоном в точке перегиба и исходным наклоном базовой линии. Большие значения раньше останавливают расширение — пики уже, более консервативно. При 0% граница расширяется, пока сигнал продолжает спадать в сторону от пика. Используется вместе с Touchdown для управления тем, насколько далеко ApexTrack расширяет границы пика.",
+      "tr": "ApexTrack liftoff (%): sol dönüm noktasından başlayarak pik başlangıcı, sınırdaki eğim taban çizgisi eğiminden, dönüm noktasındaki eğim ile başlangıçtaki taban çizgisi eğimi arasındaki farkın bu yüzdesinden daha az farklı olana kadar dışarı doğru kaydırılır. Daha yüksek değerler genişletmeyi daha erken durdurur — daha dar pikler, daha muhafazakar. %0'da sınır, sinyal pikten uzaklaştıkça düşmeye devam ettiği sürece genişletilir. ApexTrack'in pik sınırlarını ne kadar genişleteceğini kontrol etmek için Touchdown ile birlikte kullanılır."
+    },
+    {
+      "en": "Touchdown — slope criterion (in % of the inflection-point slope difference) that ends the expansion of the trailing boundary",
+      "ru": "Touchdown — критерий наклона (в % от разности наклонов в точке перегиба), завершающий расширение задней границы",
+      "tr": "Touchdown — arka sınırın genişletilmesini sonlandıran eğim kriteri (dönüm noktası eğim farkının %'si olarak)"
+    },
+    {
+      "en": "ApexTrack touchdown (%): starting at the right inflection point, the peak end is moved outwards until the slope at the boundary differs from the baseline slope by less than this percentage of the difference between the inflection-point slope and the initial baseline slope. Higher values stop the expansion earlier — narrower peaks, more conservative. At 0% the boundary is expanded as long as the signal keeps falling away from the peak. Used alongside Liftoff to control how far ApexTrack expands the peak boundaries.",
+      "ru": "ApexTrack touchdown (%): начиная от правой точки перегиба, конец пика сдвигается наружу, пока наклон на границе не будет отличаться от наклона базовой линии меньше чем на этот процент от разности между наклоном в точке перегиба и исходным наклоном базовой линии. Большие значения раньше останавливают расширение — пики уже, более консервативно. При 0% граница расширяется, пока сигнал продолжает спадать в сторону от пика. Используется вместе с Liftoff для управления тем, насколько далеко ApexTrack расширяет границы пика.",
+      "tr": "ApexTrack touchdown (%): sağ dönüm noktasından başlayarak pik sonu, sınırdaki eğim taban çizgisi eğiminden, dönüm noktasındaki eğim ile başlangıçtaki taban çizgisi eğimi arasındaki farkın bu yüzdesinden daha az farklı olana kadar dışarı doğru kaydırılır. Daha yüksek değerler genişletmeyi daha erken durdurur — daha dar pikler, daha muhafazakar. %0'da sınır, sinyal pikten uzaklaştıkça düşmeye devam ettiği sürece genişletilir. ApexTrack'in pik sınırlarını ne kadar genişleteceğini kontrol etmek için Liftoff ile birlikte kullanılır."
     }
   ]
 }

@@ -23,7 +23,7 @@
     {
       "en": "Please select a valid export directory.",
       "tr": "Lütfen geçerli bir dışa aktarma dizini seçin.",
-      "ru": "Пожалуйста, выберите действительный путь экспорта."
+      "ru": "Пожалуйста, выберите действительный каталог экспорта."
     },
     {
       "en": "Exporting Data",
@@ -77,8 +77,8 @@
     },
     {
       "en": "Iterative Curve Fitting",
-      "tr": "İteratif Dekonvolüsyon",
-      "ru": "Итеративная Деконволюция Пиков"
+      "tr": "Yinelemeli Eğri Uydurma",
+      "ru": "Итеративная аппроксимация кривых"
     },
     {
       "en": "Peak Symmetry",
@@ -103,7 +103,7 @@
     {
       "en": "Separation Factors",
       "tr": "Ayırma Faktörleri",
-      "ru": "Факторы разделения"
+      "ru": "Коэффициенты разделения"
     },
     {
       "en": "Additional Performance Metrics",

@@ -1,7 +1,7 @@
 ### File Data Import
 
 This module facilitates the import of chromatography data files into LCQC. The initial **Data Source** drop-down list is
-used to select between two import modes:
+used to select between two import modes (**CSV File** is selected at startup):
 
 
 **CSV File**
@@ -33,6 +33,11 @@ shortened. A cut in the parts that follow the chromatograms and are not read (PD
 nothing. If a wavelength, channel or ion is missing, copy the original file again. Any other file chosen as
 **Instrument File** (for example a plain text table) is not loaded either, and the message lists the supported file
 types.
+
+**Load Example Data:** next to the **Data Source** list, a second list offers example files shipped with LCQC
+(simulated and real HPLC chromatograms as CSV files, or Shimadzu ASCII exports of GC-FID, GC-MS and HPLC runs for
+**Instrument File**). Pick one and click **Load**: the data source is switched to match and the example is read like an
+uploaded file (the status bar marks it as an example). Uploading a file afterwards replaces it.
 <br/><br/>
 #### CSV File import
 
@@ -41,8 +46,9 @@ respective drop-down lists. For a newly loaded file, the first column whose name
 Retention or RT) is chosen as time, or else the first column; the first other column whose name looks like a signal
 (e.g. Signal or Intensity) is chosen as signal, or else the first other column. Your choice is kept while the same
 file is read again (e.g. after changing a separator) or chosen again. The lower and upper **Retention Time (RT)**
-cutoffs may also be specified. Finally, the **Advanced** tab includes options for decimal and column separators and the
-header row. A file with a few lines (sample name, detector, ...) above its column names is read from the line with the
+cutoffs may also be specified. Finally, the **Advanced** tab includes the **Column Separator** (Comma, Semicolon or Tab;
+default Comma), the **Decimal Separator** (Full stop or Comma; default Full stop) and the **Header Row** option (on by
+default). A file with a few lines (sample name, detector, ...) above its column names is read from the line with the
 column names on, and a message says which line that is; set the column and decimal separators of the file first. If the
 file cannot be read as a table with at least two columns of numbers, a message names the settings to check. An
 instrument file (a Shimadzu file or export, or an ANDI/AIA file) chosen here is not read; the message asks you to
@@ -53,7 +59,8 @@ choose the **Instrument File** data source instead.
 This importer reads data files from [LabSolutions](https://www.shimadzu.com/an/products/software-informatics/labsolutions-series/index.html),
 LCsolution and GCMSsolution software by Shimadzu Corporation (binary or ASCII), as well as ANDI/AIA (.cdf) exports from any
 vendor. All options from the **CSV File** importer remain, including the **Time Column** and **Intensity Column**
-selectors, **Retention Time** cutoff limits, as well as **decimal and column separators** (ASCII files only).
+selectors, **Retention Time** cutoff limits, as well as **decimal and column separators** (ASCII files only; both are
+set to **Auto-detect** by default).
 
 * For **HPLC files with photodiode-array (PDA) data**, chromatograms are extracted from the 3D data for the PDA
   channels LabSolutions lists for the run (Ch1, Ch2, ... as in its ASCII export and reports, in that order), together
@@ -127,26 +134,41 @@ not exported) opens on **No peak table** and shows no peak markers; pick a table
 a chromatogram (a table or **No peak table**) is kept for it while the same file is in use. If **Extract Peak Table**
 is off, or the file has no peak table, the list says so.
 
+#### Advanced tab: Separators
+The **Column Separator** (Auto-detect, Comma, Semicolon or Tab) and **Decimal Separator** (Auto-detect, Full stop or
+Comma) of Shimadzu ASCII exports. **Auto-detect** (the default) works for the standard export layouts; pick a specific
+separator only to override it. They are not used for binary and ANDI/AIA files.
+
 #### Advanced tab: Additional Options
-4. **Extract Similarity Table (GC-MS only):** Choose whether to retrieve the table containing **similarity scores** for
+4. **Show Peak Markers and Names** (on by default): Shows or hides the markers and names of the peaks of the chosen peak
+table on the chromatogram plot.
+5. **Extract Similarity Table (GC-MS only):** Choose whether to retrieve the table containing **similarity scores** for
 MS-detected peaks (Shimadzu ASCII exports only).
-5. **Extract Peak Table**: Choose whether to retrieve the qualitative peak table.
-6. **Retrieve Peak Names**: Should peak names be extracted separately?
-7. **Retrieve CAS Numbers (GC-MS only)**: Should CAS numbers be retrieved separately (Shimadzu ASCII exports only)?
-8. **Retrieve Metadata**: Should analysis metadata be retrieved?
-9. **Fix Column Names**: Should column names be made syntactically correct?
-10. **Filter Columns**: Removes all but the most relevant columns from the **peak table** (Shimadzu ASCII exports only).
+6. **Extract Peak Table**: Choose whether to retrieve the qualitative peak table.
+7. **Retrieve Peak Names**: Should peak names be extracted separately?
+8. **Retrieve CAS Numbers (GC-MS only)**: Should CAS numbers be retrieved separately (Shimadzu ASCII exports only)?
+9. **Retrieve Metadata**: Should analysis metadata be retrieved?
+10. **Fix Column Names**: Should column names be made syntactically correct?
+11. **Filter Columns**: Removes all but the most relevant columns from the **peak table** (Shimadzu ASCII exports only).
+
+All of these options are on by default.
 
 #### Advanced tab: Binary File Options
-11. **PDA Wavelengths (nm)**: Comma-separated wavelengths (e.g. `254, 280`; `254 nm, 280 nm` is also accepted) at which
+12. **PDA Wavelengths (nm)**: Comma-separated wavelengths (e.g. `254, 280`; `254 nm, 280 nm` is also accepted) at which
 chromatograms are extracted from Shimadzu PDA data, as the mean absorbance over ±4 nm (a 4 nm bandwidth in LabSolutions
 terms). Leave empty to use the channels LabSolutions lists for the run (for older LCsolution files: every wavelength
 set up in the file), with the bandwidths set there. A wavelength
 outside the recorded range is skipped with a notice. A **Max Plot** is always added.
-12. **GC-MS Ions (m/z)**: Comma-separated m/z values (e.g. `93, 136`) for which extracted-ion chromatograms (the sum of
+13. **GC-MS Ions (m/z)**: Comma-separated m/z values (e.g. `93, 136`) for which extracted-ion chromatograms (the sum of
 the ions within ±0.5 m/z of each value) are built from Shimadzu GC-MS (.qgd) data and ANDI-MS (.cdf) files, in addition
 to the TIC. Leave empty to read the TIC only.
 
 Entries in these two fields that are not numbers (e.g. `250-260`) are ignored, with a notice. The wavelengths apply
 only to .lcd files with PDA data, and the m/z values only to .qgd and ANDI-MS files; for other files (including ASCII
 exports) they are not used, and a notice says so. A change is applied when you press Enter or click outside the field.
+
+#### Output tabs
+For a CSV file, the main panel shows the **Chromatogram** plot. For an instrument file, it also has the tabs
+**Chromatogram Data** (the data points of the chosen chromatogram), **Peak Table**, **Similarity Table**, **Peak Names**
+and **Metadata**; the last four are disabled while the matching **Extract** / **Retrieve** option is off. The
+chromatogram data, peak table and metadata can be copied or saved as CSV, Excel or PDF with the buttons above them.

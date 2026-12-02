@@ -19,7 +19,7 @@ chrom_smooth(x, method = "rect", pts = 3, passes = 3)
 The smoothed signal (as a numeric vector).
 }
 \description{
-Smoothes an equi-spaced signal using various common approaches, including rectangular, triangular, and Savitsky-Golay (S-G) smoothing.
+Smoothes an equi-spaced signal using various common approaches, including rectangular, triangular, and Savitzky-Golay (S-G) smoothing.
 }
 \details{
 The function includes several smoothing approaches. The simplest \code{method}, \code{"rect"}, is a \emph{rectangular boxcar} algoithm,
@@ -27,7 +27,7 @@ which replaces each points with the \code{\link[base]{mean}} of several neighbor
 \deqn{S_j=\frac{Y_{j-1}+Y_j+Y_{j+1}}{3}}
 Triangular smoothing (\code{"tri"}) implements a weighted algorithm. For example, a 5-point smooth becomes:
 \deqn{S_j=\frac{Y_{j-2}+2Y_{j-1}+3Y_j+2Y_{j+1}+Y_{j+2}}{9}}
-Finally, the Savitsky-Golay (S-G) smoothing methods, also known as digital smoothing polynomial filters, implement moving average-based
+Finally, the Savitzky-Golay (S-G) smoothing methods, also known as digital smoothing polynomial filters, implement moving average-based
 smoothing via a quadratic (\code{"sg_quad"}) or quartic (\code{"sg_quart"}) polynomial regression. The latter usually performs better
 with narrower peaks, but may distort wider peaks.
 }
@@ -40,7 +40,7 @@ O'Haver, T. (2023), \emph{A Pragmatic Introduction to Signal Processing with App
 
 Isnanto, R. Rizal (2011), 'Comparison of Several Smoothing Methods in Nonparametric Regression', \emph{Jurnal Sistem Komputer} \strong{1} (1), pp. 41-47.
 
-Savitsky, A., Golay, J.E. (1964), 'Smoothing and Differentiation of Data by Simplified Least Squares Procedures', \emph{Analytical Chemistry} \strong{36} (8), pp. 1627-1639, DOI: \url{https://doi.org/10.1021/ac60214a047}.
+Savitzky, A., Golay, J.E. (1964), 'Smoothing and Differentiation of Data by Simplified Least Squares Procedures', \emph{Analytical Chemistry} \strong{36} (8), pp. 1627-1639, DOI: \url{https://doi.org/10.1021/ac60214a047}.
 }
 \seealso{
 \code{\link{chrom_width}}

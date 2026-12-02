@@ -207,7 +207,7 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
         input_id = "symmetry_peaks_manual",
         label_text = i18n_r()$t("Peaks"),
         value = val,
-        tooltip = i18n_r()$t("Enter peak indices to model (e.g., 1,2,5:7 or 'all'). Only baseline-resolved peaks are eligible for TPA.")
+        tooltip = i18n_r()$t("Peak indices to model. Use Visual Select or Include all resolved peaks buttons to choose peaks.")
       )
     })
 
@@ -217,7 +217,7 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
       checkboxInput(ns("auto_crit_width_symm"),
                     label = label_with_tooltip(
                       i18n_r()$t("Determine critical width automatically"),
-                      i18n_r()$t("Automatically compute the optimal critical width based on the chromatogram length.")
+                      i18n_r()$t("Use the smallest inflection-point width of the detected peaks as the critical width of the FastChrom baselines; untick to enter it manually.")
                     ),
                     value = val)
     })

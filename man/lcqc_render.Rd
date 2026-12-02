@@ -52,15 +52,16 @@ Values may include (also run \code{\link{render_defs}} for examples):
 \item Column temperature \code{"temp"}
 \item Injection volume \code{"inj"}
 \item Analyte concentration unit \code{"unitc"}
-\item Timestamp for the report genesis \code{"tform"} (set to \code{"default"})
-}}
+\item Timestamp for the report genesis \code{"tform"} (\code{"default"} uses the current date and time)
+}
+Values that are not given are shown as \code{"?"}.}
 
 \item{spec}{A \strong{named} \code{list} of QC specifications to display in the report. Names \strong{must match}
 the elements of \code{mets}. Each element holds either one value (used for every peak) or one value per reported peak.
 An empty list (default) leaves the specification out.}
 
-\item{clogo}{A \code{character} filepath to a custom \strong{.JPG} logo to include in the report header.
-The LCQC logo is used if no logo is provided.}
+\item{clogo}{A \code{character} filepath to a custom logo (\strong{.png} or \strong{.jpg}) to include in the report header.
+The LCQC logo is used if no logo is provided (\code{NA}, default).}
 
 \item{sym}{\strong{Optional} asymmetry metrics and Total Peak Analysis output from function \code{\link{chrom_asym}}.}
 
@@ -69,7 +70,8 @@ The LCQC logo is used if no logo is provided.}
 \item{mets}{A \code{character} vector of theoretical plate (\emph{N}) and asymmetry metrics to display in the report.
 Possible metrics are: European Pharmacopoeia \emph{N} (\code{"EP"}), Area-Height \emph{N} (\code{"AH"}),
 sigma-5 \emph{N} (\code{"S5"}), Exponentially-Modified Gaussian \emph{N} (\code{"EMG"}), Asymmetry Factor (\code{"As"}),
-and/or USP/EP Tailing Factor (\code{"Tf"}).}
+and/or USP/EP Tailing Factor (\code{"Tf"}), or \code{"all"}. A metric that is missing from \code{tpl} or \code{sym}
+for every reported peak is left out of the table (\code{"Tf"} and \code{"As"} always when \code{sym} is not given).}
 
 \item{exmets}{\strong{Optional} \code{character} vector of \strong{additional} column-specific metrics to display
 at the bottom of the first page. \strong{Only relevant if} \code{ext} is provided.
@@ -84,10 +86,11 @@ reported peaks, a warning of class \code{"lcqc_report_no_tpa"} is given and the 
 \item{asprat, asprat_tpa}{Aspect ratio of the chromatogram plot (\code{0.4} by default) and TPA plots (\code{0.55} by default), respectively.}
 
 \item{pnms}{Either \code{NA} (default) or a \code{character} vector of peak names to include in the report.
-Must be equal in length to the total number of peaks in the input data, or to \code{which_pks} if these are specified.}
+Must be equal in length to the number of reported peaks (all peaks of \code{tpl}, or those in \code{which_pks}).
+Without names, the peaks are labelled "Peak 1", "Peak 2" etc.}
 
-\item{pconcs}{Either \code{NA} (default) or a vector of concentrations corresponding to each peak included in the data,
-or to those specified in \code{which_pks}.}
+\item{pconcs}{Either \code{NA} (default) or a vector of concentrations, one for each reported peak
+(all peaks of \code{tpl}, or those in \code{which_pks}).}
 
 \item{add_pnums}{A \code{logical} switch specifying whether to add peak index numbers to the PDF report \strong{when \code{pnms} are given}.
 Defaults to \code{TRUE}.}
@@ -96,25 +99,30 @@ Defaults to \code{TRUE}.}
 
 \item{which_pks}{Either \code{"all"} (default) or a \code{numeric} vector of peak indices to include in the report.}
 
-\item{addpars}{A named \code{list} Report filename (without .qmd extension). Elements include \code{nametag} (peak name column label string),
-\code{replabel} (basename of the QMD template file; its ending \code{"_en"}, \code{"_ru"} or \code{"_tr"} also sets the language
-of the report), \code{tpa_labs} and \code{chrom_labs} (plot and axis titles for TPA plots and the
-chromatogram plot, respectively). May also be set to \code{"default"} to revert to starting values.}
+\item{addpars}{Either \code{"default"} or a named \code{list} of additional report settings. Elements include
+\code{nametag} (label of the peak name column), \code{replabel} (basename of the Quarto template file, without the .qmd
+extension; its ending \code{"_en"}, \code{"_ru"} or \code{"_tr"} also sets the language of the report, with either engine),
+\code{tpa_labs} and \code{chrom_labs} (plot and axis titles for TPA plots and the chromatogram plot, respectively) and,
+for the default engine, \code{extmets_labels} (translated labels of the \code{exmets}). Elements that are not given
+take their default values.}
 
 \item{engine}{How the report is made: \code{"grid"} (default) draws it directly in R on a PDF device and needs no other
-software; \code{"quarto"} renders the Quarto template of the package and needs Quarto and a LaTeX installation
-(this layout holds a limited number of peaks on its single results page).}
+software; \code{"quarto"} renders the Quarto template of the package. The Quarto engine needs the Quarto CLI
+(\url{https://quarto.org}) with a LaTeX installation, and the suggested R packages \pkg{quarto}, \pkg{flextable},
+\pkg{tibble}, \pkg{knitr}, \pkg{glue}, \pkg{ggpubr} and \pkg{fs}; it stops with an error naming any of these packages
+that are missing. Its layout holds a limited number of peaks on its single results page.}
 }
 \value{
-The column performance report .PDF file is exported to the directory specified in \code{expath};
-its path is returned invisibly.
+The column performance report .PDF file (named \code{LC_Col_Report_}, followed by the date and time) is exported to the
+directory specified in \code{expath}; its path is returned invisibly.
 }
 \description{
 Compiles key data obtained from the \pkg{lcqc} workflow into a
 modular HPLC Column Performance Report in .PDF format. By default the report is drawn
-directly in R (no other software is needed); the \strong{Quarto} template can be used instead.
+directly in R (no other software is needed); the \strong{Quarto} template can be used instead (\code{engine = "quarto"}).
 The report grows with the number of peaks: the results table continues on the following pages with its
 header repeated, a long test mix is printed as wrapped text, and the TPA plots fill as many pages as they need.
+A small note "Generated with LCQC", followed by the version of \pkg{lcqc}, is printed below the footer of each page.
 }
 \examples{
 \dontrun{
@@ -123,7 +131,7 @@ render_defs()
 
 #Render .PDF report into the working directory
 lcqc_render(tpl = lcqc:::wf_tplate,
-cplot = lcqc:::wf_ints[["plot"]], #ALWAYS remove title and legend from plot
+cplot = lcqc:::wf_ints[["plot"]], #its title and legend are removed in the report
 sym = lcqc:::wf_asyms,
 ext = lcqc:::wf_perfmets,
 which_pks = 4:7,

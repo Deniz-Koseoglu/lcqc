@@ -244,4 +244,5 @@ never publish that build. Delete the certificate afterwards in `certmgr.msc`.
 * **Offline use.** Everything runs offline except the daily update check. The help-page equations (KaTeX)
   are bundled in `inst/shiny-app/www/katex`.
 * **Not included.** The optional Quarto report engine (`lcqc_render(engine = "quarto")`) needs the Quarto
-  CLI, which is not bundled; the app uses the built-in engine. macOS and Linux.
+  CLI and a LaTeX installation, which are not bundled; the app uses the built-in report engine. There is no
+  desktop build for macOS or Linux.

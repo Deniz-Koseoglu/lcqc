@@ -2,8 +2,8 @@
   "translation": [
     {
       "en": "After selecting your desired method, click this button to apply smoothing. If 'None' is selected, this button will allow you to skip the smoothing step and proceed to peak detection.",
-      "ru": "После выбора метода нажмите эту кнопку для применения сглаживания.",
-      "tr": "Yumuşatma uygulamak için bu düğmeye tıklayın."
+      "ru": "Выбрав метод, нажмите эту кнопку, чтобы применить сглаживание. Если выбрано «Не выбран», эта кнопка позволяет пропустить этап сглаживания и перейти к обнаружению пиков.",
+      "tr": "İstediğiniz yöntemi seçtikten sonra yumuşatmayı uygulamak için bu düğmeye tıklayın. 'Seçilmemiş' seçiliyse bu düğme yumuşatma adımını atlayıp pik algılamaya geçmenizi sağlar."
     },
     {
       "en": "Apply or skip smoothing using these settings.",
@@ -22,23 +22,23 @@
     },
     {
       "en": "Select a derivative smoothing method from this dropdown. Options include 'None', 'Rectangular', or 'Triangular'. Your selection here will determine the smoothing algorithm applied.",
-      "ru": "Выберите метод сглаживания производной из этого списка.",
-      "tr": "Bu açılır menüden bir türev yumuşatma yöntemi seçin."
+      "ru": "Выберите метод сглаживания производной из этого списка: «Не выбран», «Прямоугольный» или «Треугольный». От выбора зависит применяемый алгоритм сглаживания.",
+      "tr": "Bu açılır menüden bir türev yumuşatma yöntemi seçin: 'Seçilmemiş', 'Dikdörtgen' veya 'Üçgen'. Buradaki seçiminiz uygulanacak yumuşatma algoritmasını belirler."
     },
     {
       "en": "Select a signal smoothing method from this dropdown. Options include 'None', 'Rectangular', 'Triangular', and two types of Savitzky-Golay filters. Your selection here will determine the smoothing algorithm applied.",
-      "ru": "Выберите метод сглаживания сигнала из этого списка.",
-      "tr": "Bu açılır menüden bir sinyal yumuşatma yöntemi seçin."
+      "ru": "Выберите метод сглаживания сигнала из этого списка: «Не выбран», «Прямоугольный», «Треугольный» или один из двух фильтров Савицкого–Голея. От выбора зависит применяемый алгоритм сглаживания.",
+      "tr": "Bu açılır menüden bir sinyal yumuşatma yöntemi seçin: 'Seçilmemiş', 'Dikdörtgen', 'Üçgen' veya iki Savitzky-Golay filtresinden biri. Buradaki seçiminiz uygulanacak yumuşatma algoritmasını belirler."
     },
     {
       "en": "This displays the currently selected smoothing method. You can change the method in the 'Basic' tab.",
-      "ru": "Здесь отображается текущий метод сглаживания.",
-      "tr": "Seçili mevcut yumuşatma yöntemini görüntüler."
+      "ru": "Здесь отображается текущий метод сглаживания. Изменить метод можно на вкладке «Базовый».",
+      "tr": "Seçili yumuşatma yöntemini görüntüler. Yöntemi 'Temel' sekmesinden değiştirebilirsiniz."
     },
     {
       "en": "Toggle this on to automatically estimate the optimal number of smoothing points and passes based on average peak width and other factors.",
-      "ru": "Включите это для автоматической оценки оптимального количества точек сглаживания.",
-      "tr": "Optimal yumuşatma noktası sayısını otomatik olarak tahmin etmek için bunu açın."
+      "ru": "Включите, чтобы автоматически оценивать оптимальное число точек и проходов сглаживания на основе средней ширины пика и других факторов.",
+      "tr": "Ortalama pik genişliği ve diğer faktörlere göre optimum yumuşatma noktası ve geçiş sayısını otomatik olarak tahmin etmek için bunu açın."
     }
   ]
 }

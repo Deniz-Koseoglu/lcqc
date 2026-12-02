@@ -14,9 +14,10 @@
 #' the \code{character} mode of calculating retention factors (one of \code{"peak"} or \code{"manual"}) and an accompanying
 #' \code{numeric} value as a parameter. When in \code{"peak"} mode, the accompanying value is the index of a peak
 #' present in \code{input} data whose retention time is used as dead time \emph{t0} to calculate retention factors from.
-#' When mode is \code{"manual"}, the accompanying value must simply be the dead time itself (in minutes). Alternatively,
-#' retention indices may be provided as a \code{numeric} vector of length equal to that of \code{peaks1} and \code{peaks2},
-#' in which case \code{\link{chrom_retf}} is not called.
+#' When mode is \code{"manual"}, the accompanying value must simply be the dead time itself (in minutes), e.g. \code{c(0.25, "manual")}.
+#' Defaults to \code{c(1, "peak")}. Alternatively, retention factors may be provided as a \code{numeric} vector with one value for each
+#' unique peak in \code{peaks1} and \code{peaks2} (in the order of \code{unique(c(peaks1, peaks2))}), in which case \code{\link{chrom_retf}} is not called.
+#' Pairs whose first peak elutes at or before the dead time are left out.
 #' @param crit_w The critical width parameter to use for baseline calculation via FastChrom (\code{\link{fastchrom_bline}}).
 #' Defaults to \code{"auto"} or can be set manually as a \code{numeric} (usually equal to the minimum peak width at half height).
 #'
@@ -31,7 +32,8 @@
 #' Separation factor \eqn{\alpha} (or \emph{relative retention} in some older texts) is useful to determine the relative
 #' degree of separation between any two peaks in a chromatogram. It is therefore a measure of selectivity. For two peaks
 #' \eqn{i} and a \strong{later-eluting} \eqn{j}, \eqn{\alpha} can be calculated as a simple ratio of retention factors
-#' \eqn{k_i} and \eqn{k_j}. If \eqn{\alpha =< 1}, no separation between the components takes place.
+#' \eqn{k_i} and \eqn{k_j}. If \eqn{\alpha = 1}, no separation between the components takes place. A pair given in reverse order
+#' (\code{peaks2} eluting before \code{peaks1}) is swapped, so that \eqn{\alpha \geq 1}{alpha >= 1}.
 #' \deqn{\alpha = k_j/k_i}
 #'
 #' @references

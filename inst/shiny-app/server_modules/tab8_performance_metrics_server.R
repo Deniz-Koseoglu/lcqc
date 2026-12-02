@@ -733,8 +733,8 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         value = val,
         min_val = 1, max_val = crit_w_perf_max(),
         step = 1,
-        tooltip = i18n_r()$t("Critical Width — smallest peak width (in chromatogram points) considered valid. Valid range: 1 to the maximum peak width from the Peak Table."),
-        help = input_help(i18n_r()$t("Manual critical width — smallest peak width (in chromatogram points) considered valid."), title = i18n_r()$t("Critical Width"))
+        tooltip = i18n_r()$t("Critical Width — minimum number of consecutive points where the signal lies below the FastChrom baseline that makes the baseline be fitted again. Valid range: 1 to the largest inflection-point width in the Peak Table."),
+        help = input_help(i18n_r()$t("Manual value for the critical width of the FastChrom baselines (whole number of data points). When it is determined automatically, the smallest inflection-point width of the detected peaks is used."), title = i18n_r()$t("Critical Width"))
       )
     })
 
@@ -868,8 +868,8 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         value = val,
         min_val = 1, max_val = crit_w_perf_max(),
         step = 1,
-        tooltip = i18n_r()$t("Critical Width — smallest peak width (in chromatogram points) considered valid. Valid range: 1 to the maximum peak width from the Peak Table."),
-        help = input_help(i18n_r()$t("Manual critical width — smallest peak width (in chromatogram points) considered valid."), title = i18n_r()$t("Critical Width"))
+        tooltip = i18n_r()$t("Critical Width — minimum number of consecutive points where the signal lies below the FastChrom baseline that makes the baseline be fitted again. Valid range: 1 to the largest inflection-point width in the Peak Table."),
+        help = input_help(i18n_r()$t("Manual value for the critical width of the FastChrom baselines (whole number of data points). When it is determined automatically, the smallest inflection-point width of the detected peaks is used."), title = i18n_r()$t("Critical Width"))
       )
     })
 
@@ -936,8 +936,8 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         value = val,
         min_val = 1, max_val = crit_w_perf_max(),
         step = 1,
-        tooltip = i18n_r()$t("Critical Width — smallest peak width (in chromatogram points) considered valid. Valid range: 1 to the maximum peak width from the Peak Table."),
-        help = input_help(i18n_r()$t("Manual critical width — smallest peak width (in chromatogram points) considered valid."), title = i18n_r()$t("Critical Width"))
+        tooltip = i18n_r()$t("Critical Width — minimum number of consecutive points where the signal lies below the FastChrom baseline that makes the baseline be fitted again. Valid range: 1 to the largest inflection-point width in the Peak Table."),
+        help = input_help(i18n_r()$t("Manual value for the critical width of the FastChrom baselines (whole number of data points). When it is determined automatically, the smallest inflection-point width of the detected peaks is used."), title = i18n_r()$t("Critical Width"))
       )
     })
 
@@ -1017,8 +1017,8 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         value = val,
         min_val = 1, max_val = crit_w_perf_max(),
         step = 1,
-        tooltip = i18n_r()$t("Critical Width — smallest peak width (in chromatogram points) considered valid. Valid range: 1 to the maximum peak width from the Peak Table."),
-        help = input_help(i18n_r()$t("Manual critical width — smallest peak width (in chromatogram points) considered valid."), title = i18n_r()$t("Critical Width"))
+        tooltip = i18n_r()$t("Critical Width — minimum number of consecutive points where the signal lies below the FastChrom baseline that makes the baseline be fitted again. Valid range: 1 to the largest inflection-point width in the Peak Table."),
+        help = input_help(i18n_r()$t("Manual value for the critical width of the FastChrom baselines (whole number of data points). When it is determined automatically, the smallest inflection-point width of the detected peaks is used."), title = i18n_r()$t("Critical Width"))
       )
     })
 
@@ -2225,7 +2225,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
           return(NULL)
         }
         if (.is_missing_num(input$tplate_dp)) {
-          showNotification(i18n_r()$t("Particle diameter is required for HETP calculation."), type = "warning")
+          showNotification(i18n_r()$t("Particle diameter is required for the reduced plate height (h) calculation."), type = "warning")
           return(NULL)
         }
       }

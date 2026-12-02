@@ -68,11 +68,12 @@ the folder.
 
 ## Mac and Linux
 
-There is no desktop version for Mac or Linux. If you use R, install the package and start the app from R:
+There is no desktop version for Mac or Linux. If you use R, install the package together with the packages
+the app needs (`dependencies = TRUE`) and start the app from R:
 
 ```r
 install.packages("remotes")
-remotes::install_github("Deniz-Koseoglu/lcqc")
+remotes::install_github("Deniz-Koseoglu/lcqc", dependencies = TRUE)
 lcqc::run_app()
 ```
 

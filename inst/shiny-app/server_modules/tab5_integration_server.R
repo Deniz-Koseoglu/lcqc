@@ -84,8 +84,8 @@ integration_server <- function(id, sync, config, i18n) {
         ns, "manual_width_int", i18n_r()$t("Critical Width"),
         value = val,
         min_val = 1, max_val = NA, step = 1,
-        tooltip = i18n_r()$t("Critical Width — smallest peak width (in chromatogram points) considered valid; baseline regions are calculated using this as the minimum peak-width threshold"),
-        help = input_help(i18n_r()$t("Manual value for the critical width used during integration (smallest peak width in points considered valid)."), title = i18n_r()$t("Critical Width")))
+        tooltip = i18n_r()$t("Critical Width — minimum number of consecutive points where the signal lies below the FastChrom baseline that makes the baseline be fitted again (larger values give a less strict baseline correction)"),
+        help = input_help(i18n_r()$t("Manual value for the critical width of the FastChrom baselines used during integration (whole number of data points). When it is determined automatically, the smallest inflection-point width of the detected peaks is used."), title = i18n_r()$t("Critical Width")))
     })
 
     output$integration_skim_ui <- renderUI({

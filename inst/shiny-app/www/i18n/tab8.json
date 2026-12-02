@@ -8,7 +8,7 @@
     {
       "en": "Dynamic Viscosity (mPas)",
       "ru": "Динамическая Вязкость (мПа·с)",
-      "tr": "Dinamik Vizkozite (mPas)"
+      "tr": "Dinamik Viskozite (mPas)"
     },
     {
       "en": " (mol)",
@@ -28,12 +28,12 @@
     {
       "en": "Volume fraction",
       "ru": "Объёмная доля",
-      "tr": "Hacimsel fraksiyon"
+      "tr": "Hacim kesri"
     },
     {
       "en": "Mass fraction",
       "ru": "Массовая доля",
-      "tr": "Kütle fraksiyon"
+      "tr": "Kütle kesri"
     },
     {
       "en": "Mole fraction",
@@ -62,13 +62,13 @@
     },
     {
       "en": "Linear Velocity",
-      "tr": "Lineer Hız",
+      "tr": "Doğrusal Hız",
       "ru": "Линейная скорость"
     },
     {
       "en": "Packing Porosity",
-      "tr": "Sabit Faz Porozitesi",
-      "ru": "Пористость стационарной фазы"
+      "tr": "Dolgu Gözenekliliği",
+      "ru": "Пористость насадки"
     },
     {
       "en": "Flow Resistance",
@@ -88,12 +88,12 @@
     {
       "en": "mm sec<sup>-1</sup>",
       "tr": "mm sn<sup>-1</sup>",
-      "ru": "мм сек<sup>-1</sup>"
+      "ru": "мм с<sup>-1</sup>"
     },
     {
       "en": "mm<sup>2</sup> sec<sup>-1</sup> bar<sup>-1</sup>",
       "tr": "mm<sup>2</sup> sn<sup>-1</sup> bar<sup>-1</sup>",
-      "ru": "мм<sup>2</sup> сек<sup>-1</sup> бар<sup>-1</sup>"
+      "ru": "мм<sup>2</sup> с<sup>-1</sup> бар<sup>-1</sup>"
     },
     {
       "en": "mm<sup>2</sup>",
@@ -112,13 +112,13 @@
     },
     {
       "en": "Half-Width (variant 1)",
-      "tr": "Yarı genişlik (varyant 1)",
-      "ru": "Половина ширины (вариант 1)"
+      "tr": "Yarı yükseklikte genişlik (varyant 1)",
+      "ru": "Ширина на половине высоты (вариант 1)"
     },
     {
       "en": "Half-Width (variant 2)",
-      "tr": "Yarı genişlik (varyant 2)",
-      "ru": "Половина ширины (вариант 2)"
+      "tr": "Yarı yükseklikte genişlik (varyant 2)",
+      "ru": "Ширина на половине высоты (вариант 2)"
     },
     {
       "en": "Fundamental Resolution Equation",
@@ -127,33 +127,33 @@
     },
     {
       "en": "Individual",
-      "tr": "Her pik için ayrı",
+      "tr": "Bireysel",
       "ru": "Индивидуальный"
     },
     {
       "en": "Universal",
-      "tr": "Bütünleşik",
+      "tr": "Evrensel",
       "ru": "Универсальный"
     },
     {
       "en": "Based on Peak",
-      "tr": "Pik Endeksinden",
-      "ru": "Использовать ВУ пика"
+      "tr": "Pike Dayalı",
+      "ru": "На основе пика"
     },
     {
       "en": "Select Peaks for Resolution",
-      "tr": "Pik çözünürlüğü için seçim yapın",
+      "tr": "Çözünürlük için pik seçin",
       "ru": "Выберите пики для определения разрешения"
     },
     {
       "en": "Select Peaks for Retention Factor",
-      "tr": "Tutma faktörü için seçim yapın",
+      "tr": "Alıkonma faktörü için pik seçin",
       "ru": "Выберите пики для определения фактора удерживания"
     },
     {
       "en": "Select Peaks for Separation Factor",
-      "tr": "Ayırma faktörü için seçim yapın",
-      "ru": "Выберите пики для определения фактора разделения"
+      "tr": "Ayırma faktörü için pik seçin",
+      "ru": "Выберите пики для расчёта коэффициента разделения"
     },
     {
       "en": "Full Width (FW)",
@@ -167,13 +167,13 @@
     },
     {
       "en": "European Pharmacopoeia (EP)",
-      "ru": "Европейская фармакопея (ЕP)",
+      "ru": "Европейская фармакопея (EP)",
       "tr": "Avrupa Farmakopesi (EP)"
     },
     {
       "en": "Inflection Point Width (inf)",
-      "ru": "Ширина точки перегиба (inf)",
-      "tr": "Bükülme Noktası Genişliği (inf)"
+      "ru": "Ширина в точках перегиба (inf)",
+      "tr": "Dönüm Noktası Genişliği (inf)"
     },
     {
       "en": "Area-Height (AH)",
@@ -193,7 +193,7 @@
     {
       "en": "All",
       "ru": "Все доступные",
-      "tr": "Tüm metotlar"
+      "tr": "Tümü"
     },
     {
       "en": "Start",
@@ -222,8 +222,8 @@
     },
     {
       "en": "Dead Time (t0) Mode",
-      "ru": "Режим вычисления мёртвого времени (t0)",
-      "tr": "Ölü Zaman Hesaplama Modu"
+      "ru": "Режим мёртвого времени (t0)",
+      "tr": "Ölü Zaman (t0) Modu"
     },
     {
       "en": "Critical Width",
@@ -237,7 +237,7 @@
     },
     {
       "en": "Separation Factor",
-      "ru": "Фактор разделения",
+      "ru": "Коэффициент разделения",
       "tr": "Ayırma Faktörü"
     },
     {
@@ -257,7 +257,7 @@
     },
     {
       "en": "Flow Rate (mL/min)",
-      "ru": "Скорость тока (мл/мин)",
+      "ru": "Скорость потока (мл/мин)",
       "tr": "Akış Hızı (mL/dk)"
     },
     {
@@ -297,7 +297,7 @@
     },
     {
       "en": "Column-Specific Metrics Information",
-      "ru": "Информация о дополнительных метриках",
+      "ru": "Информация о метриках колонки",
       "tr": "Kolona Özel Metrik Bilgileri"
     },
     {
@@ -308,11 +308,11 @@
     {
       "en": "Retention Factor (k)",
       "ru": "Фактор удерживания (k)",
-      "tr": "Tutma Faktörü (k)"
+      "tr": "Alıkonma Faktörü (k)"
     },
     {
       "en": "Column-Specific Metrics",
-      "ru": "Доп. Метрики Колонки",
+      "ru": "Метрики колонки",
       "tr": "Kolona Özel Metrikler"
     },
     {
@@ -329,11 +329,6 @@
       "en": "Stationary-phase particle diameter. Valid range: 1-10 µm.",
       "ru": "Диаметр частиц неподвижной фазы. Допустимый диапазон: 1-10 мкм.",
       "tr": "Sabit faz parçacık çapı. Geçerli aralık: 1-10 µm."
-    },
-    {
-      "en": "Manual critical width — smallest peak width (in chromatogram points) considered valid.",
-      "ru": "Ручная критическая ширина — наименьшая ширина пика (в точках хроматограммы), считающаяся допустимой.",
-      "tr": "Manuel kritik genişlik — geçerli kabul edilen en küçük pik genişliği (kromatogram noktası cinsinden)."
     },
     {
       "en": "Operating pressure of the column. Conventional HPLC: 50-400 bar; UHPLC may exceed 1000 bar.",
@@ -382,8 +377,8 @@
     },
     {
       "en": "Second peak in each resolution pair. Must have the same number of entries as Peaks 1.",
-      "ru": "Второй пик в каждой паре для разрешения. Количество записей должно совпадать с Peaks 1.",
-      "tr": "Her çözünürlük çiftindeki ikinci pik. Peaks 1 ile aynı sayıda giriş olmalıdır."
+      "ru": "Второй пик в каждой паре для разрешения. Количество записей должно совпадать с «Пики 1».",
+      "tr": "Her çözünürlük çiftindeki ikinci pik. Pikler 1 ile aynı sayıda giriş olmalıdır."
     },
     {
       "en": "Peak indices for which to compute Retention Factor (k'). Enter a comma-separated list, a range, or the keyword 'all'.",
@@ -397,32 +392,32 @@
     },
     {
       "en": "Second peak in each separation pair. Must have the same number of entries as Peaks 1.",
-      "ru": "Второй пик в каждой паре для разделения. Количество записей должно совпадать с Peaks 1.",
-      "tr": "Her ayırma çiftindeki ikinci pik. Peaks 1 ile aynı sayıda giriş olmalıdır."
+      "ru": "Второй пик в каждой паре для разделения. Количество записей должно совпадать с «Пики 1».",
+      "tr": "Her ayırma çiftindeki ikinci pik. Pikler 1 ile aynı sayıda giriş olmalıdır."
     },
     {
       "en": "Include peak half-widths and related measurements in the Theoretical Plates results table.",
-      "ru": "Включать в таблицу результатов Theoretical Plates полуширины пиков и связанные измерения.",
+      "ru": "Включать в таблицу результатов «Теоретические тарелки» полуширины пиков и связанные измерения.",
       "tr": "Teorik Plakalar sonuç tablosuna pik yarı genişliklerini ve ilgili ölçümleri dahil edin."
     },
     {
       "en": "Choose whether the critical width used for Theoretical Plates should be determined automatically or entered manually.",
-      "ru": "Выберите, определять критическую ширину для Theoretical Plates автоматически или вручную.",
+      "ru": "Выберите, определять критическую ширину для расчёта теоретических тарелок автоматически или вручную.",
       "tr": "Teorik Plakalar için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
     },
     {
       "en": "Choose whether the critical width used for Resolution should be determined automatically or entered manually.",
-      "ru": "Выберите, определять критическую ширину для Resolution автоматически или вручную.",
+      "ru": "Выберите, определять критическую ширину для расчёта разрешения автоматически или вручную.",
       "tr": "Çözünürlük için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
     },
     {
       "en": "Choose whether the critical width used for Retention Factor should be determined automatically or entered manually.",
-      "ru": "Выберите, определять критическую ширину для Retention Factor автоматически или вручную.",
+      "ru": "Выберите, определять критическую ширину для расчёта фактора удерживания автоматически или вручную.",
       "tr": "Alıkonma Faktörü için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
     },
     {
       "en": "Choose whether the critical width used for Separation Factor should be determined automatically or entered manually.",
-      "ru": "Выберите, определять критическую ширину для Separation Factor автоматически или вручную.",
+      "ru": "Выберите, определять критическую ширину для расчёта коэффициента разделения автоматически или вручную.",
       "tr": "Ayırma Faktörü için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
     },
     {
@@ -432,7 +427,7 @@
     },
     {
       "en": "Select the column impedance calculation method: individual, universal, or all.",
-      "ru": "Выберите метод расчёта импеданса колонки: individual, universal или все.",
+      "ru": "Выберите метод расчёта импеданса колонки: индивидуальный, универсальный или все.",
       "tr": "Kolon empedans hesaplama yöntemini seçin: bireysel, evrensel veya tümü."
     },
     {
@@ -442,8 +437,8 @@
     },
     {
       "en": "Select which column-specific metrics to calculate: linear velocity, packing porosity, flow resistance, permeability, or specific permeability.",
-      "ru": "Выберите, какие специфичные для колонки метрики рассчитать: линейная скорость, пористость насадки, гидравлическое сопротивление, проницаемость или удельная проницаемость.",
-      "tr": "Hesaplanacak kolon spesifik metrikleri seçin: doğrusal hız, paketleme gözenekliliği, akış direnci, geçirgenlik veya spesifik geçirgenlik."
+      "ru": "Выберите, какие специфичные для колонки метрики рассчитать: линейная скорость, пористость насадки, сопротивление потоку, проницаемость или удельная проницаемость.",
+      "tr": "Hesaplanacak kolona özgü metrikleri seçin: doğrusal hız, dolgu gözenekliliği, akış direnci, geçirgenlik veya özgül geçirgenlik."
     },
     {
       "en": "Choose the components present in the mobile phase. Their fractions are entered below and combined into a viscosity estimate using Vogel/DIPPR105 models (or experimental tables for binary aqueous mixtures).",
@@ -477,7 +472,7 @@
     },
     {
       "en": "Column impedance calculation algorithm",
-      "ru": "Алгоритм расчёта сопротивления колонки",
+      "ru": "Алгоритм расчёта импеданса колонки",
       "tr": "Kolon empedans hesaplama algoritması"
     },
     {
@@ -509,6 +504,16 @@
       "en": "Exponentially-Modified Gaussian",
       "ru": "Экспоненциально-модифицированный Гауссов (EMG)",
       "tr": "Üstel Modifiyeli Gauss (EMG)"
+    },
+    {
+      "en": "Critical Width — minimum number of consecutive points where the signal lies below the FastChrom baseline that makes the baseline be fitted again. Valid range: 1 to the largest inflection-point width in the Peak Table.",
+      "ru": "Критическая ширина — минимальное число подряд идущих точек, в которых сигнал лежит ниже базовой линии FastChrom, при котором базовая линия строится заново. Допустимый диапазон: от 1 до наибольшей ширины между точками перегиба в таблице пиков.",
+      "tr": "Kritik Genişlik — taban çizgisinin yeniden çizilmesine yol açan, sinyalin FastChrom taban çizgisinin altında kaldığı ardışık noktaların minimum sayısı. Geçerli aralık: 1 ile Pik Tablosundaki en büyük dönüm noktası genişliği arası."
+    },
+    {
+      "en": "Manual value for the critical width of the FastChrom baselines (whole number of data points). When it is determined automatically, the smallest inflection-point width of the detected peaks is used.",
+      "ru": "Ручное значение критической ширины базовых линий FastChrom (целое число точек данных). При автоматическом определении используется наименьшая ширина между точками перегиба среди обнаруженных пиков.",
+      "tr": "FastChrom taban çizgilerinin kritik genişliği için manuel değer (tam sayı, veri noktası cinsinden). Otomatik belirlendiğinde, tespit edilen pikler arasındaki en küçük dönüm noktası genişliği kullanılır."
     }
   ]
 }

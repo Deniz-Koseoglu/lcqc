@@ -63,7 +63,7 @@
     {
       "en": "Baseline",
       "ru": "Базовая линия",
-      "tr": "Baz Çizgisi"
+      "tr": "Taban Çizgisi"
     },
     {
       "en": "Default settings file not found.",
@@ -108,7 +108,7 @@
     {
       "en": "Select Modules to Import or Load Defaults",
       "ru": "Выберите модули для импорта или загрузки по умолчанию",
-      "tr": "İçe Aktarılacak veya Varsayılanları Yüklenecek Modülleri Seçin"
+      "tr": "Ayarları İçe Aktarılacak veya Varsayılanları Yüklenecek Modülleri Seçin"
     },
     {
       "en": "Settings imported successfully for:",

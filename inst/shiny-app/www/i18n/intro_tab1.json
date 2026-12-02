@@ -12,8 +12,8 @@
     },
     {
       "en": "Check this box to extract the Similarity Table, which is relevant for GC-MS data and provides information on compound identification based on spectral similarity.",
-      "ru": "Установите этот флажок для извлечения таблицы сходства для данных ГХ-МС.",
-      "tr": "GC-MS verileri için Benzerlik Tablosunu çıkarmak için bu kutuyu işaretleyin."
+      "ru": "Установите этот флажок, чтобы извлечь таблицу сходства: она актуальна для данных ГХ-МС и содержит сведения об идентификации соединений по спектральному сходству.",
+      "tr": "GC-MS verileri için geçerli olan ve spektral benzerliğe dayalı bileşik tanımlama bilgisi sağlayan Benzerlik Tablosunu çıkarmak için bu kutuyu işaretleyin."
     },
     {
       "en": "Choose whether to retrieve CAS numbers for identified peaks.",
@@ -27,13 +27,13 @@
     },
     {
       "en": "Define a retention time range to display or process only a specific portion of your chromatogram. Enter the lower and/or upper limits.",
-      "ru": "Определите диапазон времени удерживания для отображения или обработки только определенной части хроматограммы.",
-      "tr": "Kromatogramınızın belirli bir bölümünü görüntülemek için alıkonma süresi aralığı tanımlayın."
+      "ru": "Задайте диапазон времени удерживания, чтобы отображать или обрабатывать только определённую часть хроматограммы. Введите нижний и/или верхний предел.",
+      "tr": "Kromatogramınızın yalnızca belirli bir bölümünü görüntülemek veya işlemek için bir alıkonma süresi aralığı tanımlayın. Alt ve/veya üst sınırı girin."
     },
     {
       "en": "Enable this option to extract the peak table from your Shimadzu file, which contains details about detected peaks like retention time, area, and height.",
-      "ru": "Включите эту опцию для извлечения таблицы пиков из файла Shimadzu.",
-      "tr": "Shimadzu dosyanızdan pik tablosunu çıkarmak için bu seçeneği etkinleştirin."
+      "ru": "Включите эту опцию, чтобы извлечь таблицу пиков из файла Shimadzu; она содержит сведения об обнаруженных пиках: время удерживания, площадь и высоту.",
+      "tr": "Tespit edilen piklerin alıkonma süresi, alan ve yükseklik gibi ayrıntılarını içeren pik tablosunu Shimadzu dosyanızdan çıkarmak için bu seçeneği etkinleştirin."
     },
     {
       "en": "All peak tables found in the loaded file are listed here for selection. A chromatogram without a peak table of its own (for example the Max Plot) starts on 'No peak table'.",
@@ -42,13 +42,13 @@
     },
     {
       "en": "Optionally, enter the lower and/or upper retention time limits to focus your analysis on a specific range of the chromatogram. Data outside this range will be excluded.",
-      "ru": "При необходимости введите пределы времени удерживания, чтобы сфокусировать анализ на определенном диапазоне.",
-      "tr": "Analizinizi belirli bir aralığa odaklamak için alıkonma süresi sınırlarını girin."
+      "ru": "При необходимости введите нижний и/или верхний предел времени удерживания, чтобы сосредоточить анализ на определённом участке хроматограммы. Данные вне этого диапазона исключаются.",
+      "tr": "İsteğe bağlı olarak, analizinizi kromatogramın belirli bir aralığına odaklamak için alt ve/veya üst alıkonma süresi sınırlarını girin. Bu aralığın dışındaki veriler hariç tutulur."
     },
     {
       "en": "Removes all analytically unimportant columns from input. Use with caution as the definition of 'unimportant' is subjective.",
-      "ru": "Удаляет все аналитически незначимые столбцы из входных данных.",
-      "tr": "Girişten tüm analitik olarak önemsiz sütunları kaldırır."
+      "ru": "Удаляет все аналитически незначимые столбцы из входных данных. Используйте осторожно — понятие «незначимый» субъективно.",
+      "tr": "Girdiden analitik açıdan önemsiz tüm sütunları kaldırır. 'Önemsiz' tanımı öznel olduğundan dikkatli kullanın."
     },
     {
       "en": "Select Columns for 'Time' and 'Intensity",
@@ -57,18 +57,23 @@
     },
     {
       "en": "Select column and decimal separators here. These are normally detected automatically where set to 'auto'.",
-      "ru": "Выберите разделители столбцов и десятичные разделители здесь.",
-      "tr": "Sütun ve ondalık ayırıcıları burada seçin."
+      "ru": "Здесь выбираются разделитель столбцов и десятичный разделитель. При значении «Автоопределение» они обычно определяются автоматически.",
+      "tr": "Sütun ve ondalık ayırıcıları burada seçin. 'Otomatik algıla' seçiliyken bunlar normalde otomatik olarak belirlenir."
     },
     {
       "en": "Select this to retrieve additional experimental metadata embedded within your Shimadzu file, such as sample names, injection volume, or acquisition parameters.",
-      "ru": "Выберите это для извлечения дополнительных экспериментальных метаданных из файла Shimadzu.",
-      "tr": "Shimadzu dosyanızda gömülü ek deneysel meta verileri almak için bunu seçin."
+      "ru": "Выберите это, чтобы получить дополнительные экспериментальные метаданные из файла Shimadzu, например названия образцов, объём ввода или параметры регистрации.",
+      "tr": "Shimadzu dosyanızda gömülü numune adları, enjeksiyon hacmi veya veri toplama parametreleri gibi ek deneysel meta verileri almak için bunu seçin."
     },
     {
       "en": "Upload your chromatography data here in CSV format. Ensure your file contains columns for both time and intensity.",
-      "ru": "Загрузите ваши хроматографические данные в формате CSV.",
-      "tr": "Kromatografi verilerinizi CSV formatında yükleyin."
+      "ru": "Загрузите здесь хроматографические данные в формате CSV. Файл должен содержать столбцы времени и интенсивности.",
+      "tr": "Kromatografi verilerinizi buraya CSV formatında yükleyin. Dosyanızın hem zaman hem de yoğunluk sütunları içerdiğinden emin olun."
+    },
+    {
+      "en": "Choose whether to retrieve and list the peak names stored in the file's peak table (available for GC and LC data).",
+      "ru": "Выберите, нужно ли извлекать и отображать названия пиков, сохранённые в таблице пиков файла (доступно для данных ГХ и ЖХ).",
+      "tr": "Dosyanın pik tablosunda kayıtlı pik adlarının alınıp listelenmesini seçin (GC ve LC verileri için kullanılabilir)."
     }
   ]
 }

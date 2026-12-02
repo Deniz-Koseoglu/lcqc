@@ -191,11 +191,6 @@
       "tr": "CSV dosyanızdan kromatogram sinyalinize karşılık gelen yoğunluk (veya bolluk) değerlerini içeren sütunu seçin."
     },
     {
-      "en": "Choose whether to retrieve and list peak names (GC-MS only).",
-      "ru": "Выберите, следует ли получать и отображать названия пиков (только для ГХ-МС).",
-      "tr": "Pik adlarının alınıp listelenmesinin gerekip gerekmediğini seçin (yalnızca GC-MS)."
-    },
-    {
       "en": "DEBUG: ERROR - The chromatogram plotting data (chrom_plot) is NULL.",
       "ru": "ОТЛАДКА: ОШИБКА - Данные для построения хроматограммы (chrom_plot) равны NULL.",
       "tr": "DEBUG: HATA - Kromatogram çizim verisi (chrom_plot) NULL."
@@ -561,11 +556,6 @@
       "tr": "Tüm çiftler silindi."
     },
     {
-      "en": "Critical Width — smallest peak width (in chromatogram points) considered valid; baseline regions are calculated using this as the minimum peak-width threshold",
-      "ru": "Критическая ширина — наименьшая ширина пика (в точках хроматограммы), считающаяся допустимой; используется как минимальный пороговый параметр ширины пика при расчёте базовой линии",
-      "tr": "Kritik Genişlik — geçerli sayılan en küçük pik genişliği (kromatogram noktası cinsinden); taban çizgisi bölgeleri bu değer minimum pik-genişliği eşiği olarak alınarak hesaplanır"
-    },
-    {
       "en": "Select All",
       "ru": "Выбрать всё",
       "tr": "Tümünü Seç"
@@ -711,11 +701,6 @@
       "tr": "Sıcaklık (°C) — viskozite hesaplaması için mobil faz sıcaklığı. Geçerli aralık seçilen mobil faz bileşenlerine göre dinamik olarak belirlenir (bileşenlerin Vogel + DIPPR105 sıcaklık aralıklarının en kısıtlayıcı kesişimi; sulu ikili karışımlar için deneysel interpolasyon tablosunun aralığı geçerlidir)."
     },
     {
-      "en": "Critical Width — smallest peak width (in chromatogram points) considered valid. Valid range: 1 to the maximum peak width from the Peak Table.",
-      "ru": "Критическая ширина — наименьшая ширина пика (в точках хроматограммы), считающаяся допустимой. Допустимый диапазон: от 1 до максимальной ширины пика из таблицы пиков.",
-      "tr": "Kritik Genişlik — geçerli sayılan en küçük pik genişliği (kromatogram noktası cinsinden). Geçerli aralık: 1 ile Pik Tablosundaki maksimum pik genişliği arasında."
-    },
-    {
       "en": "Total Fraction",
       "ru": "Сумма долей",
       "tr": "Toplam Fraksiyon"
@@ -766,24 +751,9 @@
       "tr": "EP — Avrupa Farmakopesi teorik tabaka sayısı. N = 5,54 × (tR / W½)², yarı yükseklikteki pik genişliği kullanılarak."
     },
     {
-      "en": "AH — Plate count using the Asymmetric Height method (peak width at 10% height with asymmetry correction).",
-      "ru": "AH — число тарелок по методу асимметричной высоты (ширина пика на 10% высоты с поправкой на асимметрию).",
-      "tr": "AH — Asimetrik Yükseklik yöntemi ile tabaka sayısı (10% yükseklikte pik genişliği, asimetri düzeltmesi ile)."
-    },
-    {
-      "en": "S5 — Plate count using sigma at 5σ peak width (statistical moments method).",
-      "ru": "S5 — число тарелок по сигме при ширине пика в 5σ (метод статистических моментов).",
-      "tr": "S5 — 5σ pik genişliğinde sigma kullanılarak tabaka sayısı (istatistiksel momentler yöntemi)."
-    },
-    {
       "en": "EMG — Plate count from the Exponentially Modified Gaussian model (Foley-Dorsey).",
       "ru": "EMG — число тарелок по модели экспоненциально модифицированной гауссианы (Foley-Dorsey).",
       "tr": "EMG — Üstel Modifiye Gaussian modelinden tabaka sayısı (Foley-Dorsey)."
-    },
-    {
-      "en": "As — USP asymmetry factor. (a + b) / 2a, measured at 5% peak height. Ideal range: 0.8 – 1.2.",
-      "ru": "As — фактор асимметрии USP. (a + b) / 2a, измеряется на 5% высоты пика. Идеальный диапазон: 0,8 – 1,2.",
-      "tr": "As — USP asimetri faktörü. (a + b) / 2a, %5 pik yüksekliğinde ölçülür. İdeal aralık: 0,8 – 1,2."
     },
     {
       "en": "Tf — USP tailing factor. (a + b) / 2a, measured at 5% peak height by USP <621>. Ideal range: 0.8 – 1.2.",

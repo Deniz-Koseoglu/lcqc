@@ -48,7 +48,7 @@ intro_steps_tab6_basic <- function(ns, i18n, input) {
       list(
         element = paste0("#", ns("manual_width_decon_div")),
         intro = i18n$t(
-          "Enter a manual value for the critical width used to define peak groups for deconvolution."
+          "Enter a manual value for the critical width of the FastChrom baselines used in deconvolution."
         ),
         position = "auto"
       )

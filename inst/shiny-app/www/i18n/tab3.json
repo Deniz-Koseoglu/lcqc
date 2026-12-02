@@ -8,27 +8,27 @@
     {
       "en": "None",
       "ru": "Не выбран",
-      "tr": "Seçilmedi"
+      "tr": "Seçilmemiş"
     },
     {
       "en": "Rectangular",
-      "ru": "Обычное",
-      "tr": "Geleneksel"
+      "ru": "Прямоугольный",
+      "tr": "Dikdörtgen"
     },
     {
       "en": "Triangular",
-      "ru": "Треугольное",
+      "ru": "Треугольный",
       "tr": "Üçgen"
     },
     {
-      "en": "Savitsky-Golay (Quadratic)",
-      "ru": "Фильтр Савицкого-Голея (квадратичный)",
-      "tr": "Savitsky-Golay (karesel)"
+      "en": "Savitzky-Golay (Quadratic)",
+      "ru": "Савицкого–Голея (квадратичный)",
+      "tr": "Savitzky-Golay (Kuadratik)"
     },
     {
-      "en": "Savitsky-Golay (Quartic)",
-      "ru": "Фильтр Савицкого-Голея (4го порядка)",
-      "tr": "Savitsky-Golay (4cü dereceden)"
+      "en": "Savitzky-Golay (Quartic)",
+      "ru": "Савицкого–Голея (4-й степени)",
+      "tr": "Savitzky-Golay (Kuartik)"
     },
     {
       "en": "Signal Smoothing Method",
@@ -37,27 +37,27 @@
     },
     {
       "en": "Derivative Smoothing Method",
-      "ru": "Метод Сглаживания Производной",
+      "ru": "Метод сглаживания производной",
       "tr": "Türev Yumuşatma Yöntemi"
     },
     {
       "en": "Current Signal Smoothing Method:",
-      "ru": "Текущий Метод Сглаживания Сигнала:",
+      "ru": "Текущий метод сглаживания сигнала:",
       "tr": "Seçili Sinyal Yumuşatma Yöntemi:"
     },
     {
       "en": "Current Derivative Smoothing Method:",
-      "ru": "Текущий Метод Сглаживания Производных:",
+      "ru": "Текущий метод сглаживания производной:",
       "tr": "Seçili Türev Yumuşatma Yöntemi:"
     },
     {
       "en": "Smoothing Method",
-      "ru": "Метод Cглаживания",
+      "ru": "Метод сглаживания",
       "tr": "Yumuşatma Yöntemi"
     },
     {
       "en": "Apply Smoothing",
-      "ru": "Применить Cглаживание",
+      "ru": "Применить сглаживание",
       "tr": "Yumuşatma Uygula"
     },
     {
@@ -67,63 +67,63 @@
     },
     {
       "en": "Passes",
-      "ru": "Повторения",
+      "ru": "Проходы",
       "tr": "Geçişler"
     },
     {
       "en": "Automatically Estimate Smoothing Points and Passes",
-      "ru": "Автоматически определять кол-во точек и повторений",
-      "tr": "Yumuşatma nokta ve geçiş sayısını otomatik olarak belirle"
+      "ru": "Автоматически определять число точек и проходов сглаживания",
+      "tr": "Yumuşatma Nokta ve Geçiş Sayısını Otomatik Belirle"
     },
     {
       "en": "Starting Points for Auto-Smoothing",
-      "ru": "Стартовое Количество Точек",
-      "tr": "Yumuşatma noktaların başlangıç sayısı"
+      "ru": "Начальное число точек для автосглаживания",
+      "tr": "Otomatik Yumuşatma için Başlangıç Nokta Sayısı"
     },
     {
       "en": "Starting Passes for Auto-Smoothing",
-      "ru": "Стартовое Количество Повторений",
-      "tr": "Yumuşatma geçişlerin başlangıç sayısı"
+      "ru": "Начальное число проходов для автосглаживания",
+      "tr": "Otomatik Yumuşatma için Başlangıç Geçiş Sayısı"
     },
     {
       "en": "Select a signal smoothing method. Options include None, Rectangular, Triangular, and two Savitzky-Golay filters. Your selection determines the smoothing algorithm applied.",
-      "ru": "Выберите метод сглаживания сигнала. Доступны: «Нет», «Прямоугольное», «Треугольное» и два фильтра Савицкого-Голая. Выбор определяет применяемый алгоритм.",
-      "tr": "Bir sinyal pürüzsüzleştirme yöntemi seçin. Seçenekler arasında None, Rectangular, Triangular ve iki Savitzky-Golay filtresi bulunur. Seçiminiz uygulanacak pürüzsüzleştirme algoritmasını belirler."
+      "ru": "Выберите метод сглаживания сигнала. Доступны: «Не выбран», «Прямоугольный», «Треугольный» и два фильтра Савицкого–Голея. Выбор определяет применяемый алгоритм.",
+      "tr": "Bir sinyal yumuşatma yöntemi seçin. Seçenekler arasında Seçilmemiş, Dikdörtgen, Üçgen ve iki Savitzky-Golay filtresi bulunur. Seçiminiz uygulanacak yumuşatma algoritmasını belirler."
     },
     {
       "en": "Select a derivative smoothing method. Options include None, Rectangular, or Triangular. Your selection determines the smoothing algorithm applied to derivative signals.",
-      "ru": "Выберите метод сглаживания производной. Доступны: «Нет», «Прямоугольное» или «Треугольное». Выбор определяет применяемый алгоритм сглаживания производных сигналов.",
-      "tr": "Bir türev pürüzsüzleştirme yöntemi seçin. Seçenekler None, Rectangular veya Triangular'dır. Seçiminiz türev sinyallere uygulanacak pürüzsüzleştirme algoritmasını belirler."
+      "ru": "Выберите метод сглаживания производной. Доступны: «Не выбран», «Прямоугольный» или «Треугольный». Выбор определяет применяемый алгоритм сглаживания производных сигналов.",
+      "tr": "Bir türev yumuşatma yöntemi seçin. Seçenekler Seçilmemiş, Dikdörtgen veya Üçgen'dir. Seçiminiz türev sinyallere uygulanacak yumuşatma algoritmasını belirler."
     },
     {
       "en": "Manually set the number of smoothing points (window width).",
       "ru": "Вручную установите количество точек сглаживания (ширину окна).",
-      "tr": "Pürüzsüzleştirme noktalarının sayısını (pencere genişliği) manuel olarak ayarlayın."
+      "tr": "Yumuşatma noktalarının sayısını (pencere genişliği) manuel olarak ayarlayın."
     },
     {
       "en": "Manually set the number of smoothing passes (how many times the filter is applied).",
       "ru": "Вручную установите количество проходов сглаживания (сколько раз применяется фильтр).",
-      "tr": "Pürüzsüzleştirme geçişlerinin sayısını (filtrenin kaç kez uygulanacağını) manuel olarak ayarlayın."
+      "tr": "Yumuşatma geçişlerinin sayısını (filtrenin kaç kez uygulanacağını) manuel olarak ayarlayın."
     },
     {
       "en": "Starting number of smoothing points for auto-smoothing estimation.",
       "ru": "Начальное число точек сглаживания для автоматической оценки.",
-      "tr": "Otomatik pürüzsüzleştirme tahmini için başlangıç pürüzsüzleştirme noktası sayısı."
+      "tr": "Otomatik yumuşatma tahmini için başlangıç yumuşatma noktası sayısı."
     },
     {
       "en": "Starting number of smoothing passes for auto-smoothing estimation.",
       "ru": "Начальное число проходов сглаживания для автоматической оценки.",
-      "tr": "Otomatik pürüzsüzleştirme tahmini için başlangıç pürüzsüzleştirme geçişi sayısı."
+      "tr": "Otomatik yumuşatma tahmini için başlangıç yumuşatma geçişi sayısı."
     },
     {
       "en": "Toggle this on to automatically estimate the optimal number of smoothing points and passes based on average peak width and other factors.",
       "ru": "Включите, чтобы автоматически оценивать оптимальное число точек и проходов сглаживания на основе средней ширины пика и других факторов.",
-      "tr": "Ortalama pik genişliği ve diğer faktörlere göre optimum pürüzsüzleştirme noktası ve geçiş sayısını otomatik olarak tahmin etmek için bunu açın."
+      "tr": "Ortalama pik genişliği ve diğer faktörlere göre optimum yumuşatma noktası ve geçiş sayısını otomatik olarak tahmin etmek için bunu açın."
     },
     {
       "en": "Smoothing window width in data points",
       "ru": "Ширина окна сглаживания в точках данных",
-      "tr": "Veri noktalarında yumuşatma penceresi genişliği"
+      "tr": "Veri noktası cinsinden yumuşatma penceresi genişliği"
     },
     {
       "en": "Number of times the smoothing filter is applied",

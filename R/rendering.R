@@ -21,9 +21,10 @@ render_defs <- function() {
 #'
 #' @description Compiles key data obtained from the \pkg{lcqc} workflow into a
 #' modular HPLC Column Performance Report in .PDF format. By default the report is drawn
-#' directly in R (no other software is needed); the \strong{Quarto} template can be used instead.
+#' directly in R (no other software is needed); the \strong{Quarto} template can be used instead (\code{engine = "quarto"}).
 #' The report grows with the number of peaks: the results table continues on the following pages with its
 #' header repeated, a long test mix is printed as wrapped text, and the TPA plots fill as many pages as they need.
+#' A small note "Generated with LCQC", followed by the version of \pkg{lcqc}, is printed below the footer of each page.
 #'
 #' @param tpl The output of function \code{\link{chrom_tplate}} containing theoretical plates and other metrics.
 #' @param cplot A \code{ggplot} of the chromatogram to be included in the report.
@@ -44,10 +45,11 @@ render_defs <- function() {
 #' \item Column temperature \code{"temp"}
 #' \item Injection volume \code{"inj"}
 #' \item Analyte concentration unit \code{"unitc"}
-#' \item Timestamp for the report genesis \code{"tform"} (set to \code{"default"})
+#' \item Timestamp for the report genesis \code{"tform"} (\code{"default"} uses the current date and time)
 #' }
-#' @param clogo A \code{character} filepath to a custom \strong{.JPG} logo to include in the report header.
-#' The LCQC logo is used if no logo is provided.
+#' Values that are not given are shown as \code{"?"}.
+#' @param clogo A \code{character} filepath to a custom logo (\strong{.png} or \strong{.jpg}) to include in the report header.
+#' The LCQC logo is used if no logo is provided (\code{NA}, default).
 #' @param sym \strong{Optional} asymmetry metrics and Total Peak Analysis output from function \code{\link{chrom_asym}}.
 #' @param ext \strong{Optional} additional column-specific metrics output from function \code{\link{chrom_addmets}}.
 #' @param spec A \strong{named} \code{list} of QC specifications to display in the report. Names \strong{must match}
@@ -56,7 +58,8 @@ render_defs <- function() {
 #' @param mets A \code{character} vector of theoretical plate (\emph{N}) and asymmetry metrics to display in the report.
 #' Possible metrics are: European Pharmacopoeia \emph{N} (\code{"EP"}), Area-Height \emph{N} (\code{"AH"}),
 #' sigma-5 \emph{N} (\code{"S5"}), Exponentially-Modified Gaussian \emph{N} (\code{"EMG"}), Asymmetry Factor (\code{"As"}),
-#' and/or USP/EP Tailing Factor (\code{"Tf"}).
+#' and/or USP/EP Tailing Factor (\code{"Tf"}), or \code{"all"}. A metric that is missing from \code{tpl} or \code{sym}
+#' for every reported peak is left out of the table (\code{"Tf"} and \code{"As"} always when \code{sym} is not given).
 #' @param exmets \strong{Optional} \code{character} vector of \strong{additional} column-specific metrics to display
 #' at the bottom of the first page. \strong{Only relevant if} \code{ext} is provided.
 #' Possible values are \code{"Linear Velocity"}, \code{"Packing Porosity"}, \code{"Flow Resistance"}, and/or \code{"Permeability"}.
@@ -66,23 +69,28 @@ render_defs <- function() {
 #' @param expath A \code{character} directory path into which to export the .PDF report.
 #' @param asprat,asprat_tpa Aspect ratio of the chromatogram plot (\code{0.4} by default) and TPA plots (\code{0.55} by default), respectively.
 #' @param pnms Either \code{NA} (default) or a \code{character} vector of peak names to include in the report.
-#' Must be equal in length to the total number of peaks in the input data, or to \code{which_pks} if these are specified.
-#' @param pconcs Either \code{NA} (default) or a vector of concentrations corresponding to each peak included in the data,
-#' or to those specified in \code{which_pks}.
+#' Must be equal in length to the number of reported peaks (all peaks of \code{tpl}, or those in \code{which_pks}).
+#' Without names, the peaks are labelled "Peak 1", "Peak 2" etc.
+#' @param pconcs Either \code{NA} (default) or a vector of concentrations, one for each reported peak
+#' (all peaks of \code{tpl}, or those in \code{which_pks}).
 #' @param add_pnums A \code{logical} switch specifying whether to add peak index numbers to the PDF report \strong{when \code{pnms} are given}.
 #' Defaults to \code{TRUE}.
 #' @param fontsize The font size to use for main text of the report (\code{10} by default).
 #' @param which_pks Either \code{"all"} (default) or a \code{numeric} vector of peak indices to include in the report.
-#' @param addpars A named \code{list} Report filename (without .qmd extension). Elements include \code{nametag} (peak name column label string),
-#' \code{replabel} (basename of the QMD template file; its ending \code{"_en"}, \code{"_ru"} or \code{"_tr"} also sets the language
-#' of the report), \code{tpa_labs} and \code{chrom_labs} (plot and axis titles for TPA plots and the
-#' chromatogram plot, respectively). May also be set to \code{"default"} to revert to starting values.
+#' @param addpars Either \code{"default"} or a named \code{list} of additional report settings. Elements include
+#' \code{nametag} (label of the peak name column), \code{replabel} (basename of the Quarto template file, without the .qmd
+#' extension; its ending \code{"_en"}, \code{"_ru"} or \code{"_tr"} also sets the language of the report, with either engine),
+#' \code{tpa_labs} and \code{chrom_labs} (plot and axis titles for TPA plots and the chromatogram plot, respectively) and,
+#' for the default engine, \code{extmets_labels} (translated labels of the \code{exmets}). Elements that are not given
+#' take their default values.
 #' @param engine How the report is made: \code{"grid"} (default) draws it directly in R on a PDF device and needs no other
-#' software; \code{"quarto"} renders the Quarto template of the package and needs Quarto and a LaTeX installation
-#' (this layout holds a limited number of peaks on its single results page).
+#' software; \code{"quarto"} renders the Quarto template of the package. The Quarto engine needs the Quarto CLI
+#' (\url{https://quarto.org}) with a LaTeX installation, and the suggested R packages \pkg{quarto}, \pkg{flextable},
+#' \pkg{tibble}, \pkg{knitr}, \pkg{glue}, \pkg{ggpubr} and \pkg{fs}; it stops with an error naming any of these packages
+#' that are missing. Its layout holds a limited number of peaks on its single results page.
 #'
-#' @return The column performance report .PDF file is exported to the directory specified in \code{expath};
-#' its path is returned invisibly.
+#' @return The column performance report .PDF file (named \code{LC_Col_Report_}, followed by the date and time) is exported to the
+#' directory specified in \code{expath}; its path is returned invisibly.
 #'
 #' @references
 #' Allaire, J.J., Teague, C., Scheidegger, C., Xie, Y., Dervieux, C., (2024), \emph{Quarto, version 1.4}, DOI: \url{https://www.doi.org/10.5281/zenodo.5960048}.
@@ -96,7 +104,7 @@ render_defs <- function() {
 #'
 #' #Render .PDF report into the working directory
 #' lcqc_render(tpl = lcqc:::wf_tplate,
-#' cplot = lcqc:::wf_ints[["plot"]], #ALWAYS remove title and legend from plot
+#' cplot = lcqc:::wf_ints[["plot"]], #its title and legend are removed in the report
 #' sym = lcqc:::wf_asyms,
 #' ext = lcqc:::wf_perfmets,
 #' which_pks = 4:7,
@@ -132,14 +140,7 @@ render_defs <- function() {
 #' @seealso \code{\link{render_defs}}, \code{\link{chrom_tplate}}, \code{\link{chrom_asym}}, \code{\link{chrom_addmets}},
 #' \code{\link{chrom_skim}}
 #'
-#' @import quarto
 #' @import magick
-#' @importFrom ggpubr get_legend
-#' @importFrom flextable flextable autofit append_chunks prepend_chunks valign align border_remove bold italic fontsize line_spacing width delete_part as_chunk as_sup as_i
-#' @importFrom tibble tribble
-#' @importFrom glue glue
-#' @importFrom fs file_move
-#' @importFrom knitr plot_crop
 #'
 lcqc_render <- function(tpl, cplot, tpars, spec = list(), clogo = NA, sym = NA, ext = NA,
                         mets = c("EP", "AH", "Tf", "As"), exmets = c("Linear Velocity", "Packing Porosity", "Flow Resistance", "Permeability"),
@@ -358,6 +359,11 @@ lcqc_render <- function(tpl, cplot, tpars, spec = list(), clogo = NA, sym = NA, 
   #ENGINE 2: the Quarto template (needs Quarto and LaTeX; kept for those who use a customised template)
   tmpath <- list.files(system.file("qmd_temp", package = "lcqc"), full.names = TRUE, pattern = if(is.na(tmfile)) "\\.qmd$" else paste0(tmfile, ".qmd"))
   if(length(tmpath) != 1 || !file.exists(tmpath)) stop("The Quarto template .QMD file does not exist! Check the filepath...")
+  #The Quarto engine needs packages that the default engine does not (listed in Suggests), and the Quarto program
+  qpkgs <- c("quarto", "flextable", "tibble", "knitr", "glue", "ggpubr", "fs")
+  qmiss <- qpkgs[!vapply(qpkgs, requireNamespace, logical(1), quietly = TRUE)]
+  if(length(qmiss)) stop("The 'quarto' report engine needs the R package(s) ", paste0("'", qmiss, "'", collapse = ", "),
+                         ". Install them (install.packages()), or use the default engine (engine = \"grid\").", call. = FALSE)
   #The template is rendered from a temporary copy, so nothing is written into the (possibly read-only) package
   #folder; the copy is removed when the function ends, whether or not the render succeeds
   workdir <- tempfile("lcqc_qmd_")
@@ -385,7 +391,7 @@ lcqc_render <- function(tpl, cplot, tpars, spec = list(), clogo = NA, sym = NA, 
             legend.direction = "vertical",
             legend.box.margin = margin(5, 5, 5, 5)) +
       guides(colour = guide_legend(ncol = 1, byrow = TRUE))
-    tpa_leg <- ggpubr::as_ggplot(get_legend(tpa_expl))
+    tpa_leg <- ggpubr::as_ggplot(ggpubr::get_legend(tpa_expl))
     #Dimensions based on the longest legend label
     ggsave(filename = "tpa_leg.png", plot = tpa_leg, path = imgpath,
            width = max(4, 1.5 + max(nchar(tpa_leglabs)) * 0.12), height = 1.8, units = "in", dpi = 300)

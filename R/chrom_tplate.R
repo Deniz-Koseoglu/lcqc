@@ -29,36 +29,41 @@
 #' @param visc \strong{Optional} dynamic viscosity of the mobile phase (in \strong{mPas}). May be calculated by \code{\link{chrom_visc}}.
 #' Required for calculation of separation impedance \emph{E} (see \strong{Details}).
 #' @param t0 \strong{Optional} dead time of the column, i.e. breakthrough time. Either given in \strong{minutes} if \code{t0_mode} is \code{"manual"},
-#' or given as a single peak index included in \code{which_peaks}. Required for calculation of separation impedance \emph{E}
-#' (see \strong{Details}).
+#' or given as the index of a peak in \code{input} if \code{t0_mode} is \code{"peak"} (default). Required for calculation of separation
+#' impedance \emph{E} (see \strong{Details}).
 #' @param t0_mode The mode to use for calculation of dead time. One of: \code{"peak"} or \code{"manual"}, where \emph{t0} is taken
 #' directly as the time of specified peak maximum or given manually in minutes, respectively. The calculation stops if any peak
 #' elutes before \emph{t0}. Peak retention times are the accurate (fitted) apex times of \code{\link{dtprep}}; in \code{"peak"} mode
 #' \emph{t0} is taken on the same basis, so the dead-time peak itself never counts as eluting before \emph{t0}. A manual \emph{t0}
 #' equal to the raw apex time of a peak may lie slightly after that peak's accurate apex.
-#' @param imped_met A single \code{character} string specifying which method to use for calculation of Separation Impedance \emph{E}.
-#' One \strong{or more} of: \code{"all"} (default), \code{"indiv"} and/or \code{"univ"} . See \strong{Details}.
+#' @param imped_met A \code{character} vector specifying which method(s) to use for calculation of Separation Impedance \emph{E}.
+#' One \strong{or more} of: \code{"all"} (default), \code{"indiv"} and/or \code{"univ"}. See \strong{Details}.
 #'
 #' @return A named \code{list} of length 3 containing the \code{data.frame} of results for each examined peak (\code{results}),
 #' a \code{character} string of various information about the results (\code{information}), and the function call (\code{call}).
+#' The results hold the group and peak numbers, the peak widths (\code{W044}, \code{W10}, \code{W13}, \code{W50}, \code{W60}, at
+#' 4.4, 10, 13.4, 50 and 60.7% of peak height) and leading/trailing half-widths (\code{A...}, \code{B...}) when \code{show_widths}
+#' is \code{TRUE}, the plate numbers \code{N_<method>}, and, when the required inputs are given, \code{HETP_<method>} (in the units
+#' of \code{len}), \code{h_<method>}, \code{E_<method>} (\code{"indiv"}) and \code{E} (\code{"univ"}). A degenerate peak (zero height
+#' or width, or no usable area for \code{"AH"}) gets \code{NA} instead of a plate number.
 #'
 #' @export
 #'
 #' @details
 #' The number of theoretical plates \eqn{N} is a widely-used column performance index where a higher number of theoretical plates
 #' represents better column efficiency. Several methods of calculation are implemented in \pkg{lcqc}. The full-width method
-#' uses the 'base width' \eqn{W_b} of a Gaussian peak defined as the baseline intercepts of tangent lines for a perfect Gaussian
-#' peak, which occur at \strong{13.4% peak height}.
+#' uses the 'base width' \eqn{W_b} of a Gaussian peak, defined by the baseline intercepts of the tangents drawn through its inflection
+#' points (\eqn{W_b = 4\sigma}); a Gaussian peak has this width at \strong{13.4% peak height}, where \eqn{W_b} is measured.
 #' \deqn{N_{FW} = 16(t_R/W_b)^2}
 #' The \strong{5-sigma} method utilises the fact that a perfectly Gaussian peak is exactly 5-sigma (i.e. 5 standard deviations)
 #' wide at a 4.4% height (Bidlingmeyer & Warren Jr., 1984; Villalon, 2023) and uses the 5-sigma measure to determine width.
 #' This helps cope with tailing often encountered in chromatography, which distorts the peak from its Gaussian shape.
 #' \deqn{N_{5\sigma} = 25(t_R/W_{5\sigma})^2}
 #' The European Pharmacopoeia (EP) method is perhaps the most popular and uses the peak width at half-height (\eqn{W_{50}}) along
-#' with retention time \eqn{t_R}. Since the coefficient used varies from 5.55 in the German (DAB), British (BP), and European (EP)
-#' Pharmacopoeias to 5.54 in the Japanese Pharmacopoeia (Rev. 15, April 2006), a mean of these (5.545) was implemented herein.
-#' \deqn{N_{EP} = 5.545(t_R/W_{50})^2}.
-#' #' An alternative equation uses the theoretical Gaussian inflection point width at ca. 60.7% peak height.
+#' with retention time \eqn{t_R}. The exact coefficient is \eqn{8\ln 2 = 5.545}{8 ln 2 = 5.545}, which the pharmacopoeias round
+#' to 5.54 (European, British and United States Pharmacopoeias) or 5.55 (Japanese Pharmacopoeia); the exact value 5.545 is used herein.
+#' \deqn{N_{EP} = 5.545(t_R/W_{50})^2}
+#' An alternative equation uses the theoretical Gaussian inflection point width (\eqn{2\sigma}) at ca. 60.7% peak height.
 #' \deqn{N_{inf} = 4(t_R/w_{60.7})^2}
 #' True to its name, the Area-Height (AH) method utilizes peak area \eqn{A} and height \eqn{H} to calculate \eqn{N}.
 #' \deqn{N_{AH} = 2\pi(t_RH/A)^2}
@@ -69,22 +74,27 @@
 #' (\eqn{b} and \eqn{a} for trailing and leading width, respectively). The number of theoretical plates obtained via this equation
 #' is usually lower than that from other methods.
 #' \deqn{N_{EMG} = (41.7(t_R/W_{10})^2)/(b/a + 1.25)}
-#' Also calculated is the plate height, also known as Height Equivalent to a Theoretical Plate (HETP) is the distance in mm (or µm)
-#' over which chromatographic equilibrium is achieved. This is simply related to \eqn{N} and column length \eqn{L} by:
+#' Also calculated is the plate height, also known as Height Equivalent to a Theoretical Plate (HETP): the distance (in mm, the unit
+#' of \code{len}) over which chromatographic equilibrium is achieved. This is simply related to \eqn{N} and column length \eqn{L} by:
 #' \deqn{HETP = L/N}
 #' From HETP, the reduced plate height \eqn{h} may also be calculated provided the average particle size of the stationary phase
 #' \eqn{d_p} (in µm) is known; \eqn{h} is a dimensionless parameter and may be used to compare columns of different length
 #' and particle size more easily. Values of \eqn{h} should be in range of \strong{2 to 5 (lower is better)}. For example, at a value
 #' of 3, complete chromatographic equilibrium is obtained over 3 layers of stationary phase (Meyer, 2010).
 #' \deqn{h = HETP/d_p}
+#' (with HETP and \eqn{d_p} in the same unit; \pkg{lcqc} converts \eqn{d_p} from µm to mm).
 #' Finally, Separation Impedance \eqn{E} is a measure of column "quality" (efficiency) that incorporates back pressure (\eqn{\Delta p}),
 #' number of theoretical plates, dynamic viscosity of the mobile phase (\eqn{\eta}, in mPas), and breakthrough time.
-#' Values of \strong{>10000} are imperative for a liquid chromatography process to be considered "high performance" (Meyer, 2010).
+#' \eqn{E} is dimensionless and \strong{lower values are better}: about 2000 is reached by very well-packed columns, while values
+#' far above 10000 indicate a poor column.
 #' In \pkg{lcqc}, \eqn{E} may either be calculated separately for each individual value of \eqn{N} (much like \eqn{HETP} and \eqn{h})
 #' when \code{imped_met} includes \code{"indiv"}. In this case, the following equation is used:
 #' \deqn{E = (\Delta p t_0)/(N^2\eta)}
-#' Additionally, a universal equation independent of \eqn{N} may be used when \code{imped_met} includes \code{"univ"} (default).
+#' Additionally, a universal equation based on the half-height width (the equation above with \eqn{N = 5.54(t_R/W_{50})^2}) is used
+#' when \code{imped_met} includes \code{"univ"}:
 #' \deqn{E = (10^8/5.54^2)\times(\Delta p t_0/\eta)\times(W_{50}/t_R)^4}
+#' Here \eqn{\Delta p} is in bar, \eqn{t_0} in seconds and \eqn{\eta} in mPas; the factor \eqn{10^8} converts mPas to bar s.
+#' \code{imped_met = "all"} (default) calculates both.
 #'
 #' @references
 #' Bidlingmeyer, B.A., Warren, F.V.Jr. (1984), 'Column Efficiency Measurement', \emph{Analytical Chemistry} \strong{56} (14), pp. 1583A-1596A, DOI: \url{https://www.doi.org/10.1021/ac00278a002}.
@@ -183,10 +193,10 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
     W60 <- hws[5,"W"]
     A044 <- hws[1,"A"]
     B044 <- hws[1,"B"]
-    A13 <- hws[2,"A"]
-    B13 <- hws[2,"B"]
-    A10 <- hws[3,"A"]
-    B10 <- hws[3,"B"]
+    A10 <- hws[2,"A"]
+    B10 <- hws[2,"B"]
+    A13 <- hws[3,"A"]
+    B13 <- hws[3,"B"]
     A50 <- hws[4,"A"]
     B50 <- hws[4,"B"]
     A60 <- hws[5,"A"]

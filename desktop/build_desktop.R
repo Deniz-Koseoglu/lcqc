@@ -445,7 +445,10 @@ exit 0)---", sign_ps1)
   roots <- unique(c(roots, m1, unlist(m2)))
   base_pkgs <- rownames(ip)[ip[, "Priority"] %in% "base"]
   rec_pkgs <- rownames(ip)[ip[, "Priority"] %in% "recommended"]
-  roots <- setdiff(roots, c(dev_only, "lcqc"))
+  # Packages only the optional Quarto report engine uses (the app uses the built-in engine, and the Quarto program
+  # is not bundled anyway): left out unless another bundled package needs them.
+  quarto_only <- c("quarto", "flextable", "knitr", "ggpubr", "glue", "tibble", "fs")
+  roots <- setdiff(roots, c(dev_only, quarto_only, "lcqc"))
   not_installed <- setdiff(roots, rownames(ip))
   # tokens that are not packages (false positives of the pkg:: scan) are expected here; report them anyway
   if (length(not_installed)) info("referenced but not installed (ignored): ", paste(sort(not_installed), collapse = ", "))

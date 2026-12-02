@@ -20,8 +20,8 @@ smoothing_server <- function(id, sync, config, i18n) {
                i18n_r()$t(c("None",
                             "Rectangular",
                             "Triangular",
-                            "Savitsky-Golay (Quadratic)",
-                            "Savitsky-Golay (Quartic)")))
+                            "Savitzky-Golay (Quadratic)",
+                            "Savitzky-Golay (Quartic)")))
     })
 
     # (Containers of server-rendered inputs are named '<input id>_ui': an
@@ -71,7 +71,7 @@ smoothing_server <- function(id, sync, config, i18n) {
       range_badge_input(
         ns, "smoothing_pts", i18n_r()$t("Points"),
         value = val,
-        min_val = 1, max_val = NA, step = 1,
+        min_val = 3, max_val = NA, step = 1,
         tooltip = i18n_r()$t("Smoothing window width in data points"),
         help = input_help(i18n_r()$t("Manually set the number of smoothing points (window width)."), title = i18n_r()$t("Points")))
     })
@@ -93,7 +93,7 @@ smoothing_server <- function(id, sync, config, i18n) {
       range_badge_input(
         ns, "start_smooth_pts", i18n_r()$t("Starting Points for Auto-Smoothing"),
         value = val,
-        min_val = 1, max_val = NA, step = 1,
+        min_val = 3, max_val = NA, step = 1,
         tooltip = i18n_r()$t("Initial window width for auto-smoothing estimation"),
         help = input_help(i18n_r()$t("Starting number of smoothing points for auto-smoothing estimation."), title = i18n_r()$t("Starting Points for Auto-Smoothing")))
     })
@@ -146,7 +146,7 @@ smoothing_server <- function(id, sync, config, i18n) {
     is_smoothing_pts_valid <- register_range_check(
       input, output, session,
       input_id = "smoothing_pts",
-      min_val = 1, max_val = max_smooth_pts,
+      min_val = 3, max_val = max_smooth_pts,
       i18n_r = i18n_r,
       label_text = function() i18n_r()$t("Points")
     )
@@ -160,7 +160,7 @@ smoothing_server <- function(id, sync, config, i18n) {
     is_start_smooth_pts_valid <- register_range_check(
       input, output, session,
       input_id = "start_smooth_pts",
-      min_val = 1, max_val = max_smooth_pts,
+      min_val = 3, max_val = max_smooth_pts,
       i18n_r = i18n_r,
       label_text = function() i18n_r()$t("Starting Points for Auto-Smoothing")
     )
@@ -230,7 +230,7 @@ smoothing_server <- function(id, sync, config, i18n) {
 
       # Validate derivative smoothing method
       if (deriv_method %in% c("sg_quad", "sg_quart")) {
-        showNotification(i18n_r()$t("Savitsky-Golay smoothing is not supported for derivatives! Use methods 'Triangular' or 'Rectangular' instead."), type = "error")
+        showNotification(i18n_r()$t("Savitzky-Golay smoothing is not supported for derivatives! Use methods 'Triangular' or 'Rectangular' instead."), type = "error")
         return(NULL)
       }
 
@@ -364,8 +364,8 @@ smoothing_server <- function(id, sync, config, i18n) {
           start_smooth_passes = input$start_smooth_passes,
           baseline_params = baseline_params,
           basic_auto = isTruthy(input$basic_auto_smoothing),
-          basic_start_pts = input$basic_start_smooth_pts %||% 7,
-          basic_start_passes = input$basic_start_smooth_passes %||% 1
+          basic_start_pts = input$start_smooth_pts %||% 7,
+          basic_start_passes = input$start_smooth_passes %||% 1
         )
         incProgress(0.8, detail = incProgress_styling(i18n_r()$t("Creating output")))
         Sys.sleep(1)

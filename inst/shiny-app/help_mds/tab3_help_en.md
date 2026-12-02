@@ -1,7 +1,13 @@
 ### Smoothing
 
 This module is designed for signal as well as first and second derivative smoothing after baseline correction 
-is carried out (if at all). The **Basic** tab includes several smoothing methods:
+is carried out (if at all). The **Basic** tab includes two drop-down lists:
+
+* **Signal Smoothing Method**: **None** (the default; no smoothing), **Rectangular**, **Triangular**, or one of the two
+  Savitzky-Golay filters (**Quadratic** or **Quartic**). It is applied to the baseline-corrected signal from tab 2.
+* **Derivative Smoothing Method**: **None**, **Rectangular** or **Triangular** (the default). It is used for the first
+  and second derivatives of the signal, which peak detection (tab 4) and the automatic estimation of smoothing points
+  and passes rely on. Savitzky-Golay filters are not available for derivatives.
 
 True to its name, **Rectangular** smoothing is a simple *rectangular boxcar* algorithm, which replaces 
 each point with the mean of several neighboring points. For example, for a 3-point smooth:
@@ -12,20 +18,34 @@ $$S_j=\frac{Y_{j-1}+Y_j+Y_{j+1}}{3}$$
 
 $$S_j=\frac{Y_{j-2}+2Y_{j-1}+3Y_j+2Y_{j+1}+Y_{j+2}}{9}$$
 
-Finally, the Savitsky-Golay (Savitsky & Golay, [1964](https://doi.org/10.1021/ac60214a047)) smoothing methods, 
-also known as digital smoothing polynomial filters, implement moving average-based smoothing via a 
-**quadratic** or **quartic** polynomial regression. The latter usually performs better with narrower peaks, 
-but may distort wider peaks.
+With these two methods, a few points at each end of the chromatogram (half the window width per pass) are left without
+a smoothed value.
+
+Finally, the Savitzky-Golay (Savitzky & Golay, [1964](https://doi.org/10.1021/ac60214a047)) smoothing methods, 
+also known as digital smoothing polynomial filters, fit a **quadratic** or **quartic** polynomial by least squares to
+each window of points, which amounts to a weighted moving average. For the same number of points, the quartic filter
+preserves the height and width of narrow peaks better, but removes less noise.
+
+Click **Apply Smoothing** (or **Skip** when the signal method is **None**) to run the step; the button is available in
+both tabs. The plot then shows the **Original Signal**, the **Corrected Signal** (after baseline correction) and the
+**Smoothed Signal**, and the **Peak Detection** tab (tab 4) is unlocked.
 <br></br>
 ### Advanced options
 
-Here, the number of smoothing **points** and **passes** may be set (defaults to 3 and 3). Alternatively,
-these may also be determined automatically using an iterative algorithm developed for LCQC. If automatic
-determination is selected, a best-guess number of points and passes must be provided to begin optimization.
+The **Advanced** tab shows the current signal and derivative smoothing methods. By default, the number of smoothing
+points and passes is determined automatically (**Automatically Estimate Smoothing Points and Passes**), using an
+iterative algorithm developed for LCQC that is based on the average peak width; a best-guess number of points and
+passes must be provided to begin optimization (**Starting Points for Auto-Smoothing**, default 7, and **Starting Passes
+for Auto-Smoothing**, default 1).
+
+When automatic estimation is switched off, the number of smoothing **Points** (the window width) and **Passes** (how
+many times the filter is applied) are set directly (defaults 3 and 3). The window must be an odd number of at least 3
+points (an even number is increased by one) and may not exceed half the number of data points of the chromatogram;
+from 1 to 10 passes are allowed. A value outside its range is marked and **Apply Smoothing** stays disabled until it
+is corrected.
 
 ---
 
 #### References
 
-Savitsky, A., Golay, M.J.E. (1964). 'Smoothing and Differentiation of Data by Simplified Least Squares Procedures', *Analytical Chemistry* **36** (8), pp. 1627-1639. DOI: <https://doi.org/10.1021/ac60214a047>.
-
+Savitzky, A., Golay, M.J.E. (1964). 'Smoothing and Differentiation of Data by Simplified Least Squares Procedures', *Analytical Chemistry* **36** (8), pp. 1627-1639. DOI: <https://doi.org/10.1021/ac60214a047>.

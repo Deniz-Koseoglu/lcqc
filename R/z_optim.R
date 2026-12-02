@@ -12,6 +12,7 @@
 #' @param thres_rng Sequence of threshold values to test, as outlined in \code{\link{z_thres}}.
 #' @param peak_thres Threshold value. Minimum number (or fraction) of consecutive points in \code{x} required to initially accept a peak.
 #' @param noise_thres Threshold value. Minimum number (or fraction) of consecutive points in \code{x} required to keep a peak in the final stage of optimization. Non-conforming peaks (which are too narrow) are removed as noise.
+#' @param influence The influence (between 0 and 1) of new data points on the moving average and standard deviation (see \code{\link{z_thres}}). Defaults to \code{0}.
 #' @param mode One of \code{"percent"} or \code{"absolute"}. Determines whether \code{peak_thres} and \code{noise_thres} are interpreted as fractions of total points in \code{x}, or as absolute values.
 #'
 #' @return A list of length two containing the following elements:
@@ -31,7 +32,7 @@
 #'
 #' @importFrom utils head
 z_optim <- function(x, lag_rng = seq(0.01, 0.05, 0.005) , thres_rng = seq(1, 6, 0.5),
-                    peak_thres = 0.02, noise_thres = 0.005, mode = "percent") {
+                    peak_thres = 0.02, noise_thres = 0.005, mode = "percent", influence = 0) {
   #Preliminary checks
   if(!is.atomic(x) | !is.numeric(x)) {
     stop("A vector of numeric signal values is required!")
@@ -50,6 +51,7 @@ z_optim <- function(x, lag_rng = seq(0.01, 0.05, 0.005) , thres_rng = seq(1, 6, 
     stop("Peak and noise thresholds must be between 0 and 1 in value when 'mode'=='percent'!")
   }
 
+  if(!is.numeric(influence) || length(influence) != 1 || is.na(influence) || influence < 0 || influence > 1) stop("The z-score influence must be a single number between 0 and 1!")
   if(any(!is.numeric(c(lag_rng, thres_rng)))) {
     stop("Lag and threshold optimization ranges for the z-score algorithm must be numeric vectors!")
   }
@@ -65,7 +67,7 @@ z_optim <- function(x, lag_rng = seq(0.01, 0.05, 0.005) , thres_rng = seq(1, 6, 
   z_optres <- lapply(1:nrow(z_testgrid), function(y) z_thres(y = x,
                                                              lag = z_testgrid[y,1],
                                                              threshold = z_testgrid[y,2],
-                                                             influence = 0))
+                                                             influence = influence))
 
   #Carry out run-length encoding of the positive and negative peak region identifications
   z_rle <- lapply(z_optres, function(y) rle(y[["signals"]]))

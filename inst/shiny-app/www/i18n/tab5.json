@@ -27,23 +27,23 @@
     },
     {
       "en": "Perpendicular Drop",
-      "tr": "Dik Çizgi",
-      "ru": "Перпендикулярная линия"
+      "tr": "Dik Düşüş",
+      "ru": "Опускание перпендикуляра"
     },
     {
       "en": "Tangent Skim",
       "tr": "Teğet Sıyırma",
-      "ru": "Отслаивание по касательной"
+      "ru": "Срезание по касательной"
     },
     {
       "en": "Exponential Skim",
       "tr": "Üstel Sıyırma",
-      "ru": "Экспоненциальное отслаивание"
+      "ru": "Экспоненциальное срезание"
     },
     {
       "en": "Gaussian Skim",
       "tr": "Gauss Sıyırma",
-      "ru": "Отслаивание Гаусса"
+      "ru": "Гауссово срезание"
     },
     {
       "en": "Current Method",
@@ -68,7 +68,7 @@
     {
       "en": "Skim Ratio",
       "tr": "Sıyırma Oranı",
-      "ru": "Коэффициент Отслаивания"
+      "ru": "Коэффициент срезания"
     },
     {
       "en": "Dyson Criterion",
@@ -102,18 +102,18 @@
     },
     {
       "en": "Skim Ratio — child-peak-to-valley height ratio threshold; skimming proceeds only when the observed ratio is below this value",
-      "ru": "Коэффициент Skim — пороговое отношение высоты дочернего пика к высоте впадины; снятие выполняется только когда наблюдаемое отношение ниже этого значения",
-      "tr": "Skim Oranı — alt pik tepesinin vadi yüksekliğine oranı için eşik; ayıklama yalnızca gözlemlenen oran bu değerin altında olduğunda gerçekleştirilir"
+      "ru": "Коэффициент срезания — пороговое отношение высоты дочернего пика к высоте впадины; срезание выполняется, только если наблюдаемое отношение ниже этого значения",
+      "tr": "Sıyırma Oranı — alt pik yüksekliğinin vadi yüksekliğine oranı için eşik; sıyırma yalnızca gözlenen oran bu değerin altındaysa yapılır"
     },
     {
       "en": "Dyson Criterion — parent-to-child peak height ratio threshold; skimming proceeds only when the observed ratio exceeds this value",
-      "ru": "Критерий Дайсона — пороговое отношение высоты родительского пика к высоте дочернего; снятие выполняется только когда наблюдаемое отношение превышает это значение",
-      "tr": "Dyson Kriteri — ana pikin alt pike yükseklik oranı için eşik; ayıklama yalnızca gözlemlenen oran bu değeri aştığında gerçekleştirilir"
+      "ru": "Критерий Дайсона — пороговое отношение высоты родительского пика к высоте дочернего; срезание выполняется, только если наблюдаемое отношение превышает это значение",
+      "tr": "Dyson Kriteri — ana pikin alt pike yükseklik oranı için eşik; sıyırma yalnızca gözlenen oran bu değeri aşarsa yapılır"
     },
     {
       "en": "Select the desired integration method. Options include Gaussian skim, perpendicular drop, tangent skim, and exponential skim.",
-      "ru": "Выберите метод интегрирования. Варианты: гауссовский скимминг, перпендикулярное опускание, тангенциальный скимминг, экспоненциальный скимминг.",
-      "tr": "İstenen entegrasyon yöntemini seçin. Seçenekler arasında Gauss kesme, dik düşüş, teğet kesme ve üstel kesme bulunur."
+      "ru": "Выберите метод интеграции. Варианты: гауссово срезание, опускание перпендикуляра, срезание по касательной и экспоненциальное срезание.",
+      "tr": "İstenen entegrasyon yöntemini seçin. Seçenekler arasında Gauss sıyırma, dik düşüş, teğet sıyırma ve üstel sıyırma bulunur."
     },
     {
       "en": "Choose whether the critical width should be determined automatically or specified manually.",
@@ -121,14 +121,9 @@
       "tr": "Kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
     },
     {
-      "en": "Manual value for the critical width used during integration (smallest peak width in points considered valid).",
-      "ru": "Ручное значение критической ширины, используемой при интегрировании (наименьшая ширина пика в точках, считающаяся допустимой).",
-      "tr": "Entegrasyon sırasında kullanılan kritik genişlik için manuel değer (geçerli kabul edilen en küçük pik genişliği, nokta cinsinden)."
-    },
-    {
       "en": "Skim Ratio criterion controlling how aggressively parent-child peak pairs are skimmed.",
-      "ru": "Критерий Skim Ratio, контролирующий агрессивность скимминга пар родительский-дочерний пик.",
-      "tr": "Ana-alt pik çiftlerinin ne kadar agresif kesileceğini kontrol eden Kesme Oranı kriteri."
+      "ru": "Коэффициент срезания — критерий, определяющий, насколько охотно срезаются пары родительского и дочернего пиков.",
+      "tr": "Ana-alt pik çiftlerinin ne kadar kolay sıyrılacağını belirleyen Sıyırma Oranı kriteri."
     },
     {
       "en": "Dyson Criterion used to resolve overlapping peaks during integration.",
@@ -149,6 +144,16 @@
       "en": "Peak area calculation algorithm",
       "ru": "Алгоритм расчёта площади пика",
       "tr": "Pik alanı hesaplama algoritması"
+    },
+    {
+      "en": "Critical Width — minimum number of consecutive points where the signal lies below the FastChrom baseline that makes the baseline be fitted again (larger values give a less strict baseline correction)",
+      "ru": "Критическая ширина — минимальное число подряд идущих точек, в которых сигнал лежит ниже базовой линии FastChrom, при котором базовая линия строится заново (большие значения дают менее строгую коррекцию базовой линии)",
+      "tr": "Kritik Genişlik — taban çizgisinin yeniden çizilmesine yol açan, sinyalin FastChrom taban çizgisinin altında kaldığı ardışık noktaların minimum sayısı (daha büyük değerler daha az katı bir taban çizgisi düzeltmesi verir)"
+    },
+    {
+      "en": "Manual value for the critical width of the FastChrom baselines used during integration (whole number of data points). When it is determined automatically, the smallest inflection-point width of the detected peaks is used.",
+      "ru": "Ручное значение критической ширины базовых линий FastChrom, используемых при интеграции (целое число точек данных). При автоматическом определении используется наименьшая ширина между точками перегиба среди обнаруженных пиков.",
+      "tr": "Entegrasyonda kullanılan FastChrom taban çizgilerinin kritik genişliği için manuel değer (tam sayı, veri noktası cinsinden). Otomatik belirlendiğinde, tespit edilen pikler arasındaki en küçük dönüm noktası genişliği kullanılır."
     }
   ]
 }

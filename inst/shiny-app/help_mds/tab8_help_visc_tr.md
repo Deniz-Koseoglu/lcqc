@@ -169,7 +169,7 @@ Böylece, dinamik viskoziteyi hesaplamak için:
 
 $$\eta\text{ }(mPas) = exp[A_V+(B_V/(C_V + T_K))]$$
 
-Benzer şekilde, yoğunluk $\rho$ (kg m^-3^), sıcaklığın yanı sıra 4 ampirik katsayıyı ($A$, $B$, $C$ ve $D$) içeren **DIPPR105 denklemi** aracılığıyla hesaplanır (DDB, [2024](https://www.ddbst.com/calculation.html); Silva et al., [2018](https://doi.org/10.1002/jctb.5526)). LCQC'de kullanılan bu katsayıların listesi aşağıda gösterilmektedir.
+Benzer şekilde, yoğunluk $\rho$ (kg m$^{-3}$), sıcaklığın yanı sıra 4 ampirik katsayıyı ($A$, $B$, $C$ ve $D$) içeren **DIPPR105 denklemi** aracılığıyla hesaplanır (DDB, [2024](https://www.ddbst.com/calculation.html); Silva et al., [2018](https://doi.org/10.1002/jctb.5526)). LCQC'de kullanılan bu katsayıların listesi aşağıda gösterilmektedir.
 
 <table class="table table-striped table-bordered" style="font-size: 0.85em;">
 <thead>
@@ -351,7 +351,7 @@ Yoğunluk hesaplaması için aşağıdaki denklem kullanılır:
 
 $$\rho\text{ }(kg\text{ }m^{-3}) = A/B^{1+(1-T_K/C)^D}$$
 
-**Hareketli faz bileşenlerinde** bir bileşen karışımı sağlandığında, uygun alanlarda verilen mol, kütle veya hacimsel (varsayılan) oranlarla birlikte verilmelidir. Hangi oran türü seçilirse seçilsin, diğerleri hesaplanır ve çıktıya dahil edilir. Örneğin, $F_{vol}$'den $F_{mass}$ ve $F_{mol}$'e dönüşüm, her bileşen için yoğunluk $\rho$ ve bağıl moleküler kütle ($RMM$, g/mol) kullanılarak aşağıdaki gibi yapılır.
+**Hareketli faz bileşenlerinde** bir bileşen karışımı sağlandığında, uygun alanlarda verilen mol, kütle veya hacimsel (varsayılan) oranlarla (**Kesir Türü**) birlikte verilmelidir. Oranların toplamı 1 olmalıdır (bkz. **Toplam Fraksiyon**; **Eşitle** düğmesi tüm oranları eşit değerlere ayarlar). Tamamen organik karışımlarda, hangi oran türü seçilirse seçilsin diğerleri hesaplanır ve çıktıya dahil edilir. Örneğin, $F_{vol}$'den $F_{mass}$ ve $F_{mol}$'e dönüşüm, her bileşen için yoğunluk $\rho$ ve bağıl moleküler kütle ($RMM$, g/mol) kullanılarak aşağıdaki gibi yapılır; ardından oranlar toplamları 1 olacak şekilde normalize edilir.
 
 $$F_{mass} = F_{vol}\times\rho$$
 $$F_{mol} = F_{mass}/RMM$$
@@ -360,7 +360,7 @@ Karışımların toplam viskozitesi $\eta_{total}$, **tamamen organik karışım
 
 $$\eta_{total} = \sum{F_{mol(i)}*\eta_i}$$
 
-**Organik-su karışımları** için, su molekülleri arasındaki güçlü etkileşimler nedeniyle Doğrusal Karışım Kuralı uygulanabilir değildir (Snyder et al., [1997](https://www.doi.org/10.1002/9781118592014.app2)). Bu nedenle, LCQC *şu anda* HPLC'deki en popüler iki sulu hareketli faz olan **Metanol-Su** ve **Asetonitril-Su** için çeşitli kaynaklardan elde edilen deneysel verilerin **bilinear interpolasyonu** yoluyla bu tür karışımların viskozitesini tahmin etmekle sınırlıdır (Snyder et al., [2009](https://doi.org/10.1002/9780470508183.app1); Thompson et al., [2006](https://doi.org/10.1016/j.chroma.2006.09.006); Teutenberg et al., [2009](https://doi.org/10.1016/j.chroma.2009.09.075); Wohlfarth & Wohlfahrt, [2001](https://www.doi.org/10.1007/10639275_6)).
+**Organik-su karışımları** için, su molekülleri arasındaki güçlü etkileşimler nedeniyle Doğrusal Karışım Kuralı uygulanabilir değildir (Snyder et al., [1997](https://www.doi.org/10.1002/9781118592014.app2)). Bu nedenle, LCQC *şu anda* HPLC'deki en popüler iki sulu hareketli faz olan **Metanol-Su** ve **Asetonitril-Su** için çeşitli kaynaklardan elde edilen deneysel verilerin **bilinear interpolasyonu** yoluyla bu tür karışımların viskozitesini tahmin etmekle sınırlıdır (Snyder et al., [2009](https://doi.org/10.1002/9780470508183.app1); Thompson et al., [2006](https://doi.org/10.1016/j.chroma.2006.09.006); Teutenberg et al., [2009](https://doi.org/10.1016/j.chroma.2009.09.075); Wohlfarth & Wohlfahrt, [2001](https://www.doi.org/10.1007/10639275_6)). Bu nedenle su yalnızca **bir** başka bileşenle, metanol veya asetonitril ile birlikte kullanılabilir ve deneysel veriler **20-60 &deg;C** aralığını kapsar. Giriş alanının yanında gösterilen geçerli **Sıcaklık (&deg;C)** aralığı seçilen bileşenlerden belirlenir.
 
 ---
 

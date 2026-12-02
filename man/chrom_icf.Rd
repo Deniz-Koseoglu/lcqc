@@ -26,13 +26,16 @@ Empirically-Transformed Gaussian (\code{"etg"}), or \code{"all"}
 \item{crit_w}{The critical width parameter used to calculate peak group baselines via \code{\link{fastchrom_bline}}.}
 
 \item{optmet}{The \code{character} vector of method(s) to use for iterative optimization as outlined in \code{\link[stats]{optim}}.
-One or more of: \code{"Nelder-Mead"}, \code{"BFGS"}, \code{"L-BFGS-B"}, \code{"SANN"}, or \code{"all"} (default).}
+One or more of: \code{"Nelder-Mead"}, \code{"BFGS"}, \code{"L-BFGS-B"}, \code{"SANN"}, or \code{"all"} (default).
+Each model is fitted with every chosen method and the fit with the lowest error is kept. With \code{"L-BFGS-B"}, the EMG
+parameters are bounded (see \strong{Details}).}
 
 \item{reprs}{A \strong{named} \code{character} vector of model representations (where more than one is available).
 Names must be present in \code{method}. Currently available representations are:
 EMG (\code{"emg1"} or \code{"emg2"}; both give the same curve, see \strong{Details}).}
 
-\item{modres}{A \code{logical} switch which determines whether baseline-resolved peaks are modeled (\code{FALSE} by default).}
+\item{modres}{A \code{logical} switch which determines whether baseline-resolved peaks are modeled (\code{FALSE} by default).
+Peaks that are not modeled (and groups of more than 5 fused peaks) are integrated as they are, with \code{model_type} \code{"none"}.}
 
 \item{plotset}{A \code{character} string specifying whether data is visualized/shown via \code{\link{icf_plot}}.
 One of \code{"make"} (generates plots without printing; default), \code{"print"} (generates and prints plots), or \code{"none"}.}
@@ -40,7 +43,7 @@ One of \code{"make"} (generates plots without printing; default), \code{"print"}
 \item{asprat}{Aspect ratio of the plot (defaults to \code{0.71}).}
 }
 \value{
-A \code{list} of length 5 containing the following elements:
+A \code{list} of length 5 (4 when \code{plotset = "none"}) containing the following elements:
 \describe{
 \item{main_data}{A \code{data.frame} containing comprehensive results of ICF. Columns include data indices (\code{"ind"}),
 retention time (\code{"x"}), original signal (\code{"orig_y"}), that corrected for the \strong{global} baseline
@@ -49,11 +52,13 @@ FastChrom algorithm (\code{"bline"}; see also \code{\link{fastchrom_bline}}), th
 ICF model type used (\code{"model_type"}), the summed model curve for all peaks within a group (\code{"modsum_y"}),
 one column each for individual peak models (\code{paste0("peak_", peak_ID)}),
 and the baseline-resolved peak group ID (\code{"group"}).}
-\item{integ_res}{A \code{data.frame} containing the integration results for each peak, including the type of model used
-(\code{"model_type"}), the associated RMSE (\code{"model_rmse"}), and the integrated peak area (\code{"pa"}).}
+\item{integ_res}{A \code{data.frame} containing the integration results for each peak, including the group, peak number,
+start, apex and end retention times, the type of model used (\code{"model_type"}), the fitting error of the model
+(\code{"model_rmse"}; the mean absolute residual, see \strong{Details}), and the integrated peak area (\code{"pa"}).}
 \item{information}{A \code{character} string of various statements about the results.}
 \item{call}{The function call.}
-\item{modplot}{An (optional) list of \code{ggplot} objects containing \code{\link{icf_plot}} visualization(s) of results.}
+\item{modplot}{An (optional) list of \code{ggplot} objects containing \code{\link{icf_plot}} visualization(s) of results
+(\code{Modeled_Groups} and \code{Modeled_Peaks}); not included when \code{plotset = "none"}.}
 }
 }
 \description{
@@ -63,7 +68,7 @@ See \strong{Details} for further information.
 }
 \details{
 Iterative curve fitting (ICF) fits several Gaussian and modified Gaussian models to either a single or a group of chromatographic peaks
-and minimizes the associated Root Mean Squared Error (RMSE) of the resulting model through iterative optimization. Thus, a
+and minimizes the associated fitting error of the resulting model through iterative optimization. Thus, a
 model that resembles actual chromatographic signal as closely as possible within the constraints of the chosen model is obtained.
 ICF is especially useful as a peak deconvolution method for moderately or even completely fused peaks. The \code{\link{chrom_icf}}
 workflow currently implements 4 popular ICF models and offers active selection of the most appropriate model for each examined peak
@@ -71,10 +76,12 @@ or a group of up to 5 fused peaks. The available models include a simple Gaussia
 as well as the Exponential-Gaussian Hybrid (EGH) and the Empirically Transformed Gaussian (ETG) models that are
 considered to be simpler, more robust alternatives to EMG with faster computation time.
 
-The GS model is based on the following equation (Nikitas et al., 2001):
+The GS model is based on the Gaussian function (Nikitas et al., 2001), implemented in \pkg{lcqc} as:
 \deqn{H_{gs} = H_m\times e^{-((t_R-t_m)/2\sigma)^2}}
-Where \eqn{H_m} and \eqn{t_R} are the signal and retention time at peak maximum, respectively, \eqn{t_R} is the current retention time,
-and \eqn{\sigma} is the standard deviation of the curve, effectively approximated as half of the peak width at inflection point height.
+Where \eqn{H_m} and \eqn{t_m} are the signal and retention time at peak maximum, respectively, \eqn{t_R} is the current retention time,
+and \eqn{\sigma} is a width parameter, started from half of the peak width at inflection point height. In this form, \eqn{\sigma}
+equals the standard deviation of the fitted curve divided by \eqn{\sqrt{2}} (the usual form being \eqn{H_m e^{-(t_R-t_m)^2/2\sigma^2}});
+since \eqn{\sigma} is optimized, the fitted curve and its area are not affected.
 The Gaussian model thus has only 3 parameters that require optimization and is therefore computationally cheap, but cannot accommodate
 fronting or tailing phenomena often observed in chromatographic data.
 
@@ -84,9 +91,14 @@ component into the Gaussian model and is by far the most popular approach to mod
 Sometimes also written as (Li, 1997):
 \deqn{H_{emg} = A/2\tau\times e^{(\sigma^2/2\tau^2 + (t_0-t_R)/\tau)}\times(1+erf((t_R-t_0)/(\sqrt{2}\sigma) - \sigma/(\sqrt{2}\tau)))}
 Where new parameters \eqn{A} and \eqn{\tau} are, respectively, the peak area and the exponential time constant, which is negative
-for fronting peaks and positive for tailing peaks. The two expressions are mathematically equal, so both EMG representations
+for fronting peaks and positive for tailing peaks; \eqn{t_0} is the centre of the Gaussian component (not the dead time),
+\eqn{\sigma} its standard deviation, and \eqn{\mathcal{P}} the cumulative standard normal distribution function.
+The two expressions are mathematically equal, so both EMG representations
 (\code{"emg1"} and \code{"emg2"}) give the same curve; it is evaluated in a form that cannot overflow, and for a negative
-\eqn{\tau} the mirrored (fronting) curve is used. The fit starts from \eqn{\tau = \sigma}. The EMG model takes longer than GS or
+\eqn{\tau} the mirrored (fronting) curve is used. The fit starts from the trapezoidal peak area, the apex time, and
+\eqn{\tau = \sigma}. With the \code{"L-BFGS-B"} optimizer, the EMG parameters are bounded: the area between 0 and 1.5 times
+the total area of the peak group, the centre within \eqn{5\sigma} of the apex, \eqn{\sigma} between 1/20 and 10 times its
+starting value, and \eqn{\tau} between \eqn{-10\sigma} and \eqn{10\sigma}. The EMG model takes longer than GS or
 EGH to compute.
 
 The modelled curve of a peak is never negative for any of the models (the peak height or area is used as an absolute value),
@@ -95,7 +107,8 @@ so the integrated peak areas cannot be negative.
 The EGH model (Lan & Jorgenson, 2001; Li, 2002) is a simplified empirical equation that also accommodates fronting and tailing
 peaks by including a truncated exponential component into the equation:
 \deqn{H_{egh} = H_m\times e^{-(t_{R2}-t_0)^2/(2\sigma^2 + \tau\times(t_{R2}-t_0))}}
-Where \eqn{t_{R2}} are those retention times where \eqn{(2\sigma^2 + \tau\times(t_R-t_0)) > 0}. EGH converges significantly faster
+Where \eqn{t_0} is the time of the peak maximum and \eqn{t_{R2}} are those retention times where
+\eqn{(2\sigma^2 + \tau\times(t_R-t_0)) > 0}; elsewhere the curve is zero. EGH converges significantly faster
 than EMG, but somewhat lacks flexibility for modeling fronting peaks (similarly to EMG).
 
 Finally, the ETG model (Li, 1995, 1997, 2002) is unique in incorporating 6 parameters describing the \strong{leading} (\eqn{k_l}, \eqn{\lambda_l},
@@ -107,12 +120,12 @@ The ETG model offers a unique advantage of loose coupling between the descriptio
 are only related by one peak amplitude parameter (derived from peak height). Additionally, despite the iterative optimization
 of 7 parameters, the fitting procedure converges rapidly (is not computationally expensive) - often more so than EMG.
 
-All of the above functions are submitted for iterative optimization via a penalty function based on the Root Mean Squared Error (RMSE),
-which may be represented as follows:
-\deqn{RMSE = \sum{\sqrt{(y_i - \hat{y}_i)^2/n}}}
+All of the above functions are submitted for iterative optimization via a penalty function, the mean absolute residual
+(reported as \code{"model_rmse"}):
+\deqn{E = \frac{1}{n}\sum_{i=1}^{n}{\sqrt{(y_i - \hat{y}_i)^2}} = \frac{1}{n}\sum_{i=1}^{n}{|y_i - \hat{y}_i|}}{E = (1/n) * sum(sqrt((y_i - yhat_i)^2)) = (1/n) * sum(|y_i - yhat_i|)}
 Where \eqn{y_i}, \eqn{\hat{y}_i}, and \eqn{n} are the original signal, modeled curve, and sample size (number of points in the original data),
-respectively. This error metric is used to evaluate model performance and select the best-suited model among GS, EMG, EGH, and ETG during
-iterative optimization via the \code{\link[stats]{optim}} function.
+respectively. This error metric is minimized via the \code{\link[stats]{optim}} function, and the model with the lowest error
+is selected among GS, EMG, EGH, and ETG for each peak or peak group.
 }
 \examples{
 \dontrun{

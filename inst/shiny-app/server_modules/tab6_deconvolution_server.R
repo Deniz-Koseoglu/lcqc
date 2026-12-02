@@ -182,7 +182,7 @@ deconvolution_server <- function(id, sync, config, i18n) {
         checkboxInput(ns("auto_crit_width_decon"),
                       label = label_with_tooltip(
                         i18n_r()$t("Determine critical width automatically"),
-                        i18n_r()$t("Automatically compute the optimal critical width for deconvolution based on the chromatogram length.")
+                        i18n_r()$t("Use the smallest inflection-point width of the detected peaks as the critical width of the FastChrom baselines; untick to enter it manually.")
                       ),
                       value = val)
       })

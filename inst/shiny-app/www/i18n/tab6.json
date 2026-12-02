@@ -43,7 +43,7 @@
     {
       "en": "Box-Constrained BFGS",
       "tr": "Sınırlı BFGS",
-      "ru": "Ограниченный BFGS"
+      "ru": "BFGS с ограничениями"
     },
     {
       "en": "Simulated Annealing",
@@ -92,8 +92,8 @@
     },
     {
       "en": "Model baseline-resolved peaks",
-      "tr": "Tam Çözünürlüklü Pikleri Modelle",
-      "ru": "Моделировать пики разрешённые по базовой линии"
+      "tr": "Taban Çizgisi Ayrık Pikleri Modelle",
+      "ru": "Моделировать пики, разрешённые по базовой линии"
     },
     {
       "en": "Apply Deconvolution",
@@ -112,8 +112,8 @@
     },
     {
       "en": "EMG representation",
-      "tr": "EMG versiyonu",
-      "ru": "Алгоритм EMG"
+      "tr": "EMG Temsili",
+      "ru": "Представление EMG"
     },
     {
       "en": "Modeled Groups",
@@ -153,7 +153,7 @@
     {
       "en": "Select one or more deconvolution methods. 'All Available' is recommended to automatically pick the best-performing model.",
       "ru": "Выберите один или несколько методов деконволюции. Для автоматического выбора лучшей модели рекомендуется «Все доступные».",
-      "tr": "Bir veya daha fazla dekonvolüsyon yöntemi seçin. En iyi performans gösteren modeli otomatik olarak seçmek için 'All Available' önerilir."
+      "tr": "Bir veya daha fazla dekonvolüsyon yöntemi seçin. En iyi performans gösteren modeli otomatik olarak seçmek için 'Tüm yöntemler' önerilir."
     },
     {
       "en": "Choose whether the critical width used for deconvolution should be determined automatically or entered manually.",
@@ -161,9 +161,9 @@
       "tr": "Dekonvolüsyon için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
     },
     {
-      "en": "Manual value for the critical width used to define peak groups for deconvolution.",
-      "ru": "Ручное значение критической ширины, используемое для определения групп пиков при деконволюции.",
-      "tr": "Dekonvolüsyon için pik gruplarını tanımlamak amacıyla kullanılan kritik genişlik için manuel değer."
+      "en": "Manual value for the critical width of the FastChrom baselines used in deconvolution.",
+      "ru": "Ручное значение критической ширины базовых линий FastChrom, используемых при деконволюции.",
+      "tr": "Dekonvolüsyonda kullanılan FastChrom taban çizgilerinin kritik genişliği için manuel değer."
     },
     {
       "en": "Enable this option to apply deconvolution to peaks that are already baseline-resolved.",
@@ -187,8 +187,8 @@
     },
     {
       "en": "All remaining peaks are baseline-resolved. Enable 'Model baseline-resolved peaks' to proceed.",
-      "ru": "Все оставшиеся пики разделены по базовой линии. Включите 'Моделировать пики разрешённые по базовой линии' для продолжения.",
-      "tr": "Kalan tüm pikler taban çizgisi ile ayrılmış. Devam etmek için 'Tam Çözünürlüklü Pikleri Modelle' seçeneğini etkinleştirin."
+      "ru": "Все оставшиеся пики разделены по базовой линии. Чтобы продолжить, включите «Моделировать пики, разрешённые по базовой линии».",
+      "tr": "Kalan tüm pikler taban çizgisi ile ayrılmış. Devam etmek için 'Taban Çizgisi Ayrık Pikleri Modelle' seçeneğini etkinleştirin."
     },
     {
       "en": "EMG peak representation method for deconvolution",
@@ -204,11 +204,6 @@
       "en": "Algorithm for curve fitting",
       "ru": "Алгоритм аппроксимации кривых",
       "tr": "Eğri uydurma algoritması"
-    },
-    {
-      "en": "Automatically compute the optimal critical width for deconvolution based on the chromatogram length.",
-      "ru": "Автоматически рассчитать оптимальную критическую ширину для деконволюции на основе длины хроматограммы.",
-      "tr": "Kromatogram uzunluğuna göre dekonvolüsyon için optimal kritik genişliği otomatik olarak hesapla."
     },
     {
       "en": "Manual critical width used for deconvolution. Must be within the valid range.",
@@ -234,6 +229,11 @@
       "en": "Select the mathematical representation used for the Exponentially-Modified Gaussian (EMG) peak model.",
       "ru": "Выберите математическое представление, используемое для модели экспоненциально-модифицированного гауссова (EMG) пика.",
       "tr": "Üstel-Değiştirilmiş Gauss (EMG) pik modeli için kullanılan matematiksel temsili seçin."
+    },
+    {
+      "en": "Use the smallest inflection-point width of the detected peaks as the critical width of the FastChrom baselines; untick to enter it manually.",
+      "ru": "Использовать наименьшую ширину между точками перегиба среди обнаруженных пиков как критическую ширину базовых линий FastChrom; снимите флажок, чтобы задать её вручную.",
+      "tr": "FastChrom taban çizgilerinin kritik genişliği olarak tespit edilen pikler arasındaki en küçük dönüm noktası genişliğini kullan; elle girmek için işareti kaldırın."
     }
   ]
 }

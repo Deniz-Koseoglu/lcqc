@@ -1,6 +1,8 @@
 ### Reporting
 
 This module is used to export concise .PDF performance reports for HPLC columns to serve as a **quality assurance certificate**.
+The report is drawn directly by LCQC's built-in PDF engine, so no other software (such as Quarto or LaTeX) is needed. It is written
+in the language currently selected in the app and saved as **LC_Col_Report_&lt;date and time&gt;.pdf**.
 The provided options are mostly self-explanatory and are listed below.
 
 #### Report Options
@@ -8,30 +10,36 @@ This module allows the user to select which peak data to include in the report, 
 
 **Chart Selection**
 : Select the source of the chromatogram to display in the report. When **Peak Integration** or **Peak Deconvolution** is selected,
-data is taken from modules **5. Integration** or **6. Deconvolution**, respectively.
+data is taken from modules **5. Integration** or **6. Deconvolution**, respectively (**Peak Deconvolution** is offered once the
+deconvolution has been run).
 
 **Enter Peak Indices**
 : Shows the **indices** of the peaks to be included in the report. The peaks are chosen in the interactive peak selector
-pop-up window under **Visual Select**; the box itself cannot be typed into.
+pop-up window under **Visual Select**; the box itself cannot be typed into. Peaks excluded with Manual Peak Filtering are left out.
 
 **Enter Peak Names**
-: Facilitates entry of peak names (**optional**). Also available in **Visual Select**.
+: Facilitates entry of comma-separated peak names (**optional**), in the order of the selected peaks. Also available in **Visual Select**.
+If their number differs from the number of selected peaks, the names are ignored (with a warning) and the peaks are labelled "Peak 1", "Peak 2" etc.
 
 **Enter Peak Concentrations**
-: Facilitates entry of peak concentrations (**optional**). Also available in **Visual Select**.
+: Facilitates entry of comma-separated peak concentrations (**optional**), in the order of the selected peaks. Also available in
+**Visual Select**. If their number differs from the number of selected peaks, they are ignored (with a warning).
 
 **Concentration units**
 : Used to specify a text string to use as the concentration unit (e.g. **ppm**).
 <br></br>
 #### Theoretical Plates
-The user may select which theoretical plate metrics to include in the report in this section. Currently, metrics from 4 different methods
-may be included. These are: **European Pharmacopoeia (EP)**, **Area-Height (AH)**, **5-Sigma (S5)**, and/or **Exponentially-Modified Gaussian (EMG)**.
-Data are taken from module **8. Performance Metrics**.
+The user may select which theoretical plate metrics to include in the report in this section, and enter a **Specification** for each
+(e.g. **>5000**; the field is enabled when the metric is ticked). Metrics from 4 different methods are available:
+**European Pharmacopoeia (EP)**, **Area-Height (AH)**, **5-Sigma (S5)**, and/or **Exponentially-Modified Gaussian (EMG)**;
+at most **two** of them can be included at a time. Data are taken from module **8. Performance Metrics**.
 <br></br>
 #### Asymmetry Metrics
-Similarly to the previous section, asymmetry metrics to be included are chosen here, such as the **Asymmetry Factor (As)**,
-**USP Tailing Factor (Tf)**, and/or **Total Peak Analysis (TPA)** plots (if available). The TPA plots of all
-selected peaks are added after the results, two per row, on as many pages as they need. Data are taken from module **7. Peak Symmetry**.
+Similarly to the previous section, asymmetry metrics to be included are chosen here, together with their specifications
+(e.g. **0.8-1.2**): the **Asymmetry Factor (As)** and/or the **USP Tailing Factor (Tf)**. **Include TPA Plots** adds the
+**Total Peak Analysis (TPA)** plots of the selected peaks after the results, two per row, on as many pages as they need. If no TPA plots
+are available for the selected peaks (TPA has not been run in module **7. Peak Symmetry**, or the peaks could not be modelled),
+a warning is shown and the report is made without them. Data are taken from module **7. Peak Symmetry**.
 The report grows with the number of peaks: the results table continues on the following pages with its header repeated, and a long
 test mix is printed as wrapped text.
 <br></br>
@@ -43,6 +51,13 @@ This section allows the user to select static information to display in the repo
 document number, name of the quality control operator etc. Example placeholders are provided.
 <br></br>
 #### Output Settings
-In this section, a custom company logo (in **.PNG** or **.JPG** format) may be uploaded to be displayed in the document header. If no logo is uploaded, the LCQC logo is shown. A small note at the bottom of each page names the LCQC version that generated the report.
-The aspect ratio of the chromatogram may also be chosen here. Finally, the report may be exported after selecting an **existing**
-output directory.
+**Chromatogram Aspect Ratio** (height/width, 0.1-1, default 0.4) and **TPA Plot Aspect Ratio** (default 0.55; shown when
+**Include TPA Plots** is ticked) set the shape of the plots, and **Report Font Size** (8-36 pt, default 10) the size of the body text.
+A custom company logo (in **.PNG** or **.JPG** format) may be uploaded to be displayed in the document header. If no logo is uploaded,
+the LCQC logo is shown. The footer shows the shipment phase and the document number; reports with more than one page are numbered
+**Page n of N**, and a small note "Generated with LCQC &lt;version&gt;" at the bottom of each page names the LCQC version that made the report.
+<br></br>
+#### Report Generation
+The **Export Directory** defaults to your home folder (on Windows, *Documents*). Another folder can be chosen with **Browse** or
+pasted into the field, and **Reset** returns to the home folder. A folder that does not exist yet is created; it must be writable.
+Finally, click **Generate Report**.

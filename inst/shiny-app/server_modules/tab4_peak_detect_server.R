@@ -31,7 +31,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                       label = label_tooltip_help(
                         i18n_r()$t("Amplitude Threshold Method"),
                         i18n_r()$t("Method for setting amplitude threshold"),
-                        i18n_r()$t("Method used to set the amplitude threshold below which peak detection is skipped. Pick one or more — when multiple are selected, the most permissive limit is used. Options: Simple Quantiles — uses a single quantile of the signal as the threshold (controlled by Amplitude Fraction). Relative Differences — scans the signal's quantile distribution for the earliest quantile whose jump from the previous one exceeds the chosen fraction of the largest jump, and uses that quantile. Z-scores — derives the threshold from the moving average and standard deviation of the signal, with sensitivity controlled in the Advanced tab."),
+                        i18n_r()$t("Method used to set the amplitude threshold below which peak detection is skipped. Pick one or more — when several are selected, the mean of their limits is used. Options: Simple Quantiles — uses a single quantile of the signal as the threshold (its probability is the Amplitude Fraction). Relative Differences — scans the signal's quantile distribution for the earliest quantile whose jump from the previous one exceeds the Amplitude Fraction of the largest jump, and uses that quantile. Z-scores — derives the threshold from the moving average and standard deviation of the signal, with sensitivity controlled in the Advanced tab."),
                         i18n_r()$t("Amplitude Threshold Method")),
                       choices = amp_choices(),
                       selected = sel, multiple = TRUE)
@@ -50,7 +50,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             label = label_tooltip_help(
               i18n_r()$t("Derivative-based peak detection method"),
               i18n_r()$t("Algorithm for derivative thresholds"),
-              i18n_r()$t("Primary algorithm for setting the first/second derivative thresholds that delimit peak regions. Options: Noise core estimator — places thresholds at the standard-deviation distance from the mean of the derivative noise (the classic noise-core approach). Z-score based — a simpler variant relying only on the median of the derivatives. Vaz method — measures differences between the derivative signal and its global median, deriving thresholds from the spread of those differences (more robust to outliers and asymmetric noise)."),
+              i18n_r()$t("Primary algorithm for setting the first/second derivative thresholds that delimit peak regions. Options: Noise core estimator — places thresholds at a multiple of the standard deviation from the mean of the derivative noise (the classic noise-core approach). Z-score based — a simpler variant based on the median of the absolute differences between each derivative value and the mean of its two neighbours. Vaz method — measures differences between the derivative signal and its global median, deriving thresholds from the median of those differences."),
               i18n_r()$t("Derivative-based peak detection method")),
             choices = der1_choices(),
             selected = sel
@@ -71,7 +71,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             label = label_tooltip_help(
               i18n_r()$t("Outlier detection method"),
               i18n_r()$t("Optional outlier filter for derivative noise"),
-              i18n_r()$t("Optional outlier filter applied to derivative noise before the derivative thresholds are computed. Removing noise outliers makes the threshold estimate cleaner and less sensitive to sporadic spikes. Options: No filtering — keep all noise points. All methods — apply IQR, quantile, and SD filtering in combination (most aggressive). Interquartile range — drop points outside the inner-quartile fence (Q1 - 1.5·IQR and Q3 + 1.5·IQR). Quantile-based — drop points outside the 2.5% and 97.5% quantiles. Standard deviation-based — drop points beyond about 2.24 standard deviations from the mean."),
+              i18n_r()$t("Optional outlier filter applied to derivative noise before the derivative thresholds are computed. Removing noise outliers makes the threshold estimate cleaner and less sensitive to sporadic spikes. Options: No filtering — keep all noise points. All methods — apply the IQR, quantile and SD criteria together; a point is removed only if all three flag it. Interquartile range — drop points outside the inner-quartile fence (Q1 - 1.5·IQR and Q3 + 1.5·IQR). Quantile-based — drop points outside the 2.5% and 97.5% quantiles. Standard deviation-based — drop points beyond 2.24 standard deviations from the mean."),
               i18n_r()$t("Outlier detection method")),
             choices = der2_choices(),
             selected = sel
@@ -142,7 +142,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             ns, "ampfrac_advanced", i18n_r()$t("Amplitude Fraction"),
             value = val,
             min_val = 0.001, max_val = 50, step = 0.1,
-            tooltip = i18n_r()$t("Amplitude Fraction — percentage of maximum signal used for threshold calculation"),
+            tooltip = i18n_r()$t("Amplitude Fraction — quantile probability (Simple Quantiles) or percentage of the largest quantile jump (Relative Differences), in %"),
             help = input_help(i18n_r()$t("Adjust the amplitude fraction used by the selected thresholding method."), title = i18n_r()$t("Amplitude Fraction")))
         })
 
@@ -199,8 +199,8 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             value = val,
             min_val = NA, max_val = NA, step = NA,
             placeholder = i18n_r()$t("Not filtered"),
-            tooltip = i18n_r()$t("Minimum peak area — peaks with area below this are discarded"),
-            help = input_help(i18n_r()$t("Minimum peak area below which peaks are discarded. Applied after classification, so the typing has already been assigned. Useful for catching low-area artefacts that slip through the height and S/N filters but never amount to much in integrated signal. Leave blank or at 0 to disable. Combined with the Peak Width filter using the Post-Class. Logic dropdown."), title = i18n_r()$t("Peak Area")))
+            tooltip = i18n_r()$t("Minimum peak area (between the inflection points) — peaks with a smaller area are discarded"),
+            help = input_help(i18n_r()$t("Minimum peak area, measured between the two inflection points of the peak, below which peaks are discarded. Applied after classification, so the typing has already been assigned. Useful for catching low-area artefacts that slip through the height and S/N filters. Leave blank or at 0 to disable. Combined with the Peak Width filter using the Post-Class. Logic dropdown."), title = i18n_r()$t("Peak Area")))
         })
 
         output$sens_fd_ui <- renderUI({
@@ -210,8 +210,8 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             ns, "sens_fd", i18n_r()$t("1st Deriv. Sens."),
             value = val,
             min_val = 1, max_val = 10, step = 0.1,
-            tooltip = i18n_r()$t("First derivative sensitivity — fine-tunes the first-derivative peak detection threshold"),
-            help = input_help(i18n_r()$t("Sensitivity for the first-derivative peak detection threshold. Larger values broaden the band of derivative variation considered noise — fewer peaks are detected (more conservative). Smaller values narrow that band, so more candidate peaks are flagged (more sensitive). A value around 4 is typical for chromatographic data, following the common rule of thumb that genuine chromatographic noise lives within roughly four standard deviations of the mean. Valid range: 1-10."), title = i18n_r()$t("1st Deriv. Sens.")))
+            tooltip = i18n_r()$t("First derivative sensitivity (sens1) — multiplies the noise band of the first- and second-derivative peak detection thresholds"),
+            help = input_help(i18n_r()$t("Sensitivity factor sens1 of the derivative peak detection thresholds; it applies to both the first- and the second-derivative thresholds. Larger values broaden the band of derivative variation considered noise — fewer peaks are detected (more conservative). Smaller values narrow that band, so more candidate peaks are flagged (more sensitive). With the noise core estimator, a value of 4 (with a second-derivative sensitivity of 1) follows the common rule of thumb that chromatographic noise lies within about four standard deviations of the mean. Valid range: 1-10."), title = i18n_r()$t("1st Deriv. Sens.")))
         })
 
         output$sens_sd_ui <- renderUI({
@@ -221,8 +221,8 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             ns, "sens_sd", i18n_r()$t("2nd Deriv. Sens."),
             value = val,
             min_val = 1, max_val = 10, step = 0.1,
-            tooltip = i18n_r()$t("Second derivative sensitivity — fine-tunes the second-derivative peak detection threshold"),
-            help = input_help(i18n_r()$t("Sensitivity for the second-derivative peak detection threshold, working inversely to the first-derivative sensitivity. Larger values tighten the threshold around the second-derivative noise band, so more inflection features are flagged (more sensitive). Smaller values widen the band (more conservative). Usually left at its default while the first-derivative sensitivity is tuned, and only adjusted when the second-derivative signal is particularly noisy. Valid range: 1-10."), title = i18n_r()$t("2nd Deriv. Sens.")))
+            tooltip = i18n_r()$t("Second derivative sensitivity (sens2) — divides the noise band of the first- and second-derivative peak detection thresholds"),
+            help = input_help(i18n_r()$t("Sensitivity factor sens2 of the derivative peak detection thresholds, working inversely to the first-derivative sensitivity; it applies to both the first- and the second-derivative thresholds. Larger values narrow the noise band, so more peaks are flagged (more sensitive). Smaller values widen the band (more conservative). Usually left at its default while the first-derivative sensitivity is tuned. Valid range: 1-10."), title = i18n_r()$t("2nd Deriv. Sens.")))
         })
 
         output$sens_amp_ui <- renderUI({
@@ -241,11 +241,11 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
           val <- if (!is.null(current)) current else config$pdet$amp_thres_pars$zscore$lag$value
           range_badge_input(
             ns, "amp_thres_pars_zscore_lag",
-            i18n_r()$t("Moving Average/SD Lag (integer)"),
+            i18n_r()$t("Moving Average/SD Lag (% of data points)"),
             value = val,
-            min_val = 1, max_val = NA, step = 1,
-            tooltip = i18n_r()$t("Z-score lag — window length for moving average/SD calculation"),
-            help = input_help(i18n_r()$t("Window length, in chromatogram points, that the Z-Scores method looks back over to characterize the local baseline. Smaller windows follow local changes closely — useful for chromatograms with rapidly shifting baselines, but noisier. Larger windows track the broader trend, giving a smoother reference at the cost of slower response to genuine signal changes. The upper bound is constrained relative to chromatogram length to keep the window meaningful."), title = i18n_r()$t("Moving Average/SD Lag (integer)")))
+            min_val = 0.1, max_val = 20, step = 0.1,
+            tooltip = i18n_r()$t("Z-score lag — window length for the moving average/SD, as % of the data points"),
+            help = input_help(i18n_r()$t("Window length that the Z-Scores method looks back over to characterize the local baseline, as a percentage of the number of data points in the chromatogram (1% of 6000 points = 60 points). LCQC tests the lag from 80% to 120% of this value. Smaller windows follow local changes closely — useful for chromatograms with rapidly shifting baselines, but noisier. Larger windows track the broader trend, giving a smoother reference at the cost of slower response to genuine signal changes. Valid range: 0.1-20."), title = i18n_r()$t("Moving Average/SD Lag (% of data points)")))
         })
 
         output$amp_thres_pars_zscore_thres_ui <- renderUI({
@@ -322,8 +322,8 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             ns, "apex_pars_liftoff", i18n_r()$t("Liftoff (%)"),
             value = val,
             min_val = 0, max_val = 50, step = 0.1,
-            tooltip = i18n_r()$t("Liftoff — leading boundary height as percentage of apex height"),
-            help = input_help(i18n_r()$t("ApexTrack liftoff (%): the height above baseline, expressed as a percentage of apex height, at which the peak's leading boundary is allowed to start. Higher values place the boundary further up the leading edge — narrower peaks, more conservative. 0% lets the boundary extend all the way down to baseline. Used alongside Touchdown to control how aggressively ApexTrack expands the peak boundaries."), title = i18n_r()$t("Liftoff (%)")))
+            tooltip = i18n_r()$t("Liftoff — slope criterion (in % of the inflection-point slope difference) that ends the expansion of the leading boundary"),
+            help = input_help(i18n_r()$t("ApexTrack liftoff (%): starting at the left inflection point, the peak start is moved outwards until the slope at the boundary differs from the baseline slope by less than this percentage of the difference between the inflection-point slope and the initial baseline slope. Higher values stop the expansion earlier — narrower peaks, more conservative. At 0% the boundary is expanded as long as the signal keeps falling away from the peak. Used alongside Touchdown to control how far ApexTrack expands the peak boundaries."), title = i18n_r()$t("Liftoff (%)")))
         })
 
         output$apex_pars_touchdown_ui <- renderUI({
@@ -333,8 +333,8 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             ns, "apex_pars_touchdown", i18n_r()$t("Touchdown (%)"),
             value = val,
             min_val = 0, max_val = 50, step = 0.1,
-            tooltip = i18n_r()$t("Touchdown — trailing boundary height as percentage of apex height"),
-            help = input_help(i18n_r()$t("ApexTrack touchdown (%): the height above baseline, expressed as a percentage of apex height, at which the peak's trailing boundary is closed off. Higher values place the boundary further up the trailing edge — narrower peaks, more conservative. 0% lets the boundary extend all the way down to baseline. Used alongside Liftoff to control how aggressively ApexTrack expands the peak boundaries."), title = i18n_r()$t("Touchdown (%)")))
+            tooltip = i18n_r()$t("Touchdown — slope criterion (in % of the inflection-point slope difference) that ends the expansion of the trailing boundary"),
+            help = input_help(i18n_r()$t("ApexTrack touchdown (%): starting at the right inflection point, the peak end is moved outwards until the slope at the boundary differs from the baseline slope by less than this percentage of the difference between the inflection-point slope and the initial baseline slope. Higher values stop the expansion earlier — narrower peaks, more conservative. At 0% the boundary is expanded as long as the signal keeps falling away from the peak. Used alongside Liftoff to control how far ApexTrack expands the peak boundaries."), title = i18n_r()$t("Touchdown (%)")))
         })
 
         output$crosspts_signal_ui <- renderUI({
@@ -429,15 +429,6 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
         # notifications + Apply-button gating for 13 numeric inputs.
         # =====================================================================
 
-        # Reactive upper bound for the z-score lag input: 20% of the
-        # chromatogram length (per task 16). NA until data is loaded —
-        # the badge displays "?" in that case and validation permits any
-        # positive integer.
-        max_zscore_lag <- reactive({
-          d <- sync$infile$chromatogram
-          if (is.null(d) || nrow(d) == 0) NA_integer_ else as.integer(floor(nrow(d) / 5))
-        })
-
         # Maximum signal intensity in the loaded chromatogram.
         # Used as the dynamic upper bound for the Manual Amplitude
         # Threshold range check. Before any chromatogram is loaded
@@ -499,9 +490,9 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
         is_zscore_lag_valid <- register_range_check(
           input, output, session,
           input_id = "amp_thres_pars_zscore_lag",
-          min_val = 1, max_val = max_zscore_lag,
+          min_val = 0.1, max_val = 20,
           i18n_r = i18n_r,
-          label_text = function() i18n_r()$t("Moving Average/SD Lag (integer)")
+          label_text = function() i18n_r()$t("Moving Average/SD Lag (% of data points)")
         )
         is_zscore_thres_valid <- register_range_check(
           input, output, session,
@@ -844,16 +835,18 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
 
                 # zscore_pars parameter for chrom_detect (only used when amp_thres includes "zscore" AND not using manual threshold)
                 zscore_pars_param <- if (!isTRUE(input$use_manual_amp_thres) && "zscore" %in% input$amp_thres_method) {
-                    lag_val <- if (is.na(input$amp_thres_pars_zscore_lag)) 30 else as.numeric(input$amp_thres_pars_zscore_lag)
-                    sens_val <- if (is.na(input$amp_thres_pars_zscore_sens)) 10 else as.numeric(input$amp_thres_pars_zscore_sens)
+                    lag_val <- if (is.na(input$amp_thres_pars_zscore_lag)) 1 else as.numeric(input$amp_thres_pars_zscore_lag)
+                    sens_val <- if (is.na(input$amp_thres_pars_zscore_sens)) 0 else as.numeric(input$amp_thres_pars_zscore_sens)
                     thres_val <- if (is.na(input$amp_thres_pars_zscore_thres)) 5 else as.numeric(input$amp_thres_pars_zscore_thres)
-                    # Note: zscore_pars must be a list of 3 elements for z_optim: lag_rng, thres_rng, c(peak_thres, noise_thres)
-                    lag_fraction <- lag_val / 1000 # örnek: 10 / 1000 = 0.01
+                    # zscore_pars for z_optim: lag range (fractions of the data points), threshold range,
+                    # c(peak_thres, noise_thres), and the influence (0-1)
+                    lag_fraction <- lag_val / 100 # the lag is entered in % of the data points
 
                     list(
                         seq(lag_fraction * 0.8, lag_fraction * 1.2, length.out = 3),
                         seq(thres_val * 0.8, thres_val * 1.2, length.out = 3),
-                        c(0.02, 0.005)
+                        c(0.02, 0.005),
+                        sens_val
                     )
                 } else {
                     "default"
@@ -941,7 +934,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                     ampfrac = ampfrac_param,
                     det_bunch = input$det_bunch,
                     der_thres = c(input$der_thres_method1, input$der_thres_method2),
-                    apex_pars = c(input$apex_pars_liftoff / 100, input$apex_pars_touchdown / 100),
+                    apex_pars = c(input$apex_pars_liftoff, input$apex_pars_touchdown), # in %, as chrom_detect() expects
                     rej = rej_param,
                     mpts = c(input$mpts_signal, input$mpts_deriv),
                     crosspts = c(input$crosspts_signal, input$crosspts_deriv),
@@ -2283,7 +2276,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                 }
                 if ("zscore" %in% method) {
                     texts <- c(texts, paste0(
-                      i18n_r()$t("Z-score Lag:"), " ", input$amp_thres_pars_zscore_lag,
+                      i18n_r()$t("Z-score Lag:"), " ", input$amp_thres_pars_zscore_lag, "%",
                         ", ", i18n_r()$t("Threshold:"), " ", input$amp_thres_pars_zscore_thres,
                         ", ", i18n_r()$t("Sensitivity:"), " ", input$amp_thres_pars_zscore_sens
                     ))

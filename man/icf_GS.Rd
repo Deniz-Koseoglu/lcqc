@@ -28,7 +28,8 @@ icf_GS(
 
 \item{center, center2, center3, center4, center5}{The retention time at peak maximum for 1-5 peaks.}
 
-\item{sigma, sigma2, sigma3, sigma4, sigma5}{The standard deviation of the Gaussian curve for 1-5 peaks.}
+\item{sigma, sigma2, sigma3, sigma4, sigma5}{The width parameter of the Gaussian curve for 1-5 peaks: the curve is
+\eqn{H e^{-((t-center)/2\sigma)^2}}, so its standard deviation is \eqn{\sqrt{2}\sigma}.}
 
 \item{t}{A \code{numeric} vector of peak retention times.}
 }

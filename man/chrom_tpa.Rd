@@ -45,11 +45,11 @@ One of \code{"optim"} or \code{"nlp"} (default).}
 \value{
 A named \code{list} containing the following elements:
 \describe{
-\item{results}{A named \code{numeric} vector of key results including the peak width at \code{thres}, the Gaussian standard
+\item{results}{A named \code{numeric} vector of key results including the peak width at \code{thres} (e.g. \code{"W85"}), the Gaussian standard
 deviation (\code{"sigma"}), the \strong{absolute} residual sum (\code{"resid_sum"}), its front- and back-of-peak components
 (\code{"resid_front"} and \code{"resid_back"}), corresponding percentage contributions to fronting and tailing
 (\code{"percent_fronting"} and \code{"percent_tailing"}), and a binary measure of the suitability of the peak
-for TPA (\code{"tpa_suitability"}) determined from the residuals. See \code{\link{chrom_asym}}.}
+for TPA (\code{"tpa_suitability"}; 1 = suitable, 0 = unsuitable) determined from the residuals. See \code{\link{chrom_asym}}.}
 \item{Peak_Data}{A \code{data.frame} containing the retention time (\code{"rt"}), normalized peak signal (\code{"normpeak"}),
 its Gaussian model (\code{"gausspeak"}), residuals between the normalized peak and the Gaussian model (\code{"resids"}),
 and their absolute counterparts (\code{"aresids"}).}

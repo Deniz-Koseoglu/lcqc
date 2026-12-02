@@ -56,7 +56,7 @@
   },
 
   "smooth": {
-    "signal_method": "none",
+    "signal_method": "None",
     "deriv_method": "tri",
     "autosmooth": true,
     "smoothing_pts": { "value": 3 },
@@ -73,9 +73,9 @@
       "quant": { "value": 10 },
       "diff": { "value": 5 },
       "zscore": {
-        "lag": { "value": 10 },
+        "lag": { "value": 1 },
         "thres": { "value": 3 },
-        "sens": { "value": 0.5 }
+        "sens": { "value": 0 }
       }
     },
     "sens_fd": { "value": 2 },
@@ -112,7 +112,7 @@
     },
     "apex_pars": {
       "liftoff": { "value": 0 },
-      "touchdown": { "value": 10 }
+      "touchdown": { "value": 0.1 }
     }
   },
 

@@ -17,18 +17,18 @@
     },
     {
       "en": "Retention Factor Information",
-      "ru": "Информация о факторе удержания",
-      "tr": "Tutma Faktörü Bilgileri"
+      "ru": "Информация о факторе удерживания",
+      "tr": "Alıkonma Faktörü Bilgileri"
     },
     {
       "en": "Separation Factor Information",
-      "ru": "Информация о факторе разделения",
+      "ru": "Информация о коэффициенте разделения",
       "tr": "Ayırma Faktörü Bilgileri"
     },
     {
       "en": "2:5 or all",
-      "ru": "2:5 или через запятую",
-      "tr": "2:5 veya virgülle ayrılmış"
+      "ru": "2:5 или all",
+      "tr": "2:5 veya all"
     },
     {
       "en": "Visual Peak Selection with Names & Concentrations",
@@ -132,8 +132,8 @@
     },
     {
       "en": "Packing Porosity",
-      "ru": "Пористость стационарной фазы",
-      "tr": "Sabit Faz Porozitesi"
+      "ru": "Пористость насадки",
+      "tr": "Dolgu Gözenekliliği"
     },
     {
       "en": "Flow Resistance",
@@ -197,8 +197,8 @@
     },
     {
       "en": "Shipment Phase",
-      "ru": "Изначальная фаза",
-      "tr": "Saklama fazi"
+      "ru": "Фаза при поставке",
+      "tr": "Sevkiyat Fazı"
     },
     {
       "en": "Back Pressure (bar)",
@@ -208,7 +208,7 @@
     {
       "en": "Flow Rate (mL/min)",
       "ru": "Скорость потока (мл/мин)",
-      "tr": "Akış Hızı (mL/dak)"
+      "tr": "Akış Hızı (mL/dk)"
     },
     {
       "en": "Column Temperature (°C)",
@@ -222,12 +222,12 @@
     },
     {
       "en": "Output Settings",
-      "ru": "Настройки экспорта",
+      "ru": "Параметры вывода",
       "tr": "Çıktı Ayarları"
     },
     {
       "en": "Chromatogram Aspect Ratio",
-      "ru": "Соотн. сторон хромат.",
+      "ru": "Соотношение сторон хроматограммы",
       "tr": "Kromatogram En Boy Oranı"
     },
     {
@@ -238,7 +238,7 @@
     {
       "en": "Upload Custom Logo (.jpg or .png)",
       "ru": "Загрузить логотип (.jpg или .png)",
-      "tr": "Özel Logo Yükle (.jpg ve .png)"
+      "tr": "Özel Logo Yükle (.jpg veya .png)"
     },
     {
       "en": "Report Generation",
@@ -247,7 +247,7 @@
     },
     {
       "en": "Export Directory",
-      "ru": "Путь экспорта",
+      "ru": "Каталог экспорта",
       "tr": "Dışa Aktarma Dizini"
     },
     {
@@ -257,7 +257,7 @@
     },
     {
       "en": "Select export directory",
-      "ru": "Выберите путь для экспорта",
+      "ru": "Выберите каталог экспорта",
       "tr": "Dışa aktarma dizinini seçin"
     },
     {
@@ -297,13 +297,13 @@
     },
     {
       "en": "Include Total Peak Analysis (TPA) plots in the generated report.",
-      "ru": "Включать в формируемый отчёт графики Total Peak Analysis (TPA).",
+      "ru": "Включать в формируемый отчёт графики полного анализа пиков (TPA).",
       "tr": "Oluşturulan rapora Toplam Pik Analizi (TPA) grafiklerini dahil edin."
     },
     {
       "en": "Include column-specific metrics (linear velocity, packing porosity, flow resistance, permeability, etc.) in the report.",
-      "ru": "Включать в отчёт специфичные для колонки метрики (линейная скорость, пористость насадки, гидравлическое сопротивление, проницаемость и т.д.).",
-      "tr": "Rapora kolona özgü metrikleri (doğrusal hız, paketleme gözenekliliği, akış direnci, geçirgenlik vb.) dahil edin."
+      "ru": "Включать в отчёт специфичные для колонки метрики (линейная скорость, пористость насадки, сопротивление потоку, проницаемость и т.д.).",
+      "tr": "Rapora kolona özgü metrikleri (doğrusal hız, dolgu gözenekliliği, akış direnci, geçirgenlik vb.) dahil edin."
     },
     {
       "en": "Aspect ratio (height/width) of the chromatogram plot in the report. Lower values give a wider, shorter plot.",
@@ -322,8 +322,8 @@
     },
     {
       "en": "Directory where the PDF report will be written. Use the Browse button to pick interactively, or paste a path manually.",
-      "ru": "Каталог, в который будет записан PDF-отчёт. Используйте кнопку Browse для интерактивного выбора или вставьте путь вручную.",
-      "tr": "PDF raporun yazılacağı dizin. Etkileşimli seçim için Browse düğmesini kullanın veya bir yolu manuel olarak yapıştırın."
+      "ru": "Каталог, в который будет записан PDF-отчёт. Используйте кнопку «Обзор» для интерактивного выбора или вставьте путь вручную.",
+      "tr": "PDF raporun yazılacağı dizin. Etkileşimli seçim için Gözat düğmesini kullanın veya bir yolu manuel olarak yapıştırın."
     },
     {
       "en": "Maximum of 2 Theoretical Plates metrics can be selected for the report.",
@@ -368,7 +368,7 @@
     {
       "en": "Use the Visual Select button to choose specific peaks to include in the report. The selection will automatically exclude any manually filtered peaks.",
       "ru": "Используйте кнопку «Визуальный выбор» для выбора конкретных пиков, которые будут включены в отчёт. Выбор автоматически исключит все вручную отфильтрованные пики.",
-      "tr": "Rapora dahil edilecek belirli pikleri seçmek için Görsel Seçim düğmesini kullanın. Seçim, manuel olarak filtrelenen pikleri otomatik olarak hariç tutacaktır."
+      "tr": "Rapora dahil edilecek belirli pikleri seçmek için Detaylı Seçim düğmesini kullanın. Seçim, manuel olarak filtrelenen pikleri otomatik olarak hariç tutacaktır."
     },
     {
       "en": "Calculation start",
@@ -404,6 +404,21 @@
       "en": "Select which type of chromatogram chart to include in the report.",
       "ru": "Выберите, какой тип графика хроматограммы включить в отчёт.",
       "tr": "Rapora dahil edilecek kromatogram grafik türünü seçin."
+    },
+    {
+      "en": "AH — Area-Height plate count. N = 2π × (tR × H / A)², using the peak height H and the peak area A.",
+      "ru": "AH — число теоретических тарелок по методу «площадь–высота». N = 2π × (tR × H / A)², по высоте пика H и площади пика A.",
+      "tr": "AH — Alan-Yükseklik yöntemiyle teorik tabaka sayısı. N = 2π × (tR × H / A)², pik yüksekliği H ve pik alanı A kullanılarak."
+    },
+    {
+      "en": "S5 — 5-sigma plate count. N = 25 × (tR / W4.4)², using the 5σ peak width measured at 4.4% of peak height.",
+      "ru": "S5 — число теоретических тарелок по методу 5σ. N = 25 × (tR / W4,4)², по ширине пика 5σ, измеренной на 4,4% высоты пика.",
+      "tr": "S5 — 5-sigma yöntemiyle teorik tabaka sayısı. N = 25 × (tR / W4,4)², pik yüksekliğinin %4,4'ünde ölçülen 5σ pik genişliği kullanılarak."
+    },
+    {
+      "en": "As — Asymmetry factor. b / a, measured at 10% peak height. Ideal range: 0.8 – 1.2.",
+      "ru": "As — фактор асимметрии. b / a, измеряется на 10% высоты пика. Идеальный диапазон: 0,8 – 1,2.",
+      "tr": "As — Asimetri faktörü. b / a, %10 pik yüksekliğinde ölçülür. İdeal aralık: 0,8 – 1,2."
     }
   ]
 }

@@ -2,17 +2,17 @@
   "translation": [
     {
       "en": "Baseline Correction",
-      "ru": "Коррекция Базовой Линии",
+      "ru": "Коррекция базовой линии",
       "tr": "Temel Çizgi Düzeltme"
     },
     {
       "en": "Baseline Fraction",
-      "ru": "Фракция базовой линии",
+      "ru": "Доля базовой линии",
       "tr": "Temel Çizgi Oranı"
     },
     {
       "en": "Baseline Correction Method",
-      "ru": "Метод базовой коррекции",
+      "ru": "Метод коррекции базовой линии",
       "tr": "Temel Çizgi Düzeltme Yöntemi"
     },
     {
@@ -32,23 +32,23 @@
     },
     {
       "en": "Iterative Asymmetric Least Squares (ALS)",
-      "ru": "Итеративный Asymmetric Least Squares (ALS)",
-      "tr": "Iteratif Asymmetric Least Squares (ALS)"
+      "ru": "Итеративный асимметричный метод наименьших квадратов (ALS)",
+      "tr": "Yinelemeli Asimetrik En Küçük Kareler (ALS)"
     },
     {
       "en": "Chang's method",
       "ru": "Метод Чанга",
-      "tr": "Chang Metodu"
+      "tr": "Chang Yöntemi"
     },
     {
       "en": "Iterative Smoothing-Splines with Root Error Adjustment (ISREA)",
-      "ru": "Итеративные Сглаживающие Сплайны (алгоритм ISREA)",
-      "tr": "Iteratif Düzeltme Eğrileri (ISREA algoritması)"
+      "ru": "Итеративные сглаживающие сплайны с корректировкой корневой ошибки (ISREA)",
+      "tr": "Kök Hata Ayarlamalı Yinelemeli Yumuşatma Spline'ları (ISREA)"
     },
     {
       "en": "Modified Polynomial Fit (ModPolyFit)",
-      "ru": "Модифицированная Полиномиальная Аппроксимация (ModPolyFit)",
-      "tr": "Değiştirilmiş Polynom (ModPolyFit)"
+      "ru": "Модифицированная полиномиальная аппроксимация (ModPolyFit)",
+      "tr": "Modifiye Polinom Uydurma (ModPolyFit)"
     },
     {
       "en": "Skip",
@@ -67,12 +67,12 @@
     },
     {
       "en": "Basics",
-      "ru": "Основы",
+      "ru": "Базовый",
       "tr": "Temel"
     },
     {
       "en": "Advanced",
-      "ru": "Продвинутый",
+      "ru": "Расширенные",
       "tr": "Gelişmiş"
     },
     {
@@ -82,7 +82,7 @@
     },
     {
       "en": "Degree",
-      "ru": "Градус",
+      "ru": "Степень",
       "tr": "Derece"
     },
     {
@@ -93,7 +93,7 @@
     {
       "en": "Max Iterations",
       "ru": "Максимальное количество итераций",
-      "tr": "Maksimum İterasyon"
+      "tr": "Maksimum Yineleme"
     },
     {
       "en": "Remove Negatives",
@@ -122,7 +122,7 @@
     },
     {
       "en": "Fit Method",
-      "ru": "Метод подгонки",
+      "ru": "Метод аппроксимации",
       "tr": "Uydurma Yöntemi"
     },
     {
@@ -137,8 +137,8 @@
     },
     {
       "en": "Select the desired baseline correction method from the dropdown. Choose None to skip baseline correction.",
-      "ru": "Выберите метод коррекции базовой линии из списка. Выберите «Нет», чтобы пропустить коррекцию базовой линии.",
-      "tr": "Aşağı açılır listeden istenen taban çizgisi düzeltme yöntemini seçin. Taban çizgisi düzeltmesini atlamak için 'None' seçin."
+      "ru": "Выберите метод коррекции базовой линии из списка. Выберите «Не выбран», чтобы пропустить коррекцию базовой линии.",
+      "tr": "Aşağı açılır listeden istenen taban çizgisi düzeltme yöntemini seçin. Taban çizgisi düzeltmesini atlamak için 'Seçilmemiş' seçeneğini seçin."
     },
     {
       "en": "Smoothing strength of the ALS algorithm. Higher values produce a smoother, more rigid baseline; lower values let the baseline follow the signal more closely. Typical settings sit around 4-9 for chromatograms. If the baseline starts absorbing real peaks, reduce this value; if it wiggles inside resolved peaks instead of staying straight, increase it.",
@@ -147,7 +147,7 @@
     },
     {
       "en": "Asymmetric weighting of the ALS fit, which decides whether the baseline is pulled toward peaks above or below it. For normal positive peaks (signal above baseline), use a small value (around 0.001-0.01) so the baseline ignores the peak regions and stays low. For inverted peaks (signal dipping below the baseline), use a value near the upper end (around 0.99-0.999). A middle value gives an ordinary symmetric fit and is rarely useful for chromatograms.",
-      "ru": "Асимметрия взвешивания подгонки ALS, определяющая, к каким пикам — выше или ниже — притягивается базовая линия. Для обычных положительных пиков (сигнал выше базовой линии) используйте малое значение (около 0.001-0.01), чтобы базовая линия игнорировала области пиков и оставалась внизу. Для перевёрнутых пиков (сигнал опускается ниже базовой линии) используйте значение ближе к верхней границе (около 0.99-0.999). Среднее значение даёт обычную симметричную подгонку и редко полезно для хроматограмм.",
+      "ru": "Асимметрия взвешивания подгонки ALS, определяющая, к каким пикам — выше или ниже — притягивается базовая линия. Для обычных положительных пиков (сигнал выше базовой линии) используйте малое значение (около 0,001-0,01), чтобы базовая линия игнорировала области пиков и оставалась внизу. Для перевёрнутых пиков (сигнал опускается ниже базовой линии) используйте значение ближе к верхней границе (около 0,99-0,999). Среднее значение даёт обычную симметричную подгонку и редко полезно для хроматограмм.",
       "tr": "Taban çizgisinin üstündeki veya altındaki piklere doğru çekilip çekilmediğine karar veren, ALS uyumunun asimetrik ağırlıklandırması. Normal pozitif pikler için (sinyal taban çizgisi üzerinde) küçük bir değer (yaklaşık 0.001-0.01) kullanın; böylece taban çizgisi pik bölgelerini görmezden gelip aşağıda kalır. Ters pikler için (sinyal taban çizgisinin altına düşer) üst uca yakın bir değer (yaklaşık 0.99-0.999) kullanın. Orta bir değer sıradan simetrik bir uyum verir ve kromatogramlar için nadiren yararlıdır."
     },
     {
@@ -161,13 +161,13 @@
       "tr": "Maksimum yineleme sayısını ayarlayın. Taban çizgisi düzgün yakınsamıyorsa bunu artırın."
     },
     {
-      "en": "Where the Chang algorithm places the baseline within each segment's noise band. Values near 0 put the baseline at the bottom of the noise band (more aggressive correction — strips more from the signal). Values near 1 put it at the top (more conservative — leaves more of the low-amplitude signal alone). A value of 0.5 centres the baseline in the noise. Valid range: 0-1.",
-      "ru": "Где алгоритм Chang располагает базовую линию в полосе шума каждого сегмента. Значения около 0 помещают базовую линию в нижнюю часть полосы шума (более агрессивная коррекция — больше удаляется из сигнала). Значения около 1 — в верхнюю часть (более консервативно — больше сигнала низкой амплитуды остаётся нетронутым). Значение 0.5 размещает линию по центру шума. Допустимый диапазон: 0-1.",
-      "tr": "Chang algoritmasının taban çizgisini her segmentin gürültü bandı içinde nereye yerleştirdiği. 0'a yakın değerler taban çizgisini gürültü bandının altına yerleştirir (daha agresif düzeltme — sinyalden daha fazlasını çıkarır). 1'e yakın değerler üste yerleştirir (daha muhafazakar — düşük genlikli sinyalin daha çoğunu rahat bırakır). 0.5 değeri taban çizgisini gürültünün ortasına yerleştirir. Geçerli aralık: 0-1."
+      "en": "Where the Chang algorithm places the baseline within each segment's noise band. Values near 0 put the baseline at the bottom of the noise band (more conservative correction — removes less from the signal). Values near 1 put it at the top (more aggressive — removes more of the low-amplitude signal). A value of 0.5 centres the baseline in the noise. Valid range: 0-1.",
+      "ru": "Где алгоритм Чанга располагает базовую линию в полосе шума каждого сегмента. Значения около 0 помещают базовую линию в нижнюю часть полосы шума (более консервативная коррекция — из сигнала удаляется меньше). Значения около 1 — в верхнюю часть (более агрессивная коррекция — удаляется больше сигнала низкой амплитуды). Значение 0,5 размещает линию по центру шума. Допустимый диапазон: 0-1.",
+      "tr": "Chang algoritmasının taban çizgisini her segmentin gürültü bandı içinde nereye yerleştirdiği. 0'a yakın değerler taban çizgisini gürültü bandının altına yerleştirir (daha muhafazakar düzeltme — sinyalden daha azını çıkarır). 1'e yakın değerler üste yerleştirir (daha agresif düzeltme — düşük genlikli sinyalin daha fazlasını çıkarır). 0.5 değeri taban çizgisini gürültünün ortasına yerleştirir. Geçerli aralık: 0-1."
     },
     {
       "en": "How aggressively the Chang algorithm separates slow baseline drift from peak content. Values near 1 keep more of the low-frequency content — the baseline follows slow drift closely. Values closer to 0 strip more low-frequency content, producing a flatter baseline at the risk of distorting broad peaks. A value near 0.95 works well for most chromatograms.",
-      "ru": "Насколько агрессивно алгоритм Chang отделяет медленный дрейф базовой линии от пиков. Значения, близкие к 1, сохраняют больше низкочастотного содержимого — базовая линия точно следует за медленным дрейфом. Значения, близкие к 0, сильнее удаляют низкие частоты, давая более плоскую базовую линию ценой возможного искажения широких пиков. Значение около 0.95 хорошо работает для большинства хроматограмм.",
+      "ru": "Насколько агрессивно алгоритм Чанга отделяет медленный дрейф базовой линии от пиков. Значения, близкие к 1, сохраняют больше низкочастотного содержимого — базовая линия точно следует за медленным дрейфом. Значения, близкие к 0, сильнее удаляют низкие частоты, давая более плоскую базовую линию ценой возможного искажения широких пиков. Значение около 0,95 хорошо работает для большинства хроматограмм.",
       "tr": "Chang algoritmasının yavaş taban çizgisi sürüklenmesini pik içeriğinden ne kadar agresif ayırdığı. 1'e yakın değerler düşük frekanslı içeriğin daha fazlasını korur — taban çizgisi yavaş sürüklenmeyi yakından izler. 0'a yakın değerler daha fazla düşük frekanslı içeriği çıkarır ve geniş pikleri çarpıtma pahasına daha düz bir taban çizgisi üretir. 0.95 civarı çoğu kromatogram için iyi çalışır."
     },
     {
@@ -187,8 +187,8 @@
     },
     {
       "en": "Fitting method for the baseline: 'linear' for faster computation or 'cubic' for a more flexible fit.",
-      "ru": "Метод аппроксимации базовой линии: «линейный» — быстрее, «кубический» — более гибкий.",
-      "tr": "Taban çizgisi için uyum yöntemi: daha hızlı hesaplama için 'linear' veya daha esnek bir uyum için 'cubic'."
+      "ru": "Метод аппроксимации базовой линии: «Линейный» — быстрее, «Кубический» — более гибкий.",
+      "tr": "Taban çizgisi için uyum yöntemi: daha hızlı hesaplama için 'Doğrusal' veya daha esnek bir uyum için 'Kübik'."
     },
     {
       "en": "Convergence tolerance for the ISREA algorithm. Smaller values make the algorithm work harder for a more precise baseline at the cost of more iterations. Larger values let it converge faster but with looser results. The default at the upper end of the range works for most chromatograms; only reduce it if the baseline appears under-converged.",

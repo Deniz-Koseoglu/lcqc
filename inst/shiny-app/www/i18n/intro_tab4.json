@@ -43,17 +43,12 @@
     {
       "en": "Enable or disable FastChrom baseline correction for complex chromatograms.",
       "ru": "Включите или отключите коррекцию базовой линии FastChrom для сложных хроматограмм.",
-      "tr": "Karmaşık kromatogramlar için FastChrom baz çizgisi düzeltmesini etkinleştirin veya devre dışı bırakın."
+      "tr": "Karmaşık kromatogramlar için FastChrom taban çizgisi düzeltmesini etkinleştirin veya devre dışı bırakın."
     },
     {
       "en": "Manually specify a fixed amplitude threshold for peak detection.",
       "ru": "Вручную укажите фиксированный порог амплитуды для обнаружения пиков.",
       "tr": "Pik tespiti için sabit bir genlik eşiğini manuel olarak belirtin."
-    },
-    {
-      "en": "Optionally combine a second derivative-based method to improve robustness.",
-      "ru": "При необходимости объедините метод на основе второй производной для повышения устойчивости.",
-      "tr": "İsteğe bağlı olarak sağlamlığı artırmak için ikinci türev tabanlı bir yöntemi birleştirin."
     },
     {
       "en": "Select the automatic method used to determine the amplitude threshold.",
@@ -68,12 +63,17 @@
     {
       "en": "Specify the critical width used by FastChrom for baseline correction.",
       "ru": "Укажите критическую ширину, используемую FastChrom для коррекции базовой линии.",
-      "tr": "FastChrom tarafından baz çizgisi düzeltmesi için kullanılan kritik genişliği belirtin."
+      "tr": "FastChrom tarafından taban çizgisi düzeltmesi için kullanılan kritik genişliği belirtin."
     },
     {
       "en": "Specify how the rejection filters are combined logically when determining which peaks to discard. Height and S/N ratio filters are applied before peak classification, while peak width and area filters are applied afterwards.",
       "ru": "Укажите, как фильтры отклонения логически объединяются при определении пиков, которые следует отбросить. Фильтры по высоте и отношению сигнал/шум применяются до классификации пиков, а фильтры по ширине и площади пика — после неё.",
       "tr": "Hangi piklerin atılacağı belirlenirken reddetme filtrelerinin mantıksal olarak nasıl birleştirileceğini belirtin. Yükseklik ve S/N oranı filtreleri pik sınıflandırmasından önce, pik genişliği ve alan filtreleri ise sonra uygulanır."
+    },
+    {
+      "en": "Optionally remove outliers from the derivative noise before the derivative thresholds are calculated.",
+      "ru": "При необходимости удалите выбросы из шума производных перед расчётом порогов производных.",
+      "tr": "İsteğe bağlı olarak, türev eşikleri hesaplanmadan önce türev gürültüsündeki aykırı değerleri kaldırın."
     }
   ]
 }

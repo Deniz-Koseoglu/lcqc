@@ -2,8 +2,8 @@
   "translation": [
     {
       "en": "File Data Import",
-      "ru": "Импортирование Данных",
-      "tr": "Veri Yükleme"
+      "ru": "Импорт данных",
+      "tr": "Veri İçe Aktarma"
     },
     {
       "en": "GC-FID",
@@ -32,7 +32,7 @@
     },
     {
       "en": "Shimadzu TXT",
-      "ru": "Файл ТХТ Shimadzu",
+      "ru": "Файл TXT Shimadzu",
       "tr": "Shimadzu TXT dosyası"
     },
     {
@@ -88,7 +88,7 @@
     {
       "en": "Extract Similarity Table (GC-MS only)",
       "ru": "Извлечь таблицу сходства (только ГХ-МС)",
-      "tr": "Benzerlik Tablosu Çıkar (GC-MS Sadece)"
+      "tr": "Benzerlik Tablosu Çıkar (Yalnızca GC-MS)"
     },
     {
       "en": "Extract Peak Table",
@@ -103,7 +103,7 @@
     {
       "en": "Retrieve CAS Numbers (GC-MS only)",
       "ru": "Получить номера CAS (только ГХ-МС)",
-      "tr": "CAS Numaralarını Al (GC-MS Sadece)"
+      "tr": "CAS Numaralarını Al (Yalnızca GC-MS)"
     },
     {
       "en": "Retrieve Metadata",
@@ -157,8 +157,8 @@
     },
     {
       "en": "Show Peak Markers and Names",
-      "ru": "Показать названия пиков",
-      "tr": "Pik Adlarını Göster"
+      "ru": "Показать маркеры и названия пиков",
+      "tr": "Pik İşaretçilerini ve Adlarını Göster"
     },
     {
       "en": "Metadata",
@@ -347,12 +347,12 @@
     },
     {
       "en": "Character used to separate columns in the Shimadzu file. Auto-detect works for the standard layouts; pick a specific one to override.",
-      "ru": "Символ-разделитель столбцов в файле Shimadzu. Авто-определение работает для стандартных макетов; выберите конкретный, чтобы переопределить.",
+      "ru": "Символ-разделитель столбцов в файле Shimadzu. Автоопределение работает для стандартных вариантов экспорта; выберите конкретный символ, чтобы переопределить его.",
       "tr": "Shimadzu dosyasında sütunları ayırmak için kullanılan karakter. Otomatik algılama standart düzenlerde çalışır; belirli birini seçerek geçersiz kılabilirsiniz."
     },
     {
       "en": "Character used as the decimal point in the Shimadzu file. Auto-detect works in most cases; pick a specific one to override.",
-      "ru": "Символ десятичного разделителя в файле Shimadzu. Авто-определение работает в большинстве случаев; выберите конкретный, чтобы переопределить.",
+      "ru": "Символ десятичного разделителя в файле Shimadzu. Автоопределение работает в большинстве случаев; выберите конкретный символ, чтобы переопределить его.",
       "tr": "Shimadzu dosyasında ondalık ayırıcı olarak kullanılan karakter. Otomatik algılama çoğu durumda çalışır; belirli birini seçerek geçersiz kılabilirsiniz."
     },
     {
@@ -369,11 +369,6 @@
       "en": "Enable this option to extract the peak table from your Shimadzu file. The peak table contains details about detected peaks like retention time, area, and height.",
       "ru": "Включите эту опцию, чтобы извлечь таблицу пиков из файла Shimadzu. Таблица содержит сведения о пиках: время удерживания, площадь, высоту.",
       "tr": "Shimadzu dosyanızdan pik tablosunu çıkarmak için bu seçeneği etkinleştirin. Pik tablosu, tespit edilen piklerin alıkonma süresi, alan ve yükseklik gibi ayrıntılarını içerir."
-    },
-    {
-      "en": "Choose whether to retrieve and list peak names. GC-MS only.",
-      "ru": "Выберите, нужно ли извлекать и отображать имена пиков. Только ГХ-МС.",
-      "tr": "Pik adlarının alınıp listelenmesini seçin. Yalnızca GC-MS."
     },
     {
       "en": "Choose whether to retrieve CAS numbers for identified peaks. GC-MS only.",
@@ -442,7 +437,7 @@
     },
     {
       "en": "Acquisition mode (GC-FID, GC-MS, HPLC)",
-      "ru": "Режим сбора данных (GC-FID, GC-MS, HPLC)",
+      "ru": "Режим сбора данных (ГХ-ПИД, ГХ-МС, ВЭЖХ)",
       "tr": "Veri toplama modu (GC-FID, GC-MS, HPLC)"
     },
     {
@@ -529,6 +524,11 @@
       "en": "For Shimadzu GC-MS binary files (.qgd) and ANDI-MS (.cdf) files, an extracted-ion chromatogram (EIC, ±0.5 m/z) is built for each value (comma-separated), in addition to the Total Ion Current (TIC). Leave empty to read the TIC only.",
       "ru": "Для бинарных файлов ГХ-МС Shimadzu (.qgd) и файлов ANDI-MS (.cdf) для каждого значения (через запятую) строится хроматограмма по выделенному иону (EIC, ±0,5 m/z) в дополнение к хроматограмме полного ионного тока (TIC). Оставьте поле пустым, чтобы считать только TIC.",
       "tr": "Shimadzu GC-MS ikili dosyaları (.qgd) ve ANDI-MS (.cdf) dosyaları için, Toplam İyon Akımı (TIC) kromatogramına ek olarak her değer (virgülle ayrılmış) için bir seçilmiş iyon kromatogramı (EIC, ±0,5 m/z) oluşturulur. Yalnızca TIC okumak için boş bırakın."
+    },
+    {
+      "en": "Choose whether to retrieve and list the peak names stored in the file's peak table (GC and LC data).",
+      "ru": "Выберите, нужно ли извлекать и отображать названия пиков из таблицы пиков файла (данные ГХ и ЖХ).",
+      "tr": "Dosyanın pik tablosunda kayıtlı pik adlarının alınıp listelenmesini seçin (GC ve LC verileri)."
     }
   ]
 }

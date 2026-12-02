@@ -13,11 +13,11 @@
     {
       "en": "Output Settings",
       "tr": "Çıktı Ayarları",
-      "ru": "Настройки экспорта"
+      "ru": "Параметры вывода"
     },
     {
       "en": "Plot Format:",
-      "tr": "Çizim Formatı:",
+      "tr": "Grafik Formatı:",
       "ru": "Формат графика:"
     },
     {
@@ -28,7 +28,7 @@
     {
       "en": "Select export directory",
       "tr": "Dışa aktarma dizinini seçin",
-      "ru": "Выберите путь экспорта"
+      "ru": "Выберите каталог экспорта"
     },
     {
       "en": "Cancel",
@@ -38,7 +38,7 @@
     {
       "en": "Export",
       "tr": "Dışa Aktar",
-      "ru": "Экcпорт"
+      "ru": "Экспорт"
     }
   ]
 }

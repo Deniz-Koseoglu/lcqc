@@ -7,7 +7,7 @@
     },
     {
       "en": "Error creating export directory:",
-      "ru": "Ошибка при создании директории экспорта:",
+      "ru": "Ошибка при создании каталога экспорта:",
       "tr": "Dışa aktarma dizini oluşturma hatası:"
     },
     {
@@ -27,7 +27,7 @@
     },
     {
       "en": "Export directory is not writable. Please choose a different location.",
-      "ru": "Директория экспорта недоступна для записи. Выберите другое расположение.",
+      "ru": "Каталог экспорта недоступен для записи. Выберите другое расположение.",
       "tr": "Dışa aktarma dizini yazılabilir değil. Lütfen farklı bir konum seçin."
     },
     {
@@ -52,7 +52,7 @@
     },
     {
       "en": "Please specify an export directory.",
-      "ru": "Укажите директорию для экспорта.",
+      "ru": "Укажите каталог для экспорта.",
       "tr": "Lütfen bir dışa aktarma dizini belirtin."
     },
     {
@@ -88,7 +88,7 @@
     {
       "en": "Theoretical plate data is missing.",
       "ru": "Данные теоретических тарелок отсутствуют.",
-      "tr": "Teorik tabaka verisi eksik."
+      "tr": "Teorik plaka verisi eksik."
     },
     {
       "en": "Upload Custom Logo",

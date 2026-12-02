@@ -1,7 +1,7 @@
 ### Veri İçe Aktarma
 
 Bu modül, kromatografi veri dosyalarının LCQC'ye aktarılmasını sağlar. Başlangıçtaki **Veri Kaynağı** açılır listesi, 
-iki içe aktarma modu arasında seçim yapmak için kullanılır:
+iki içe aktarma modu arasında seçim yapmak için kullanılır (başlangıçta **CSV Dosyası** seçilidir):
 
 
 **CSV Dosyası**
@@ -33,6 +33,12 @@ Kromatogramlardan sonra gelen ve okunmayan kısımlardaki (PDA 3B verileri, küt
 değiştirmez. Bir dalga boyu, kanal veya iyon eksikse orijinal dosyayı yeniden kopyalayın. **Cihaz Dosyası** olarak
 seçilen başka herhangi bir dosya (örneğin düz bir metin tablosu) da yüklenmez; mesajda desteklenen dosya türleri
 listelenir.
+
+**Örnek Veri Yükle:** **Veri Kaynağı** listesinin yanındaki ikinci liste, LCQC ile birlikte gelen örnek dosyaları sunar
+(CSV dosyası olarak simüle edilmiş ve gerçek HPLC kromatogramları veya **Cihaz Dosyası** için GC-FID, GC-MS ve HPLC
+analizlerinin Shimadzu ASCII çıktıları). Birini seçip **Yükle** düğmesine tıklayın: veri kaynağı buna göre değiştirilir
+ve örnek, yüklenmiş bir dosya gibi okunur (durum çubuğunda örnek olarak işaretlenir). Ardından bir dosya yüklemek
+örneğin yerini alır.
 <br/><br/>
 #### CSV Dosyası içe aktarma
 
@@ -41,7 +47,8 @@ kullanılarak seçilebilir. Yeni yüklenen bir dosyada, adı zamana benzeyen ilk
 RT), yoksa ilk sütun zaman olarak seçilir; adı sinyale benzeyen diğer ilk sütun (örn. Signal veya Intensity), yoksa
 diğer ilk sütun sinyal olarak seçilir. Seçiminiz, aynı dosya yeniden okunduğu (örn. bir ayırıcı değiştirildikten
 sonra) veya yeniden seçildiği sürece korunur. Alt ve üst **Alıkonma Süresi (RT)** kesim değerleri de belirtilebilir.
-Son olarak, **Gelişmiş** sekmesi ondalık ve sütun ayırıcıları ile başlık satırı için seçenekler içerir. Sütun adlarının
+Son olarak, **Gelişmiş** sekmesi **Sütun Ayırıcı** (Virgül, Noktalı virgül veya Sekme; varsayılan Virgül), **Ondalık
+Ayırıcı** (Nokta veya Virgül; varsayılan Nokta) ve **Başlık Satırı** seçeneğini (varsayılan olarak açık) içerir. Sütun adlarının
 üstünde birkaç satır (numune adı, dedektör, ...) bulunan bir dosya, sütun adlarının bulunduğu satırdan itibaren okunur
 ve bir mesaj bunun hangi satır olduğunu belirtir; önce dosyanın sütun ve ondalık ayırıcılarını ayarlayın. Dosya en az
 iki sayı sütunu içeren bir tablo olarak okunamazsa, bir mesaj kontrol edilmesi gereken ayarları belirtir. Burada seçilen bir
@@ -54,7 +61,7 @@ Bu içe aktarıcı, Shimadzu Corporation'ın [LabSolutions](https://www.shimadzu
 LCsolution ve GCMSsolution yazılımlarının veri dosyalarını (ikili veya ASCII) ve herhangi bir üreticinin ANDI/AIA (.cdf)
 çıktılarını okur. **CSV Dosyası** içe aktarıcısındaki tüm seçenekler korunur; bunlar arasında **Zaman Sütunu** ve
 **Yoğunluk Sütunu** seçicileri, **Alıkonma Süresi** kesim limitleri ile **ondalık ve sütun ayırıcıları** (yalnızca ASCII
-dosyaları) bulunur.
+dosyaları; ikisi de varsayılan olarak **Otomatik algıla** konumundadır) bulunur.
 
 * **Fotodiyot dizisi (PDA) verisi içeren HPLC dosyalarında** kromatogramlar, LabSolutions'ın analiz için listelediği
   PDA kanalları için (ASCII çıktısında ve raporlarında olduğu gibi Ch1, Ch2, ... ve aynı sırayla) 3B veriden çıkarılır;
@@ -132,25 +139,34 @@ için de seçilebilir. Bir kromatogram için kendiniz seçtiğiniz seçenek (bir
 kullanıldığı sürece o kromatogram için korunur. **Pik Tablosu Çıkar** kapalıysa veya dosyada pik tablosu yoksa, liste
 bunu belirtir.
 
+#### Gelişmiş sekmesi: Ayırıcılar
+Shimadzu ASCII çıktılarının **Sütun Ayırıcı** (Otomatik algıla, Virgül, Noktalı virgül veya Sekme) ve **Ondalık
+Ayırıcı** (Otomatik algıla, Nokta veya Virgül) ayarları. **Otomatik algıla** (varsayılan) standart çıktı düzenlerinde
+çalışır; belirli bir ayırıcıyı yalnızca bunu geçersiz kılmak için seçin. İkili ve ANDI/AIA dosyalarında kullanılmazlar.
+
 #### Gelişmiş sekmesi: Ek Seçenekler
-4. **Benzerlik Tablosu Çıkar (GC-MS Sadece):** MS ile tespit edilen pikler için **benzerlik puanlarını** içeren tablonun 
+4. **Pik İşaretçilerini ve Adlarını Göster** (varsayılan olarak açık): Seçilen pik tablosundaki piklerin işaretçilerini
+ve adlarını kromatogram grafiğinde gösterir veya gizler.
+5. **Benzerlik Tablosu Çıkar (Yalnızca GC-MS):** MS ile tespit edilen pikler için **benzerlik puanlarını** içeren tablonun 
 alınıp alınmayacağını seçin (yalnızca Shimadzu ASCII çıktıları).
-5. **Pik Tablosu Çıkar**: Niteliksel pik tablosunun alınıp alınmayacağını seçin.
-6. **Pik Adlarını Al**: Pik adları ayrı olarak çıkarılmalı mı?
-7. **CAS Numaralarını Al (GC-MS Sadece)**: CAS numaraları ayrı olarak alınmalı mı (yalnızca Shimadzu ASCII çıktıları)?
-8. **Meta Verileri Al**: Analiz meta verileri alınmalı mı?
-9. **Sütun Adlarını Düzelt**: Sütun adları sözdizimsel olarak doğru hale getirilmeli mi?
-10. **Sütunları Filtrele**: **Pik tablosundan** en alakalı olanlar dışındaki tüm sütunları kaldırır (yalnızca Shimadzu
+6. **Pik Tablosu Çıkar**: Niteliksel pik tablosunun alınıp alınmayacağını seçin.
+7. **Pik Adlarını Al**: Pik adları ayrı olarak çıkarılmalı mı?
+8. **CAS Numaralarını Al (Yalnızca GC-MS)**: CAS numaraları ayrı olarak alınmalı mı (yalnızca Shimadzu ASCII çıktıları)?
+9. **Meta Verileri Al**: Analiz meta verileri alınmalı mı?
+10. **Sütun Adlarını Düzelt**: Sütun adları sözdizimsel olarak doğru hale getirilmeli mi?
+11. **Sütunları Filtrele**: **Pik tablosundan** en alakalı olanlar dışındaki tüm sütunları kaldırır (yalnızca Shimadzu
 ASCII çıktıları).
 
+Bu seçeneklerin tümü varsayılan olarak açıktır.
+
 #### Gelişmiş sekmesi: İkili Dosya Seçenekleri
-11. **PDA Dalga Boyları (nm)**: Shimadzu PDA verilerinden ±4 nm aralığındaki ortalama absorbans olarak (LabSolutions
+12. **PDA Dalga Boyları (nm)**: Shimadzu PDA verilerinden ±4 nm aralığındaki ortalama absorbans olarak (LabSolutions
 terimleriyle 4 nm bant genişliği) kromatogram çıkarılacak dalga boyları, virgülle ayrılmış (örn. `254, 280`;
 `254 nm, 280 nm` de kabul edilir). LabSolutions'ın analiz için listelediği kanalları (eski LCsolution dosyalarında:
 dosyada tanımlı her dalga boyunu), onlar için ayarlanan bant genişlikleriyle kullanmak için boş bırakın. Kaydedilen
 aralığın dışındaki bir dalga boyu bir bildirimle atlanır. Her
 zaman bir **Max Plot** eklenir.
-12. **GC-MS İyonları (m/z)**: Shimadzu GC-MS (.qgd) verilerinden ve ANDI-MS (.cdf) dosyalarından TIC'ye ek olarak seçilmiş
+13. **GC-MS İyonları (m/z)**: Shimadzu GC-MS (.qgd) verilerinden ve ANDI-MS (.cdf) dosyalarından TIC'ye ek olarak seçilmiş
 iyon kromatogramı (her değerin ±0,5 m/z aralığındaki iyonların toplamı) oluşturulacak m/z değerleri, virgülle ayrılmış
 (örn. `93, 136`). Yalnızca TIC'yi okumak için boş bırakın.
 
@@ -158,3 +174,10 @@ Bu iki alandaki sayı olmayan girdiler (örn. `250-260`) bir bildirimle yok say�
 içeren .lcd dosyalarına, m/z değerleri ise yalnızca .qgd ve ANDI-MS dosyalarına uygulanır; diğer dosyalarda (ASCII
 çıktıları dahil) kullanılmazlar ve bunu belirten bir bildirim gösterilir. Değişiklik, Enter tuşuna bastığınızda veya
 alanın dışına tıkladığınızda uygulanır.
+
+#### Çıktı sekmeleri
+Bir CSV dosyası için ana panelde **Kromatogram** grafiği gösterilir. Bir cihaz dosyası için ayrıca **Kromatogram
+Verileri** (seçilen kromatogramın veri noktaları), **Pik Tablosu**, **Benzerlik Tablosu**, **Pik adları** ve **Meta
+Verileri** sekmeleri bulunur; son dördü, ilgili **Çıkar** / **Al** seçeneği kapalıyken devre dışıdır. Kromatogram
+verileri, pik tablosu ve meta veriler, üstlerindeki düğmelerle kopyalanabilir veya CSV, Excel ya da PDF olarak
+kaydedilebilir.

@@ -86,7 +86,7 @@
       "tr": "Pik tespitli kromatogram (pik işaretleriyle)"
     },
     {
-      "en": "Savitsky-Golay smoothing is not supported for derivatives! Use methods 'Triangular' or 'Rectangular' instead.",
+      "en": "Savitzky-Golay smoothing is not supported for derivatives! Use methods 'Triangular' or 'Rectangular' instead.",
       "ru": "Сглаживание Савицкого-Голея не поддерживается для производных! Вместо этого используйте методы 'Треугольный' или 'Прямоугольный'.",
       "tr": "Savitzky-Golay yumuşatması türevler için desteklenmiyor! Bunun yerine 'Üçgen' veya 'Dikdörtgen' yöntemlerini kullanın."
     },

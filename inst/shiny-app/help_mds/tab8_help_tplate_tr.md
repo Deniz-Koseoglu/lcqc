@@ -14,7 +14,7 @@ $$ N_{5\sigma} = 25(t_R/W_{5\sigma})^2 $$
 
 $$ N_{EP} = 5.545(t_R/W_{50})^2 $$
 
-Alternatif bir denklem, *yaklaşık* **%60.7** pik yüksekliğindeki teorik Gauss bükülme noktası genişliğini kullanır.
+Alternatif bir denklem, *yaklaşık* **%60.7** pik yüksekliğindeki teorik Gauss dönüm noktası genişliğini kullanır.
 
 $$ N_{inf} = 4(t_R/w_{60.7})^2 $$
 
@@ -34,7 +34,7 @@ HETP'den, sabit fazın ortalama partikül boyutu $d_p$ (µm cinsinden) biliniyor
 
 $$ h = HETP/d_p $$
 
-Son olarak, Ayırma Empedansı $E$, geri basınç ($\Delta p$), teorik plaka sayısı, hareketli fazın dinamik viskozitesi ($\eta$, mPas cinsinden) ve geçiş süresini içeren bir kolon "kalitesi" (verimlilik) ölçüsüdür. Bir sıvı kromatografi işleminin "yüksek performanslı" kabul edilmesi için **>10000** değerleri zorunludur (Meyer, [2010](https://www.doi.org/10.1002/0470032677)). LCQC'de $E$, **Empedans Yöntemi** **Bireysel** seçeneğini içerdiğinde her bir bireysel $N$ değeri için ayrı ayrı hesaplanabilir ($HETP$ ve $h$ gibi). Bu durumda, aşağıdaki denklem kullanılır:
+Son olarak, Ayırma Empedansı $E$, geri basınç ($\Delta p$), teorik plaka sayısı, hareketli fazın dinamik viskozitesi ($\eta$, mPas cinsinden) ve geçiş süresini içeren bir kolon "kalitesi" (verimlilik) ölçüsüdür. Bir sıvı kromatografi işleminin "yüksek performanslı" kabul edilmesi için **>10000** değerleri zorunludur (Meyer, [2010](https://www.doi.org/10.1002/0470032677)). LCQC'de $E$, **Empedans Hesaplama Yöntemi** **Bireysel** seçeneğini içerdiğinde her bir bireysel $N$ değeri için ayrı ayrı hesaplanabilir ($HETP$ ve $h$ gibi). Bu durumda, aşağıdaki denklem kullanılır:
 
 $$ E = (\Delta p t_0)/(N^2\eta) $$
 
@@ -42,7 +42,7 @@ Ek olarak, yöntem **Evrensel** (varsayılan) olarak ayarlandığında $N$'den b
 
 $$ E = (10^8/5.54^2)\times(\Delta p t_0/\eta)\times(W_{50}/t_R)^4 $$
 
-Ölü zaman $t_0$ (bu sekmede bir pik olarak veya dakika cinsinden ayarlanır; varsayılan olarak ilk pik) kullanılan tüm piklerden önce gelmelidir. Bir pik daha erken elüe oluyorsa bunu belirten bir mesaj gösterilir: daha erken bir ölü zaman seçin ya da **4. Pik Algılama** sekmesindeki **Manuel Pik Filtreleme** ile daha önceki pikleri hariç tutun. Ölü zaman bir pik olarak ayarlandığında, kutunun yanındaki etiket hesaplamanın kullandığı ölü zamanı 3 ondalık basamakla gösterir: o pikin tepesinin veri noktaları arasında uydurulmuş zamanı; bu, pik tablosundaki alıkonma süresinden biraz farklı olabilir. **AH** yöntemi **5. Entegrasyon** sekmesindeki pik alanlarını kullanır ve bu alanlar aynı piklere ait olmalıdır: Manuel Pik Filtreleme ile hariç tutulan pikler değiştiğinde entegrasyon ve bu sekmenin sonuçları silinir ve entegrasyonun yeniden uygulanması gerekir. Alanı sıfır veya eksik olan bir pik **AH** değeri almaz.
+Ölü zaman $t_0$ (bu sekmede bir pik olarak veya dakika cinsinden ayarlanır; varsayılan olarak ilk pik) kullanılan tüm piklerden önce gelmelidir. Bir pik daha erken elüe oluyorsa bunu belirten bir mesaj gösterilir: daha erken bir ölü zaman seçin ya da **4. Pik Algılama** sekmesindeki **Manuel Pik Filtreleme** ile daha önceki pikleri hariç tutun. Ölü zaman bir pik olarak ayarlandığında, kutunun yanındaki etiket hesaplamanın kullandığı ölü zamanı 3 ondalık basamakla gösterir: o pikin tepesinin veri noktaları arasında uydurulmuş zamanı; bu, pik tablosundaki alıkonma süresinden biraz farklı olabilir. **AH** yöntemi **5. Entegrasyon** sekmesindeki pik alanlarını kullanır ve bu alanlar aynı piklere ait olmalıdır: Manuel Pik Filtreleme ile hariç tutulan pikler değiştiğinde entegrasyon ve bu sekmenin sonuçları silinir ve entegrasyonun yeniden uygulanması gerekir. Alanı sıfır veya eksik olan bir pik **AH** değeri almaz. Genel olarak, sıfır veya sonsuz çıkacak bir plaka sayısı (dejenere bir pik, örneğin yüksekliği veya genişliği sıfır olan) **NA** olarak raporlanır; ondan türetilen $HETP$, $h$ ve $E$ değerleri de NA olur.
 
 ---
 

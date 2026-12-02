@@ -2,13 +2,13 @@
   "translation": [
     {
       "en": "Baseline-Adjusted Peak",
-      "ru": "Пик (разрешенный)",
-      "tr": "Pik (çözülmüş)"
+      "ru": "Пик с коррекцией базовой линии",
+      "tr": "Taban çizgisi düzeltilmiş pik"
     },
     {
       "en": "Absolute Residuals",
       "ru": "Абсолютные остатки",
-      "tr": "Kalıntılar"
+      "tr": "Mutlak Kalıntılar"
     },
     {
       "en": "Gaussian Model",
@@ -17,17 +17,17 @@
     },
     {
       "en": "Absolute Residual Sum",
-      "ru": "Остатки",
-      "tr": "Kalıntı Toplamı"
+      "ru": "Сумма абсолютных остатков",
+      "tr": "Mutlak Kalıntı Toplamı"
     },
     {
       "en": "Fronting",
-      "ru": "Фронтальность",
+      "ru": "Фронтирование",
       "tr": "Fronting"
     },
     {
       "en": "Tailing",
-      "ru": "Хвостатость",
+      "ru": "Хвостование",
       "tr": "Tailing"
     },
     {
@@ -47,18 +47,18 @@
     },
     {
       "en": "Asymmetry Factor (As)",
-      "tr": "Asimmetri Faktörü (As)",
+      "tr": "Asimetri Faktörü (As)",
       "ru": "Коэффициент асимметрии (As)"
     },
     {
       "en": "USP Tailing Factor (Tf)",
       "tr": "USP Kuyruklama Faktörü (Tf)",
-      "ru": "Коэффициент асимметрии USP (Tf)"
+      "ru": "Коэффициент хвостования USP (Tf)"
     },
     {
       "en": "Total Peak Analysis (TPA)",
-      "tr": "Kapsamlı Pik Analizi (TPA)",
-      "ru": "Полный Анализ Пиков (TPA)"
+      "tr": "Toplam Pik Analizi (TPA)",
+      "ru": "Полный анализ пиков (TPA)"
     },
     {
       "en": "Select Peaks for Peak Symmetry",
@@ -108,7 +108,7 @@
     {
       "en": "Peaks to Model",
       "tr": "Modellenecek Pikler",
-      "ru": "Пики для Моделирования"
+      "ru": "Пики для моделирования"
     },
     {
       "en": "Start",
@@ -128,7 +128,7 @@
     {
       "en": "Show widths",
       "tr": "Genişlikleri Göster",
-      "ru": "Включить значения ширины пиков в результаты"
+      "ru": "Показать ширины"
     },
     {
       "en": "Apply Modelling",
@@ -162,13 +162,8 @@
     },
     {
       "en": "Select the method(s) for calculating peak asymmetry, such as USP Tailing Factor (Tf), Asymmetry Factor (As), or Total Peak Analysis (TPA).",
-      "ru": "Выберите метод(ы) расчёта асимметрии пиков: фактор хвостования USP (Tf), фактор асимметрии (As) или полный анализ пиков (TPA).",
-      "tr": "USP Kuyrukluluk Faktörü (Tf), Asimetri Faktörü (As) veya Toplam Pik Analizi (TPA) gibi pik asimetrisini hesaplamak için yöntem(ler)i seçin."
-    },
-    {
-      "en": "Specify which detected peaks should be included in the symmetry analysis, using ranges or comma-separated indices.",
-      "ru": "Укажите, какие обнаруженные пики включить в анализ симметрии, используя диапазоны или индексы через запятую.",
-      "tr": "Simetri analizine dahil edilecek tespit edilen pikleri aralıklar veya virgülle ayrılmış indeksler kullanarak belirtin."
+      "ru": "Выберите метод(ы) расчёта асимметрии пиков: коэффициент хвостования USP (Tf), коэффициент асимметрии (As) или полный анализ пиков (TPA).",
+      "tr": "USP Kuyruklama Faktörü (Tf), Asimetri Faktörü (As) veya Toplam Pik Analizi (TPA) gibi pik asimetrisini hesaplamak için yöntem(ler)i seçin."
     },
     {
       "en": "Choose whether the critical width used to define peak boundaries should be determined automatically or entered manually.",
@@ -187,7 +182,7 @@
     },
     {
       "en": "Select the optimization method used for iterative Gaussian fitting, particularly relevant for Total Peak Analysis (TPA).",
-      "ru": "Выберите метод оптимизации для итеративной подгонки гауссиан, особенно актуальный для Total Peak Analysis (TPA).",
+      "ru": "Выберите метод оптимизации для итеративной подгонки гауссиан, особенно актуальный для полного анализа пиков (TPA).",
       "tr": "Yinelemeli Gauss uydurma için kullanılan optimizasyon yöntemini seçin; özellikle Toplam Pik Analizi (TPA) için geçerlidir."
     },
     {
@@ -197,8 +192,8 @@
     },
     {
       "en": "Peak indices to model. Use Visual Select or Include all resolved peaks buttons to choose peaks.",
-      "ru": "Индексы пиков для моделирования. Используйте Визуальный выбор или кнопку Включить все разрешённые пики для выбора.",
-      "tr": "Modellenecek pik indeksleri. Pikleri seçmek için Detaylı Seçim veya Tüm çözülmüş pikleri dahil et düğmelerini kullanın."
+      "ru": "Индексы пиков для моделирования. Для выбора пиков используйте кнопки «Визуальный выбор» или «Включить все разделённые пики».",
+      "tr": "Modellenecek pik indeksleri. Pikleri seçmek için Detaylı Seçim veya Çözünmüş tüm pikleri dahil et düğmelerini kullanın."
     },
     {
       "en": "Specify which detected peaks should be included in the symmetry analysis. Use the buttons below to select peaks.",
@@ -221,11 +216,6 @@
       "tr": "Gauss uydurma algoritması"
     },
     {
-      "en": "Automatically compute the optimal critical width based on the chromatogram length.",
-      "ru": "Автоматически рассчитать оптимальную критическую ширину на основе длины хроматограммы.",
-      "tr": "Kromatogram uzunluğuna göre optimal kritik genişliği otomatik olarak hesapla."
-    },
-    {
       "en": "Manual critical width for peak symmetry analysis. Must be within the valid range.",
       "ru": "Ручная критическая ширина для анализа симметрии пиков. Значение должно быть в допустимом диапазоне.",
       "tr": "Pik simetrisi analizi için manuel kritik genişlik. Geçerli aralık içinde olmalıdır."
@@ -234,11 +224,6 @@
       "en": "Display peak width measurements (A and B values) at different height percentages in the results table.",
       "ru": "Отображать измерения ширины пиков (значения A и B) при разных процентах высоты в таблице результатов.",
       "tr": "Sonuç tablosunda farklı yükseklik yüzdelerinde pik genişliği ölçümlerini (A ve B değerleri) görüntüle."
-    },
-    {
-      "en": "Enter peak indices to model (e.g., 1,2,5:7 or 'all'). Only baseline-resolved peaks are eligible for TPA.",
-      "ru": "Введите индексы пиков для моделирования (напр. 1,2,5:7 или 'all'). Для TPA подходят только пики, разрешённые по базовой линии.",
-      "tr": "Modellenecek pik indekslerini girin (ör. 1,2,5:7 veya 'all'). TPA için yalnızca taban çizgisi ile ayrılmış pikler uygundur."
     }
   ]
 }

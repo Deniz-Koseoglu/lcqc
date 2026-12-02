@@ -30,47 +30,23 @@ intro_steps_tab7_basic <- function(ns, i18n, input) {
     )
   ))
 
+  # Optimization method
+  steps <- append(steps, list(
+    list(
+      element = paste0("#", ns("symmetry_optmet_div")),
+      intro = i18n$t(
+        "Select the optimization method used for iterative Gaussian fitting, particularly relevant for Total Peak Analysis (TPA)."
+      ),
+      position = "auto"
+    )
+  ))
+
   # Peaks to model
   steps <- append(steps, list(
     list(
       element = paste0("#", ns("peaks_to_model_div")),
       intro = i18n$t(
-        "Specify which detected peaks should be included in the symmetry analysis, using ranges or comma-separated indices."
-      ),
-      position = "auto"
-    )
-  ))
-
-  # Auto critical width toggle
-  steps <- append(steps, list(
-    list(
-      element = paste0("#", ns("auto_crit_width3_div")),
-      intro = i18n$t(
-        "Choose whether the critical width used to define peak boundaries should be determined automatically or entered manually."
-      ),
-      position = "auto"
-    )
-  ))
-
-  # Manual critical width (only if visible)
-  if (isFALSE(input$auto_crit_width_symm)) {
-    steps <- append(steps, list(
-      list(
-        element = paste0("#", ns("symmetry_crit_w_div")),
-        intro = i18n$t(
-          "Enter a manual value for the critical width used to determine peak boundaries."
-        ),
-        position = "auto"
-      )
-    ))
-  }
-
-  # Show widths
-  steps <- append(steps, list(
-    list(
-      element = paste0("#", ns("show_widths_div")),
-      intro = i18n$t(
-        "Enable this option to include peak half-widths and related measurements in the results table."
+        "Specify which detected peaks should be included in the symmetry analysis. Use the buttons below to select peaks."
       ),
       position = "auto"
     )
@@ -99,27 +75,40 @@ intro_steps_tab7_basic <- function(ns, i18n, input) {
   )
 }
 
-intro_steps_tab7_advanced <- function(ns, i18n) {
+intro_steps_tab7_advanced <- function(ns, i18n, input) {
 
   steps <- list()
 
-  # Optimization method
+  # Auto critical width toggle
   steps <- append(steps, list(
     list(
-      element = paste0("#", ns("symmetry_optmet_div")),
+      element = paste0("#", ns("auto_crit_width3_div")),
       intro = i18n$t(
-        "Select the optimization method used for iterative Gaussian fitting, particularly relevant for Total Peak Analysis (TPA)."
+        "Choose whether the critical width should be determined automatically or specified manually."
       ),
       position = "auto"
     )
   ))
 
-  # Representation resolution
+  # Manual critical width (only if visible)
+  if (isFALSE(input$auto_crit_width_symm)) {
+    steps <- append(steps, list(
+      list(
+        element = paste0("#", ns("symmetry_crit_w_div")),
+        intro = i18n$t(
+          "Enter a manual value for the critical width of the FastChrom baselines used in the symmetry calculations."
+        ),
+        position = "auto"
+      )
+    ))
+  }
+
+  # Show widths
   steps <- append(steps, list(
     list(
-      element = paste0("#", ns("symmetry_reprs_div")),
+      element = paste0("#", ns("show_widths_div")),
       intro = i18n$t(
-        "Adjust the resolution used when rendering peak models and plots. Higher values produce smoother curves."
+        "Enable this option to include peak half-widths and related measurements in the results table."
       ),
       position = "auto"
     )

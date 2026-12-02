@@ -108,11 +108,11 @@
     {
       "en": "Select which theoretical plate metrics to use and specify their QC limits.",
       "ru": "Выберите, какие метрики теоретических тарелок использовать, и укажите их пределы QC.",
-      "tr": "Hangi teorik tabaka metriklerinin kullanılacağını seçin ve QC sınırlarını belirtin."
+      "tr": "Hangi teorik plaka metriklerinin kullanılacağını seçin ve QC sınırlarını belirtin."
     },
     {
       "en": "Select which type of chromatogram chart to include in the report.",
-      "ru": "Выберите, какой тип диаграммы хроматограммы включить в отчет.",
+      "ru": "Выберите, какой тип графика хроматограммы включить в отчет.",
       "tr": "Rapora hangi tür kromatogram grafiğinin dahil edileceğini seçin."
     },
     {
@@ -137,8 +137,8 @@
     },
     {
       "en": "Select which asymmetry metrics to use and specify their QC limits. If available, the inclusion of Total Peak Analysis (TPA) plots may also be toggled here.",
-      "ru": "Выберите, какие метрики асимметрии использовать, и укажите их пределы QC. Если доступно, здесь также можно включить или отключить графики Total Peak Analysis (TPA).",
-      "tr": "Hangi asimetri metriklerinin kullanılacağını seçin ve QC sınırlarını belirtin. Varsa, Total Peak Analysis (TPA) grafiklerinin dahil edilmesi de buradan açılıp kapatılabilir."
+      "ru": "Выберите, какие метрики асимметрии использовать, и укажите их пределы QC. Если доступно, здесь также можно включить или отключить графики полного анализа пиков (TPA).",
+      "tr": "Hangi asimetri metriklerinin kullanılacağını seçin ve QC sınırlarını belirtin. Varsa, Toplam Pik Analizi (TPA) grafiklerinin dahil edilmesi de buradan açılıp kapatılabilir."
     }
   ]
 }

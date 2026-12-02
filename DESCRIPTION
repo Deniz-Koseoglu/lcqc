@@ -1,6 +1,6 @@
 Package: lcqc
 Title: Chromatographic Peak Detection, Analysis, and Reporting
-Version: 0.9.7
+Version: 1.0.0
 Authors@R: 
     person("Deniz Can", "Koseoglu", , "denizcan.koseoglu@gmail.com", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-1569-9788"))
@@ -22,60 +22,55 @@ Imports:
     grDevices,
     grid,
     stringr,
-    fs (>= 1.6.3),
     data.table (>= 1.14.8),
     ggplot2 (>= 3.4.4),
-    ggpubr (>= 0.6.0),
     scales (>= 1.2.1),
     nloptr (>= 2.0.3),
     akima (>= 0.6.3.4),
-    quarto (>= 1.5.1),
-    flextable (>= 0.9.5),
-    tibble (>= 3.2.1),
-    knitr (>= 1.45),
     magick (>= 2.9.0),
     rlang,
-    lifecycle,
-    glue
+    lifecycle
 Suggests:
-    devtools (>= 2.4.5),
     callr (>= 3.7.0),
     chromConverter,
     chromote,
+    devtools (>= 2.4.5),
+    DT (>= 0.34.0),
+    flextable (>= 0.9.5),
+    fs (>= 1.6.3),
+    ggpubr (>= 0.6.0),
+    glue,
+    htmltools,
     jsonlite,
+    knitr (>= 1.45),
     ncdf4,
     pdftools,
     pkgload,
+    plotly (>= 4.11.0),
     processx,
     ps,
+    quarto (>= 1.5.1),
     R6,
     RaMS,
     reticulate,
+    rintrojs (>= 0.3.4),
     roxygen2,
     rprojroot,
+    shiny (>= 1.11.1),
+    shiny.i18n (>= 0.3.0),
+    shinyalert (>= 3.1.0),
+    shinyFiles (>= 0.9.3),
+    shinyhelper (>= 0.3.2),
     shinyjs,
     shinytest2,
-    testthat (>= 3.2.0),
-    withr,
-    rmarkdown (>= 2.25),
-    shinyhelper (>= 0.3.2),
-    shiny (>= 1.11.1),
-    shinyalert (>= 3.1.0),
-    shiny.i18n (>= 0.3.0),
-    shinydashboard (>= 0.7.3),
-    shinydashboardPlus (>= 2.0.6),
     shinythemes (>= 1.2.0),
     shinyWidgets (>= 0.9.0),
-    rintrojs (>= 0.3.4),
-    rhandsontable (>= 0.3.8),
-    colourpicker (>= 1.3.0),
+    testthat (>= 3.2.0),
+    tibble (>= 3.2.1),
     V8 (>= 8.0.1),
     waiter (>= 0.2.5.1),
-    plotly(>= 4.11.0),
-    shinyFiles(>= 0.9.3),
-    DT (>= 0.34.0)
-SystemRequirements: Quarto (https://quarto.org/docs/download/; optional, only for the 'quarto' engine of lcqc_render)
-VignetteBuilder: knitr
+    withr
+SystemRequirements: Quarto (https://quarto.org/docs/download/; optional, only for the 'quarto' engine of lcqc_render, together with the suggested packages quarto, flextable, tibble, knitr, glue, ggpubr and fs)
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3

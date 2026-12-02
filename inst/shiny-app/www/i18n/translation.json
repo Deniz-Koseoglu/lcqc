@@ -29,7 +29,7 @@
     {
       "en": "Please select a valid export directory.",
       "tr": "Lütfen geçerli bir dışa aktarma dizini seçin.",
-      "ru": "Пожалуйста, выберите действительный путь экспорта."
+      "ru": "Пожалуйста, выберите действительный каталог экспорта."
     },
     {
       "en": "Exporting Data",
@@ -83,8 +83,8 @@
     },
     {
       "en": "Iterative Curve Fitting",
-      "tr": "İteratif Dekonvolüsyon",
-      "ru": "Итеративная Деконволюция Пиков"
+      "tr": "Yinelemeli Eğri Uydurma",
+      "ru": "Итеративная аппроксимация кривых"
     },
     {
       "en": "Peak Symmetry",
@@ -109,7 +109,7 @@
     {
       "en": "Separation Factors",
       "tr": "Ayırma Faktörleri",
-      "ru": "Факторы разделения"
+      "ru": "Коэффициенты разделения"
     },
     {
       "en": "Additional Performance Metrics",
@@ -129,11 +129,11 @@
     {
       "en": "Output Settings",
       "tr": "Çıktı Ayarları",
-      "ru": "Настройки экспорта"
+      "ru": "Параметры вывода"
     },
     {
       "en": "Plot Format:",
-      "tr": "Çizim Formatı:",
+      "tr": "Grafik Formatı:",
       "ru": "Формат графика:"
     },
     {
@@ -144,7 +144,7 @@
     {
       "en": "Select export directory",
       "tr": "Dışa aktarma dizinini seçin",
-      "ru": "Выберите путь экспорта"
+      "ru": "Выберите каталог экспорта"
     },
     {
       "en": "Cancel",
@@ -154,7 +154,7 @@
     {
       "en": "Export",
       "tr": "Dışa Aktar",
-      "ru": "Экcпорт"
+      "ru": "Экспорт"
     },
     {
       "en": "tab1_help_en",
@@ -963,8 +963,8 @@
     },
     {
       "en": "Check this box to extract the Similarity Table, which is relevant for GC-MS data and provides information on compound identification based on spectral similarity.",
-      "ru": "Установите этот флажок для извлечения таблицы сходства для данных ГХ-МС.",
-      "tr": "GC-MS verileri için Benzerlik Tablosunu çıkarmak için bu kutuyu işaretleyin."
+      "ru": "Установите этот флажок, чтобы извлечь таблицу сходства: она актуальна для данных ГХ-МС и содержит сведения об идентификации соединений по спектральному сходству.",
+      "tr": "GC-MS verileri için geçerli olan ve spektral benzerliğe dayalı bileşik tanımlama bilgisi sağlayan Benzerlik Tablosunu çıkarmak için bu kutuyu işaretleyin."
     },
     {
       "en": "Choose whether to retrieve CAS numbers for identified peaks.",
@@ -978,13 +978,13 @@
     },
     {
       "en": "Define a retention time range to display or process only a specific portion of your chromatogram. Enter the lower and/or upper limits.",
-      "ru": "Определите диапазон времени удерживания для отображения или обработки только определенной части хроматограммы.",
-      "tr": "Kromatogramınızın belirli bir bölümünü görüntülemek için alıkonma süresi aralığı tanımlayın."
+      "ru": "Задайте диапазон времени удерживания, чтобы отображать или обрабатывать только определённую часть хроматограммы. Введите нижний и/или верхний предел.",
+      "tr": "Kromatogramınızın yalnızca belirli bir bölümünü görüntülemek veya işlemek için bir alıkonma süresi aralığı tanımlayın. Alt ve/veya üst sınırı girin."
     },
     {
       "en": "Enable this option to extract the peak table from your Shimadzu file, which contains details about detected peaks like retention time, area, and height.",
-      "ru": "Включите эту опцию для извлечения таблицы пиков из файла Shimadzu.",
-      "tr": "Shimadzu dosyanızdan pik tablosunu çıkarmak için bu seçeneği etkinleştirin."
+      "ru": "Включите эту опцию, чтобы извлечь таблицу пиков из файла Shimadzu; она содержит сведения об обнаруженных пиках: время удерживания, площадь и высоту.",
+      "tr": "Tespit edilen piklerin alıkonma süresi, alan ve yükseklik gibi ayrıntılarını içeren pik tablosunu Shimadzu dosyanızdan çıkarmak için bu seçeneği etkinleştirin."
     },
     {
       "en": "All peak tables found in the loaded file are listed here for selection. A chromatogram without a peak table of its own (for example the Max Plot) starts on 'No peak table'.",
@@ -993,13 +993,13 @@
     },
     {
       "en": "Optionally, enter the lower and/or upper retention time limits to focus your analysis on a specific range of the chromatogram. Data outside this range will be excluded.",
-      "ru": "При необходимости введите пределы времени удерживания, чтобы сфокусировать анализ на определенном диапазоне.",
-      "tr": "Analizinizi belirli bir aralığa odaklamak için alıkonma süresi sınırlarını girin."
+      "ru": "При необходимости введите нижний и/или верхний предел времени удерживания, чтобы сосредоточить анализ на определённом участке хроматограммы. Данные вне этого диапазона исключаются.",
+      "tr": "İsteğe bağlı olarak, analizinizi kromatogramın belirli bir aralığına odaklamak için alt ve/veya üst alıkonma süresi sınırlarını girin. Bu aralığın dışındaki veriler hariç tutulur."
     },
     {
       "en": "Removes all analytically unimportant columns from input. Use with caution as the definition of 'unimportant' is subjective.",
-      "ru": "Удаляет все аналитически незначимые столбцы из входных данных.",
-      "tr": "Girişten tüm analitik olarak önemsiz sütunları kaldırır."
+      "ru": "Удаляет все аналитически незначимые столбцы из входных данных. Используйте осторожно — понятие «незначимый» субъективно.",
+      "tr": "Girdiden analitik açıdan önemsiz tüm sütunları kaldırır. 'Önemsiz' tanımı öznel olduğundan dikkatli kullanın."
     },
     {
       "en": "Select Columns for 'Time' and 'Intensity",
@@ -1008,88 +1008,93 @@
     },
     {
       "en": "Select column and decimal separators here. These are normally detected automatically where set to 'auto'.",
-      "ru": "Выберите разделители столбцов и десятичные разделители здесь.",
-      "tr": "Sütun ve ondalık ayırıcıları burada seçin."
+      "ru": "Здесь выбираются разделитель столбцов и десятичный разделитель. При значении «Автоопределение» они обычно определяются автоматически.",
+      "tr": "Sütun ve ondalık ayırıcıları burada seçin. 'Otomatik algıla' seçiliyken bunlar normalde otomatik olarak belirlenir."
     },
     {
       "en": "Select this to retrieve additional experimental metadata embedded within your Shimadzu file, such as sample names, injection volume, or acquisition parameters.",
-      "ru": "Выберите это для извлечения дополнительных экспериментальных метаданных из файла Shimadzu.",
-      "tr": "Shimadzu dosyanızda gömülü ek deneysel meta verileri almak için bunu seçin."
+      "ru": "Выберите это, чтобы получить дополнительные экспериментальные метаданные из файла Shimadzu, например названия образцов, объём ввода или параметры регистрации.",
+      "tr": "Shimadzu dosyanızda gömülü numune adları, enjeksiyon hacmi veya veri toplama parametreleri gibi ek deneysel meta verileri almak için bunu seçin."
     },
     {
       "en": "Upload your chromatography data here in CSV format. Ensure your file contains columns for both time and intensity.",
-      "ru": "Загрузите ваши хроматографические данные в формате CSV.",
-      "tr": "Kromatografi verilerinizi CSV formatında yükleyin."
+      "ru": "Загрузите здесь хроматографические данные в формате CSV. Файл должен содержать столбцы времени и интенсивности.",
+      "tr": "Kromatografi verilerinizi buraya CSV formatında yükleyin. Dosyanızın hem zaman hem de yoğunluk sütunları içerdiğinden emin olun."
+    },
+    {
+      "en": "Choose whether to retrieve and list the peak names stored in the file's peak table (available for GC and LC data).",
+      "ru": "Выберите, нужно ли извлекать и отображать названия пиков, сохранённые в таблице пиков файла (доступно для данных ГХ и ЖХ).",
+      "tr": "Dosyanın pik tablosunda kayıtlı pik adlarının alınıp listelenmesini seçin (GC ve LC verileri için kullanılabilir)."
     },
     {
       "en": "Adjust the 'Alpha' parameter, which is a high-pass filter parameter controlling the smoothness of the baseline.",
-      "ru": "Настройте параметр 'Alpha', контролирующий гладкость базовой линии.",
-      "tr": "Baz çizgisinin yumuşaklığını kontrol eden 'Alpha' parametresini ayarlayın."
+      "ru": "Настройте параметр «Альфа» — параметр фильтра высоких частот, от которого зависит гладкость базовой линии.",
+      "tr": "Baz çizgisinin düzgünlüğünü kontrol eden yüksek geçiren filtre parametresi 'Alfa'yı ayarlayın."
     },
     {
       "en": "Adjust the 'Eta' parameter, which is a convergence criterion. Lower values lead to higher precision but longer computation times.",
-      "ru": "Настройте параметр 'Eta', который является критерием сходимости.",
-      "tr": "Yakınsama kriteri olan 'Eta' parametresini ayarlayın."
+      "ru": "Настройте параметр «Eta» — критерий сходимости. Меньшие значения дают более высокую точность, но увеличивают время вычислений.",
+      "tr": "Yakınsama kriteri olan 'Eta' parametresini ayarlayın. Daha düşük değerler daha yüksek hassasiyet sağlar ancak hesaplama süresini uzatır."
     },
     {
       "en": "Adjust the 'Lambda' parameter, which controls the smoothness of the baseline. Higher values result in a smoother baseline.",
-      "ru": "Настройте параметр 'Lambda', который контролирует гладкость базовой линии.",
-      "tr": "Baz çizgisinin yumuşaklığını kontrol eden 'Lambda' parametresini ayarlayın."
+      "ru": "Настройте параметр «Лямбда», который определяет гладкость базовой линии. Большие значения дают более гладкую базовую линию.",
+      "tr": "Baz çizgisinin düzgünlüğünü kontrol eden 'Lambda' parametresini ayarlayın. Daha yüksek değerler daha düzgün bir baz çizgisi verir."
     },
     {
       "en": "Adjust the 'bfrac' parameter, representing the fraction of low-intensity fragments assumed to be part of the baseline.",
-      "ru": "Настройте параметр 'bfrac', представляющий долю фрагментов низкой интенсивности.",
-      "tr": "Düşük yoğunluklu fragmanların oranını temsil eden 'bfrac' parametresini ayarlayın."
+      "ru": "Настройте параметр «Доля базовой линии» (bfrac) — долю фрагментов низкой интенсивности, которые считаются частью базовой линии.",
+      "tr": "Baz çizgisinin parçası kabul edilen düşük yoğunluklu parçaların oranını temsil eden 'Temel Çizgi Oranı' (bfrac) parametresini ayarlayın."
     },
     {
       "en": "Adjust the 'p' parameter, which controls the asymmetry of the weighting. Values closer to 0.001 are suitable for positive peaks, and values closer to 0.999 for negative peaks.",
-      "ru": "Настройте параметр 'p', который контролирует асимметрию взвешивания.",
-      "tr": "Ağırlıklandırmanın asimetrisini kontrol eden 'p' parametresini ayarlayın."
+      "ru": "Настройте параметр «p», который определяет асимметрию взвешивания. Значения, близкие к 0,001, подходят для положительных пиков, а близкие к 0,999 — для отрицательных.",
+      "tr": "Ağırlıklandırmanın asimetrisini kontrol eden 'p' parametresini ayarlayın. 0,001'e yakın değerler pozitif pikler, 0,999'a yakın değerler negatif pikler için uygundur."
     },
     {
       "en": "Check this box to remove negative values from the corrected signal, ensuring the baseline does not go above the original signal.",
-      "ru": "Установите этот флажок, чтобы удалить отрицательные значения из скорректированного сигнала.",
-      "tr": "Düzeltilmiş sinyalden negatif değerleri kaldırmak için bu kutuyu işaretleyin."
+      "ru": "Установите этот флажок, чтобы удалить отрицательные значения из скорректированного сигнала, чтобы базовая линия не поднималась выше исходного сигнала.",
+      "tr": "Düzeltilmiş sinyaldeki negatif değerleri kaldırıp baz çizgisinin orijinal sinyalin üstüne çıkmamasını sağlamak için bu kutuyu işaretleyin."
     },
     {
       "en": "Click this button to apply the selected baseline correction method or to skip it if 'None' is chosen.",
-      "ru": "Нажмите эту кнопку, чтобы применить метод коррекции базовой линии.",
-      "tr": "Baz çizgisi düzeltme yöntemini uygulamak için bu düğmeye tıklayın."
+      "ru": "Нажмите эту кнопку, чтобы применить выбранный метод коррекции базовой линии или пропустить коррекцию, если выбрано «Не выбран».",
+      "tr": "Seçilen baz çizgisi düzeltme yöntemini uygulamak veya 'Seçilmemiş' seçiliyse bu adımı atlamak için bu düğmeye tıklayın."
     },
     {
       "en": "Define the signal window size in data points. This influences how local features are considered.",
-      "ru": "Определите размер окна сигнала в точках данных.",
-      "tr": "Sinyal pencere boyutunu veri noktaları cinsinden tanımlayın."
+      "ru": "Задайте размер окна сигнала в точках данных. Он влияет на то, как учитываются локальные особенности.",
+      "tr": "Sinyal pencere boyutunu veri noktası cinsinden tanımlayın. Bu, yerel özelliklerin nasıl değerlendirileceğini etkiler."
     },
     {
       "en": "Select the desired baseline correction method from the dropdown. Choose 'None' to skip baseline correction.",
-      "ru": "Выберите метод коррекции базовой линии из выпадающего списка.",
-      "tr": "Açılır menüden baz çizgisi düzeltme yöntemini seçin."
+      "ru": "Выберите метод коррекции базовой линии из выпадающего списка. Выберите «Не выбран», чтобы пропустить коррекцию базовой линии.",
+      "tr": "Açılır menüden istediğiniz baz çizgisi düzeltme yöntemini seçin. Baz çizgisi düzeltmesini atlamak için 'Seçilmemiş' seçeneğini seçin."
     },
     {
       "en": "Select the fitting method for the baseline: 'linear' for faster computation or 'cubic' for a more flexible fit.",
-      "ru": "Выберите метод аппроксимации базовой линии: 'линейный' или 'кубический'.",
-      "tr": "Baz çizgisi için uydurma yöntemini seçin: 'doğrusal' veya 'kübik'."
+      "ru": "Выберите метод аппроксимации базовой линии: «Линейный» — для более быстрого расчёта или «Кубический» — для более гибкой аппроксимации.",
+      "tr": "Baz çizgisi için uydurma yöntemini seçin: daha hızlı hesaplama için 'Doğrusal' veya daha esnek bir uyum için 'Kübik'."
     },
     {
       "en": "Set the 'Degree' of the polynomial fit. A higher degree allows for more complex baseline shapes but can also lead to overfitting.",
-      "ru": "Установите 'Степень' полиномиальной аппроксимации.",
-      "tr": "Polinom uydurmasının 'Derecesini' ayarlayın."
+      "ru": "Задайте «Степень» полиномиальной аппроксимации. Более высокая степень позволяет описывать более сложную форму базовой линии, но может привести к переобучению.",
+      "tr": "Polinom uydurmasının 'Derece'sini ayarlayın. Daha yüksek bir derece daha karmaşık baz çizgisi şekillerine olanak tanır, ancak aşırı uyuma da yol açabilir."
     },
     {
       "en": "Set the maximum number of iterations for the algorithm to run. Increase this if the baseline is not converging properly.",
-      "ru": "Установите максимальное количество итераций для алгоритма.",
-      "tr": "Algoritma için maksimum iterasyon sayısını ayarlayın."
+      "ru": "Задайте максимальное количество итераций алгоритма. Увеличьте его, если базовая линия не сходится должным образом.",
+      "tr": "Algoritmanın en fazla kaç yineleme çalışacağını ayarlayın. Baz çizgisi düzgün yakınsamıyorsa bunu artırın."
     },
     {
       "en": "Set the number of segments to divide the filtered signal into for baseline calculation.",
-      "ru": "Установите количество сегментов для разделения сигнала.",
-      "tr": "Sinyalin bölüneceği segment sayısını ayarlayın."
+      "ru": "Задайте количество сегментов, на которые делится отфильтрованный сигнал для расчёта базовой линии.",
+      "tr": "Baz çizgisi hesabı için filtrelenmiş sinyalin bölüneceği segment sayısını ayarlayın."
     },
     {
       "en": "This displays the currently selected baseline correction method from the Basic tab.",
-      "ru": "Здесь отображается текущий метод коррекции базовой линии.",
-      "tr": "Seçili baz çizgisi düzeltme yöntemini görüntüler."
+      "ru": "Здесь отображается метод коррекции базовой линии, выбранный на вкладке «Базовый».",
+      "tr": "Temel sekmesinde seçilen baz çizgisi düzeltme yöntemini görüntüler."
     },
     {
       "en": "Eta",
@@ -1098,8 +1103,8 @@
     },
     {
       "en": "After selecting your desired method, click this button to apply smoothing. If 'None' is selected, this button will allow you to skip the smoothing step and proceed to peak detection.",
-      "ru": "После выбора метода нажмите эту кнопку для применения сглаживания.",
-      "tr": "Yumuşatma uygulamak için bu düğmeye tıklayın."
+      "ru": "Выбрав метод, нажмите эту кнопку, чтобы применить сглаживание. Если выбрано «Не выбран», эта кнопка позволяет пропустить этап сглаживания и перейти к обнаружению пиков.",
+      "tr": "İstediğiniz yöntemi seçtikten sonra yumuşatmayı uygulamak için bu düğmeye tıklayın. 'Seçilmemiş' seçiliyse bu düğme yumuşatma adımını atlayıp pik algılamaya geçmenizi sağlar."
     },
     {
       "en": "Apply or skip smoothing using these settings.",
@@ -1118,23 +1123,23 @@
     },
     {
       "en": "Select a derivative smoothing method from this dropdown. Options include 'None', 'Rectangular', or 'Triangular'. Your selection here will determine the smoothing algorithm applied.",
-      "ru": "Выберите метод сглаживания производной из этого списка.",
-      "tr": "Bu açılır menüden bir türev yumuşatma yöntemi seçin."
+      "ru": "Выберите метод сглаживания производной из этого списка: «Не выбран», «Прямоугольный» или «Треугольный». От выбора зависит применяемый алгоритм сглаживания.",
+      "tr": "Bu açılır menüden bir türev yumuşatma yöntemi seçin: 'Seçilmemiş', 'Dikdörtgen' veya 'Üçgen'. Buradaki seçiminiz uygulanacak yumuşatma algoritmasını belirler."
     },
     {
       "en": "Select a signal smoothing method from this dropdown. Options include 'None', 'Rectangular', 'Triangular', and two types of Savitzky-Golay filters. Your selection here will determine the smoothing algorithm applied.",
-      "ru": "Выберите метод сглаживания сигнала из этого списка.",
-      "tr": "Bu açılır menüden bir sinyal yumuşatma yöntemi seçin."
+      "ru": "Выберите метод сглаживания сигнала из этого списка: «Не выбран», «Прямоугольный», «Треугольный» или один из двух фильтров Савицкого–Голея. От выбора зависит применяемый алгоритм сглаживания.",
+      "tr": "Bu açılır menüden bir sinyal yumuşatma yöntemi seçin: 'Seçilmemiş', 'Dikdörtgen', 'Üçgen' veya iki Savitzky-Golay filtresinden biri. Buradaki seçiminiz uygulanacak yumuşatma algoritmasını belirler."
     },
     {
       "en": "This displays the currently selected smoothing method. You can change the method in the 'Basic' tab.",
-      "ru": "Здесь отображается текущий метод сглаживания.",
-      "tr": "Seçili mevcut yumuşatma yöntemini görüntüler."
+      "ru": "Здесь отображается текущий метод сглаживания. Изменить метод можно на вкладке «Базовый».",
+      "tr": "Seçili yumuşatma yöntemini görüntüler. Yöntemi 'Temel' sekmesinden değiştirebilirsiniz."
     },
     {
       "en": "Toggle this on to automatically estimate the optimal number of smoothing points and passes based on average peak width and other factors.",
-      "ru": "Включите это для автоматической оценки оптимального количества точек сглаживания.",
-      "tr": "Optimal yumuşatma noktası sayısını otomatik olarak tahmin etmek için bunu açın."
+      "ru": "Включите, чтобы автоматически оценивать оптимальное число точек и проходов сглаживания на основе средней ширины пика и других факторов.",
+      "tr": "Ortalama pik genişliği ve diğer faktörlere göre optimum yumuşatma noktası ve geçiş sayısını otomatik olarak tahmin etmek için bunu açın."
     },
     {
       "en": "Adjust sensitivity parameters that control how aggressively peaks are detected.",
@@ -1179,17 +1184,12 @@
     {
       "en": "Enable or disable FastChrom baseline correction for complex chromatograms.",
       "ru": "Включите или отключите коррекцию базовой линии FastChrom для сложных хроматограмм.",
-      "tr": "Karmaşık kromatogramlar için FastChrom baz çizgisi düzeltmesini etkinleştirin veya devre dışı bırakın."
+      "tr": "Karmaşık kromatogramlar için FastChrom taban çizgisi düzeltmesini etkinleştirin veya devre dışı bırakın."
     },
     {
       "en": "Manually specify a fixed amplitude threshold for peak detection.",
       "ru": "Вручную укажите фиксированный порог амплитуды для обнаружения пиков.",
       "tr": "Pik tespiti için sabit bir genlik eşiğini manuel olarak belirtin."
-    },
-    {
-      "en": "Optionally combine a second derivative-based method to improve robustness.",
-      "ru": "При необходимости объедините метод на основе второй производной для повышения устойчивости.",
-      "tr": "İsteğe bağlı olarak sağlamlığı artırmak için ikinci türev tabanlı bir yöntemi birleştirin."
     },
     {
       "en": "Select the automatic method used to determine the amplitude threshold.",
@@ -1204,7 +1204,7 @@
     {
       "en": "Specify the critical width used by FastChrom for baseline correction.",
       "ru": "Укажите критическую ширину, используемую FastChrom для коррекции базовой линии.",
-      "tr": "FastChrom tarafından baz çizgisi düzeltmesi için kullanılan kritik genişliği belirtin."
+      "tr": "FastChrom tarafından taban çizgisi düzeltmesi için kullanılan kritik genişliği belirtin."
     },
     {
       "en": "Specify how the rejection filters are combined logically when determining which peaks to discard. Height and S/N ratio filters are applied before peak classification, while peak width and area filters are applied afterwards.",
@@ -1212,9 +1212,14 @@
       "tr": "Hangi piklerin atılacağı belirlenirken reddetme filtrelerinin mantıksal olarak nasıl birleştirileceğini belirtin. Yükseklik ve S/N oranı filtreleri pik sınıflandırmasından önce, pik genişliği ve alan filtreleri ise sonra uygulanır."
     },
     {
+      "en": "Optionally remove outliers from the derivative noise before the derivative thresholds are calculated.",
+      "ru": "При необходимости удалите выбросы из шума производных перед расчётом порогов производных.",
+      "tr": "İsteğe bağlı olarak, türev eşikleri hesaplanmadan önce türev gürültüsündeki aykırı değerleri kaldırın."
+    },
+    {
       "en": "Adjust the Skim Ratio criterion to control how aggressively parent-child peak pairs are skimmed.",
-      "ru": "Настройте критерий Skim Ratio для контроля того, насколько агрессивно скиммируются пары родительских и дочерних пиков.",
-      "tr": "Ana-alt pik çiftlerinin ne kadar agresif ayıklandığını kontrol etmek için Skim Ratio kriterini ayarlayın."
+      "ru": "Настройте коэффициент срезания, определяющий, насколько охотно срезаются пары родительского и дочернего пиков.",
+      "tr": "Ana-alt pik çiftlerinin ne kadar kolay sıyrılacağını belirlemek için Sıyırma Oranı kriterini ayarlayın."
     },
     {
       "en": "Apply the advanced integration parameters to process your data.",
@@ -1238,8 +1243,8 @@
     },
     {
       "en": "Select the desired integration method from the dropdown. Options include Gaussian skim, perpendicular drop, tangent skim, and exponential skim.",
-      "ru": "Выберите желаемый метод интеграции из выпадающего списка. Варианты включают гауссов скимминг, перпендикулярный спуск, тангенциальный скимминг и экспоненциальный скимминг.",
-      "tr": "Açılır menüden istenen entegrasyon yöntemini seçin. Seçenekler Gauss ayıklama, dik düşüm, teğet ayıklama ve üstel ayıklamayı içerir."
+      "ru": "Выберите желаемый метод интеграции из выпадающего списка. Варианты: гауссово срезание, опускание перпендикуляра, срезание по касательной и экспоненциальное срезание.",
+      "tr": "Açılır menüden istenen entegrasyon yöntemini seçin. Seçenekler Gauss sıyırma, dik düşüş, teğet sıyırma ve üstel sıyırmadır."
     },
     {
       "en": "Set the Dyson Criterion used to resolve overlapping peaks during integration.",
@@ -1248,13 +1253,8 @@
     },
     {
       "en": "This displays the currently selected integration method from the Basic tab.",
-      "ru": "Здесь отображается текущий выбранный метод интеграции из вкладки 'Базовые'.",
+      "ru": "Здесь отображается текущий выбранный метод интеграции на вкладке «Базовый».",
       "tr": "Bu, Temel sekmesinden seçili mevcut entegrasyon yöntemini görüntüler."
-    },
-    {
-      "en": "Enter a manual value for the critical width used to define peak groups for deconvolution.",
-      "ru": "Введите ручное значение критической ширины, используемой для определения групп пиков при деконволюции.",
-      "tr": "Dekonvolüsyon için pik gruplarını tanımlamada kullanılan kritik genişlik için manuel bir değer girin."
     },
     {
       "en": "Click this button to apply the selected deconvolution settings to your data.",
@@ -1272,9 +1272,14 @@
       "tr": "Verilerinizi işlemek için gelişmiş dekonvolüsyon parametrelerini uygulayın."
     },
     {
-      "en": "Enter a manual value for the critical width used to determine peak boundaries.",
-      "ru": "Введите ручное значение критической ширины, используемой для определения границ пиков.",
-      "tr": "Pik sınırlarını belirlemek için kullanılan kritik genişlik için manuel bir değer girin."
+      "en": "Enter a manual value for the critical width of the FastChrom baselines used in deconvolution.",
+      "ru": "Введите вручную значение критической ширины базовых линий FastChrom, используемых при деконволюции.",
+      "tr": "Dekonvolüsyonda kullanılan FastChrom taban çizgilerinin kritik genişliği için manuel bir değer girin."
+    },
+    {
+      "en": "Enter a manual value for the critical width of the FastChrom baselines used in the symmetry calculations.",
+      "ru": "Введите вручную значение критической ширины базовых линий FastChrom, используемых при расчёте симметрии.",
+      "tr": "Simetri hesaplamalarında kullanılan FastChrom taban çizgilerinin kritik genişliği için manuel bir değer girin."
     },
     {
       "en": "Enable this option to include peak half-widths and related measurements in the results table.",
@@ -1285,11 +1290,6 @@
       "en": "Click this button to apply the selected peak symmetry calculations to your data.",
       "ru": "Нажмите эту кнопку, чтобы применить выбранные расчёты симметрии пиков к вашим данным.",
       "tr": "Seçilen pik simetrisi hesaplamalarını verilerinize uygulamak için bu düğmeye tıklayın."
-    },
-    {
-      "en": "Adjust the resolution used when rendering peak models and plots. Higher values produce smoother curves.",
-      "ru": "Настройте разрешение, используемое при построении моделей пиков и графиков. Более высокие значения дают более гладкие кривые.",
-      "tr": "Pik modelleri ve grafikler oluşturulurken kullanılan çözünürlüğü ayarlayın. Daha yüksek değerler daha düzgün eğriler üretir."
     },
     {
       "en": "Apply the advanced peak symmetry settings to model your data.",
@@ -1308,13 +1308,13 @@
     },
     {
       "en": "Calculate the separation factor.",
-      "ru": "Рассчитайте фактор разделения.",
+      "ru": "Рассчитайте коэффициент разделения.",
       "tr": "Ayırma faktörünü hesaplayın."
     },
     {
       "en": "Calculate theoretical plates and related metrics.",
       "ru": "Рассчитайте теоретические тарелки и связанные метрики.",
-      "tr": "Teorik tabakaları ve ilgili metrikleri hesaplayın."
+      "tr": "Teorik plakaları ve ilgili metrikleri hesaplayın."
     },
     {
       "en": "Choose the resolution calculation method.",
@@ -1378,7 +1378,7 @@
     },
     {
       "en": "Enter the flow rate of the mobile phase in mL/min. This is required for packing porosity, specific permeability, and flow resistance calculations.",
-      "ru": "Введите скорость потока подвижной фазы в мл/мин. Это необходимо для расчета пористости упаковки, удельной проницаемости и сопротивления потоку.",
+      "ru": "Введите скорость потока подвижной фазы в мл/мин. Это необходимо для расчета пористости насадки, удельной проницаемости и сопротивления потоку.",
       "tr": "Mobil fazın akış hızını mL/dk cinsinden girin. Bu, dolgu gözenekliliği, özgül geçirgenlik ve akış direnci hesaplamaları için gereklidir."
     },
     {
@@ -1393,7 +1393,7 @@
     },
     {
       "en": "Enter the stationary phase particle size in micrometers.",
-      "ru": "Введите размер частиц стационарной фазы в микрометрах.",
+      "ru": "Введите размер частиц неподвижной фазы в микрометрах.",
       "tr": "Sabit faz partikül boyutunu mikrometre cinsinden girin."
     },
     {
@@ -1584,11 +1584,11 @@
     {
       "en": "Select which theoretical plate metrics to use and specify their QC limits.",
       "ru": "Выберите, какие метрики теоретических тарелок использовать, и укажите их пределы QC.",
-      "tr": "Hangi teorik tabaka metriklerinin kullanılacağını seçin ve QC sınırlarını belirtin."
+      "tr": "Hangi teorik plaka metriklerinin kullanılacağını seçin ve QC sınırlarını belirtin."
     },
     {
       "en": "Select which type of chromatogram chart to include in the report.",
-      "ru": "Выберите, какой тип диаграммы хроматограммы включить в отчет.",
+      "ru": "Выберите, какой тип графика хроматограммы включить в отчет.",
       "tr": "Rapora hangi tür kromatogram grafiğinin dahil edileceğini seçin."
     },
     {
@@ -1613,8 +1613,8 @@
     },
     {
       "en": "Select which asymmetry metrics to use and specify their QC limits. If available, the inclusion of Total Peak Analysis (TPA) plots may also be toggled here.",
-      "ru": "Выберите, какие метрики асимметрии использовать, и укажите их пределы QC. Если доступно, здесь также можно включить или отключить графики Total Peak Analysis (TPA).",
-      "tr": "Hangi asimetri metriklerinin kullanılacağını seçin ve QC sınırlarını belirtin. Varsa, Total Peak Analysis (TPA) grafiklerinin dahil edilmesi de buradan açılıp kapatılabilir."
+      "ru": "Выберите, какие метрики асимметрии использовать, и укажите их пределы QC. Если доступно, здесь также можно включить или отключить графики полного анализа пиков (TPA).",
+      "tr": "Hangi asimetri metriklerinin kullanılacağını seçin ve QC sınırlarını belirtin. Varsa, Toplam Pik Analizi (TPA) grafiklerinin dahil edilmesi de buradan açılıp kapatılabilir."
     },
     {
       "en": "About LCQC",
@@ -1800,11 +1800,6 @@
       "en": "Choose the column from your CSV file that contains the intensity (or abundance) values corresponding to your chromatogram signal.",
       "ru": "Выберите столбец из CSV-файла, содержащий значения интенсивности (или обилия), соответствующие сигналу хроматограммы.",
       "tr": "CSV dosyanızdan kromatogram sinyalinize karşılık gelen yoğunluk (veya bolluk) değerlerini içeren sütunu seçin."
-    },
-    {
-      "en": "Choose whether to retrieve and list peak names (GC-MS only).",
-      "ru": "Выберите, следует ли получать и отображать названия пиков (только для ГХ-МС).",
-      "tr": "Pik adlarının alınıp listelenmesinin gerekip gerekmediğini seçin (yalnızca GC-MS)."
     },
     {
       "en": "DEBUG: ERROR - The chromatogram plotting data (chrom_plot) is NULL.",
@@ -2172,11 +2167,6 @@
       "tr": "Tüm çiftler silindi."
     },
     {
-      "en": "Critical Width — smallest peak width (in chromatogram points) considered valid; baseline regions are calculated using this as the minimum peak-width threshold",
-      "ru": "Критическая ширина — наименьшая ширина пика (в точках хроматограммы), считающаяся допустимой; используется как минимальный пороговый параметр ширины пика при расчёте базовой линии",
-      "tr": "Kritik Genişlik — geçerli sayılan en küçük pik genişliği (kromatogram noktası cinsinden); taban çizgisi bölgeleri bu değer minimum pik-genişliği eşiği olarak alınarak hesaplanır"
-    },
-    {
       "en": "Select All",
       "ru": "Выбрать всё",
       "tr": "Tümünü Seç"
@@ -2322,11 +2312,6 @@
       "tr": "Sıcaklık (°C) — viskozite hesaplaması için mobil faz sıcaklığı. Geçerli aralık seçilen mobil faz bileşenlerine göre dinamik olarak belirlenir (bileşenlerin Vogel + DIPPR105 sıcaklık aralıklarının en kısıtlayıcı kesişimi; sulu ikili karışımlar için deneysel interpolasyon tablosunun aralığı geçerlidir)."
     },
     {
-      "en": "Critical Width — smallest peak width (in chromatogram points) considered valid. Valid range: 1 to the maximum peak width from the Peak Table.",
-      "ru": "Критическая ширина — наименьшая ширина пика (в точках хроматограммы), считающаяся допустимой. Допустимый диапазон: от 1 до максимальной ширины пика из таблицы пиков.",
-      "tr": "Kritik Genişlik — geçerli sayılan en küçük pik genişliği (kromatogram noktası cinsinden). Geçerli aralık: 1 ile Pik Tablosundaki maksimum pik genişliği arasında."
-    },
-    {
       "en": "Total Fraction",
       "ru": "Сумма долей",
       "tr": "Toplam Fraksiyon"
@@ -2377,24 +2362,9 @@
       "tr": "EP — Avrupa Farmakopesi teorik tabaka sayısı. N = 5,54 × (tR / W½)², yarı yükseklikteki pik genişliği kullanılarak."
     },
     {
-      "en": "AH — Plate count using the Asymmetric Height method (peak width at 10% height with asymmetry correction).",
-      "ru": "AH — число тарелок по методу асимметричной высоты (ширина пика на 10% высоты с поправкой на асимметрию).",
-      "tr": "AH — Asimetrik Yükseklik yöntemi ile tabaka sayısı (10% yükseklikte pik genişliği, asimetri düzeltmesi ile)."
-    },
-    {
-      "en": "S5 — Plate count using sigma at 5σ peak width (statistical moments method).",
-      "ru": "S5 — число тарелок по сигме при ширине пика в 5σ (метод статистических моментов).",
-      "tr": "S5 — 5σ pik genişliğinde sigma kullanılarak tabaka sayısı (istatistiksel momentler yöntemi)."
-    },
-    {
       "en": "EMG — Plate count from the Exponentially Modified Gaussian model (Foley-Dorsey).",
       "ru": "EMG — число тарелок по модели экспоненциально модифицированной гауссианы (Foley-Dorsey).",
       "tr": "EMG — Üstel Modifiye Gaussian modelinden tabaka sayısı (Foley-Dorsey)."
-    },
-    {
-      "en": "As — USP asymmetry factor. (a + b) / 2a, measured at 5% peak height. Ideal range: 0.8 – 1.2.",
-      "ru": "As — фактор асимметрии USP. (a + b) / 2a, измеряется на 5% высоты пика. Идеальный диапазон: 0,8 – 1,2.",
-      "tr": "As — USP asimetri faktörü. (a + b) / 2a, %5 pik yüksekliğinde ölçülür. İdeal aralık: 0,8 – 1,2."
     },
     {
       "en": "Tf — USP tailing factor. (a + b) / 2a, measured at 5% peak height by USP <621>. Ideal range: 0.8 – 1.2.",
@@ -3004,7 +2974,7 @@
     {
       "en": "No peak names data available.",
       "ru": "Нет данных названий пиков.",
-      "tr": "Pik adlari bulunamadı."
+      "tr": "Pik adları bulunamadı."
     },
     {
       "en": "Copied!",
@@ -3224,7 +3194,7 @@
     {
       "en": "No peak with a clear start and end could be found in the selected data (every candidate peak lacks a signal maximum or an inflection point on one side). Try a wider retention time range, a different smoothing setting, or lower peak detection sensitivity values.",
       "ru": "В выбранных данных не найдено ни одного пика с чётким началом и концом (у каждого пика-кандидата нет максимума сигнала или точки перегиба с одной из сторон). Попробуйте расширить диапазон времени удерживания, изменить параметры сглаживания или уменьшить значения чувствительности обнаружения пиков.",
-      "tr": "Seçilen verilerde başlangıcı ve bitişi belirgin bir pik bulunamadı (her aday pikte sinyal maksimumu veya bir taraftaki bükülme noktası eksik). Daha geniş bir alıkonma süresi aralığı, farklı bir yumuşatma ayarı veya daha düşük pik tespiti hassasiyet değerleri deneyin."
+      "tr": "Seçilen verilerde başlangıcı ve bitişi belirgin bir pik bulunamadı (her aday pikte sinyal maksimumu veya bir taraftaki dönüm noktası eksik). Daha geniş bir alıkonma süresi aralığı, farklı bir yumuşatma ayarı veya daha düşük pik tespiti hassasiyet değerleri deneyin."
     },
     {
       "en": "The minimum height and signal-to-noise filters removed all peaks. Lower these thresholds (or switch them off) and run peak detection again.",
@@ -3443,7 +3413,7 @@
     },
     {
       "en": "Calculating Separation Factors",
-      "ru": "Расчет факторов разделения",
+      "ru": "Расчет коэффициентов разделения",
       "tr": "Ayırma Faktörleri Hesaplanıyor"
     },
     {
@@ -3478,7 +3448,7 @@
     },
     {
       "en": "Error calculating separation factors:",
-      "ru": "Ошибка при расчете факторов разделения:",
+      "ru": "Ошибка при расчете коэффициентов разделения:",
       "tr": "Ayırma faktörleri hesaplama hatası:"
     },
     {
@@ -3504,7 +3474,7 @@
     {
       "en": "Invalid dead time peak index for Theoretical Plates.",
       "ru": "Неверный индекс пика мертвого времени для теоретических тарелок.",
-      "tr": "Teorik Tabakalar için geçersiz ölü zaman pik indeksi."
+      "tr": "Teorik Plakalar için geçersiz ölü zaman pik indeksi."
     },
     {
       "en": "Mobile phase components",
@@ -3515,11 +3485,6 @@
       "en": "Only MeOH-H2O and MeCN-H2O aqueous mixtures are presently allowed!",
       "ru": "В настоящее время допускаются только водные смеси MeOH-H2O и MeCN-H2O!",
       "tr": "Şu anda yalnızca MeOH-H2O ve MeCN-H2O sulu karışımlarına izin verilmektedir!"
-    },
-    {
-      "en": "Particle diameter is required for HETP calculation.",
-      "ru": "Для расчета ВЭТТ требуется диаметр частицы.",
-      "tr": "HETP hesaplaması için partikül çapı gereklidir."
     },
     {
       "en": "Peaks 1 and Peaks 2 must have equal length!",
@@ -3588,7 +3553,7 @@
     },
     {
       "en": "Separation factors need at least three peaks after the dead-time peak. Select more peaks, or enter the dead time in minutes.",
-      "ru": "Для расчета факторов разделения нужно не менее трёх пиков после пика мертвого времени. Выберите больше пиков или введите мертвое время в минутах.",
+      "ru": "Для расчета коэффициентов разделения нужно не менее трёх пиков после пика мертвого времени. Выберите больше пиков или введите мертвое время в минутах.",
       "tr": "Ayırma faktörleri için ölü zaman pikinden sonra en az üç pik gerekir. Daha fazla pik seçin veya ölü zamanı dakika cinsinden girin."
     },
     {
@@ -3598,7 +3563,7 @@
     },
     {
       "en": "Separation factors need at least two peaks that elute after the dead time.",
-      "ru": "Для расчета факторов разделения нужно не менее двух пиков, которые элюируются после мертвого времени.",
+      "ru": "Для расчета коэффициентов разделения нужно не менее двух пиков, которые элюируются после мертвого времени.",
       "tr": "Ayırma faktörleri için ölü zamandan sonra elüe olan en az iki pik gerekir."
     },
     {
@@ -3607,13 +3572,18 @@
       "tr": "Ölü zaman bir pikten alındığında alıkonma faktörleri için en az iki pik gerekir. Bunun yerine ölü zamanı dakika cinsinden girin."
     },
     {
+      "en": "Particle diameter is required for the reduced plate height (h) calculation.",
+      "ru": "Для расчёта приведённой высоты тарелки (h) требуется диаметр частиц.",
+      "tr": "İndirgenmiş tabaka yüksekliği (h) hesaplaması için partikül çapı gereklidir."
+    },
+    {
       "en": ". Only valid indices will be used.",
       "ru": ". Будут использованы только допустимые индексы.",
       "tr": ". Yalnızca geçerli indeksler kullanılacaktır."
     },
     {
       "en": "Error creating export directory:",
-      "ru": "Ошибка при создании директории экспорта:",
+      "ru": "Ошибка при создании каталога экспорта:",
       "tr": "Dışa aktarma dizini oluşturma hatası:"
     },
     {
@@ -3633,7 +3603,7 @@
     },
     {
       "en": "Export directory is not writable. Please choose a different location.",
-      "ru": "Директория экспорта недоступна для записи. Выберите другое расположение.",
+      "ru": "Каталог экспорта недоступен для записи. Выберите другое расположение.",
       "tr": "Dışa aktarma dizini yazılabilir değil. Lütfen farklı bir konum seçin."
     },
     {
@@ -3658,7 +3628,7 @@
     },
     {
       "en": "Please specify an export directory.",
-      "ru": "Укажите директорию для экспорта.",
+      "ru": "Укажите каталог для экспорта.",
       "tr": "Lütfen bir dışa aktarma dizini belirtin."
     },
     {
@@ -3694,7 +3664,7 @@
     {
       "en": "Theoretical plate data is missing.",
       "ru": "Данные теоретических тарелок отсутствуют.",
-      "tr": "Teorik tabaka verisi eksik."
+      "tr": "Teorik plaka verisi eksik."
     },
     {
       "en": "Upload Custom Logo",
@@ -3782,7 +3752,7 @@
       "tr": "Pik tespitli kromatogram (pik işaretleriyle)"
     },
     {
-      "en": "Savitsky-Golay smoothing is not supported for derivatives! Use methods 'Triangular' or 'Rectangular' instead.",
+      "en": "Savitzky-Golay smoothing is not supported for derivatives! Use methods 'Triangular' or 'Rectangular' instead.",
       "ru": "Сглаживание Савицкого-Голея не поддерживается для производных! Вместо этого используйте методы 'Треугольный' или 'Прямоугольный'.",
       "tr": "Savitzky-Golay yumuşatması türevler için desteklenmiyor! Bunun yerine 'Üçgen' veya 'Dikdörtgen' yöntemlerini kullanın."
     },
@@ -3939,7 +3909,7 @@
     {
       "en": "Select Modules to Import or Load Defaults",
       "ru": "Выберите модули для импорта или загрузки по умолчанию",
-      "tr": "İçe Aktarılacak veya Varsayılanları Yüklenecek Modülleri Seçin"
+      "tr": "Ayarları İçe Aktarılacak veya Varsayılanları Yüklenecek Modülleri Seçin"
     },
     {
       "en": "Settings imported successfully for:",
@@ -4024,7 +3994,7 @@
     {
       "en": "Baseline Correction",
       "ru": "Коррекция базовой линии",
-      "tr": "Temel Çizgi Düzeltme"
+      "tr": "Taban Çizgisi Düzeltme"
     },
     {
       "en": "Smoothing",
@@ -4048,8 +4018,8 @@
     },
     {
       "en": "File Data Import",
-      "ru": "Импортирование Данных",
-      "tr": "Veri Yükleme"
+      "ru": "Импорт данных",
+      "tr": "Veri İçe Aktarma"
     },
     {
       "en": "GC-FID",
@@ -4078,7 +4048,7 @@
     },
     {
       "en": "Shimadzu TXT",
-      "ru": "Файл ТХТ Shimadzu",
+      "ru": "Файл TXT Shimadzu",
       "tr": "Shimadzu TXT dosyası"
     },
     {
@@ -4134,7 +4104,7 @@
     {
       "en": "Extract Similarity Table (GC-MS only)",
       "ru": "Извлечь таблицу сходства (только ГХ-МС)",
-      "tr": "Benzerlik Tablosu Çıkar (GC-MS Sadece)"
+      "tr": "Benzerlik Tablosu Çıkar (Yalnızca GC-MS)"
     },
     {
       "en": "Extract Peak Table",
@@ -4149,7 +4119,7 @@
     {
       "en": "Retrieve CAS Numbers (GC-MS only)",
       "ru": "Получить номера CAS (только ГХ-МС)",
-      "tr": "CAS Numaralarını Al (GC-MS Sadece)"
+      "tr": "CAS Numaralarını Al (Yalnızca GC-MS)"
     },
     {
       "en": "Retrieve Metadata",
@@ -4198,8 +4168,8 @@
     },
     {
       "en": "Show Peak Markers and Names",
-      "ru": "Показать названия пиков",
-      "tr": "Pik Adlarını Göster"
+      "ru": "Показать маркеры и названия пиков",
+      "tr": "Pik İşaretçilerini ve Adlarını Göster"
     },
     {
       "en": "Metadata",
@@ -4383,12 +4353,12 @@
     },
     {
       "en": "Character used to separate columns in the Shimadzu file. Auto-detect works for the standard layouts; pick a specific one to override.",
-      "ru": "Символ-разделитель столбцов в файле Shimadzu. Авто-определение работает для стандартных макетов; выберите конкретный, чтобы переопределить.",
+      "ru": "Символ-разделитель столбцов в файле Shimadzu. Автоопределение работает для стандартных вариантов экспорта; выберите конкретный символ, чтобы переопределить его.",
       "tr": "Shimadzu dosyasında sütunları ayırmak için kullanılan karakter. Otomatik algılama standart düzenlerde çalışır; belirli birini seçerek geçersiz kılabilirsiniz."
     },
     {
       "en": "Character used as the decimal point in the Shimadzu file. Auto-detect works in most cases; pick a specific one to override.",
-      "ru": "Символ десятичного разделителя в файле Shimadzu. Авто-определение работает в большинстве случаев; выберите конкретный, чтобы переопределить.",
+      "ru": "Символ десятичного разделителя в файле Shimadzu. Автоопределение работает в большинстве случаев; выберите конкретный символ, чтобы переопределить его.",
       "tr": "Shimadzu dosyasında ondalık ayırıcı olarak kullanılan karakter. Otomatik algılama çoğu durumda çalışır; belirli birini seçerek geçersiz kılabilirsiniz."
     },
     {
@@ -4405,11 +4375,6 @@
       "en": "Enable this option to extract the peak table from your Shimadzu file. The peak table contains details about detected peaks like retention time, area, and height.",
       "ru": "Включите эту опцию, чтобы извлечь таблицу пиков из файла Shimadzu. Таблица содержит сведения о пиках: время удерживания, площадь, высоту.",
       "tr": "Shimadzu dosyanızdan pik tablosunu çıkarmak için bu seçeneği etkinleştirin. Pik tablosu, tespit edilen piklerin alıkonma süresi, alan ve yükseklik gibi ayrıntılarını içerir."
-    },
-    {
-      "en": "Choose whether to retrieve and list peak names. GC-MS only.",
-      "ru": "Выберите, нужно ли извлекать и отображать имена пиков. Только ГХ-МС.",
-      "tr": "Pik adlarının alınıp listelenmesini seçin. Yalnızca GC-MS."
     },
     {
       "en": "Choose whether to retrieve CAS numbers for identified peaks. GC-MS only.",
@@ -4473,7 +4438,7 @@
     },
     {
       "en": "Acquisition mode (GC-FID, GC-MS, HPLC)",
-      "ru": "Режим сбора данных (GC-FID, GC-MS, HPLC)",
+      "ru": "Режим сбора данных (ГХ-ПИД, ГХ-МС, ВЭЖХ)",
       "tr": "Veri toplama modu (GC-FID, GC-MS, HPLC)"
     },
     {
@@ -4562,13 +4527,18 @@
       "tr": "Shimadzu GC-MS ikili dosyaları (.qgd) ve ANDI-MS (.cdf) dosyaları için, Toplam İyon Akımı (TIC) kromatogramına ek olarak her değer (virgülle ayrılmış) için bir seçilmiş iyon kromatogramı (EIC, ±0,5 m/z) oluşturulur. Yalnızca TIC okumak için boş bırakın."
     },
     {
+      "en": "Choose whether to retrieve and list the peak names stored in the file's peak table (GC and LC data).",
+      "ru": "Выберите, нужно ли извлекать и отображать названия пиков из таблицы пиков файла (данные ГХ и ЖХ).",
+      "tr": "Dosyanın pik tablosunda kayıtlı pik adlarının alınıp listelenmesini seçin (GC ve LC verileri)."
+    },
+    {
       "en": "Baseline Fraction",
-      "ru": "Фракция базовой линии",
+      "ru": "Доля базовой линии",
       "tr": "Temel Çizgi Oranı"
     },
     {
       "en": "Baseline Correction Method",
-      "ru": "Метод базовой коррекции",
+      "ru": "Метод коррекции базовой линии",
       "tr": "Temel Çizgi Düzeltme Yöntemi"
     },
     {
@@ -4588,23 +4558,23 @@
     },
     {
       "en": "Iterative Asymmetric Least Squares (ALS)",
-      "ru": "Итеративный Asymmetric Least Squares (ALS)",
-      "tr": "Iteratif Asymmetric Least Squares (ALS)"
+      "ru": "Итеративный асимметричный метод наименьших квадратов (ALS)",
+      "tr": "Yinelemeli Asimetrik En Küçük Kareler (ALS)"
     },
     {
       "en": "Chang's method",
       "ru": "Метод Чанга",
-      "tr": "Chang Metodu"
+      "tr": "Chang Yöntemi"
     },
     {
       "en": "Iterative Smoothing-Splines with Root Error Adjustment (ISREA)",
-      "ru": "Итеративные Сглаживающие Сплайны (алгоритм ISREA)",
-      "tr": "Iteratif Düzeltme Eğrileri (ISREA algoritması)"
+      "ru": "Итеративные сглаживающие сплайны с корректировкой корневой ошибки (ISREA)",
+      "tr": "Kök Hata Ayarlamalı Yinelemeli Yumuşatma Spline'ları (ISREA)"
     },
     {
       "en": "Modified Polynomial Fit (ModPolyFit)",
-      "ru": "Модифицированная Полиномиальная Аппроксимация (ModPolyFit)",
-      "tr": "Değiştirilmiş Polynom (ModPolyFit)"
+      "ru": "Модифицированная полиномиальная аппроксимация (ModPolyFit)",
+      "tr": "Modifiye Polinom Uydurma (ModPolyFit)"
     },
     {
       "en": "Skip",
@@ -4623,7 +4593,7 @@
     },
     {
       "en": "Basics",
-      "ru": "Основы",
+      "ru": "Базовый",
       "tr": "Temel"
     },
     {
@@ -4633,7 +4603,7 @@
     },
     {
       "en": "Degree",
-      "ru": "Градус",
+      "ru": "Степень",
       "tr": "Derece"
     },
     {
@@ -4644,7 +4614,7 @@
     {
       "en": "Max Iterations",
       "ru": "Максимальное количество итераций",
-      "tr": "Maksimum İterasyon"
+      "tr": "Maksimum Yineleme"
     },
     {
       "en": "Remove Negatives",
@@ -4673,7 +4643,7 @@
     },
     {
       "en": "Fit Method",
-      "ru": "Метод подгонки",
+      "ru": "Метод аппроксимации",
       "tr": "Uydurma Yöntemi"
     },
     {
@@ -4688,8 +4658,8 @@
     },
     {
       "en": "Select the desired baseline correction method from the dropdown. Choose None to skip baseline correction.",
-      "ru": "Выберите метод коррекции базовой линии из списка. Выберите «Нет», чтобы пропустить коррекцию базовой линии.",
-      "tr": "Aşağı açılır listeden istenen taban çizgisi düzeltme yöntemini seçin. Taban çizgisi düzeltmesini atlamak için 'None' seçin."
+      "ru": "Выберите метод коррекции базовой линии из списка. Выберите «Не выбран», чтобы пропустить коррекцию базовой линии.",
+      "tr": "Aşağı açılır listeden istenen taban çizgisi düzeltme yöntemini seçin. Taban çizgisi düzeltmesini atlamak için 'Seçilmemiş' seçeneğini seçin."
     },
     {
       "en": "Smoothing strength of the ALS algorithm. Higher values produce a smoother, more rigid baseline; lower values let the baseline follow the signal more closely. Typical settings sit around 4-9 for chromatograms. If the baseline starts absorbing real peaks, reduce this value; if it wiggles inside resolved peaks instead of staying straight, increase it.",
@@ -4698,7 +4668,7 @@
     },
     {
       "en": "Asymmetric weighting of the ALS fit, which decides whether the baseline is pulled toward peaks above or below it. For normal positive peaks (signal above baseline), use a small value (around 0.001-0.01) so the baseline ignores the peak regions and stays low. For inverted peaks (signal dipping below the baseline), use a value near the upper end (around 0.99-0.999). A middle value gives an ordinary symmetric fit and is rarely useful for chromatograms.",
-      "ru": "Асимметрия взвешивания подгонки ALS, определяющая, к каким пикам — выше или ниже — притягивается базовая линия. Для обычных положительных пиков (сигнал выше базовой линии) используйте малое значение (около 0.001-0.01), чтобы базовая линия игнорировала области пиков и оставалась внизу. Для перевёрнутых пиков (сигнал опускается ниже базовой линии) используйте значение ближе к верхней границе (около 0.99-0.999). Среднее значение даёт обычную симметричную подгонку и редко полезно для хроматограмм.",
+      "ru": "Асимметрия взвешивания подгонки ALS, определяющая, к каким пикам — выше или ниже — притягивается базовая линия. Для обычных положительных пиков (сигнал выше базовой линии) используйте малое значение (около 0,001-0,01), чтобы базовая линия игнорировала области пиков и оставалась внизу. Для перевёрнутых пиков (сигнал опускается ниже базовой линии) используйте значение ближе к верхней границе (около 0,99-0,999). Среднее значение даёт обычную симметричную подгонку и редко полезно для хроматограмм.",
       "tr": "Taban çizgisinin üstündeki veya altındaki piklere doğru çekilip çekilmediğine karar veren, ALS uyumunun asimetrik ağırlıklandırması. Normal pozitif pikler için (sinyal taban çizgisi üzerinde) küçük bir değer (yaklaşık 0.001-0.01) kullanın; böylece taban çizgisi pik bölgelerini görmezden gelip aşağıda kalır. Ters pikler için (sinyal taban çizgisinin altına düşer) üst uca yakın bir değer (yaklaşık 0.99-0.999) kullanın. Orta bir değer sıradan simetrik bir uyum verir ve kromatogramlar için nadiren yararlıdır."
     },
     {
@@ -4712,13 +4682,13 @@
       "tr": "Maksimum yineleme sayısını ayarlayın. Taban çizgisi düzgün yakınsamıyorsa bunu artırın."
     },
     {
-      "en": "Where the Chang algorithm places the baseline within each segment's noise band. Values near 0 put the baseline at the bottom of the noise band (more aggressive correction — strips more from the signal). Values near 1 put it at the top (more conservative — leaves more of the low-amplitude signal alone). A value of 0.5 centres the baseline in the noise. Valid range: 0-1.",
-      "ru": "Где алгоритм Chang располагает базовую линию в полосе шума каждого сегмента. Значения около 0 помещают базовую линию в нижнюю часть полосы шума (более агрессивная коррекция — больше удаляется из сигнала). Значения около 1 — в верхнюю часть (более консервативно — больше сигнала низкой амплитуды остаётся нетронутым). Значение 0.5 размещает линию по центру шума. Допустимый диапазон: 0-1.",
-      "tr": "Chang algoritmasının taban çizgisini her segmentin gürültü bandı içinde nereye yerleştirdiği. 0'a yakın değerler taban çizgisini gürültü bandının altına yerleştirir (daha agresif düzeltme — sinyalden daha fazlasını çıkarır). 1'e yakın değerler üste yerleştirir (daha muhafazakar — düşük genlikli sinyalin daha çoğunu rahat bırakır). 0.5 değeri taban çizgisini gürültünün ortasına yerleştirir. Geçerli aralık: 0-1."
+      "en": "Where the Chang algorithm places the baseline within each segment's noise band. Values near 0 put the baseline at the bottom of the noise band (more conservative correction — removes less from the signal). Values near 1 put it at the top (more aggressive — removes more of the low-amplitude signal). A value of 0.5 centres the baseline in the noise. Valid range: 0-1.",
+      "ru": "Где алгоритм Чанга располагает базовую линию в полосе шума каждого сегмента. Значения около 0 помещают базовую линию в нижнюю часть полосы шума (более консервативная коррекция — из сигнала удаляется меньше). Значения около 1 — в верхнюю часть (более агрессивная коррекция — удаляется больше сигнала низкой амплитуды). Значение 0,5 размещает линию по центру шума. Допустимый диапазон: 0-1.",
+      "tr": "Chang algoritmasının taban çizgisini her segmentin gürültü bandı içinde nereye yerleştirdiği. 0'a yakın değerler taban çizgisini gürültü bandının altına yerleştirir (daha muhafazakar düzeltme — sinyalden daha azını çıkarır). 1'e yakın değerler üste yerleştirir (daha agresif düzeltme — düşük genlikli sinyalin daha fazlasını çıkarır). 0.5 değeri taban çizgisini gürültünün ortasına yerleştirir. Geçerli aralık: 0-1."
     },
     {
       "en": "How aggressively the Chang algorithm separates slow baseline drift from peak content. Values near 1 keep more of the low-frequency content — the baseline follows slow drift closely. Values closer to 0 strip more low-frequency content, producing a flatter baseline at the risk of distorting broad peaks. A value near 0.95 works well for most chromatograms.",
-      "ru": "Насколько агрессивно алгоритм Chang отделяет медленный дрейф базовой линии от пиков. Значения, близкие к 1, сохраняют больше низкочастотного содержимого — базовая линия точно следует за медленным дрейфом. Значения, близкие к 0, сильнее удаляют низкие частоты, давая более плоскую базовую линию ценой возможного искажения широких пиков. Значение около 0.95 хорошо работает для большинства хроматограмм.",
+      "ru": "Насколько агрессивно алгоритм Чанга отделяет медленный дрейф базовой линии от пиков. Значения, близкие к 1, сохраняют больше низкочастотного содержимого — базовая линия точно следует за медленным дрейфом. Значения, близкие к 0, сильнее удаляют низкие частоты, давая более плоскую базовую линию ценой возможного искажения широких пиков. Значение около 0,95 хорошо работает для большинства хроматограмм.",
       "tr": "Chang algoritmasının yavaş taban çizgisi sürüklenmesini pik içeriğinden ne kadar agresif ayırdığı. 1'e yakın değerler düşük frekanslı içeriğin daha fazlasını korur — taban çizgisi yavaş sürüklenmeyi yakından izler. 0'a yakın değerler daha fazla düşük frekanslı içeriği çıkarır ve geniş pikleri çarpıtma pahasına daha düz bir taban çizgisi üretir. 0.95 civarı çoğu kromatogram için iyi çalışır."
     },
     {
@@ -4738,8 +4708,8 @@
     },
     {
       "en": "Fitting method for the baseline: 'linear' for faster computation or 'cubic' for a more flexible fit.",
-      "ru": "Метод аппроксимации базовой линии: «линейный» — быстрее, «кубический» — более гибкий.",
-      "tr": "Taban çizgisi için uyum yöntemi: daha hızlı hesaplama için 'linear' veya daha esnek bir uyum için 'cubic'."
+      "ru": "Метод аппроксимации базовой линии: «Линейный» — быстрее, «Кубический» — более гибкий.",
+      "tr": "Taban çizgisi için uyum yöntemi: daha hızlı hesaplama için 'Doğrusal' veya daha esnek bir uyum için 'Kübik'."
     },
     {
       "en": "Convergence tolerance for the ISREA algorithm. Smaller values make the algorithm work harder for a more precise baseline at the cost of more iterations. Larger values let it converge faster but with looser results. The default at the upper end of the range works for most chromatograms; only reduce it if the baseline appears under-converged.",
@@ -4768,18 +4738,18 @@
     },
     {
       "en": "Rectangular",
-      "ru": "Обычное",
-      "tr": "Geleneksel"
+      "ru": "Прямоугольный",
+      "tr": "Dikdörtgen"
     },
     {
-      "en": "Savitsky-Golay (Quadratic)",
-      "ru": "Фильтр Савицкого-Голея (квадратичный)",
-      "tr": "Savitsky-Golay (karesel)"
+      "en": "Savitzky-Golay (Quadratic)",
+      "ru": "Савицкого–Голея (квадратичный)",
+      "tr": "Savitzky-Golay (Kuadratik)"
     },
     {
-      "en": "Savitsky-Golay (Quartic)",
-      "ru": "Фильтр Савицкого-Голея (4го порядка)",
-      "tr": "Savitsky-Golay (4cü dereceden)"
+      "en": "Savitzky-Golay (Quartic)",
+      "ru": "Савицкого–Голея (4-й степени)",
+      "tr": "Savitzky-Golay (Kuartik)"
     },
     {
       "en": "Signal Smoothing Method",
@@ -4788,27 +4758,27 @@
     },
     {
       "en": "Derivative Smoothing Method",
-      "ru": "Метод Сглаживания Производной",
+      "ru": "Метод сглаживания производной",
       "tr": "Türev Yumuşatma Yöntemi"
     },
     {
       "en": "Current Signal Smoothing Method:",
-      "ru": "Текущий Метод Сглаживания Сигнала:",
+      "ru": "Текущий метод сглаживания сигнала:",
       "tr": "Seçili Sinyal Yumuşatma Yöntemi:"
     },
     {
       "en": "Current Derivative Smoothing Method:",
-      "ru": "Текущий Метод Сглаживания Производных:",
+      "ru": "Текущий метод сглаживания производной:",
       "tr": "Seçili Türev Yumuşatma Yöntemi:"
     },
     {
       "en": "Smoothing Method",
-      "ru": "Метод Cглаживания",
+      "ru": "Метод сглаживания",
       "tr": "Yumuşatma Yöntemi"
     },
     {
       "en": "Apply Smoothing",
-      "ru": "Применить Cглаживание",
+      "ru": "Применить сглаживание",
       "tr": "Yumuşatma Uygula"
     },
     {
@@ -4818,58 +4788,58 @@
     },
     {
       "en": "Passes",
-      "ru": "Повторения",
+      "ru": "Проходы",
       "tr": "Geçişler"
     },
     {
       "en": "Automatically Estimate Smoothing Points and Passes",
-      "ru": "Автоматически определять кол-во точек и повторений",
-      "tr": "Yumuşatma nokta ve geçiş sayısını otomatik olarak belirle"
+      "ru": "Автоматически определять число точек и проходов сглаживания",
+      "tr": "Yumuşatma Nokta ve Geçiş Sayısını Otomatik Belirle"
     },
     {
       "en": "Starting Points for Auto-Smoothing",
-      "ru": "Стартовое Количество Точек",
-      "tr": "Yumuşatma noktaların başlangıç sayısı"
+      "ru": "Начальное число точек для автосглаживания",
+      "tr": "Otomatik Yumuşatma için Başlangıç Nokta Sayısı"
     },
     {
       "en": "Starting Passes for Auto-Smoothing",
-      "ru": "Стартовое Количество Повторений",
-      "tr": "Yumuşatma geçişlerin başlangıç sayısı"
+      "ru": "Начальное число проходов для автосглаживания",
+      "tr": "Otomatik Yumuşatma için Başlangıç Geçiş Sayısı"
     },
     {
       "en": "Select a signal smoothing method. Options include None, Rectangular, Triangular, and two Savitzky-Golay filters. Your selection determines the smoothing algorithm applied.",
-      "ru": "Выберите метод сглаживания сигнала. Доступны: «Нет», «Прямоугольное», «Треугольное» и два фильтра Савицкого-Голая. Выбор определяет применяемый алгоритм.",
-      "tr": "Bir sinyal pürüzsüzleştirme yöntemi seçin. Seçenekler arasında None, Rectangular, Triangular ve iki Savitzky-Golay filtresi bulunur. Seçiminiz uygulanacak pürüzsüzleştirme algoritmasını belirler."
+      "ru": "Выберите метод сглаживания сигнала. Доступны: «Не выбран», «Прямоугольный», «Треугольный» и два фильтра Савицкого–Голея. Выбор определяет применяемый алгоритм.",
+      "tr": "Bir sinyal yumuşatma yöntemi seçin. Seçenekler arasında Seçilmemiş, Dikdörtgen, Üçgen ve iki Savitzky-Golay filtresi bulunur. Seçiminiz uygulanacak yumuşatma algoritmasını belirler."
     },
     {
       "en": "Select a derivative smoothing method. Options include None, Rectangular, or Triangular. Your selection determines the smoothing algorithm applied to derivative signals.",
-      "ru": "Выберите метод сглаживания производной. Доступны: «Нет», «Прямоугольное» или «Треугольное». Выбор определяет применяемый алгоритм сглаживания производных сигналов.",
-      "tr": "Bir türev pürüzsüzleştirme yöntemi seçin. Seçenekler None, Rectangular veya Triangular'dır. Seçiminiz türev sinyallere uygulanacak pürüzsüzleştirme algoritmasını belirler."
+      "ru": "Выберите метод сглаживания производной. Доступны: «Не выбран», «Прямоугольный» или «Треугольный». Выбор определяет применяемый алгоритм сглаживания производных сигналов.",
+      "tr": "Bir türev yumuşatma yöntemi seçin. Seçenekler Seçilmemiş, Dikdörtgen veya Üçgen'dir. Seçiminiz türev sinyallere uygulanacak yumuşatma algoritmasını belirler."
     },
     {
       "en": "Manually set the number of smoothing points (window width).",
       "ru": "Вручную установите количество точек сглаживания (ширину окна).",
-      "tr": "Pürüzsüzleştirme noktalarının sayısını (pencere genişliği) manuel olarak ayarlayın."
+      "tr": "Yumuşatma noktalarının sayısını (pencere genişliği) manuel olarak ayarlayın."
     },
     {
       "en": "Manually set the number of smoothing passes (how many times the filter is applied).",
       "ru": "Вручную установите количество проходов сглаживания (сколько раз применяется фильтр).",
-      "tr": "Pürüzsüzleştirme geçişlerinin sayısını (filtrenin kaç kez uygulanacağını) manuel olarak ayarlayın."
+      "tr": "Yumuşatma geçişlerinin sayısını (filtrenin kaç kez uygulanacağını) manuel olarak ayarlayın."
     },
     {
       "en": "Starting number of smoothing points for auto-smoothing estimation.",
       "ru": "Начальное число точек сглаживания для автоматической оценки.",
-      "tr": "Otomatik pürüzsüzleştirme tahmini için başlangıç pürüzsüzleştirme noktası sayısı."
+      "tr": "Otomatik yumuşatma tahmini için başlangıç yumuşatma noktası sayısı."
     },
     {
       "en": "Starting number of smoothing passes for auto-smoothing estimation.",
       "ru": "Начальное число проходов сглаживания для автоматической оценки.",
-      "tr": "Otomatik pürüzsüzleştirme tahmini için başlangıç pürüzsüzleştirme geçişi sayısı."
+      "tr": "Otomatik yumuşatma tahmini için başlangıç yumuşatma geçişi sayısı."
     },
     {
       "en": "Smoothing window width in data points",
       "ru": "Ширина окна сглаживания в точках данных",
-      "tr": "Veri noktalarında yumuşatma penceresi genişliği"
+      "tr": "Veri noktası cinsinden yumuşatma penceresi genişliği"
     },
     {
       "en": "Number of times the smoothing filter is applied",
@@ -4948,8 +4918,8 @@
     },
     {
       "en": "Manual Amplitude Threshold",
-      "ru": "Введите порог амплитуды",
-      "tr": "Sinyal sınırını giriniz"
+      "ru": "Ручной порог амплитуды",
+      "tr": "Manuel Genlik Eşiği"
     },
     {
       "en": "Methods for derivative threshold:",
@@ -5078,7 +5048,7 @@
     },
     {
       "en": "Detect and mitigate peak bunching:",
-      "ru": "Выявление и предотвращение образования групп пиков:",
+      "ru": "Обнаружение и устранение скоплений пиков:",
       "tr": "Pik kümelenmesini tespit et ve azalt:"
     },
     {
@@ -5098,8 +5068,8 @@
     },
     {
       "en": "Noise core estimator",
-      "ru": "Оценка уровня шума",
-      "tr": "Gürültü çekirdeği algılama"
+      "ru": "Оценка ядра шума",
+      "tr": "Gürültü çekirdeği tahmini"
     },
     {
       "en": "Z-score based",
@@ -5138,8 +5108,8 @@
     },
     {
       "en": "ApexTrack Baseline Expansion Parameters",
-      "ru": "Экспансия пиков ApexTrack",
-      "tr": "ApexTrack Pik Algılama Ayarları"
+      "ru": "Параметры расширения базовой линии ApexTrack",
+      "tr": "ApexTrack Taban Çizgisi Genişletme Parametreleri"
     },
     {
       "en": "Liftoff (%)",
@@ -5152,14 +5122,14 @@
       "tr": "Sağ sınır (%)"
     },
     {
-      "en": "Moving Average/SD Lag (integer)",
-      "ru": "Лаг",
-      "tr": "Hareketli ortalama / Standart Sapma Gecikmesi (tam sayı)"
+      "en": "Moving Average/SD Lag (% of data points)",
+      "ru": "Лаг скользящего среднего/SD (% точек данных)",
+      "tr": "Hareketli Ortalama/SS Gecikmesi (veri noktalarının %'si)"
     },
     {
       "en": "Threshold (factor of standard deviation)",
       "ru": "Порог",
-      "tr": "Sınır (standart sapma faktörü)"
+      "tr": "Eşik (standart sapma katsayısı)"
     },
     {
       "en": "Sensitivity to average and SD",
@@ -5173,7 +5143,7 @@
     },
     {
       "en": "Reset Filters",
-      "ru": "Сбросить",
+      "ru": "Сбросить фильтры",
       "tr": "Filtreleri Sıfırla"
     },
     {
@@ -5189,17 +5159,17 @@
     {
       "en": "Use Manual Amplitude Threshold",
       "ru": "Использовать ручной порог амплитуды",
-      "tr": "Manuel Sinyal Sınırı Kullan"
+      "tr": "Manuel Genlik Eşiği Kullan"
     },
     {
       "en": "Amplitude Threshold Method",
       "ru": "Метод определения пороговой амплитуды",
-      "tr": "Sinyal Sınır Belirleme Yöntemi"
+      "tr": "Genlik Eşiği Belirleme Yöntemi"
     },
     {
       "en": "Amplitude Threshold Method:",
       "ru": "Метод определения пороговой амплитуды:",
-      "tr": "Sinyal Sınır Belirleme Yöntemi:"
+      "tr": "Genlik Eşiği Belirleme Yöntemi:"
     },
     {
       "en": "Quantile Probability (0.001-50%)",
@@ -5233,18 +5203,18 @@
     },
     {
       "en": "Detect and mitigate peak bunching",
-      "ru": "Обнаружение и удаление соэлюированных пиков",
+      "ru": "Обнаружение и устранение скоплений пиков",
       "tr": "Pik kümelenmesini tespit et ve azalt"
     },
     {
       "en": "Derivative-based peak detection method",
-      "ru": "Порог обнаружения пиков из производных",
+      "ru": "Метод обнаружения пиков по производным",
       "tr": "Türev bazlı pik algılama yöntemi"
     },
     {
       "en": "Outlier detection method",
-      "ru": "Порог обнаружения исключений",
-      "tr": "İstisna değer algılama yöntemi"
+      "ru": "Метод обнаружения выбросов",
+      "tr": "Aykırı değer tespit yöntemi"
     },
     {
       "en": "Peak Rejection Filters",
@@ -5367,16 +5337,6 @@
       "tr": "Ve ('AND' mantığı)"
     },
     {
-      "en": "First derivative sensitivity — fine-tunes the first-derivative peak detection threshold",
-      "ru": "Чувствительность первой производной — точная настройка порога обнаружения пиков по первой производной",
-      "tr": "Birinci türev hassasiyeti — birinci türev pik algılama eşiğinin ince ayarı"
-    },
-    {
-      "en": "Second derivative sensitivity — fine-tunes the second-derivative peak detection threshold",
-      "ru": "Чувствительность второй производной — точная настройка порога обнаружения пиков по второй производной",
-      "tr": "İkinci türev hassasiyeti — ikinci türev pik algılama eşiğinin ince ayarı"
-    },
-    {
       "en": "Signal Confirmation Points — points surveyed on either side to confirm or reject signal extrema",
       "ru": "Точки подтверждения сигнала — число точек по обе стороны для подтверждения или отклонения экстремумов сигнала",
       "tr": "Sinyal onay noktaları — sinyal ekstremlerini doğrulamak veya reddetmek için her iki tarafta incelenen nokta sayısı"
@@ -5398,53 +5358,38 @@
     },
     {
       "en": "Signal-to-noise threshold below which peaks are discarded. Peaks failing this test are removed before classification, so they don't influence how the surviving peaks are typed (baseline-resolved, fused, shoulder, round). Leave blank or at 0 to disable. Typical chromatographic cutoffs are around 3-10. Combined with the Minimum Height filter using the Pre-Class. Logic dropdown.",
-      "ru": "Порог отношения сигнал/шум, ниже которого пики отбрасываются. Не прошедшие тест пики удаляются до классификации, поэтому не влияют на типизацию оставшихся (разрешённые по базовой линии, слитые, плечевые, круглые). Оставьте пустым или 0, чтобы отключить. Типичные хроматографические значения: 3-10. Сочетается с фильтром минимальной высоты через выпадающий список Pre-Class. Logic.",
-      "tr": "Piklerin atıldığı sinyal/gürültü eşiği. Bu testi geçemeyen pikler sınıflandırmadan önce kaldırılır; bu nedenle hayatta kalan piklerin tiplenmesini (taban çizgisi ile ayrılmış, kaynaşmış, omuz, yuvarlak) etkilemezler. Devre dışı bırakmak için boş veya 0 bırakın. Tipik kromatografik kesim değerleri 3-10 civarındadır. Pre-Class. Logic açılır menüsü kullanılarak Minimum Yükseklik filtresi ile birleştirilir."
+      "ru": "Порог отношения сигнал/шум, ниже которого пики отбрасываются. Не прошедшие тест пики удаляются до классификации, поэтому не влияют на типизацию оставшихся (разрешённые по базовой линии, слитые, плечевые, круглые). Оставьте пустым или 0, чтобы отключить. Типичные хроматографические значения: 3-10. Сочетается с фильтром минимальной высоты через выпадающий список «Логика до клас.».",
+      "tr": "Piklerin atıldığı sinyal/gürültü eşiği. Bu testi geçemeyen pikler sınıflandırmadan önce kaldırılır; bu nedenle kalan piklerin tiplenmesini (taban çizgisi ayrık, kaynaşık, omuz, yuvarlak) etkilemezler. Devre dışı bırakmak için boş veya 0 bırakın. Tipik kromatografik kesim değerleri 3-10 civarındadır. 'Sınıf. Öncesi Mantık' açılır menüsü kullanılarak Minimum Yükseklik filtresi ile birleştirilir."
     },
     {
       "en": "Minimum apex height below which peaks are discarded, in the same units as the chromatogram's intensity. Peaks failing this test are removed before classification, so they don't influence how the surviving peaks are typed. Leave blank or at 0 to disable. Combined with the S/N filter using the Pre-Class. Logic dropdown.",
-      "ru": "Минимальная высота вершины, ниже которой пики отбрасываются, в тех же единицах, что и интенсивность хроматограммы. Не прошедшие тест пики удаляются до классификации, поэтому не влияют на типизацию оставшихся. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром S/N через выпадающий список Pre-Class. Logic.",
-      "tr": "Piklerin atıldığı, kromatogramın yoğunluğuyla aynı birimde minimum tepe yüksekliği. Bu testi geçemeyen pikler sınıflandırmadan önce kaldırılır; bu nedenle hayatta kalan piklerin tiplenmesini etkilemezler. Devre dışı bırakmak için boş veya 0 bırakın. Pre-Class. Logic açılır menüsü kullanılarak S/N filtresi ile birleştirilir."
+      "ru": "Минимальная высота вершины, ниже которой пики отбрасываются, в тех же единицах, что и интенсивность хроматограммы. Не прошедшие тест пики удаляются до классификации, поэтому не влияют на типизацию оставшихся. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром S/N через выпадающий список «Логика до клас.».",
+      "tr": "Piklerin atıldığı, kromatogramın yoğunluğuyla aynı birimde minimum tepe yüksekliği. Bu testi geçemeyen pikler sınıflandırmadan önce kaldırılır; bu nedenle kalan piklerin tiplenmesini etkilemezler. Devre dışı bırakmak için boş veya 0 bırakın. 'Sınıf. Öncesi Mantık' açılır menüsü kullanılarak S/N filtresi ile birleştirilir."
     },
     {
       "en": "Minimum peak width — measured between the inflection points on the leading and trailing slopes — below which peaks are discarded. Applied after classification, so the typing (baseline-resolved, fused, shoulder, round) is already locked in. Leave blank or at 0 to disable. Combined with the Peak Area filter using the Post-Class. Logic dropdown.",
-      "ru": "Минимальная ширина пика, измеренная между точками перегиба переднего и заднего склонов, ниже которой пики отбрасываются. Применяется после классификации, поэтому типизация (разрешённые, слитые, плечевые, круглые) уже зафиксирована. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром площади пика через выпадающий список Post-Class. Logic.",
-      "tr": "Piklerin atıldığı, ön ve arka eğimlerdeki dönüm noktaları arasında ölçülen minimum pik genişliği. Sınıflandırmadan sonra uygulanır; dolayısıyla tipleme (taban çizgisi ile ayrılmış, kaynaşmış, omuz, yuvarlak) zaten kilitlenmiştir. Devre dışı bırakmak için boş veya 0 bırakın. Post-Class. Logic açılır menüsü kullanılarak Pik Alanı filtresi ile birleştirilir."
-    },
-    {
-      "en": "Minimum peak area below which peaks are discarded. Applied after classification, so the typing has already been assigned. Useful for catching low-area artefacts that slip through the height and S/N filters but never amount to much in integrated signal. Leave blank or at 0 to disable. Combined with the Peak Width filter using the Post-Class. Logic dropdown.",
-      "ru": "Минимальная площадь пика, ниже которой пики отбрасываются. Применяется после классификации, поэтому типизация уже назначена. Полезно для отсева малоплощадных артефактов, прошедших фильтры высоты и S/N, но не дающих заметного интегрального сигнала. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром ширины пика через выпадающий список Post-Class. Logic.",
-      "tr": "Piklerin atıldığı minimum pik alanı. Sınıflandırmadan sonra uygulanır; dolayısıyla tipleme zaten atanmıştır. Yükseklik ve S/N filtrelerinden geçen ancak entegre sinyalde fazla anlam ifade etmeyen düşük alanlı kalıntıları yakalamak için yararlıdır. Devre dışı bırakmak için boş veya 0 bırakın. Post-Class. Logic açılır menüsü kullanılarak Pik Genişliği filtresi ile birleştirilir."
-    },
-    {
-      "en": "Sensitivity for the first-derivative peak detection threshold. Larger values broaden the band of derivative variation considered noise — fewer peaks are detected (more conservative). Smaller values narrow that band, so more candidate peaks are flagged (more sensitive). A value around 4 is typical for chromatographic data, following the common rule of thumb that genuine chromatographic noise lives within roughly four standard deviations of the mean. Valid range: 1-10.",
-      "ru": "Чувствительность порога обнаружения пиков по первой производной. Большие значения расширяют полосу вариаций производной, считающихся шумом, — обнаруживается меньше пиков (более консервативно). Меньшие значения сужают эту полосу, и регистрируется больше пиков-кандидатов (более чувствительно). Значение около 4 типично для хроматографических данных и соответствует распространённому правилу: хроматографический шум укладывается примерно в четыре стандартных отклонения от среднего. Допустимый диапазон: 1-10.",
-      "tr": "Birinci türev pik tespit eşiği için hassasiyet. Daha büyük değerler, gürültü olarak değerlendirilen türev varyasyon bandını genişletir — daha az pik tespit edilir (daha muhafazakar). Daha küçük değerler bu bandı daraltır, bu nedenle daha fazla aday pik işaretlenir (daha hassas). 4 civarındaki bir değer kromatografik veriler için tipiktir; bu, gerçek kromatografik gürültünün ortalamadan yaklaşık dört standart sapma içinde kaldığına dair yaygın kuralla uyumludur. Geçerli aralık: 1-10."
-    },
-    {
-      "en": "Sensitivity for the second-derivative peak detection threshold, working inversely to the first-derivative sensitivity. Larger values tighten the threshold around the second-derivative noise band, so more inflection features are flagged (more sensitive). Smaller values widen the band (more conservative). Usually left at its default while the first-derivative sensitivity is tuned, and only adjusted when the second-derivative signal is particularly noisy. Valid range: 1-10.",
-      "ru": "Чувствительность порога обнаружения пиков по второй производной, работающая обратно по отношению к чувствительности первой производной. Большие значения сжимают порог вокруг полосы шума второй производной, поэтому регистрируется больше точек перегиба (более чувствительно). Меньшие значения расширяют полосу (более консервативно). Обычно остаётся по умолчанию, пока настраивается чувствительность первой производной; корректируется только при особенно шумной второй производной. Допустимый диапазон: 1-10.",
-      "tr": "İkinci türev pik tespit eşiği için hassasiyet; birinci türev hassasiyetine ters yönde çalışır. Daha büyük değerler ikinci türev gürültü bandı çevresinde eşiği sıkar; böylece daha fazla dönüm noktası işaretlenir (daha hassas). Daha küçük değerler bandı genişletir (daha muhafazakar). Genellikle birinci türev hassasiyeti ayarlanırken varsayılanda bırakılır ve yalnızca ikinci türev sinyali özellikle gürültülü olduğunda ayarlanır. Geçerli aralık: 1-10."
+      "ru": "Минимальная ширина пика, измеренная между точками перегиба переднего и заднего склонов, ниже которой пики отбрасываются. Применяется после классификации, поэтому типизация (разрешённые, слитые, плечевые, круглые) уже зафиксирована. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром площади пика через выпадающий список «Логика после клас.».",
+      "tr": "Piklerin atıldığı, ön ve arka eğimlerdeki dönüm noktaları arasında ölçülen minimum pik genişliği. Sınıflandırmadan sonra uygulanır; dolayısıyla tipleme (taban çizgisi ayrık, kaynaşık, omuz, yuvarlak) zaten kilitlenmiştir. Devre dışı bırakmak için boş veya 0 bırakın. 'Sınıf. Sonrası Mantık' açılır menüsü kullanılarak Pik Alanı filtresi ile birleştirilir."
     },
     {
       "en": "Sensitivity of the amplitude threshold when the Z-Scores method is chosen. Larger values lower the threshold, so weaker peaks make it through (more sensitive). Smaller values raise the threshold, so only stronger peaks are admitted (more conservative). Only used when 'Z-Scores' is among the selected Amplitude Threshold Methods. Valid range: 1-10.",
-      "ru": "Чувствительность амплитудного порога при выборе метода Z-Scores. Большие значения снижают порог — пропускаются более слабые пики (более чувствительно). Меньшие значения повышают порог — допускаются только более сильные пики (более консервативно). Используется только когда 'Z-Scores' входит в выбранные методы амплитудного порога. Допустимый диапазон: 1-10.",
-      "tr": "Z-Scores yöntemi seçildiğinde genlik eşiğinin hassasiyeti. Daha büyük değerler eşiği düşürür; böylece daha zayıf pikler geçer (daha hassas). Daha küçük değerler eşiği yükseltir; böylece yalnızca daha güçlü pikler kabul edilir (daha muhafazakar). Yalnızca seçilen Genlik Eşiği Yöntemleri arasında 'Z-Scores' bulunduğunda kullanılır. Geçerli aralık: 1-10."
+      "ru": "Чувствительность порога амплитуды при выборе метода «Z-оценки». Большие значения снижают порог — проходят и более слабые пики (более чувствительно). Меньшие значения повышают порог — допускаются только более сильные пики (более консервативно). Используется, только если «Z-оценки» входят в выбранные методы определения пороговой амплитуды. Допустимый диапазон: 1-10.",
+      "tr": "'Z-skorlar' yöntemi seçildiğinde genlik eşiğinin hassasiyeti. Daha büyük değerler eşiği düşürür; böylece daha zayıf pikler de geçer (daha hassas). Daha küçük değerler eşiği yükseltir; böylece yalnızca daha güçlü pikler kabul edilir (daha muhafazakar). Yalnızca seçilen Genlik Eşiği Belirleme Yöntemleri arasında 'Z-skorlar' bulunduğunda kullanılır. Geçerli aralık: 1-10."
     },
     {
-      "en": "Window length, in chromatogram points, that the Z-Scores method looks back over to characterize the local baseline. Smaller windows follow local changes closely — useful for chromatograms with rapidly shifting baselines, but noisier. Larger windows track the broader trend, giving a smoother reference at the cost of slower response to genuine signal changes. The upper bound is constrained relative to chromatogram length to keep the window meaningful.",
-      "ru": "Длина окна (в точках хроматограммы), по которой метод Z-Scores оценивает локальную базовую линию. Меньшие окна точнее следуют за локальными изменениями — полезно при быстро меняющейся базовой линии, но более шумно. Большие окна отслеживают общую тенденцию, давая более гладкую опорную линию ценой более медленной реакции на реальные изменения сигнала. Верхняя граница ограничена пропорционально длине хроматограммы.",
-      "tr": "Z-Scores yönteminin yerel taban çizgisini karakterize etmek için geriye baktığı pencere uzunluğu (kromatogram noktası cinsinden). Daha küçük pencereler yerel değişimleri yakından izler — taban çizgisinin hızla değiştiği kromatogramlar için yararlıdır ancak daha gürültülüdür. Daha büyük pencereler genel eğilimi izler ve gerçek sinyal değişimlerine daha yavaş tepki verme pahasına daha pürüzsüz bir referans verir. Üst sınır, pencerenin anlamlı kalması için kromatogram uzunluğuna göre kısıtlanmıştır."
+      "en": "Window length that the Z-Scores method looks back over to characterize the local baseline, as a percentage of the number of data points in the chromatogram (1% of 6000 points = 60 points). LCQC tests the lag from 80% to 120% of this value. Smaller windows follow local changes closely — useful for chromatograms with rapidly shifting baselines, but noisier. Larger windows track the broader trend, giving a smoother reference at the cost of slower response to genuine signal changes. Valid range: 0.1-20.",
+      "ru": "Длина окна, по которой метод «Z-оценки» оценивает локальную базовую линию, в процентах от числа точек хроматограммы (1% от 6000 точек = 60 точек). LCQC проверяет лаг в диапазоне от 80% до 120% этого значения. Меньшие окна точнее следуют за локальными изменениями — полезно при быстро меняющейся базовой линии, но более шумно. Большие окна отслеживают общую тенденцию, давая более гладкую опорную линию ценой более медленной реакции на реальные изменения сигнала. Допустимый диапазон: 0,1–20.",
+      "tr": "'Z-skorlar' yönteminin yerel taban çizgisini karakterize etmek için geriye baktığı pencere uzunluğu; kromatogramdaki veri noktası sayısının yüzdesi olarak (6000 noktanın %1'i = 60 nokta). LCQC gecikmeyi bu değerin %80'i ile %120'si arasında dener. Daha küçük pencereler yerel değişimleri yakından izler — taban çizgisinin hızla değiştiği kromatogramlar için yararlıdır ancak daha gürültülüdür. Daha büyük pencereler genel eğilimi izler ve gerçek sinyal değişimlerine daha yavaş tepki verme pahasına daha pürüzsüz bir referans verir. Geçerli aralık: 0,1-20."
     },
     {
       "en": "How far a point must deviate from the local baseline trend before the Z-Scores method considers it part of a peak. Lower values flag more points (more peaks detected, with a higher chance of catching noise). Higher values are stricter and surface only stronger deviations. Typical values lie around 3-5 for routine chromatograms and 5-6 for noisy data. Valid range: 1-6.",
-      "ru": "Насколько точка должна отклоняться от локального тренда базовой линии, чтобы метод Z-Scores счёл её частью пика. Меньшие значения отмечают больше точек (больше обнаруженных пиков, с большей вероятностью захвата шума). Большие значения строже и выявляют только более сильные отклонения. Типичные значения: 3-5 для обычных хроматограмм и 5-6 для шумных данных. Допустимый диапазон: 1-6.",
-      "tr": "Z-Scores yönteminin bir noktayı pik parçası olarak değerlendirmesi için noktanın yerel taban çizgisi eğiliminden ne kadar sapması gerektiği. Daha düşük değerler daha fazla nokta işaretler (daha fazla pik tespit edilir, gürültü yakalama olasılığı daha yüksektir). Daha yüksek değerler daha katıdır ve yalnızca daha güçlü sapmaları gösterir. Tipik değerler rutin kromatogramlar için 3-5 ve gürültülü veriler için 5-6 civarındadır. Geçerli aralık: 1-6."
+      "ru": "Насколько точка должна отклоняться от локального тренда базовой линии, чтобы метод «Z-оценки» счёл её частью пика. Меньшие значения отмечают больше точек (больше обнаруженных пиков, с большей вероятностью захвата шума). Большие значения строже и выявляют только более сильные отклонения. Типичные значения: 3-5 для обычных хроматограмм и 5-6 для шумных данных. Допустимый диапазон: 1-6.",
+      "tr": "'Z-skorlar' yönteminin bir noktayı pik parçası olarak değerlendirmesi için noktanın yerel taban çizgisi eğiliminden ne kadar sapması gerektiği. Daha düşük değerler daha fazla nokta işaretler (daha fazla pik tespit edilir, gürültü yakalama olasılığı daha yüksektir). Daha yüksek değerler daha katıdır ve yalnızca daha güçlü sapmaları gösterir. Tipik değerler rutin kromatogramlar için 3-5 ve gürültülü veriler için 5-6 civarındadır. Geçerli aralık: 1-6."
     },
     {
       "en": "How much weight the Z-Scores method gives points that have already been flagged as part of a peak when updating its running view of the baseline. A value of 0 (or near it) keeps peaks out of the baseline estimate, which is the usual choice for sparse-peak chromatograms. A value of 1 lets peaks influence the baseline estimate fully — useful only when peaks are very frequent and the running statistics need to reflect them. Valid range: 0-1.",
-      "ru": "Какой вес метод Z-Scores придаёт точкам, уже отмеченным как часть пика, при обновлении скользящей оценки базовой линии. Значение 0 (или близкое) сохраняет пики вне оценки базовой линии — обычный выбор для хроматограмм с редкими пиками. Значение 1 позволяет пикам полностью влиять на оценку базовой линии — полезно только при очень частых пиках, когда скользящая статистика должна их отражать. Допустимый диапазон: 0-1.",
-      "tr": "Z-Scores yöntemi, çalışan taban çizgisi görünümünü güncellerken pik parçası olarak işaretlenmiş noktalara ne kadar ağırlık verir. 0 (veya yakını) değeri pikleri taban çizgisi tahmininden uzak tutar; bu, seyrek pikli kromatogramlar için olağan seçimdir. 1 değeri piklerin taban çizgisi tahminini tam etkilemesine izin verir — yalnızca pikler çok sık olduğunda ve çalışan istatistiklerin onları yansıtması gerektiğinde yararlıdır. Geçerli aralık: 0-1."
+      "ru": "Какой вес метод «Z-оценки» придаёт точкам, уже отмеченным как часть пика, при обновлении скользящей оценки базовой линии. Значение 0 (или близкое) сохраняет пики вне оценки базовой линии — обычный выбор для хроматограмм с редкими пиками. Значение 1 позволяет пикам полностью влиять на оценку базовой линии — полезно только при очень частых пиках, когда скользящая статистика должна их отражать. Допустимый диапазон: 0-1.",
+      "tr": "'Z-skorlar' yönteminin, taban çizgisinin sürekli güncellenen tahminini hesaplarken pik parçası olarak işaretlenmiş noktalara verdiği ağırlık. 0 (veya yakını) değeri pikleri taban çizgisi tahmininden uzak tutar; bu, seyrek pikli kromatogramlar için olağan seçimdir. 1 değeri piklerin taban çizgisi tahminini tam etkilemesine izin verir — yalnızca pikler çok sık olduğunda ve çalışan istatistiklerin onları yansıtması gerektiğinde yararlıdır. Geçerli aralık: 0-1."
     },
     {
       "en": "Minimum width of a baseline-above-signal stretch that triggers a FastChrom baseline refit beneath a resolved peak. Larger values give a more conservative correction — only blatant overshoots get refitted. Smaller values refit more aggressively. Set this to 0 to skip FastChrom altogether. Typical values are 1-5 points.",
@@ -5462,16 +5407,6 @@
       "tr": "Birinci veya ikinci türevdeki bir aday ekstremumun kabul edilmesinden önce her iki yanında kaç noktanın onu desteklemesi gerektiği. Türevler genellikle ham sinyalden daha pürüzsüzdür; bu nedenle bu değer sinyal onay noktalarıyla aynı veya biraz daha düşük ayarlanabilir. Gürültüden kaynaklanan sahte türev ekstremumlarını filtrelemek için kullanılır. Geçerli aralık: 1-20."
     },
     {
-      "en": "ApexTrack liftoff (%): the height above baseline, expressed as a percentage of apex height, at which the peak's leading boundary is allowed to start. Higher values place the boundary further up the leading edge — narrower peaks, more conservative. 0% lets the boundary extend all the way down to baseline. Used alongside Touchdown to control how aggressively ApexTrack expands the peak boundaries.",
-      "ru": "ApexTrack liftoff (%): высота над базовой линией (в процентах от высоты вершины), на которой может начинаться передняя граница пика. Большие значения сдвигают границу вверх по переднему фронту — пики уже, более консервативно. 0% позволяет границе спускаться до базовой линии. Используется вместе с Touchdown для управления агрессивностью расширения границ пика в ApexTrack.",
-      "tr": "ApexTrack liftoff (%): pikin ön sınırının başlamasına izin verilen, tepe yüksekliğinin yüzdesi olarak taban çizgisi üzerindeki yükseklik. Daha yüksek değerler sınırı ön kenarın daha yukarısına yerleştirir — daha dar pikler, daha muhafazakar. 0% sınırın taban çizgisine kadar inmesine izin verir. ApexTrack'in pik sınırlarını ne kadar agresif genişleteceğini kontrol etmek için Touchdown ile birlikte kullanılır."
-    },
-    {
-      "en": "ApexTrack touchdown (%): the height above baseline, expressed as a percentage of apex height, at which the peak's trailing boundary is closed off. Higher values place the boundary further up the trailing edge — narrower peaks, more conservative. 0% lets the boundary extend all the way down to baseline. Used alongside Liftoff to control how aggressively ApexTrack expands the peak boundaries.",
-      "ru": "ApexTrack touchdown (%): высота над базовой линией (в процентах от высоты вершины), на которой замыкается задняя граница пика. Большие значения сдвигают границу вверх по заднему фронту — пики уже, более консервативно. 0% позволяет границе спускаться до базовой линии. Используется вместе с Liftoff для управления агрессивностью расширения границ пика в ApexTrack.",
-      "tr": "ApexTrack touchdown (%): pikin arka sınırının kapatıldığı, tepe yüksekliğinin yüzdesi olarak taban çizgisi üzerindeki yükseklik. Daha yüksek değerler sınırı arka kenarın daha yukarısına yerleştirir — daha dar pikler, daha muhafazakar. 0% sınırın taban çizgisine kadar inmesine izin verir. ApexTrack'in pik sınırlarını ne kadar agresif genişleteceğini kontrol etmek için Liftoff ile birlikte kullanılır."
-    },
-    {
       "en": "How many points on either side of a candidate signal zero-crossing must sit cleanly on opposite sides of zero before the crossing is accepted. Larger values are stricter and reject false crossings caused by noise — useful when peak boundaries are spurious. Smaller values follow sharper transitions more faithfully. The default of 2 suits most chromatograms.",
       "ru": "Сколько точек по обе стороны от кандидатного перехода сигнала через ноль должны находиться чисто по разные стороны от нуля, чтобы переход был принят. Большие значения строже и отбрасывают ложные переходы, вызванные шумом, — полезно при ложных границах пиков. Меньшие значения точнее следуют резким переходам. По умолчанию 2 подходит для большинства хроматограмм.",
       "tr": "Bir aday sinyal sıfır geçişinin kabul edilmesinden önce her iki yanında kaç noktanın sıfırın zıt taraflarında temiz şekilde bulunması gerektiği. Daha büyük değerler daha katıdır ve gürültüden kaynaklanan yanlış geçişleri reddeder — sahte pik sınırlarında yararlıdır. Daha küçük değerler keskin geçişleri daha doğru izler. Çoğu kromatogram için varsayılan 2 uygundur."
@@ -5480,21 +5415,6 @@
       "en": "How many points on either side of a candidate derivative zero-crossing must sit cleanly on opposite sides of zero before it's accepted. Derivative zero-crossings mark peak apices (first derivative) and inflection points (second derivative). Larger values are stricter and more noise-resistant; smaller values capture sharper features better. The default of 2 suits most chromatograms.",
       "ru": "Сколько точек по обе стороны от кандидатного перехода производной через ноль должны находиться чисто по разные стороны от нуля для принятия. Переходы через ноль производных отмечают вершины пиков (первая производная) и точки перегиба (вторая производная). Большие значения строже и устойчивее к шуму; меньшие лучше улавливают резкие особенности. По умолчанию 2 подходит для большинства хроматограмм.",
       "tr": "Bir aday türev sıfır geçişinin kabul edilmesinden önce her iki yanında kaç noktanın sıfırın zıt taraflarında temiz şekilde bulunması gerektiği. Türev sıfır geçişleri pik tepelerini (birinci türev) ve dönüm noktalarını (ikinci türev) işaretler. Daha büyük değerler daha katı ve gürültüye daha dayanıklıdır; daha küçük değerler keskin özellikleri daha iyi yakalar. Çoğu kromatogram için varsayılan 2 uygundur."
-    },
-    {
-      "en": "Method used to set the amplitude threshold below which peak detection is skipped. Pick one or more — when multiple are selected, the most permissive limit is used. Options: Simple Quantiles — uses a single quantile of the signal as the threshold (controlled by Amplitude Fraction). Relative Differences — scans the signal's quantile distribution for the earliest quantile whose jump from the previous one exceeds the chosen fraction of the largest jump, and uses that quantile. Z-scores — derives the threshold from the moving average and standard deviation of the signal, with sensitivity controlled in the Advanced tab.",
-      "ru": "Метод определения амплитудного порога, ниже которого детекция пиков не выполняется. Можно выбрать один или несколько — при нескольких используется самый мягкий предел. Варианты: Простые квантили — порогом служит выбранный квантиль сигнала (управляется через Amplitude Fraction). Относительные разности — сканирует распределение квантилей и берёт самый ранний квантиль, скачок от предыдущего у которого превышает выбранную долю наибольшего скачка. Z-оценки — порог рассчитывается по скользящему среднему и стандартному отклонению сигнала, с настройкой чувствительности на вкладке Advanced.",
-      "tr": "Pik tespitinin atlandığı genlik eşiğini belirlemek için kullanılan yöntem. Bir veya daha fazlasını seçin — birden fazla seçildiğinde en hoşgörülü sınır kullanılır. Seçenekler: Simple Quantiles — sinyalin tek bir kantilini eşik olarak kullanır (Amplitude Fraction tarafından kontrol edilir). Relative Differences — sinyalin kantil dağılımını tarar ve önceki kantilden sıçraması en büyük sıçramanın seçilen oranını aşan en erken kantili eşik olarak alır. Z-scores — eşik, sinyalin hareketli ortalaması ve standart sapmasından türetilir; hassasiyet Advanced sekmesinden ayarlanır."
-    },
-    {
-      "en": "Primary algorithm for setting the first/second derivative thresholds that delimit peak regions. Options: Noise core estimator — places thresholds at the standard-deviation distance from the mean of the derivative noise (the classic noise-core approach). Z-score based — a simpler variant relying only on the median of the derivatives. Vaz method — measures differences between the derivative signal and its global median, deriving thresholds from the spread of those differences (more robust to outliers and asymmetric noise).",
-      "ru": "Основной алгоритм задания порогов первой/второй производной, ограничивающих области пиков. Варианты: Noise core estimator — пороги выставляются на расстоянии стандартного отклонения от среднего шума производной (классический подход «шумового ядра»). Z-score based — более простой вариант, использующий только медиану производной. Метод Vaz — вычисляет различия между сигналом производной и её глобальной медианой и выводит пороги из разброса этих различий (устойчивее к выбросам и асимметричному шуму).",
-      "tr": "Pik bölgelerini sınırlayan birinci/ikinci türev eşiklerini belirleyen birincil algoritma. Seçenekler: Noise core estimator — eşikleri türev gürültüsünün ortalamasından standart sapma uzaklığa yerleştirir (klasik gürültü-çekirdek yaklaşımı). Z-score based — yalnızca türevlerin medyanına dayanan daha basit bir varyant. Vaz yöntemi — türev sinyali ile küresel medyan arasındaki farkları ölçer ve eşikleri bu farkların yayılımından türetir (aykırı değerlere ve asimetrik gürültüye karşı daha sağlamdır)."
-    },
-    {
-      "en": "Optional outlier filter applied to derivative noise before the derivative thresholds are computed. Removing noise outliers makes the threshold estimate cleaner and less sensitive to sporadic spikes. Options: No filtering — keep all noise points. All methods — apply IQR, quantile, and SD filtering in combination (most aggressive). Interquartile range — drop points outside the inner-quartile fence (Q1 - 1.5·IQR and Q3 + 1.5·IQR). Quantile-based — drop points outside the 2.5% and 97.5% quantiles. Standard deviation-based — drop points beyond about 2.24 standard deviations from the mean.",
-      "ru": "Опциональный фильтр выбросов, применяемый к шуму производной перед расчётом порогов. Удаление выбросов делает оценку порога чище и менее чувствительной к редким всплескам. Варианты: No filtering — оставить все точки шума. All methods — применить IQR, квантильную и SD-фильтрацию вместе (наиболее агрессивно). Interquartile range — отбросить точки вне границ Q1 - 1.5·IQR и Q3 + 1.5·IQR. Quantile-based — отбросить точки вне квантилей 2.5% и 97.5%. Standard deviation-based — отбросить точки, отстоящие от среднего более чем примерно на 2.24 стандартных отклонения.",
-      "tr": "Türev eşikleri hesaplanmadan önce türev gürültüsüne uygulanan isteğe bağlı aykırı değer filtresi. Gürültü aykırı değerlerinin kaldırılması eşik tahminini temizler ve seyrek yükselmelere karşı daha az duyarlı hale getirir. Seçenekler: No filtering — tüm gürültü noktalarını koru. All methods — IQR, kantil ve SD filtrelemesini birlikte uygula (en agresif). Interquartile range — Q1 - 1.5·IQR ve Q3 + 1.5·IQR sınırlarının dışındaki noktaları at. Quantile-based — %2.5 ve %97.5 kantillerinin dışındaki noktaları at. Standard deviation-based — ortalamadan yaklaşık 2.24 standart sapmadan uzak noktaları at."
     },
     {
       "en": "Logic combining S/N and height filters applied before peak classification (Or = peak rejected if any filter triggers; And = peak rejected only if all filters trigger).",
@@ -5847,11 +5767,6 @@
       "tr": "Genişlik ve alan filtreleri için mantık"
     },
     {
-      "en": "Amplitude Fraction — percentage of maximum signal used for threshold calculation",
-      "ru": "Доля амплитуды — процент от максимального сигнала для расчёта порога",
-      "tr": "Genlik Oranı — eşik hesaplaması için maksimum sinyalin yüzdesi"
-    },
-    {
       "en": "S/N ratio threshold — peaks below this value are discarded",
       "ru": "Порог S/N — пики ниже этого значения отбрасываются",
       "tr": "S/N oranı eşiği — bu değerin altındaki pikler atılır"
@@ -5867,19 +5782,14 @@
       "tr": "Minimum pik genişliği — bundan dar pikler atılır"
     },
     {
-      "en": "Minimum peak area — peaks with area below this are discarded",
-      "ru": "Минимальная площадь пика — пики с меньшей площадью отбрасываются",
-      "tr": "Minimum pik alanı — bundan küçük alanlı pikler atılır"
-    },
-    {
       "en": "Amplitude limit sensitivity for Z-score method — controls threshold strictness",
       "ru": "Чувствительность предела амплитуды для метода Z-оценки — управляет строгостью порога",
       "tr": "Z-skoru yöntemi için genlik limiti hassasiyeti — eşik katılığını kontrol eder"
     },
     {
-      "en": "Z-score lag — window length for moving average/SD calculation",
-      "ru": "Z-оценка лаг — длина окна для расчёта скользящего среднего/SD",
-      "tr": "Z-skoru gecikmesi — hareketli ortalama/SD hesaplaması için pencere uzunluğu"
+      "en": "Z-score lag — window length for the moving average/SD, as % of the data points",
+      "ru": "Лаг Z-оценки — длина окна для скользящего среднего/SD в % от числа точек",
+      "tr": "Z-skoru gecikmesi — hareketli ortalama/SS penceresinin uzunluğu, veri noktalarının %'si olarak"
     },
     {
       "en": "Z-score threshold — deviation required to flag as peak (in SD units)",
@@ -5892,14 +5802,74 @@
       "tr": "Z-skoru hassasiyeti — taban çizgisi tahmininde işaretli piklerin ağırlığı"
     },
     {
-      "en": "Liftoff — leading boundary height as percentage of apex height",
-      "ru": "Liftoff — высота передней границы как процент от высоты вершины",
-      "tr": "Liftoff — tepe yüksekliğinin yüzdesi olarak ön sınır yüksekliği"
+      "en": "Method used to set the amplitude threshold below which peak detection is skipped. Pick one or more — when several are selected, the mean of their limits is used. Options: Simple Quantiles — uses a single quantile of the signal as the threshold (its probability is the Amplitude Fraction). Relative Differences — scans the signal's quantile distribution for the earliest quantile whose jump from the previous one exceeds the Amplitude Fraction of the largest jump, and uses that quantile. Z-scores — derives the threshold from the moving average and standard deviation of the signal, with sensitivity controlled in the Advanced tab.",
+      "ru": "Метод определения порога амплитуды, ниже которого обнаружение пиков не выполняется. Можно выбрать один или несколько — если выбрано несколько, используется среднее их порогов. Варианты: Простые квантили — порогом служит квантиль сигнала (его вероятность задаётся параметром «Доля амплитуды»). Относительные различия — просматривает распределение квантилей и берёт самый ранний квантиль, скачок которого от предыдущего превышает «Долю амплитуды» от наибольшего скачка. Z-оценки — порог рассчитывается по скользящему среднему и стандартному отклонению сигнала, чувствительность настраивается на вкладке «Расширенные».",
+      "tr": "Altında pik tespiti yapılmayan genlik eşiğini belirlemek için kullanılan yöntem. Bir veya daha fazlasını seçin — birden fazla seçildiğinde sınırlarının ortalaması kullanılır. Seçenekler: Basit kantiller — sinyalin bir kantilini eşik olarak kullanır (olasılığı Genlik Oranı'dır). Bağıl Farklılıklar — sinyalin kantil dağılımını tarar ve önceki kantilden sıçraması en büyük sıçramanın Genlik Oranı kadarını aşan en erken kantili eşik olarak alır. Z-skorlar — eşik, sinyalin hareketli ortalaması ve standart sapmasından türetilir; hassasiyet Gelişmiş sekmesinden ayarlanır."
     },
     {
-      "en": "Touchdown — trailing boundary height as percentage of apex height",
-      "ru": "Touchdown — высота задней границы как процент от высоты вершины",
-      "tr": "Touchdown — tepe yüksekliğinin yüzdesi olarak arka sınır yüksekliği"
+      "en": "Primary algorithm for setting the first/second derivative thresholds that delimit peak regions. Options: Noise core estimator — places thresholds at a multiple of the standard deviation from the mean of the derivative noise (the classic noise-core approach). Z-score based — a simpler variant based on the median of the absolute differences between each derivative value and the mean of its two neighbours. Vaz method — measures differences between the derivative signal and its global median, deriving thresholds from the median of those differences.",
+      "ru": "Основной алгоритм задания порогов первой/второй производной, ограничивающих области пиков. Варианты: Оценка ядра шума — пороги выставляются на расстоянии, кратном стандартному отклонению, от среднего шума производной (классический подход «ядра шума»). На основе Z-оценки — упрощённый вариант, основанный на медиане абсолютных разностей между каждым значением производной и средним двух соседних значений. Метод Vaz — вычисляет разности между производной и её глобальной медианой и выводит пороги из медианы этих разностей.",
+      "tr": "Pik bölgelerini sınırlayan birinci/ikinci türev eşiklerini belirleyen birincil algoritma. Seçenekler: Gürültü çekirdeği tahmini — eşikleri türev gürültüsünün ortalamasından standart sapmanın bir katı uzaklığa yerleştirir (klasik gürültü çekirdeği yaklaşımı). Z-skoruna dayalı — her türev değeri ile iki komşusunun ortalaması arasındaki mutlak farkların medyanına dayanan daha basit bir varyant. Vaz yöntemi — türev sinyali ile küresel medyanı arasındaki farkları ölçer ve eşikleri bu farkların medyanından türetir."
+    },
+    {
+      "en": "Optional outlier filter applied to derivative noise before the derivative thresholds are computed. Removing noise outliers makes the threshold estimate cleaner and less sensitive to sporadic spikes. Options: No filtering — keep all noise points. All methods — apply the IQR, quantile and SD criteria together; a point is removed only if all three flag it. Interquartile range — drop points outside the inner-quartile fence (Q1 - 1.5·IQR and Q3 + 1.5·IQR). Quantile-based — drop points outside the 2.5% and 97.5% quantiles. Standard deviation-based — drop points beyond 2.24 standard deviations from the mean.",
+      "ru": "Необязательный фильтр выбросов, применяемый к шуму производных перед расчётом порогов. Удаление выбросов делает оценку порога точнее и менее чувствительной к случайным всплескам. Варианты: Не применять фильтрацию — сохраняются все точки шума. Все методы — критерии IQR, квантилей и SD применяются вместе; точка удаляется, только если её отмечают все три. Межквартильный размах — отбрасываются точки вне границ Q1 - 1.5·IQR и Q3 + 1.5·IQR. На основе квантилей — отбрасываются точки вне квантилей 2.5% и 97.5%. На основе стандартного отклонения — отбрасываются точки, отстоящие от среднего более чем на 2.24 стандартного отклонения.",
+      "tr": "Türev eşikleri hesaplanmadan önce türev gürültüsüne uygulanan isteğe bağlı aykırı değer filtresi. Gürültüdeki aykırı değerlerin kaldırılması eşik tahminini iyileştirir ve ara sıra görülen sıçramalara karşı daha az duyarlı hale getirir. Seçenekler: Filtreleme yok — tüm gürültü noktaları korunur. Tüm metotlar — IQR, kantil ve SD kriterleri birlikte uygulanır; bir nokta yalnızca üçü de onu işaretlerse kaldırılır. Çeyrekler açıklığı — Q1 - 1.5·IQR ve Q3 + 1.5·IQR sınırlarının dışındaki noktalar atılır. Kantil tabanlı — %2.5 ve %97.5 kantillerinin dışındaki noktalar atılır. Standart sapmaya dayalı — ortalamadan 2.24 standart sapmadan daha uzak noktalar atılır."
+    },
+    {
+      "en": "First derivative sensitivity (sens1) — multiplies the noise band of the first- and second-derivative peak detection thresholds",
+      "ru": "Чувствительность sens1 — множитель полосы шума порогов обнаружения пиков по первой и второй производной",
+      "tr": "Birinci türev hassasiyeti (sens1) — birinci ve ikinci türev pik tespit eşiklerinin gürültü bandını çarpar"
+    },
+    {
+      "en": "Sensitivity factor sens1 of the derivative peak detection thresholds; it applies to both the first- and the second-derivative thresholds. Larger values broaden the band of derivative variation considered noise — fewer peaks are detected (more conservative). Smaller values narrow that band, so more candidate peaks are flagged (more sensitive). With the noise core estimator, a value of 4 (with a second-derivative sensitivity of 1) follows the common rule of thumb that chromatographic noise lies within about four standard deviations of the mean. Valid range: 1-10.",
+      "ru": "Коэффициент чувствительности sens1 порогов обнаружения пиков по производным; действует на пороги как первой, так и второй производной. Большие значения расширяют полосу изменений производной, считающихся шумом, — обнаруживается меньше пиков (более консервативно). Меньшие значения сужают эту полосу, и отмечается больше пиков-кандидатов (более чувствительно). Для оценки ядра шума значение 4 (при чувствительности второй производной 1) соответствует распространённому правилу: хроматографический шум лежит примерно в пределах четырёх стандартных отклонений от среднего. Допустимый диапазон: 1-10.",
+      "tr": "Türev tabanlı pik tespit eşiklerinin hassasiyet katsayısı sens1; hem birinci hem de ikinci türev eşiklerine uygulanır. Daha büyük değerler gürültü olarak kabul edilen türev değişim bandını genişletir — daha az pik tespit edilir (daha muhafazakar). Daha küçük değerler bu bandı daraltır, böylece daha fazla aday pik işaretlenir (daha hassas). Gürültü çekirdeği tahmininde 4 değeri (ikinci türev hassasiyeti 1 iken), kromatografik gürültünün ortalamadan yaklaşık dört standart sapma içinde kaldığı yönündeki yaygın kurala karşılık gelir. Geçerli aralık: 1-10."
+    },
+    {
+      "en": "Second derivative sensitivity (sens2) — divides the noise band of the first- and second-derivative peak detection thresholds",
+      "ru": "Чувствительность sens2 — делитель полосы шума порогов обнаружения пиков по первой и второй производной",
+      "tr": "İkinci türev hassasiyeti (sens2) — birinci ve ikinci türev pik tespit eşiklerinin gürültü bandını böler"
+    },
+    {
+      "en": "Sensitivity factor sens2 of the derivative peak detection thresholds, working inversely to the first-derivative sensitivity; it applies to both the first- and the second-derivative thresholds. Larger values narrow the noise band, so more peaks are flagged (more sensitive). Smaller values widen the band (more conservative). Usually left at its default while the first-derivative sensitivity is tuned. Valid range: 1-10.",
+      "ru": "Коэффициент чувствительности sens2 порогов обнаружения пиков по производным, действующий обратно чувствительности первой производной; применяется к порогам как первой, так и второй производной. Большие значения сужают полосу шума, и отмечается больше пиков (более чувствительно). Меньшие значения расширяют полосу (более консервативно). Обычно остаётся по умолчанию, а настраивается чувствительность первой производной. Допустимый диапазон: 1-10.",
+      "tr": "Türev tabanlı pik tespit eşiklerinin hassasiyet katsayısı sens2; birinci türev hassasiyetine ters yönde çalışır ve hem birinci hem de ikinci türev eşiklerine uygulanır. Daha büyük değerler gürültü bandını daraltır, böylece daha fazla pik işaretlenir (daha hassas). Daha küçük değerler bandı genişletir (daha muhafazakar). Genellikle varsayılan değerinde bırakılır ve birinci türev hassasiyeti ayarlanır. Geçerli aralık: 1-10."
+    },
+    {
+      "en": "Minimum peak area (between the inflection points) — peaks with a smaller area are discarded",
+      "ru": "Минимальная площадь пика (между точками перегиба) — пики с меньшей площадью отбрасываются",
+      "tr": "Minimum pik alanı (dönüm noktaları arasında) — daha küçük alanlı pikler atılır"
+    },
+    {
+      "en": "Minimum peak area, measured between the two inflection points of the peak, below which peaks are discarded. Applied after classification, so the typing has already been assigned. Useful for catching low-area artefacts that slip through the height and S/N filters. Leave blank or at 0 to disable. Combined with the Peak Width filter using the Post-Class. Logic dropdown.",
+      "ru": "Минимальная площадь пика, измеренная между двумя его точками перегиба, ниже которой пики отбрасываются. Применяется после классификации, поэтому тип пиков уже назначен. Полезно для отсева артефактов с малой площадью, прошедших фильтры высоты и S/N. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром ширины пика через выпадающий список «Логика после клас.».",
+      "tr": "Pikin iki dönüm noktası arasında ölçülen ve altındaki piklerin atıldığı minimum pik alanı. Sınıflandırmadan sonra uygulanır; dolayısıyla pik tipleri zaten atanmıştır. Yükseklik ve S/N filtrelerinden geçen düşük alanlı yapay pikleri yakalamak için yararlıdır. Devre dışı bırakmak için boş veya 0 bırakın. 'Sınıf. Sonrası Mantık' açılır menüsü kullanılarak Pik Genişliği filtresi ile birleştirilir."
+    },
+    {
+      "en": "Amplitude Fraction — quantile probability (Simple Quantiles) or percentage of the largest quantile jump (Relative Differences), in %",
+      "ru": "Доля амплитуды — вероятность квантиля (Простые квантили) или доля наибольшего скачка между квантилями (Относительные различия), в %",
+      "tr": "Genlik Oranı — kantil olasılığı (Basit kantiller) veya en büyük kantil sıçramasının yüzdesi (Bağıl Farklılıklar), % cinsinden"
+    },
+    {
+      "en": "Liftoff — slope criterion (in % of the inflection-point slope difference) that ends the expansion of the leading boundary",
+      "ru": "Liftoff — критерий наклона (в % от разности наклонов в точке перегиба), завершающий расширение передней границы",
+      "tr": "Liftoff — ön sınırın genişletilmesini sonlandıran eğim kriteri (dönüm noktası eğim farkının %'si olarak)"
+    },
+    {
+      "en": "ApexTrack liftoff (%): starting at the left inflection point, the peak start is moved outwards until the slope at the boundary differs from the baseline slope by less than this percentage of the difference between the inflection-point slope and the initial baseline slope. Higher values stop the expansion earlier — narrower peaks, more conservative. At 0% the boundary is expanded as long as the signal keeps falling away from the peak. Used alongside Touchdown to control how far ApexTrack expands the peak boundaries.",
+      "ru": "ApexTrack liftoff (%): начиная от левой точки перегиба, начало пика сдвигается наружу, пока наклон на границе не будет отличаться от наклона базовой линии меньше чем на этот процент от разности между наклоном в точке перегиба и исходным наклоном базовой линии. Большие значения раньше останавливают расширение — пики уже, более консервативно. При 0% граница расширяется, пока сигнал продолжает спадать в сторону от пика. Используется вместе с Touchdown для управления тем, насколько далеко ApexTrack расширяет границы пика.",
+      "tr": "ApexTrack liftoff (%): sol dönüm noktasından başlayarak pik başlangıcı, sınırdaki eğim taban çizgisi eğiminden, dönüm noktasındaki eğim ile başlangıçtaki taban çizgisi eğimi arasındaki farkın bu yüzdesinden daha az farklı olana kadar dışarı doğru kaydırılır. Daha yüksek değerler genişletmeyi daha erken durdurur — daha dar pikler, daha muhafazakar. %0'da sınır, sinyal pikten uzaklaştıkça düşmeye devam ettiği sürece genişletilir. ApexTrack'in pik sınırlarını ne kadar genişleteceğini kontrol etmek için Touchdown ile birlikte kullanılır."
+    },
+    {
+      "en": "Touchdown — slope criterion (in % of the inflection-point slope difference) that ends the expansion of the trailing boundary",
+      "ru": "Touchdown — критерий наклона (в % от разности наклонов в точке перегиба), завершающий расширение задней границы",
+      "tr": "Touchdown — arka sınırın genişletilmesini sonlandıran eğim kriteri (dönüm noktası eğim farkının %'si olarak)"
+    },
+    {
+      "en": "ApexTrack touchdown (%): starting at the right inflection point, the peak end is moved outwards until the slope at the boundary differs from the baseline slope by less than this percentage of the difference between the inflection-point slope and the initial baseline slope. Higher values stop the expansion earlier — narrower peaks, more conservative. At 0% the boundary is expanded as long as the signal keeps falling away from the peak. Used alongside Liftoff to control how far ApexTrack expands the peak boundaries.",
+      "ru": "ApexTrack touchdown (%): начиная от правой точки перегиба, конец пика сдвигается наружу, пока наклон на границе не будет отличаться от наклона базовой линии меньше чем на этот процент от разности между наклоном в точке перегиба и исходным наклоном базовой линии. Большие значения раньше останавливают расширение — пики уже, более консервативно. При 0% граница расширяется, пока сигнал продолжает спадать в сторону от пика. Используется вместе с Liftoff для управления тем, насколько далеко ApexTrack расширяет границы пика.",
+      "tr": "ApexTrack touchdown (%): sağ dönüm noktasından başlayarak pik sonu, sınırdaki eğim taban çizgisi eğiminden, dönüm noktasındaki eğim ile başlangıçtaki taban çizgisi eğimi arasındaki farkın bu yüzdesinden daha az farklı olana kadar dışarı doğru kaydırılır. Daha yüksek değerler genişletmeyi daha erken durdurur — daha dar pikler, daha muhafazakar. %0'da sınır, sinyal pikten uzaklaştıkça düşmeye devam ettiği sürece genişletilir. ApexTrack'in pik sınırlarını ne kadar genişleteceğini kontrol etmek için Liftoff ile birlikte kullanılır."
     },
     {
       "en": "Chromatogram with integration baselines",
@@ -5913,23 +5883,23 @@
     },
     {
       "en": "Perpendicular Drop",
-      "tr": "Dik Çizgi",
-      "ru": "Перпендикулярная линия"
+      "tr": "Dik Düşüş",
+      "ru": "Опускание перпендикуляра"
     },
     {
       "en": "Tangent Skim",
       "tr": "Teğet Sıyırma",
-      "ru": "Отслаивание по касательной"
+      "ru": "Срезание по касательной"
     },
     {
       "en": "Exponential Skim",
       "tr": "Üstel Sıyırma",
-      "ru": "Экспоненциальное отслаивание"
+      "ru": "Экспоненциальное срезание"
     },
     {
       "en": "Gaussian Skim",
       "tr": "Gauss Sıyırma",
-      "ru": "Отслаивание Гаусса"
+      "ru": "Гауссово срезание"
     },
     {
       "en": "Current Method",
@@ -5949,7 +5919,7 @@
     {
       "en": "Skim Ratio",
       "tr": "Sıyırma Oranı",
-      "ru": "Коэффициент Отслаивания"
+      "ru": "Коэффициент срезания"
     },
     {
       "en": "Dyson Criterion",
@@ -5983,28 +5953,23 @@
     },
     {
       "en": "Skim Ratio — child-peak-to-valley height ratio threshold; skimming proceeds only when the observed ratio is below this value",
-      "ru": "Коэффициент Skim — пороговое отношение высоты дочернего пика к высоте впадины; снятие выполняется только когда наблюдаемое отношение ниже этого значения",
-      "tr": "Skim Oranı — alt pik tepesinin vadi yüksekliğine oranı için eşik; ayıklama yalnızca gözlemlenen oran bu değerin altında olduğunda gerçekleştirilir"
+      "ru": "Коэффициент срезания — пороговое отношение высоты дочернего пика к высоте впадины; срезание выполняется, только если наблюдаемое отношение ниже этого значения",
+      "tr": "Sıyırma Oranı — alt pik yüksekliğinin vadi yüksekliğine oranı için eşik; sıyırma yalnızca gözlenen oran bu değerin altındaysa yapılır"
     },
     {
       "en": "Dyson Criterion — parent-to-child peak height ratio threshold; skimming proceeds only when the observed ratio exceeds this value",
-      "ru": "Критерий Дайсона — пороговое отношение высоты родительского пика к высоте дочернего; снятие выполняется только когда наблюдаемое отношение превышает это значение",
-      "tr": "Dyson Kriteri — ana pikin alt pike yükseklik oranı için eşik; ayıklama yalnızca gözlemlenen oran bu değeri aştığında gerçekleştirilir"
+      "ru": "Критерий Дайсона — пороговое отношение высоты родительского пика к высоте дочернего; срезание выполняется, только если наблюдаемое отношение превышает это значение",
+      "tr": "Dyson Kriteri — ana pikin alt pike yükseklik oranı için eşik; sıyırma yalnızca gözlenen oran bu değeri aşarsa yapılır"
     },
     {
       "en": "Select the desired integration method. Options include Gaussian skim, perpendicular drop, tangent skim, and exponential skim.",
-      "ru": "Выберите метод интегрирования. Варианты: гауссовский скимминг, перпендикулярное опускание, тангенциальный скимминг, экспоненциальный скимминг.",
-      "tr": "İstenen entegrasyon yöntemini seçin. Seçenekler arasında Gauss kesme, dik düşüş, teğet kesme ve üstel kesme bulunur."
-    },
-    {
-      "en": "Manual value for the critical width used during integration (smallest peak width in points considered valid).",
-      "ru": "Ручное значение критической ширины, используемой при интегрировании (наименьшая ширина пика в точках, считающаяся допустимой).",
-      "tr": "Entegrasyon sırasında kullanılan kritik genişlik için manuel değer (geçerli kabul edilen en küçük pik genişliği, nokta cinsinden)."
+      "ru": "Выберите метод интеграции. Варианты: гауссово срезание, опускание перпендикуляра, срезание по касательной и экспоненциальное срезание.",
+      "tr": "İstenen entegrasyon yöntemini seçin. Seçenekler arasında Gauss sıyırma, dik düşüş, teğet sıyırma ve üstel sıyırma bulunur."
     },
     {
       "en": "Skim Ratio criterion controlling how aggressively parent-child peak pairs are skimmed.",
-      "ru": "Критерий Skim Ratio, контролирующий агрессивность скимминга пар родительский-дочерний пик.",
-      "tr": "Ana-alt pik çiftlerinin ne kadar agresif kesileceğini kontrol eden Kesme Oranı kriteri."
+      "ru": "Коэффициент срезания — критерий, определяющий, насколько охотно срезаются пары родительского и дочернего пиков.",
+      "tr": "Ana-alt pik çiftlerinin ne kadar kolay sıyrılacağını belirleyen Sıyırma Oranı kriteri."
     },
     {
       "en": "Dyson Criterion used to resolve overlapping peaks during integration.",
@@ -6020,6 +5985,16 @@
       "en": "Peak area calculation algorithm",
       "ru": "Алгоритм расчёта площади пика",
       "tr": "Pik alanı hesaplama algoritması"
+    },
+    {
+      "en": "Critical Width — minimum number of consecutive points where the signal lies below the FastChrom baseline that makes the baseline be fitted again (larger values give a less strict baseline correction)",
+      "ru": "Критическая ширина — минимальное число подряд идущих точек, в которых сигнал лежит ниже базовой линии FastChrom, при котором базовая линия строится заново (большие значения дают менее строгую коррекцию базовой линии)",
+      "tr": "Kritik Genişlik — taban çizgisinin yeniden çizilmesine yol açan, sinyalin FastChrom taban çizgisinin altında kaldığı ardışık noktaların minimum sayısı (daha büyük değerler daha az katı bir taban çizgisi düzeltmesi verir)"
+    },
+    {
+      "en": "Manual value for the critical width of the FastChrom baselines used during integration (whole number of data points). When it is determined automatically, the smallest inflection-point width of the detected peaks is used.",
+      "ru": "Ручное значение критической ширины базовых линий FastChrom, используемых при интеграции (целое число точек данных). При автоматическом определении используется наименьшая ширина между точками перегиба среди обнаруженных пиков.",
+      "tr": "Entegrasyonda kullanılan FastChrom taban çizgilerinin kritik genişliği için manuel değer (tam sayı, veri noktası cinsinden). Otomatik belirlendiğinde, tespit edilen pikler arasındaki en küçük dönüm noktası genişliği kullanılır."
     },
     {
       "en": "Warning: Main results table element not found in deconvolution results.",
@@ -6054,7 +6029,7 @@
     {
       "en": "Box-Constrained BFGS",
       "tr": "Sınırlı BFGS",
-      "ru": "Ограниченный BFGS"
+      "ru": "BFGS с ограничениями"
     },
     {
       "en": "Simulated Annealing",
@@ -6083,8 +6058,8 @@
     },
     {
       "en": "Model baseline-resolved peaks",
-      "tr": "Tam Çözünürlüklü Pikleri Modelle",
-      "ru": "Моделировать пики разрешённые по базовой линии"
+      "tr": "Taban Çizgisi Ayrık Pikleri Modelle",
+      "ru": "Моделировать пики, разрешённые по базовой линии"
     },
     {
       "en": "Apply Deconvolution",
@@ -6098,8 +6073,8 @@
     },
     {
       "en": "EMG representation",
-      "tr": "EMG versiyonu",
-      "ru": "Алгоритм EMG"
+      "tr": "EMG Temsili",
+      "ru": "Представление EMG"
     },
     {
       "en": "Modeled Groups",
@@ -6129,7 +6104,7 @@
     {
       "en": "Select one or more deconvolution methods. 'All Available' is recommended to automatically pick the best-performing model.",
       "ru": "Выберите один или несколько методов деконволюции. Для автоматического выбора лучшей модели рекомендуется «Все доступные».",
-      "tr": "Bir veya daha fazla dekonvolüsyon yöntemi seçin. En iyi performans gösteren modeli otomatik olarak seçmek için 'All Available' önerilir."
+      "tr": "Bir veya daha fazla dekonvolüsyon yöntemi seçin. En iyi performans gösteren modeli otomatik olarak seçmek için 'Tüm yöntemler' önerilir."
     },
     {
       "en": "Choose whether the critical width used for deconvolution should be determined automatically or entered manually.",
@@ -6137,9 +6112,9 @@
       "tr": "Dekonvolüsyon için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
     },
     {
-      "en": "Manual value for the critical width used to define peak groups for deconvolution.",
-      "ru": "Ручное значение критической ширины, используемое для определения групп пиков при деконволюции.",
-      "tr": "Dekonvolüsyon için pik gruplarını tanımlamak amacıyla kullanılan kritik genişlik için manuel değer."
+      "en": "Manual value for the critical width of the FastChrom baselines used in deconvolution.",
+      "ru": "Ручное значение критической ширины базовых линий FastChrom, используемых при деконволюции.",
+      "tr": "Dekonvolüsyonda kullanılan FastChrom taban çizgilerinin kritik genişliği için manuel değer."
     },
     {
       "en": "Enable this option to apply deconvolution to peaks that are already baseline-resolved.",
@@ -6163,8 +6138,8 @@
     },
     {
       "en": "All remaining peaks are baseline-resolved. Enable 'Model baseline-resolved peaks' to proceed.",
-      "ru": "Все оставшиеся пики разделены по базовой линии. Включите 'Моделировать пики разрешённые по базовой линии' для продолжения.",
-      "tr": "Kalan tüm pikler taban çizgisi ile ayrılmış. Devam etmek için 'Tam Çözünürlüklü Pikleri Modelle' seçeneğini etkinleştirin."
+      "ru": "Все оставшиеся пики разделены по базовой линии. Чтобы продолжить, включите «Моделировать пики, разрешённые по базовой линии».",
+      "tr": "Kalan tüm pikler taban çizgisi ile ayrılmış. Devam etmek için 'Taban Çizgisi Ayrık Pikleri Modelle' seçeneğini etkinleştirin."
     },
     {
       "en": "EMG peak representation method for deconvolution",
@@ -6180,11 +6155,6 @@
       "en": "Algorithm for curve fitting",
       "ru": "Алгоритм аппроксимации кривых",
       "tr": "Eğri uydurma algoritması"
-    },
-    {
-      "en": "Automatically compute the optimal critical width for deconvolution based on the chromatogram length.",
-      "ru": "Автоматически рассчитать оптимальную критическую ширину для деконволюции на основе длины хроматограммы.",
-      "tr": "Kromatogram uzunluğuna göre dekonvolüsyon için optimal kritik genişliği otomatik olarak hesapla."
     },
     {
       "en": "Manual critical width used for deconvolution. Must be within the valid range.",
@@ -6212,14 +6182,19 @@
       "tr": "Üstel-Değiştirilmiş Gauss (EMG) pik modeli için kullanılan matematiksel temsili seçin."
     },
     {
+      "en": "Use the smallest inflection-point width of the detected peaks as the critical width of the FastChrom baselines; untick to enter it manually.",
+      "ru": "Использовать наименьшую ширину между точками перегиба среди обнаруженных пиков как критическую ширину базовых линий FastChrom; снимите флажок, чтобы задать её вручную.",
+      "tr": "FastChrom taban çizgilerinin kritik genişliği olarak tespit edilen pikler arasındaki en küçük dönüm noktası genişliğini kullan; elle girmek için işareti kaldırın."
+    },
+    {
       "en": "Baseline-Adjusted Peak",
-      "ru": "Пик (разрешенный)",
-      "tr": "Pik (çözülmüş)"
+      "ru": "Пик с коррекцией базовой линии",
+      "tr": "Taban çizgisi düzeltilmiş pik"
     },
     {
       "en": "Absolute Residuals",
       "ru": "Абсолютные остатки",
-      "tr": "Kalıntılar"
+      "tr": "Mutlak Kalıntılar"
     },
     {
       "en": "Gaussian Model",
@@ -6228,17 +6203,17 @@
     },
     {
       "en": "Absolute Residual Sum",
-      "ru": "Остатки",
-      "tr": "Kalıntı Toplamı"
+      "ru": "Сумма абсолютных остатков",
+      "tr": "Mutlak Kalıntı Toplamı"
     },
     {
       "en": "Fronting",
-      "ru": "Фронтальность",
+      "ru": "Фронтирование",
       "tr": "Fronting"
     },
     {
       "en": "Tailing",
-      "ru": "Хвостатость",
+      "ru": "Хвостование",
       "tr": "Tailing"
     },
     {
@@ -6253,18 +6228,18 @@
     },
     {
       "en": "Asymmetry Factor (As)",
-      "tr": "Asimmetri Faktörü (As)",
+      "tr": "Asimetri Faktörü (As)",
       "ru": "Коэффициент асимметрии (As)"
     },
     {
       "en": "USP Tailing Factor (Tf)",
       "tr": "USP Kuyruklama Faktörü (Tf)",
-      "ru": "Коэффициент асимметрии USP (Tf)"
+      "ru": "Коэффициент хвостования USP (Tf)"
     },
     {
       "en": "Total Peak Analysis (TPA)",
-      "tr": "Kapsamlı Pik Analizi (TPA)",
-      "ru": "Полный Анализ Пиков (TPA)"
+      "tr": "Toplam Pik Analizi (TPA)",
+      "ru": "Полный анализ пиков (TPA)"
     },
     {
       "en": "Select Peaks for Peak Symmetry",
@@ -6294,7 +6269,7 @@
     {
       "en": "Peaks to Model",
       "tr": "Modellenecek Pikler",
-      "ru": "Пики для Моделирования"
+      "ru": "Пики для моделирования"
     },
     {
       "en": "Start",
@@ -6309,7 +6284,7 @@
     {
       "en": "Show widths",
       "tr": "Genişlikleri Göster",
-      "ru": "Включить значения ширины пиков в результаты"
+      "ru": "Показать ширины"
     },
     {
       "en": "Apply Modelling",
@@ -6323,13 +6298,8 @@
     },
     {
       "en": "Select the method(s) for calculating peak asymmetry, such as USP Tailing Factor (Tf), Asymmetry Factor (As), or Total Peak Analysis (TPA).",
-      "ru": "Выберите метод(ы) расчёта асимметрии пиков: фактор хвостования USP (Tf), фактор асимметрии (As) или полный анализ пиков (TPA).",
-      "tr": "USP Kuyrukluluk Faktörü (Tf), Asimetri Faktörü (As) veya Toplam Pik Analizi (TPA) gibi pik asimetrisini hesaplamak için yöntem(ler)i seçin."
-    },
-    {
-      "en": "Specify which detected peaks should be included in the symmetry analysis, using ranges or comma-separated indices.",
-      "ru": "Укажите, какие обнаруженные пики включить в анализ симметрии, используя диапазоны или индексы через запятую.",
-      "tr": "Simetri analizine dahil edilecek tespit edilen pikleri aralıklar veya virgülle ayrılmış indeksler kullanarak belirtin."
+      "ru": "Выберите метод(ы) расчёта асимметрии пиков: коэффициент хвостования USP (Tf), коэффициент асимметрии (As) или полный анализ пиков (TPA).",
+      "tr": "USP Kuyruklama Faktörü (Tf), Asimetri Faktörü (As) veya Toplam Pik Analizi (TPA) gibi pik asimetrisini hesaplamak için yöntem(ler)i seçin."
     },
     {
       "en": "Choose whether the critical width used to define peak boundaries should be determined automatically or entered manually.",
@@ -6348,7 +6318,7 @@
     },
     {
       "en": "Select the optimization method used for iterative Gaussian fitting, particularly relevant for Total Peak Analysis (TPA).",
-      "ru": "Выберите метод оптимизации для итеративной подгонки гауссиан, особенно актуальный для Total Peak Analysis (TPA).",
+      "ru": "Выберите метод оптимизации для итеративной подгонки гауссиан, особенно актуальный для полного анализа пиков (TPA).",
       "tr": "Yinelemeli Gauss uydurma için kullanılan optimizasyon yöntemini seçin; özellikle Toplam Pik Analizi (TPA) için geçerlidir."
     },
     {
@@ -6358,8 +6328,8 @@
     },
     {
       "en": "Peak indices to model. Use Visual Select or Include all resolved peaks buttons to choose peaks.",
-      "ru": "Индексы пиков для моделирования. Используйте Визуальный выбор или кнопку Включить все разрешённые пики для выбора.",
-      "tr": "Modellenecek pik indeksleri. Pikleri seçmek için Detaylı Seçim veya Tüm çözülmüş pikleri dahil et düğmelerini kullanın."
+      "ru": "Индексы пиков для моделирования. Для выбора пиков используйте кнопки «Визуальный выбор» или «Включить все разделённые пики».",
+      "tr": "Modellenecek pik indeksleri. Pikleri seçmek için Detaylı Seçim veya Çözünmüş tüm pikleri dahil et düğmelerini kullanın."
     },
     {
       "en": "Specify which detected peaks should be included in the symmetry analysis. Use the buttons below to select peaks.",
@@ -6382,11 +6352,6 @@
       "tr": "Gauss uydurma algoritması"
     },
     {
-      "en": "Automatically compute the optimal critical width based on the chromatogram length.",
-      "ru": "Автоматически рассчитать оптимальную критическую ширину на основе длины хроматограммы.",
-      "tr": "Kromatogram uzunluğuna göre optimal kritik genişliği otomatik olarak hesapla."
-    },
-    {
       "en": "Manual critical width for peak symmetry analysis. Must be within the valid range.",
       "ru": "Ручная критическая ширина для анализа симметрии пиков. Значение должно быть в допустимом диапазоне.",
       "tr": "Pik simetrisi analizi için manuel kritik genişlik. Geçerli aralık içinde olmalıdır."
@@ -6397,11 +6362,6 @@
       "tr": "Sonuç tablosunda farklı yükseklik yüzdelerinde pik genişliği ölçümlerini (A ve B değerleri) görüntüle."
     },
     {
-      "en": "Enter peak indices to model (e.g., 1,2,5:7 or 'all'). Only baseline-resolved peaks are eligible for TPA.",
-      "ru": "Введите индексы пиков для моделирования (напр. 1,2,5:7 или 'all'). Для TPA подходят только пики, разрешённые по базовой линии.",
-      "tr": "Modellenecek pik indekslerini girin (ör. 1,2,5:7 veya 'all'). TPA için yalnızca taban çizgisi ile ayrılmış pikler uygundur."
-    },
-    {
       "en": "Parameter",
       "ru": "Параметр",
       "tr": "Parametre"
@@ -6409,7 +6369,7 @@
     {
       "en": "Dynamic Viscosity (mPas)",
       "ru": "Динамическая Вязкость (мПа·с)",
-      "tr": "Dinamik Vizkozite (mPas)"
+      "tr": "Dinamik Viskozite (mPas)"
     },
     {
       "en": " (mol)",
@@ -6429,12 +6389,12 @@
     {
       "en": "Volume fraction",
       "ru": "Объёмная доля",
-      "tr": "Hacimsel fraksiyon"
+      "tr": "Hacim kesri"
     },
     {
       "en": "Mass fraction",
       "ru": "Массовая доля",
-      "tr": "Kütle fraksiyon"
+      "tr": "Kütle kesri"
     },
     {
       "en": "Mole fraction",
@@ -6458,13 +6418,13 @@
     },
     {
       "en": "Linear Velocity",
-      "tr": "Lineer Hız",
+      "tr": "Doğrusal Hız",
       "ru": "Линейная скорость"
     },
     {
       "en": "Packing Porosity",
-      "tr": "Sabit Faz Porozitesi",
-      "ru": "Пористость стационарной фазы"
+      "tr": "Dolgu Gözenekliliği",
+      "ru": "Пористость насадки"
     },
     {
       "en": "Flow Resistance",
@@ -6479,12 +6439,12 @@
     {
       "en": "mm sec<sup>-1<\/sup>",
       "tr": "mm sn<sup>-1<\/sup>",
-      "ru": "мм сек<sup>-1<\/sup>"
+      "ru": "мм с<sup>-1<\/sup>"
     },
     {
       "en": "mm<sup>2<\/sup> sec<sup>-1<\/sup> bar<sup>-1<\/sup>",
       "tr": "mm<sup>2<\/sup> sn<sup>-1<\/sup> bar<sup>-1<\/sup>",
-      "ru": "мм<sup>2<\/sup> сек<sup>-1<\/sup> бар<sup>-1<\/sup>"
+      "ru": "мм<sup>2<\/sup> с<sup>-1<\/sup> бар<sup>-1<\/sup>"
     },
     {
       "en": "mm<sup>2<\/sup>",
@@ -6508,33 +6468,33 @@
     },
     {
       "en": "Individual",
-      "tr": "Her pik için ayrı",
+      "tr": "Bireysel",
       "ru": "Индивидуальный"
     },
     {
       "en": "Universal",
-      "tr": "Bütünleşik",
+      "tr": "Evrensel",
       "ru": "Универсальный"
     },
     {
       "en": "Based on Peak",
-      "tr": "Pik Endeksinden",
-      "ru": "Использовать ВУ пика"
+      "tr": "Pike Dayalı",
+      "ru": "На основе пика"
     },
     {
       "en": "Select Peaks for Resolution",
-      "tr": "Pik çözünürlüğü için seçim yapın",
+      "tr": "Çözünürlük için pik seçin",
       "ru": "Выберите пики для определения разрешения"
     },
     {
       "en": "Select Peaks for Retention Factor",
-      "tr": "Tutma faktörü için seçim yapın",
+      "tr": "Alıkonma faktörü için pik seçin",
       "ru": "Выберите пики для определения фактора удерживания"
     },
     {
       "en": "Select Peaks for Separation Factor",
-      "tr": "Ayırma faktörü için seçim yapın",
-      "ru": "Выберите пики для определения фактора разделения"
+      "tr": "Ayırma faktörü için pik seçin",
+      "ru": "Выберите пики для расчёта коэффициента разделения"
     },
     {
       "en": "Full Width (FW)",
@@ -6548,13 +6508,13 @@
     },
     {
       "en": "European Pharmacopoeia (EP)",
-      "ru": "Европейская фармакопея (ЕP)",
+      "ru": "Европейская фармакопея (EP)",
       "tr": "Avrupa Farmakopesi (EP)"
     },
     {
       "en": "Inflection Point Width (inf)",
-      "ru": "Ширина точки перегиба (inf)",
-      "tr": "Bükülme Noktası Genişliği (inf)"
+      "ru": "Ширина в точках перегиба (inf)",
+      "tr": "Dönüm Noktası Genişliği (inf)"
     },
     {
       "en": "Area-Height (AH)",
@@ -6574,7 +6534,7 @@
     {
       "en": "All",
       "ru": "Все доступные",
-      "tr": "Tüm metotlar"
+      "tr": "Tümü"
     },
     {
       "en": "Calculation Method",
@@ -6593,8 +6553,8 @@
     },
     {
       "en": "Dead Time (t0) Mode",
-      "ru": "Режим вычисления мёртвого времени (t0)",
-      "tr": "Ölü Zaman Hesaplama Modu"
+      "ru": "Режим мёртвого времени (t0)",
+      "tr": "Ölü Zaman (t0) Modu"
     },
     {
       "en": "Calculate",
@@ -6603,7 +6563,7 @@
     },
     {
       "en": "Separation Factor",
-      "ru": "Фактор разделения",
+      "ru": "Коэффициент разделения",
       "tr": "Ayırma Faktörü"
     },
     {
@@ -6623,7 +6583,7 @@
     },
     {
       "en": "Flow Rate (mL/min)",
-      "ru": "Скорость тока (мл/мин)",
+      "ru": "Скорость потока (мл/мин)",
       "tr": "Akış Hızı (mL/dk)"
     },
     {
@@ -6663,17 +6623,17 @@
     },
     {
       "en": "Column-Specific Metrics Information",
-      "ru": "Информация о дополнительных метриках",
+      "ru": "Информация о метриках колонки",
       "tr": "Kolona Özel Metrik Bilgileri"
     },
     {
       "en": "Retention Factor (k)",
       "ru": "Фактор удерживания (k)",
-      "tr": "Tutma Faktörü (k)"
+      "tr": "Alıkonma Faktörü (k)"
     },
     {
       "en": "Column-Specific Metrics",
-      "ru": "Доп. Метрики Колонки",
+      "ru": "Метрики колонки",
       "tr": "Kolona Özel Metrikler"
     },
     {
@@ -6690,11 +6650,6 @@
       "en": "Stationary-phase particle diameter. Valid range: 1-10 µm.",
       "ru": "Диаметр частиц неподвижной фазы. Допустимый диапазон: 1-10 мкм.",
       "tr": "Sabit faz parçacık çapı. Geçerli aralık: 1-10 µm."
-    },
-    {
-      "en": "Manual critical width — smallest peak width (in chromatogram points) considered valid.",
-      "ru": "Ручная критическая ширина — наименьшая ширина пика (в точках хроматограммы), считающаяся допустимой.",
-      "tr": "Manuel kritik genişlik — geçerli kabul edilen en küçük pik genişliği (kromatogram noktası cinsinden)."
     },
     {
       "en": "Operating pressure of the column. Conventional HPLC: 50-400 bar; UHPLC may exceed 1000 bar.",
@@ -6738,8 +6693,8 @@
     },
     {
       "en": "Second peak in each resolution pair. Must have the same number of entries as Peaks 1.",
-      "ru": "Второй пик в каждой паре для разрешения. Количество записей должно совпадать с Peaks 1.",
-      "tr": "Her çözünürlük çiftindeki ikinci pik. Peaks 1 ile aynı sayıda giriş olmalıdır."
+      "ru": "Второй пик в каждой паре для разрешения. Количество записей должно совпадать с «Пики 1».",
+      "tr": "Her çözünürlük çiftindeki ikinci pik. Pikler 1 ile aynı sayıda giriş olmalıdır."
     },
     {
       "en": "Peak indices for which to compute Retention Factor (k'). Enter a comma-separated list, a range, or the keyword 'all'.",
@@ -6753,32 +6708,32 @@
     },
     {
       "en": "Second peak in each separation pair. Must have the same number of entries as Peaks 1.",
-      "ru": "Второй пик в каждой паре для разделения. Количество записей должно совпадать с Peaks 1.",
-      "tr": "Her ayırma çiftindeki ikinci pik. Peaks 1 ile aynı sayıda giriş olmalıdır."
+      "ru": "Второй пик в каждой паре для разделения. Количество записей должно совпадать с «Пики 1».",
+      "tr": "Her ayırma çiftindeki ikinci pik. Pikler 1 ile aynı sayıda giriş olmalıdır."
     },
     {
       "en": "Include peak half-widths and related measurements in the Theoretical Plates results table.",
-      "ru": "Включать в таблицу результатов Theoretical Plates полуширины пиков и связанные измерения.",
+      "ru": "Включать в таблицу результатов «Теоретические тарелки» полуширины пиков и связанные измерения.",
       "tr": "Teorik Plakalar sonuç tablosuna pik yarı genişliklerini ve ilgili ölçümleri dahil edin."
     },
     {
       "en": "Choose whether the critical width used for Theoretical Plates should be determined automatically or entered manually.",
-      "ru": "Выберите, определять критическую ширину для Theoretical Plates автоматически или вручную.",
+      "ru": "Выберите, определять критическую ширину для расчёта теоретических тарелок автоматически или вручную.",
       "tr": "Teorik Plakalar için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
     },
     {
       "en": "Choose whether the critical width used for Resolution should be determined automatically or entered manually.",
-      "ru": "Выберите, определять критическую ширину для Resolution автоматически или вручную.",
+      "ru": "Выберите, определять критическую ширину для расчёта разрешения автоматически или вручную.",
       "tr": "Çözünürlük için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
     },
     {
       "en": "Choose whether the critical width used for Retention Factor should be determined automatically or entered manually.",
-      "ru": "Выберите, определять критическую ширину для Retention Factor автоматически или вручную.",
+      "ru": "Выберите, определять критическую ширину для расчёта фактора удерживания автоматически или вручную.",
       "tr": "Alıkonma Faktörü için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
     },
     {
       "en": "Choose whether the critical width used for Separation Factor should be determined automatically or entered manually.",
-      "ru": "Выберите, определять критическую ширину для Separation Factor автоматически или вручную.",
+      "ru": "Выберите, определять критическую ширину для расчёта коэффициента разделения автоматически или вручную.",
       "tr": "Ayırma Faktörü için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
     },
     {
@@ -6788,7 +6743,7 @@
     },
     {
       "en": "Select the column impedance calculation method: individual, universal, or all.",
-      "ru": "Выберите метод расчёта импеданса колонки: individual, universal или все.",
+      "ru": "Выберите метод расчёта импеданса колонки: индивидуальный, универсальный или все.",
       "tr": "Kolon empedans hesaplama yöntemini seçin: bireysel, evrensel veya tümü."
     },
     {
@@ -6798,8 +6753,8 @@
     },
     {
       "en": "Select which column-specific metrics to calculate: linear velocity, packing porosity, flow resistance, permeability, or specific permeability.",
-      "ru": "Выберите, какие специфичные для колонки метрики рассчитать: линейная скорость, пористость насадки, гидравлическое сопротивление, проницаемость или удельная проницаемость.",
-      "tr": "Hesaplanacak kolon spesifik metrikleri seçin: doğrusal hız, paketleme gözenekliliği, akış direnci, geçirgenlik veya spesifik geçirgenlik."
+      "ru": "Выберите, какие специфичные для колонки метрики рассчитать: линейная скорость, пористость насадки, сопротивление потоку, проницаемость или удельная проницаемость.",
+      "tr": "Hesaplanacak kolona özgü metrikleri seçin: doğrusal hız, dolgu gözenekliliği, akış direnci, geçirgenlik veya özgül geçirgenlik."
     },
     {
       "en": "Choose the components present in the mobile phase. Their fractions are entered below and combined into a viscosity estimate using Vogel/DIPPR105 models (or experimental tables for binary aqueous mixtures).",
@@ -6833,7 +6788,7 @@
     },
     {
       "en": "Column impedance calculation algorithm",
-      "ru": "Алгоритм расчёта сопротивления колонки",
+      "ru": "Алгоритм расчёта импеданса колонки",
       "tr": "Kolon empedans hesaplama algoritması"
     },
     {
@@ -6867,6 +6822,16 @@
       "tr": "Üstel Modifiyeli Gauss (EMG)"
     },
     {
+      "en": "Critical Width — minimum number of consecutive points where the signal lies below the FastChrom baseline that makes the baseline be fitted again. Valid range: 1 to the largest inflection-point width in the Peak Table.",
+      "ru": "Критическая ширина — минимальное число подряд идущих точек, в которых сигнал лежит ниже базовой линии FastChrom, при котором базовая линия строится заново. Допустимый диапазон: от 1 до наибольшей ширины между точками перегиба в таблице пиков.",
+      "tr": "Kritik Genişlik — taban çizgisinin yeniden çizilmesine yol açan, sinyalin FastChrom taban çizgisinin altında kaldığı ardışık noktaların minimum sayısı. Geçerli aralık: 1 ile Pik Tablosundaki en büyük dönüm noktası genişliği arası."
+    },
+    {
+      "en": "Manual value for the critical width of the FastChrom baselines (whole number of data points). When it is determined automatically, the smallest inflection-point width of the detected peaks is used.",
+      "ru": "Ручное значение критической ширины базовых линий FastChrom (целое число точек данных). При автоматическом определении используется наименьшая ширина между точками перегиба среди обнаруженных пиков.",
+      "tr": "FastChrom taban çizgilerinin kritik genişliği için manuel değer (tam sayı, veri noktası cinsinden). Otomatik belirlendiğinde, tespit edilen pikler arasındaki en küçük dönüm noktası genişliği kullanılır."
+    },
+    {
       "en": "HPLC_QC_REPORT_1_en",
       "ru": "HPLC_QC_REPORT_1_ru",
       "tr": "HPLC_QC_REPORT_1_tr"
@@ -6878,18 +6843,18 @@
     },
     {
       "en": "Retention Factor Information",
-      "ru": "Информация о факторе удержания",
-      "tr": "Tutma Faktörü Bilgileri"
+      "ru": "Информация о факторе удерживания",
+      "tr": "Alıkonma Faktörü Bilgileri"
     },
     {
       "en": "Separation Factor Information",
-      "ru": "Информация о факторе разделения",
+      "ru": "Информация о коэффициенте разделения",
       "tr": "Ayırma Faktörü Bilgileri"
     },
     {
       "en": "2:5 or all",
-      "ru": "2:5 или через запятую",
-      "tr": "2:5 veya virgülle ayrılmış"
+      "ru": "2:5 или all",
+      "tr": "2:5 veya all"
     },
     {
       "en": "Visual Peak Selection with Names & Concentrations",
@@ -7033,8 +6998,8 @@
     },
     {
       "en": "Shipment Phase",
-      "ru": "Изначальная фаза",
-      "tr": "Saklama fazi"
+      "ru": "Фаза при поставке",
+      "tr": "Sevkiyat Fazı"
     },
     {
       "en": "Column Temperature (°C)",
@@ -7048,7 +7013,7 @@
     },
     {
       "en": "Chromatogram Aspect Ratio",
-      "ru": "Соотн. сторон хромат.",
+      "ru": "Соотношение сторон хроматограммы",
       "tr": "Kromatogram En Boy Oranı"
     },
     {
@@ -7059,7 +7024,7 @@
     {
       "en": "Upload Custom Logo (.jpg or .png)",
       "ru": "Загрузить логотип (.jpg или .png)",
-      "tr": "Özel Logo Yükle (.jpg ve .png)"
+      "tr": "Özel Logo Yükle (.jpg veya .png)"
     },
     {
       "en": "Report Generation",
@@ -7068,7 +7033,7 @@
     },
     {
       "en": "Export Directory",
-      "ru": "Путь экспорта",
+      "ru": "Каталог экспорта",
       "tr": "Dışa Aktarma Dizini"
     },
     {
@@ -7103,13 +7068,13 @@
     },
     {
       "en": "Include Total Peak Analysis (TPA) plots in the generated report.",
-      "ru": "Включать в формируемый отчёт графики Total Peak Analysis (TPA).",
+      "ru": "Включать в формируемый отчёт графики полного анализа пиков (TPA).",
       "tr": "Oluşturulan rapora Toplam Pik Analizi (TPA) grafiklerini dahil edin."
     },
     {
       "en": "Include column-specific metrics (linear velocity, packing porosity, flow resistance, permeability, etc.) in the report.",
-      "ru": "Включать в отчёт специфичные для колонки метрики (линейная скорость, пористость насадки, гидравлическое сопротивление, проницаемость и т.д.).",
-      "tr": "Rapora kolona özgü metrikleri (doğrusal hız, paketleme gözenekliliği, akış direnci, geçirgenlik vb.) dahil edin."
+      "ru": "Включать в отчёт специфичные для колонки метрики (линейная скорость, пористость насадки, сопротивление потоку, проницаемость и т.д.).",
+      "tr": "Rapora kolona özgü metrikleri (doğrusal hız, dolgu gözenekliliği, akış direnci, geçirgenlik vb.) dahil edin."
     },
     {
       "en": "Aspect ratio (height/width) of the chromatogram plot in the report. Lower values give a wider, shorter plot.",
@@ -7128,8 +7093,8 @@
     },
     {
       "en": "Directory where the PDF report will be written. Use the Browse button to pick interactively, or paste a path manually.",
-      "ru": "Каталог, в который будет записан PDF-отчёт. Используйте кнопку Browse для интерактивного выбора или вставьте путь вручную.",
-      "tr": "PDF raporun yazılacağı dizin. Etkileşimli seçim için Browse düğmesini kullanın veya bir yolu manuel olarak yapıştırın."
+      "ru": "Каталог, в который будет записан PDF-отчёт. Используйте кнопку «Обзор» для интерактивного выбора или вставьте путь вручную.",
+      "tr": "PDF raporun yazılacağı dizin. Etkileşimli seçim için Gözat düğmesini kullanın veya bir yolu manuel olarak yapıştırın."
     },
     {
       "en": "Maximum of 2 Theoretical Plates metrics can be selected for the report.",
@@ -7169,7 +7134,7 @@
     {
       "en": "Use the Visual Select button to choose specific peaks to include in the report. The selection will automatically exclude any manually filtered peaks.",
       "ru": "Используйте кнопку «Визуальный выбор» для выбора конкретных пиков, которые будут включены в отчёт. Выбор автоматически исключит все вручную отфильтрованные пики.",
-      "tr": "Rapora dahil edilecek belirli pikleri seçmek için Görsel Seçim düğmesini kullanın. Seçim, manuel olarak filtrelenen pikleri otomatik olarak hariç tutacaktır."
+      "tr": "Rapora dahil edilecek belirli pikleri seçmek için Detaylı Seçim düğmesini kullanın. Seçim, manuel olarak filtrelenen pikleri otomatik olarak hariç tutacaktır."
     },
     {
       "en": "Calculation start",
@@ -7200,6 +7165,21 @@
       "en": "Select the chromatogram chart type for the report",
       "ru": "Выберите тип графика хроматограммы для отчёта",
       "tr": "Rapor için kromatogram grafik türünü seçin"
+    },
+    {
+      "en": "AH — Area-Height plate count. N = 2π × (tR × H / A)², using the peak height H and the peak area A.",
+      "ru": "AH — число теоретических тарелок по методу «площадь–высота». N = 2π × (tR × H / A)², по высоте пика H и площади пика A.",
+      "tr": "AH — Alan-Yükseklik yöntemiyle teorik tabaka sayısı. N = 2π × (tR × H / A)², pik yüksekliği H ve pik alanı A kullanılarak."
+    },
+    {
+      "en": "S5 — 5-sigma plate count. N = 25 × (tR / W4.4)², using the 5σ peak width measured at 4.4% of peak height.",
+      "ru": "S5 — число теоретических тарелок по методу 5σ. N = 25 × (tR / W4,4)², по ширине пика 5σ, измеренной на 4,4% высоты пика.",
+      "tr": "S5 — 5-sigma yöntemiyle teorik tabaka sayısı. N = 25 × (tR / W4,4)², pik yüksekliğinin %4,4'ünde ölçülen 5σ pik genişliği kullanılarak."
+    },
+    {
+      "en": "As — Asymmetry factor. b / a, measured at 10% peak height. Ideal range: 0.8 – 1.2.",
+      "ru": "As — фактор асимметрии. b / a, измеряется на 10% высоты пика. Идеальный диапазон: 0,8 – 1,2.",
+      "tr": "As — Asimetri faktörü. b / a, %10 pik yüksekliğinde ölçülür. İdeal aralık: 0,8 – 1,2."
     },
     {
       "en": ".",
@@ -7323,7 +7303,7 @@
     },
     {
       "en": "Inflection width",
-      "tr": "Bükülme genişliği",
+      "tr": "Dönüm noktası genişliği",
       "ru": "Ширина точек перегиба"
     },
     {
@@ -7353,13 +7333,13 @@
     },
     {
       "en": "Index of derivative maximum",
-      "tr": "Türeve dayalı pik maksimumu",
+      "tr": "Türev maksimumunun indeksi",
       "ru": "Индекс максимума по производной"
     },
     {
       "en": "Index of signal maximum",
-      "tr": "Sinyala dayalı pik maksimumu",
-      "ru": "Индекс пика по сигналу"
+      "tr": "Sinyal maksimumunun indeksi",
+      "ru": "Индекс максимума по сигналу"
     },
     {
       "en": "Index of final maximum",
@@ -7388,12 +7368,12 @@
     },
     {
       "en": "Index of left inflection point",
-      "tr": "Sol bükülme noktasının indeksi",
+      "tr": "Sol dönüm noktasının indeksi",
       "ru": "Индекс левой точки перегиба"
     },
     {
       "en": "Index of right inflection point",
-      "tr": "Sağ bükülme noktasının indeksi",
+      "tr": "Sağ dönüm noktasının indeksi",
       "ru": "Индекс правой точки перегиба"
     },
     {
@@ -7408,7 +7388,7 @@
     },
     {
       "en": "RT at final maximum",
-      "tr": "Son maksimumunda AZ",
+      "tr": "Nihai maksimumda AZ",
       "ru": "ВУ конечного максимума"
     },
     {
@@ -7418,7 +7398,7 @@
     },
     {
       "en": "RT at peak end",
-      "tr": "Pik başında AZ",
+      "tr": "Pik sonunda AZ",
       "ru": "ВУ в конце пика"
     },
     {
@@ -7428,17 +7408,17 @@
     },
     {
       "en": "RT at right upslope",
-      "tr": "Sol yukarı eğim noktasında AZ",
+      "tr": "Sağ yukarı eğim noktasında AZ",
       "ru": "ВУ правой точки подъёма"
     },
     {
       "en": "RT at left inflection point",
-      "tr": "Sol bükülme noktasında AZ",
+      "tr": "Sol dönüm noktasında AZ",
       "ru": "ВУ левой точки перегиба"
     },
     {
       "en": "RT at right inflection point",
-      "tr": "Sağ bükülme noktasında AZ",
+      "tr": "Sağ dönüm noktasında AZ",
       "ru": "ВУ правой точки перегиба"
     },
     {
@@ -7453,13 +7433,13 @@
     },
     {
       "en": "Initial Peak Apex Retention Time",
-      "tr": "Pik Alıkonma Zamanı",
-      "ru": "Время удерживания пика"
+      "tr": "İlk Pik Tepesi Alıkonma Zamanı",
+      "ru": "Начальное время удерживания вершины пика"
     },
     {
       "en": "Accurate Peak Apex Retention Time",
-      "tr": "Doğru Pik Alıkonma Zamanı",
-      "ru": "Точное время удерживания пика"
+      "tr": "Hassas Pik Tepesi Alıkonma Zamanı",
+      "ru": "Точное время удерживания вершины пика"
     },
     {
       "en": "Left Boundary Integration Type",
@@ -7473,8 +7453,8 @@
     },
     {
       "en": "Peak Integration Type",
-      "tr": "Pik İntegrasyon Türü",
-      "ru": "Тип пиковой интеграции"
+      "tr": "Pik Entegrasyon Türü",
+      "ru": "Тип интеграции пика"
     },
     {
       "en": "Retention Time (Start)",
@@ -7509,7 +7489,7 @@
     {
       "en": "Width A at 5%",
       "tr": "A genişliği (%5)",
-      "ru": "Ширина А при 5%"
+      "ru": "Ширина A при 5%"
     },
     {
       "en": "Width B at 5%",
@@ -7519,7 +7499,7 @@
     {
       "en": "Width A at 10%",
       "tr": "A genişliği (%10)",
-      "ru": "Ширина А при 10%"
+      "ru": "Ширина A при 10%"
     },
     {
       "en": "Width B at 10%",
@@ -7529,7 +7509,7 @@
     {
       "en": "Width A at 85%",
       "tr": "A genişliği (%85)",
-      "ru": "Ширина А при 85%"
+      "ru": "Ширина A при 85%"
     },
     {
       "en": "Width B at 85%",
@@ -7548,43 +7528,43 @@
     },
     {
       "en": "TPA Residual Sum (Total)",
-      "tr": "TPA Artanları (Toplam)",
+      "tr": "TPA Kalıntı Toplamı (Toplam)",
       "ru": "Сумма остатков TPA (общая)"
     },
     {
       "en": "TPA Residual Sum (Front)",
-      "tr": "TPA Artanları (ilk yarıda)",
-      "ru": "Сумма остатков TPA (1я половина)"
+      "tr": "TPA Kalıntı Toplamı (Ön)",
+      "ru": "Сумма остатков TPA (передняя часть)"
     },
     {
       "en": "TPA Residual Sum (Back)",
-      "tr": "TPA Artanları (son yarıda)",
-      "ru": "Сумма остатков TPA (2я половина)"
+      "tr": "TPA Kalıntı Toplamı (Arka)",
+      "ru": "Сумма остатков TPA (задняя часть)"
     },
     {
       "en": "Percent Fronting",
       "tr": "Fronting yüzdesi",
-      "ru": "Процент фронтальности"
+      "ru": "Процент фронтирования"
     },
     {
       "en": "Percent Tailing",
       "tr": "Tailing yüzdesi",
-      "ru": "Процент хвостатости"
+      "ru": "Процент хвостования"
     },
     {
       "en": "E (Universal)",
-      "tr": "E (Bütünleşik)",
+      "tr": "E (Evrensel)",
       "ru": "E (Универсальный)"
     },
     {
       "en": "Peak ID 1",
-      "tr": "Pik 1",
-      "ru": "Пик 1"
+      "tr": "Pik ID 1",
+      "ru": "ID пика 1"
     },
     {
       "en": "Peak ID 2",
-      "tr": "Pik 2",
-      "ru": "Пик 2"
+      "tr": "Pik ID 2",
+      "ru": "ID пика 2"
     },
     {
       "en": "Peak Type 1",
@@ -7599,17 +7579,17 @@
     {
       "en": "Half Width 1 (HW1)",
       "tr": "Yarı Geniş. 1 (HW1)",
-      "ru": "50% Ширины 1 (HW1)"
+      "ru": "Полуширина 1 (HW1)"
     },
     {
       "en": "Half Width 2 (HW2)",
       "tr": "Yarı Geniş. 2 (HW2)",
-      "ru": "50% Ширины 2 (HW2)"
+      "ru": "Полуширина 2 (HW2)"
     },
     {
       "en": "Fundamental Resolution (FRE)",
       "tr": "Temel Çözünürlük (FRE)",
-      "ru": "Фундаментальное Разрешение (FRE)"
+      "ru": "Фундаментальное разрешение (FRE)"
     },
     {
       "en": "Ret. Time (min)",
@@ -7638,17 +7618,17 @@
     },
     {
       "en": "Ret. Factor k (Peak 1)",
-      "tr": "Tutma Faktörü k (Pik 1)",
+      "tr": "Alıkonma Faktörü k (Pik 1)",
       "ru": "Фактор удерж. (Пик 1)"
     },
     {
       "en": "Ret. Factor k (Peak 2)",
-      "tr": "Tutma Faktörü k (Pik 2)",
+      "tr": "Alıkonma Faktörü k (Pik 2)",
       "ru": "Фактор удерж. (Пик 2)"
     },
     {
       "en": "Ret. Factor (k)",
-      "tr": "Tutma Faktörü (k)",
+      "tr": "Alıkonma Faktörü (k)",
       "ru": "Фактор удерж. (k)"
     },
     {

@@ -358,7 +358,7 @@ infile_read_server <- function(id, sync, config, i18n) {
 
     output$decsep_select <- renderUI({
       current <- isolate(input$decsep)
-      sel <- if (!is.null(current)) current else config$dimp$descep$selected
+      sel <- if (!is.null(current)) current else config$dimp$decsep$selected
       selectInput(
         ns("decsep"),
         label = label_tooltip_help(
@@ -394,7 +394,7 @@ infile_read_server <- function(id, sync, config, i18n) {
 
     output$csvDecsep_select <- renderUI({
       current <- isolate(input$csvDecsep)
-      sel <- if (!is.null(current)) current else config$dimp$csvDecSep$value
+      sel <- if (!is.null(current)) current else config$dimp$csvDecsep$selected
       selectInput(
         ns("csvDecsep"),
         label = label_tooltip_help(
@@ -581,7 +581,7 @@ infile_read_server <- function(id, sync, config, i18n) {
         ns("pnames"),
         label = label_with_tooltip(
           i18n_r()$t("Retrieve Peak Names"),
-          i18n_r()$t("Choose whether to retrieve and list peak names. GC-MS only.")),
+          i18n_r()$t("Choose whether to retrieve and list the peak names stored in the file's peak table (GC and LC data).")),
         value = val
       )
     })

@@ -2,18 +2,18 @@
   "translation": [
     {
       "en": "E (Universal)",
-      "tr": "E (Bütünleşik)",
+      "tr": "E (Evrensel)",
       "ru": "E (Универсальный)"
     },
     {
       "en": "Peak ID 1",
-      "tr": "Pik 1",
-      "ru": "Пик 1"
+      "tr": "Pik ID 1",
+      "ru": "ID пика 1"
     },
     {
       "en": "Peak ID 2",
-      "tr": "Pik 2",
-      "ru": "Пик 2"
+      "tr": "Pik ID 2",
+      "ru": "ID пика 2"
     },
     {
       "en": "Peak Type 1",
@@ -33,17 +33,17 @@
     {
       "en": "Half Width 1 (HW1)",
       "tr": "Yarı Geniş. 1 (HW1)",
-      "ru": "50% Ширины 1 (HW1)"
+      "ru": "Полуширина 1 (HW1)"
     },
     {
       "en": "Half Width 2 (HW2)",
       "tr": "Yarı Geniş. 2 (HW2)",
-      "ru": "50% Ширины 2 (HW2)"
+      "ru": "Полуширина 2 (HW2)"
     },
     {
       "en": "Fundamental Resolution (FRE)",
       "tr": "Temel Çözünürlük (FRE)",
-      "ru": "Фундаментальное Разрешение (FRE)"
+      "ru": "Фундаментальное разрешение (FRE)"
     },
     {
       "en": "Ret. Time (min)",
@@ -72,23 +72,23 @@
     },
     {
       "en": "Ret. Factor k (Peak 1)",
-      "tr": "Tutma Faktörü k (Pik 1)",
+      "tr": "Alıkonma Faktörü k (Pik 1)",
       "ru": "Фактор удерж. (Пик 1)"
     },
     {
       "en": "Ret. Factor k (Peak 2)",
-      "tr": "Tutma Faktörü k (Pik 2)",
+      "tr": "Alıkonma Faktörü k (Pik 2)",
       "ru": "Фактор удерж. (Пик 2)"
     },
     {
       "en": "Ret. Factor (k)",
-      "tr": "Tutma Faktörü (k)",
+      "tr": "Alıkonma Faktörü (k)",
       "ru": "Фактор удерж. (k)"
     },
     {
       "en": "Separation Factor",
       "tr": "Ayırma Faktörü",
-      "ru": "Фактор Разделения"
+      "ru": "Коэффициент разделения"
     },
     {
       "en": "Metric",
@@ -97,7 +97,7 @@
     },
     {
       "en": "Value",
-      "tr": "Sonuç",
+      "tr": "Değer",
       "ru": "Значение"
     },
     {
@@ -113,12 +113,12 @@
     {
       "en": "mm sec<sup>-1</sup>",
       "tr": "mm saniye<sup>-1</sup>",
-      "ru": "мм сек<sup>-1</sup>"
+      "ru": "мм с<sup>-1</sup>"
     },
     {
       "en": "mm<sup>2</sup> sec<sup>-1</sup> bar<sup>-1</sup>",
       "tr": "mm<sup>2</sup> saniye<sup>-1</sup> bar<sup>-1</sup>",
-      "ru": "мм<sup>2</sup> сек<sup>-1</sup> бар<sup>-1</sup>"
+      "ru": "мм<sup>2</sup> с<sup>-1</sup> бар<sup>-1</sup>"
     },
     {
       "en": "mm<sup>2</sup>",

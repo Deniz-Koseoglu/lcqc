@@ -12,7 +12,7 @@
     },
     {
       "en": "Inflection width",
-      "tr": "Bükülme genişliği",
+      "tr": "Dönüm noktası genişliği",
       "ru": "Ширина точек перегиба"
     },
     {
@@ -42,13 +42,13 @@
     },
     {
       "en": "Index of derivative maximum",
-      "tr": "Türeve dayalı pik maksimumu",
+      "tr": "Türev maksimumunun indeksi",
       "ru": "Индекс максимума по производной"
     },
     {
       "en": "Index of signal maximum",
-      "tr": "Sinyala dayalı pik maksimumu",
-      "ru": "Индекс пика по сигналу"
+      "tr": "Sinyal maksimumunun indeksi",
+      "ru": "Индекс максимума по сигналу"
     },
     {
       "en": "Index of final maximum",
@@ -77,12 +77,12 @@
     },
     {
       "en": "Index of left inflection point",
-      "tr": "Sol bükülme noktasının indeksi",
+      "tr": "Sol dönüm noktasının indeksi",
       "ru": "Индекс левой точки перегиба"
     },
     {
       "en": "Index of right inflection point",
-      "tr": "Sağ bükülme noktasının indeksi",
+      "tr": "Sağ dönüm noktasının indeksi",
       "ru": "Индекс правой точки перегиба"
     },
     {
@@ -97,7 +97,7 @@
     },
     {
       "en": "RT at final maximum",
-      "tr": "Son maksimumunda AZ",
+      "tr": "Nihai maksimumda AZ",
       "ru": "ВУ конечного максимума"
     },
     {
@@ -107,7 +107,7 @@
     },
     {
       "en": "RT at peak end",
-      "tr": "Pik başında AZ",
+      "tr": "Pik sonunda AZ",
       "ru": "ВУ в конце пика"
     },
     {
@@ -117,17 +117,17 @@
     },
     {
       "en": "RT at right upslope",
-      "tr": "Sol yukarı eğim noktasında AZ",
+      "tr": "Sağ yukarı eğim noktasında AZ",
       "ru": "ВУ правой точки подъёма"
     },
     {
       "en": "RT at left inflection point",
-      "tr": "Sol bükülme noktasında AZ",
+      "tr": "Sol dönüm noktasında AZ",
       "ru": "ВУ левой точки перегиба"
     },
     {
       "en": "RT at right inflection point",
-      "tr": "Sağ bükülme noktasında AZ",
+      "tr": "Sağ dönüm noktasında AZ",
       "ru": "ВУ правой точки перегиба"
     }
   ]

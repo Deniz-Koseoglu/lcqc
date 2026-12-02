@@ -111,7 +111,7 @@ baseline_correction_server <- function(id, sync, config, i18n) { #config
         value = val,
         min_val = 0, max_val = 1, step = 0.05,
         tooltip = i18n_r()$t("Threshold \u2014 baseline position relative to the noise component. 0 = noise floor, 1 = noise ceiling. Valid range: 0-1."),
-        help = input_help(i18n_r()$t("Where the Chang algorithm places the baseline within each segment's noise band. Values near 0 put the baseline at the bottom of the noise band (more aggressive correction — strips more from the signal). Values near 1 put it at the top (more conservative — leaves more of the low-amplitude signal alone). A value of 0.5 centres the baseline in the noise. Valid range: 0-1."), title = i18n_r()$t("Threshold")))
+        help = input_help(i18n_r()$t("Where the Chang algorithm places the baseline within each segment's noise band. Values near 0 put the baseline at the bottom of the noise band (more conservative correction — removes less from the signal). Values near 1 put it at the top (more aggressive — removes more of the low-amplitude signal). A value of 0.5 centres the baseline in the noise. Valid range: 0-1."), title = i18n_r()$t("Threshold")))
     })
 
     output$chang_alpha_ui <- renderUI({

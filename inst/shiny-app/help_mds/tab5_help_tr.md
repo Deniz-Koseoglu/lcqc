@@ -1,93 +1,106 @@
 ### Entegrasyon
 
-Bu modül, bireysel pikler için baz çizgilerini hesaplamak ve yamuk kuralını kullanarak alanlarını entegre etmek 
-için tasarlanmıştır. İş akışı, pikleri çözünürlüklerine göre değerlendirir. İlk olarak, tamamen çözülmüş pikler 
-için baz çizgileri FastChrom algoritması aracılığıyla hesaplanır (bkz. Johnsen *et al.*, [2013](https://doi.org/10.1039/c3an36276k)). 
-Çözülmemiş pik grupları için ortak baz çizgileri de aynı şekilde türetilir.
+Bu modül, bireysel pikler için taban çizgilerini hesaplamak ve alanlarını yamuk kuralıyla entegre etmek için
+tasarlanmıştır. İş akışı, pikleri çözünürlüklerine göre değerlendirir. İlk olarak, tamamen ayrılmış pikler için taban
+çizgileri FastChrom algoritmasıyla hesaplanır (bkz. Johnsen *et al.*, [2013](https://doi.org/10.1039/c3an36276k)).
+Ayrılmamış pik grupları için ortak taban çizgileri de aynı şekilde türetilir.
 
-**Temel** sekmesi, çoğu Waters Corporation ([2017](https://www.waters.com/content/dam/waters/en/library/white-papers/2007/720000494en.pdf)) 
-tarafından açıklanan birkaç entegrasyon yöntemi sunar. Her çözülmemiş pik çifti arasındaki sınırlar basit bir 
-**Dik İniş** baz çizgisiyle ayrılabilir. Dik İniş, azalan çözünürlükle pik alanlarını giderek daha fazla bozma 
-eğilimindedir. Alternatif olarak, pik sınırları üç "kaymalı" baz çizgisi yaklaşımından birine uygunluk açısından 
-test edilir: **Teğet Kayma**, **Üstel Kayma** veya **Gauss Kayma**. Bu, bir dizi koşulun değerlendirilmesiyle yapılır:
+**Kritik genişliği otomatik olarak belirle** (varsayılan olarak etkin)
+: FastChrom algoritması bir kritik genişlik kullanır: taban çizgisinin yeniden çizilmesine yol açan, sinyalin taban
+çizgisinin altında kaldığı ardışık noktaların minimum sayısı (daha büyük değerler daha az katı bir taban çizgisi düzeltmesi
+verir). Kutu işaretliyse, tespit edilen pikler arasındaki en küçük dönüm noktası genişliği (veri noktası cinsinden)
+kullanılır; değilse **Kritik Genişlik** elle girilir (1 ile veri noktası sayısının beşte biri arasında bir tam sayı;
+varsayılan **5**).
 
-1. Pik sınırı kaynaşmış veya omuz olarak mı sınıflandırılıyor?
-2. Değerlendirilen çiftteki en az bir pik kaynaşmış veya omuz olarak mı sınıflandırılıyor?
+**Temel** sekmesi, çoğu Waters Corporation ([2017](https://www.waters.com/content/dam/waters/en/library/white-papers/2007/720000494en.pdf))
+tarafından açıklanan birkaç entegrasyon yöntemi sunar (**Entegrasyon Yöntemi**, varsayılan **Dik Düşüş**). Her ayrılmamış
+pik çifti arasındaki sınır basit bir **Dik Düşüş** çizgisiyle ayrılabilir. Dik Düşüş, çözünürlük azaldıkça pik alanlarını
+giderek daha fazla bozma eğilimindedir. Alternatif olarak, pik sınırları üç "sıyırma" taban çizgisi yaklaşımından birine
+uygunluk açısından test edilir: **Teğet Sıyırma**, **Üstel Sıyırma** veya **Gauss Sıyırma**. Bu, bir dizi koşulun
+değerlendirilmesiyle yapılır:
 
-Bu başlangıç koşullarından herhangi biri yanlışsa, **kayma denenmez**. Aksi takdirde, ek koşullar değerlendirilir:
+1. Pik sınırı kaynaşık veya omuz olarak mı sınıflandırılmış?
+2. Değerlendirilen çiftteki en az bir pik kaynaşık (veya taban çizgisi ayrık) bir pik mi, yani iki pik de omuz veya
+yuvarlak pik değil mi?
 
-3. Daha erken çıkan pik ana pik mi yoksa yavru pik mi (pik maksimumlarının yüksekliğine göre belirlenir)? 
-Bu, **ön** veya **kuyruk** kaymanın uygulanıp uygulanmayacağını belirler.
+Bu başlangıç koşullarından herhangi biri sağlanmazsa **sıyırma denenmez**. Aksi takdirde ek koşullar değerlendirilir:
 
-4. Yavru pikin tepesi, ana pikin en yakın (x ekseni boyunca) bükülme noktasından daha mı düşük? 
-Bu koşul yanlışsa, **Üstel veya Gauss** kayma denenmez.
+3. Daha erken çıkan pik ana pik mi yoksa alt pik mi (pik maksimumlarının yüksekliğine göre belirlenir; daha yüksek pik
+ana piktir)? Bu, **ön** veya **kuyruk** sıyırmasının uygulanacağını belirler.
 
-5. *Kayma-Vadi oranı* (**yavru pik yüksekliğinin pikler arası sınır/vadi yüksekliğine oranı**) kaymada 
-belirlenen eşikten daha mı düşük?
+4. Alt pikin tepesi, ana pikin (x ekseni boyunca) en yakın dönüm noktasından daha mı alçak?
+Bu koşul sağlanmazsa **Üstel veya Gauss** sıyırma denenmez.
 
-6. Ana pikin yavru pike yükseklik oranı *Dyson Kriterinden* daha mı yüksek? 
-Bağımlı koşullardan herhangi biri yanlışsa, **kayma yapılmaz**.
+5. *Sıyırma-Vadi oranı* (**alt pik yüksekliğinin pikler arası sınır/vadi yüksekliğine oranı**), **Sıyırma Oranı**ndan
+(Gelişmiş sekmesi, 0.001–50, varsayılan **10**) daha mı düşük?
 
-7. Yavru pikin dış sınırı pikler arası sınırdan daha mı yüksek? 
-Evetse, teğet kayma mümkün değildir.
+6. Ana pikin alt pike yükseklik oranı **Dyson Kriteri**nden (Gelişmiş sekmesi, 0.001–100, varsayılan **10**) daha mı
+yüksek? Alt pik vadiden yüksekse, vadinin üzerindeki yükseklikler karşılaştırılır.
+5. ve 6. koşullardan herhangi biri sağlanmazsa **sıyırma yapılmaz**.
 
-Bu koşullar ayrıca her pik çifti için ana ve yavru pikin kimliğini ve uygun kayma türünü 
-(ön veya kuyruk) belirler. Böylece, bir sınır yukarıdaki koşullara göre uygun olarak belirlenirse, 
-yöntemde belirtilen türde kaymalı baz çizgisi oluşturma ve optimizasyonu denenir.
+7. Alt pikin dış sınırı pikler arası sınırdan daha yüksek (veya aynı yükseklikte) mi, ya da yuvarlak pik sınırı mı?
+Öyleyse teğet sıyırma mümkün değildir.
 
-Ana pikten ön teğet kayma için, pikler arası sınırdan yavru pikin başlangıcı ile maksimumu arasındaki 
-her noktaya (bu durumda daha erken gerçekleşen) düz çizgiler çizilir. Kuyruk teğet kayma için, 
-çizgiler pikler arası sınır ile yavru pikin maksimumu ile sonu arasındaki her nokta arasında çizilir 
-(şimdi daha geç çıkan piktir). Y değerleri herhangi bir noktada maksimum yavru pik sinyalinin **>%2**'si 
-olan çizgiler atılır. Geri kalanlar arasında, bitiş noktası yavru pikin dış sınırına en yakın olan 
-ve değerlerin **<%40**'ının karşılık gelen kromatografik sinyal değerinin **%1**'i içinde olduğu çizgi seçilir.
+Diğer sınırı zaten bir kuyruk sıyırması olan bir pike ön sıyırma da uygulanmaz.
+Bu koşullar ayrıca ana ve alt pikin hangisi olduğunu ve her pik çifti için uygun sıyırma türünü (ön veya kuyruk) belirler.
+Böylece, bir sınır yukarıdaki koşullara göre uygun bulunursa, seçilen türde sıyırma taban çizgisinin oluşturulması ve
+optimizasyonu denenir. Sıyırmanın mümkün olmadığı her durumda bunun yerine Dik Düşüş kullanılır.
 
-**Üstel Kayma** için, ana pikin pikler arası sınıra en yakın bükülme noktasından yavru pikin başlangıcına 
-(ön kayma için) veya sonuna (kuyruk kayma için) uzanan üstel bir eğri oluşturmak için aşağıdaki denklem kullanılır.
+Ana pikten ön teğet sıyırma için, pikler arası sınırdan alt pikin başlangıcı ile maksimumu arasındaki her noktaya
+(bu durumda alt pik daha erken çıkar) düz çizgiler çizilir. Kuyruk teğet sıyırma için ise çizgiler pikler arası sınır ile
+alt pikin maksimumu ve sonu arasındaki her nokta arasında çizilir (alt pik artık daha geç çıkan piktir). Herhangi bir
+noktada sinyalin, alt pik maksimumunun **%2**'sinden daha fazla üzerinde kalan çizgiler atılır. Geri kalanlar arasından,
+bitiş noktası alt pikin dış sınırına en yakın olan çizgi seçilir; bu çizgi, değerlerinin **%40'tan azı** karşılık gelen
+kromatografik sinyal değerinin **%1**'i içinde kalıyorsa kullanılır.
 
-$$ H_{ex} = H_0\times exp^{(-B\times(t_R-t_0))} + A\times t_R + C $$
+**Üstel Sıyırma** için, ana pikin pikler arası sınıra en yakın dönüm noktasından alt pikin başlangıcına (ön sıyırma)
+veya sonuna (kuyruk sıyırma) doğru uzanan üstel bir eğri oluşturmak için aşağıdaki denklem kullanılır.
 
-Burada $H_{ex}$ üstel eğri değeri, $H_0$ pikler arası sınırdaki (örn. vadi) yükseklik (sinyal), 
-$B$ üstel büyüme/azalma fonksiyonu (**kuyruk** kayma için negatif), $A$ ana pik baz çizgisinin eğimi, 
-$C$ ana pikin baz çizgisi ofseti ve $t_R$ ile $t_0$ sırasıyla $H_b$ ve pikler arası sınırdaki alıkonma 
-süreleridir. Başlangıç üstel eğrisi $B$ ve $C$ değerleri **0** olarak ayarlanarak oluşturulur. 
-Ofset sabiti $C$ daha sonra sonuç ile pikler arası sınırdaki sinyal arasındaki farkla belirlenir 
-ve üstel uyumun $B$ sabiti, **ana pik bölgesinde** (en yakın bükülme noktasından pikler arası sınıra kadar) 
-eğri ile orijinal kromatografik sinyal arasındaki minimum **Öklid Uzaklığı** için optimize edilir. 
-Son olarak, pikler arası sınırdan yavru pikin dış sınırına uzanan üstel eğri, optimize edilmiş 
-$B$ ve $C$ sabitleri kullanılarak çizilir. Bu, kaymalı baz çizgisi olarak kullanılır.
+$$ H_{ex} = H_0\times e^{B\times(t_R-t_0)} + A\times t_R + C $$
 
-**Gauss Kayma** için, ana pikin tepesi ile pikler arası sınır arasında bir model oluşturmak için 
-Gauss eğrisinin aşağıdaki genel formu kullanılır.
+Burada $H_{ex}$ üstel eğri değeri, $H_0$ pikler arası sınırdaki (örn. vadi) yükseklik (sinyal), $B$ üstel
+büyüme/azalma sabiti (**ön** sıyırmada pozitif veya sıfır, **kuyruk** sıyırmada negatif veya sıfır), $A$ ana pikin taban
+çizgisinin eğimi, $C$ ana pikin taban çizgisi ofseti, $t_R$ ve $t_0$ ise sırasıyla $H_{ex}$'teki ve pikler arası sınırdaki
+alıkonma süreleridir. Başlangıç üstel eğrisi $B$ ve $C$ değerlerinin her ikisi de **0** olacak şekilde oluşturulur.
+Ofset sabiti $C$ daha sonra sonuç ile pikler arası sınırdaki sinyal arasındaki farkla belirlenir ve üstel uyumun $B$
+sabiti, eğri ile orijinal kromatografik sinyal arasındaki mutlak farkların toplamı **ana pik bölgesinde** (en yakın dönüm
+noktasından pikler arası sınıra kadar) en küçük olacak şekilde optimize edilir. Son olarak, optimize edilmiş $B$ ve $C$
+sabitleriyle pikler arası sınırdan alt pikin dış sınırına uzanan üstel eğri çizilir. Bu eğrinin en düşük noktası sıfırdan
+ana pik maksimumunun **%1**'i kadar veya daha fazla farklıysa bunun yerine Dik Düşüş kullanılır; değilse eğri (negatif
+değerler sıfıra, sinyalin üzerindeki değerler sinyale eşitlenerek) sıyırma taban çizgisi olarak kullanılır.
 
-$$ H_{gs} = H_p\times exp^{-(\frac{t_R-t_0}{\sigma})^2} $$
+**Gauss Sıyırma** için, ana pikin tepesi ile pikler arası sınır arasında bir model oluşturmak üzere Gauss eğrisinin
+aşağıdaki biçimi kullanılır.
 
-Burada $H_{gs}$ Gauss eğrisi değeri, $H_p$ ana pik maksimum sinyali, $t_0$ karşılık gelen alıkonma süresi, 
-$t_R$, $H_{gs}$'deki alıkonma süresi ve $\sigma$ Gauss eğrisinin standart sapmasıdır (burada bükülme 
-noktalarındaki pik yarı genişliği olarak tahmin edilir). Gauss eğrisi, ortaya çıkan eğri ile orijinal 
-ana pik arasındaki **Öklid Uzaklığı** minimize edilene kadar yinelemeli olarak optimize edilir. 
-Son eğri daha sonra optimize edilmiş parametreler kullanılarak **ana** pik tepesi ile **yavru** pikin 
-dış sınırı arasında oluşturulur. Model daha sonra iki koşul için kontrol edilir:
+$$ H_{gs} = H_p\times e^{-\left(\frac{t_R-t_0}{2\sigma}\right)^2} $$
 
-1. Gauss eğrisinin en düşük noktası ana pik maksimumunun **%1**'inden daha mı yüksek?
-2. **Yavru** pik bölgesindeki eğrinin herhangi bir noktası orijinal sinyalin üzerinde mi 
-(yani eğri kromatogramı kesiyor mu)?
+Burada $H_{gs}$ Gauss eğrisi değeri, $H_p$ ana pikin maksimum sinyali, $t_0$ karşılık gelen alıkonma süresi, $t_R$
+$H_{gs}$'deki alıkonma süresi ve $\sigma$ bir genişlik parametresidir (başlangıç değeri, ana pik tepesi ile alt pik
+tarafındaki dönüm noktası arasındaki mesafedir). $H_p$, $t_0$ ve $\sigma$, ortaya çıkan eğri ile orijinal ana pik
+arasındaki mutlak farkların toplamı en küçük olana kadar optimize edilir (L-BFGS-B, Nelder-Mead ve CG algoritmalarıyla;
+en iyi sonuç tutulur). Ardından nihai eğri, optimize edilmiş parametrelerle **ana** pikin tepesi ile **alt** pikin dış
+sınırı arasında oluşturulur. Model daha sonra iki koşul açısından kontrol edilir:
 
-Yukarıdakilerden herhangi biri doğruysa, Gauss eğrisi reddedilir, başka kayma denenmez ve bunun yerine 
-Dik İniş çizgisi oluşturulur. Aksi takdirde, Gauss eğrisi **ana** pik maksimumundan eğrinin orijinal 
-kromatogramdan tutarlı olarak daha düşük sinyal (yani yükseklik) gösterdiği noktaya kadar kesilir.
+1. Gauss eğrisinin en düşük noktası ana pik maksimumunun **%1**'inden yüksek mi?
+2. Eğrinin **alt** pik bölgesindeki herhangi bir noktası orijinal sinyalin üzerinde mi (yani eğri kromatogramı kesiyor mu)?
 
-Tüm baz çizgileri oluşturulduktan sonra, tüm pikleri entegre etmek ve pik alanlarını ($PA$) hesaplamak 
-için **Yamuk Kuralı** kullanılır.
+Yukarıdakilerden herhangi biri doğruysa Gauss eğrisi reddedilir, başka sıyırma denenmez ve bunun yerine bir Dik Düşüş
+çizgisi oluşturulur. Aksi takdirde Gauss eğrisi, **ana** pik tarafında orijinal kromatogramın üzerine çıktığı yerde
+(en geç ana pikin dönüm noktasında) kesilir; böylece sıyırma taban çizgisi sinyalin altında kalır.
+
+Tüm taban çizgileri oluşturulduktan sonra, tüm pikleri entegre etmek ve pik alanlarını ($PA$) hesaplamak için
+**Yamuk Kuralı** kullanılır.
 
 $$ PA = \sum{(x_{i+1}-x_i)\times(y_{i+1}+y_i)/2} $$
 
-**Sonuç Tablosu** her pik için entegrasyon türünü **PD** (Dik İniş), **TS** (Teğet Kayma), 
-**ES** (Üstel Kayma) veya **GS** (Gauss Kayma) olarak sınıflandırır.
+**Sonuç Tablosu**, her pikin entegrasyon türünü **B** (taban çizgisi ayrık pik), **PD** (Dik Düşüş), **TS** (Teğet
+Sıyırma), **ES** (Üstel Sıyırma) veya **GS** (Gauss Sıyırma) olarak sınıflandırır. Sınır entegrasyon türleri **B**
+(taban çizgisi), **PD** ya da yöntem harfinden (**T**, **E** veya **G**) sonra **F** (ön sıyırma) veya **T** (kuyruk
+sıyırma) gelen bir sıyırma türüdür; örn. **ET**, üstel kuyruk sıyırmasıdır.
 
-**4. Pik Algılama** sekmesindeki **Manuel Pik Filtreleme** ile hariç tutulan pikler entegre edilmez. Hariç tutulan bir
-pik, çözünmemiş piklerden oluşan bir grubun pikleri arasında yer alıyorsa, iki yanındaki pikler ayrı gruplar olarak ele
-alınır. Hariç tutulan pikler değiştiğinde entegrasyon sonuçları silinir ve entegrasyonun yeniden uygulanması gerekir.
+**4. Pik Algılama** sekmesinde **Manuel Pik Filtreleme** ile hariç tutulan pikler entegre edilmez. Hariç tutulan bir pik
+bir ayrılmamış pik grubunun pikleri arasında yer alıyorsa, iki yanındaki pikler ayrı gruplar olarak ele alınır. Hariç
+tutulan pikler değiştiğinde entegrasyon sonuçları silinir ve entegrasyonun yeniden uygulanması gerekir.
 
 ---
 
@@ -96,4 +109,3 @@ alınır. Hariç tutulan pikler değiştiğinde entegrasyon sonuçları silinir 
 Johnsen, L.G., Skov, T., Houlberg, U., Bro, R. (2013). 'An automated method for baseline correction, peak finding and peak grouping in chromatographic data', *Analyst* **138** (12), pp. 3502-3511. DOI: <https://doi.org/10.1039/C3AN36276K>.
 
 Waters Corporation (2017). *Empower Software Data Acquisition and Processing Theory Guide*, document 715005481 (Rev. A). Available at: <https://support.waters.com/KB_Inf/Empower_Breeze/WKB57375_Empower_3_-_How_to_acquire_and_process_data>.
-

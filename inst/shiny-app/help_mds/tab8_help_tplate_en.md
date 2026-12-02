@@ -5,7 +5,7 @@ reduced plate height $h$, and separation impedance $E$ using various methods suc
 **European/British Pharmacopoeia** (**EP**), Area-Height (**AH**), and **Exponentially-Modified Gaussian** (**EMG**).
 
 The number of theoretical plates $N$ is a widely-used column performance index where a higher number of theoretical plates
-represents better column efficiency. Several methods of calculation are implemented LCQC. The **Full Width (FW)** method
+represents better column efficiency. Several methods of calculation are implemented in LCQC. The **Full Width (FW)** method
 uses the base width $W_b$ of a Gaussian peak defined as the baseline intercepts of tangent lines for a perfect Gaussian
 peak, which occur at **13.4% peak height**.
 
@@ -28,7 +28,7 @@ An alternative equation uses the theoretical Gaussian inflection point width at 
 
 $$ N_{inf} = 4(t_R/w_{60.7})^2 $$
 
-True to its name, the **Area-Height (AH)** method utilizes peak area \eqn{A} and height \eqn{H} to calculate \eqn{N}.
+True to its name, the **Area-Height (AH)** method utilizes peak area $A$ and height $H$ to calculate $N$.
 
 $$ N_{AH} = 2\pi(t_RH/A)^2 $$
 
@@ -43,7 +43,7 @@ is usually lower than that from other methods.
 
 $$ N_{EMG} = (41.7(t_R/W_{10})^2)/(b/a + 1.25) $$
 
-Also calculated is the plate height, also known as **Height Equivalent to a Theoretical Plate (HETP)** is the distance in mm (or µm)
+Also calculated is the plate height, also known as **Height Equivalent to a Theoretical Plate (HETP)**: the distance in mm (or µm)
 over which chromatographic equilibrium is achieved. This is simply related to $N$ and column length $L$ by:
 
 $$ HETP = L/N $$
@@ -60,7 +60,7 @@ number of theoretical plates, dynamic viscosity of the mobile phase ($\eta$, in 
 Values of **>10000** are imperative for a liquid chromatography process to be considered "high performance" 
 (Meyer, [2010](https://www.doi.org/10.1002/0470032677)).
 In LCQC, $E$ may either be calculated separately for each individual value of $N$ (much like $HETP$ and $h$)
-when **Impedance Method** includes the option **Individual**. In this case, the following equation is used:
+when **Impedance Calculation Method** includes the option **Individual**. In this case, the following equation is used:
 
 $$ E = (\Delta p t_0)/(N^2\eta) $$
 
@@ -75,7 +75,8 @@ box shows the dead time that the calculation uses, to 3 decimals: the time of th
 between the data points, which can differ slightly from the retention time in the peak table. The **AH** method uses
 the peak areas from tab **5. Integration**, which must belong to the same peaks: when the peaks excluded with Manual
 Peak Filtering change, the integration and the results of this tab are cleared, and the integration has to be applied
-again. A peak whose area is zero or missing gets no **AH** value.
+again. A peak whose area is zero or missing gets no **AH** value. More generally, a plate number that would be zero or
+infinite (a degenerate peak, e.g. with zero height or width) is reported as **NA**, as are the $HETP$, $h$ and $E$ values derived from it.
 
 ---
 

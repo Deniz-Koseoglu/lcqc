@@ -2,8 +2,8 @@
   "translation": [
     {
       "en": "Adjust the Skim Ratio criterion to control how aggressively parent-child peak pairs are skimmed.",
-      "ru": "Настройте критерий Skim Ratio для контроля того, насколько агрессивно скиммируются пары родительских и дочерних пиков.",
-      "tr": "Ana-alt pik çiftlerinin ne kadar agresif ayıklandığını kontrol etmek için Skim Ratio kriterini ayarlayın."
+      "ru": "Настройте коэффициент срезания, определяющий, насколько охотно срезаются пары родительского и дочернего пиков.",
+      "tr": "Ana-alt pik çiftlerinin ne kadar kolay sıyrılacağını belirlemek için Sıyırma Oranı kriterini ayarlayın."
     },
     {
       "en": "Apply the advanced integration parameters to process your data.",
@@ -27,8 +27,8 @@
     },
     {
       "en": "Select the desired integration method from the dropdown. Options include Gaussian skim, perpendicular drop, tangent skim, and exponential skim.",
-      "ru": "Выберите желаемый метод интеграции из выпадающего списка. Варианты включают гауссов скимминг, перпендикулярный спуск, тангенциальный скимминг и экспоненциальный скимминг.",
-      "tr": "Açılır menüden istenen entegrasyon yöntemini seçin. Seçenekler Gauss ayıklama, dik düşüm, teğet ayıklama ve üstel ayıklamayı içerir."
+      "ru": "Выберите желаемый метод интеграции из выпадающего списка. Варианты: гауссово срезание, опускание перпендикуляра, срезание по касательной и экспоненциальное срезание.",
+      "tr": "Açılır menüden istenen entegrasyon yöntemini seçin. Seçenekler Gauss sıyırma, dik düşüş, teğet sıyırma ve üstel sıyırmadır."
     },
     {
       "en": "Set the Dyson Criterion used to resolve overlapping peaks during integration.",
@@ -37,7 +37,7 @@
     },
     {
       "en": "This displays the currently selected integration method from the Basic tab.",
-      "ru": "Здесь отображается текущий выбранный метод интеграции из вкладки 'Базовые'.",
+      "ru": "Здесь отображается текущий выбранный метод интеграции на вкладке «Базовый».",
       "tr": "Bu, Temel sekmesinden seçili mevcut entegrasyon yöntemini görüntüler."
     }
   ]

@@ -12,13 +12,13 @@
     },
     {
       "en": "Initial Peak Apex Retention Time",
-      "tr": "Pik Alıkonma Zamanı",
-      "ru": "Время удерживания пика"
+      "tr": "İlk Pik Tepesi Alıkonma Zamanı",
+      "ru": "Начальное время удерживания вершины пика"
     },
     {
       "en": "Accurate Peak Apex Retention Time",
-      "tr": "Doğru Pik Alıkonma Zamanı",
-      "ru": "Точное время удерживания пика"
+      "tr": "Hassas Pik Tepesi Alıkonma Zamanı",
+      "ru": "Точное время удерживания вершины пика"
     },
     {
       "en": "Left Boundary Integration Type",
@@ -37,8 +37,8 @@
     },
     {
       "en": "Peak Integration Type",
-      "tr": "Pik İntegrasyon Türü",
-      "ru": "Тип пиковой интеграции"
+      "tr": "Pik Entegrasyon Türü",
+      "ru": "Тип интеграции пика"
     }
   ]
 }

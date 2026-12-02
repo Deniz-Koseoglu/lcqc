@@ -1,68 +1,126 @@
 ### Dekonvolüsyon
 
-Bu modül, kromatografik piklerin modellenmesi için **Yinelemeli Eğri Uydurma (ICF)** uygular. ICF, birkaç Gauss ve modifiye Gauss modelini tek bir veya bir grup kromatografik pike uydurur ve yinelemeli optimizasyon yoluyla ortaya çıkan modelin ilişkili **Ortalama Karesel Hata Kökü'nü (RMSE)** minimize eder. Böylece, seçilen modelin kısıtlamaları dahilinde gerçek kromatografik sinyale mümkün olduğunca yakın bir model elde edilir. ICF, orta derecede veya tamamen kaynaşmış pikler için özellikle pik dekonvolüsyon yöntemi olarak kullanışlıdır.
+Bu modül, kromatografik piklerin modellenmesi için **Yinelemeli Eğri Uydurma (ICF)** uygular. ICF, birkaç Gauss ve
+değiştirilmiş Gauss modelini tek bir kromatografik pike veya bir pik grubuna uydurur ve ortaya çıkan modelin hatasını
+(aşağıya bakın) yinelemeli optimizasyonla en aza indirir. Böylece, seçilen modelin sınırları içinde gerçek kromatografik
+sinyale olabildiğince benzeyen bir model elde edilir. ICF, orta derecede veya tamamen kaynaşmış pikler için bir pik
+dekonvolüsyon yöntemi olarak özellikle yararlıdır.
 
-Dahil edilen seçenekler aşağıda açıklanmaktadır.
+Mevcut seçenekler aşağıda açıklanmıştır.
 <br></br>
 #### Dekonvolüsyon Yöntemi
-İş akışı şu anda **4 popüler ICF modeli** uygulamakta ve incelenen her pik veya **5 kaynaşmış pike** kadar olan grup için en uygun modelin aktif seçimini sunmaktadır. Mevcut modeller aşağıda açıklanmaktadır.
+İş akışı şu anda **4 popüler ICF modeli** uygular ve incelenen her pik veya en fazla **5 kaynaşık pikten** oluşan her
+grup için en uygun modeli otomatik olarak seçer. Bir veya daha fazla model seçilebilir; **Tüm yöntemler** (varsayılan)
+dört modelin hepsini uydurur. 5'ten fazla pik içeren gruplar modellenmez: pikleri olduğu gibi entegre edilir (model
+türü *none*). Mevcut modeller aşağıda açıklanmıştır.
 
 **Basit Gauss**
 : Aşağıdaki denkleme dayanan en basit model (Nikitas *et al.*, [2001](https://doi.org/10.1016/S0021-9673(01)00524-6)):
 
 $$ H_{GS} = H_m\times e^{-((t_R-t_m)/2\sigma)^2} $$ 
 
-Burada $H_m$ ve $t_R$ sırasıyla pik maksimumundaki sinyal ve alıkonma süresi, $t_R$ mevcut alıkonma süresi ve $\sigma$ eğrinin standart sapmasıdır; bükülme noktası yüksekliğindeki pik genişliğinin yarısı olarak etkili bir şekilde yaklaştırılır. Böylece Gauss modeli yalnızca 3 optimize edilmesi gereken parametreye sahiptir ve bu nedenle hesaplama açısından ucuzdur, ancak kromatografik verilerde sıkça gözlemlenen fronting veya tailing **olaylarını barındıramaz**.
+Burada $H_m$ ve $t_m$ sırasıyla pik maksimumundaki sinyal ve alıkonma süresi, $t_R$ geçerli alıkonma süresi ve $\sigma$
+eğrinin genişlik parametresidir; başlangıç değeri, dönüm noktaları arasındaki pik genişliğinin yarısıdır (denklemin bu
+biçiminde eğrinin standart sapması $\sqrt{2}\sigma$'dır). Gauss modelinin optimize edilmesi gereken yalnızca 3
+parametresi vardır ve bu nedenle hesaplama açısından ucuzdur, ancak kromatografik verilerde sıkça görülen **önde
+yayılma (fronting) veya kuyruklanma (tailing) olaylarını karşılayamaz**.
 
-**Üstel Modifiye Gauss (EMG)**
-: EMG modeli (örn. Li, [1995](https://www.doi.org/10.1093/chromsci/33.10.568); Nikitas *et al.*, [2001](https://doi.org/10.1016/S0021-9673(01)00524-6); Caballero *et al.*, [2002](https://doi.org/10.1016/S0021-9673(02)00194-2); Kalambet *et al.*, [2011](https://doi.org/10.1002/cem.1343)) Gauss modeline üstel bir bileşen ekler ve tailing ve fronting içeren kromatografik pikleri modellemek için açık ara en popüler yaklaşımdır:
+**Üstel Olarak Değiştirilmiş Gauss (EMG)**
+: EMG modeli (örn. Li, [1995](https://www.doi.org/10.1093/chromsci/33.10.568);
+Nikitas *et al.*, [2001](https://doi.org/10.1016/S0021-9673(01)00524-6);
+Caballero *et al.*, [2002](https://doi.org/10.1016/S0021-9673(02)00194-2);
+Kalambet *et al.*, [2011](https://doi.org/10.1002/cem.1343)), bir Gauss fonksiyonunun üstel azalma fonksiyonuyla
+konvolüsyonudur ve kuyruklanma ile önde yayılma gösteren kromatografik pikleri modellemede açık ara en popüler
+yaklaşımdır. Standart EMG kullanılır:
 
-$$ H_{EMG} = A\times e^{0.5\times(\sigma/\tau)^2 - ((t_R-t_0)/\tau)}\times\mathcal{P}((t_R-t_0)/\sigma - \sigma/\tau)/\tau $$
+$$ H_{EMG} = \frac{A}{\tau}\times e^{0.5\times(\sigma/\tau)^2 - (t_R-t_0)/\tau}\times\Phi\left(\frac{t_R-t_0}{\sigma} - \frac{\sigma}{\tau}\right) $$
 
-Bazen şu şekilde de yazılır (Li, [1997](https://www.doi.org/10.1021/ac970481d)):
+Burada $\Phi$ standart normal dağılımın birikimli dağılım fonksiyonudur. Bazen şu şekilde de yazılır (Li, [1997](https://www.doi.org/10.1021/ac970481d)):
 
-$$ H_{EMG} = A/2\tau\times e^{(\sigma^2/2\tau^2 + (t_0-t_R)/\tau)}\times(1+erf((t_R-t_0)/\sqrt{2\sigma} - \sigma/\sqrt{2\tau})) $$ 
+$$ H_{EMG} = \frac{A}{2\tau}\times e^{\sigma^2/(2\tau^2) + (t_0-t_R)/\tau}\times\left(1+erf\left(\frac{t_R-t_0}{\sqrt{2}\sigma} - \frac{\sigma}{\sqrt{2}\tau}\right)\right) $$ 
 
-Burada yeni parametreler $A$ ve $\tau$ sırasıyla pik alanı ve üstel zaman sabitidir; fronting pikler için negatif ve tailing pikler için pozitiftir. EMG modeli GS veya EGH'den hesaplanması daha uzun sürer ve **daha az kararlı** görünmektedir.
+Burada yeni parametreler $A$ ve $\tau$ sırasıyla pik alanı ve üstel zaman sabitidir; $t_0$ ve $\sigma$ ise Gauss
+bileşeninin merkezi ve standart sapmasıdır. $\tau$ kuyruklanan pikler için pozitiftir; negatif bir $\tau$, **önde
+yayılan** bir pikin ayna görüntüsü eğrisini verir. Uydurma $\tau = \sigma$ değerinden başlar. EMG modelinin
+hesaplanması GS veya EGH'den daha uzun sürer.
 
-**Üstel-Gauss Hibrit**
-: EGH modeli (Lan & Jorgenson, [2001](https://doi.org/10.1016/S0021-9673(01)00594-5); Li, [2002](https://doi.org/10.1016/S0021-9673(02)00090-0)), denkleme kesilmiş bir üstel bileşen dahil ederek fronting ve tailing pikleri de barındıran basitleştirilmiş ampirik bir denklemdir:
+**Üstel-Gauss Hibrit (EGH)**
+: EGH modeli (Lan & Jorgenson, [2001](https://doi.org/10.1016/S0021-9673(01)00594-5);
+Li, [2002](https://doi.org/10.1016/S0021-9673(02)00090-0)), denkleme kesik bir üstel bileşen ekleyerek önde yayılan ve
+kuyruklanan pikleri de karşılayan basitleştirilmiş bir ampirik denklemdir:
 
 $$ H_{egh} = H_m\times e^{-(t_{R2}-t_0)^2/(2\sigma^2 + \tau\times(t_{R2}-t_0))} $$
 
-Burada $t_{R2}$, $(2\sigma^2 + \tau\times(t_R-t_0)) > 0$ olan alıkonma süreleridir. EGH, EMG'den **önemli ölçüde daha hızlı yakınsar**, ancak fronting pikleri modellemede (EMG'ye benzer şekilde) biraz esneklikten yoksundur.
+Burada $t_{R2}$, $(2\sigma^2 + \tau\times(t_R-t_0)) > 0$ olan alıkonma süreleridir (diğer noktalarda eğri sıfırdır).
+EGH, EMG'den **önemli ölçüde daha hızlı yakınsar**, ancak önde yayılan pikleri modellemede biraz daha az esnektir.
 
-**Ampirik Dönüştürülmüş Gauss**
-: Son olarak, ETG modeli (Li, [1995](https://www.doi.org/10.1093/chromsci/33.10.568), [1997](https://www.doi.org/10.1021/ac970481d), [2002](https://doi.org/10.1016/S0021-9673(02)00090-0)) sırasıyla **ön** ($k_l$, $\lambda_l$ ve $\alpha$) ve **arka** ($k_r$, $\lambda_r$ ve $\beta$) pik kenarlarını tanımlayan 6 parametre içermesiyle benzersizdir. Pik yüksekliği $H_m$ dahil olmak üzere toplam 7 parametre optimize edilir. Ek olarak, fonksiyon her pik için sol ve sağ bükülme noktası zamanlarının ($t_l$ ve $t_r$) tahminlerini gerektirir; bunlar sabit kalır ve optimize edilmez:
+**Ampirik Olarak Dönüştürülmüş Gauss (ETG)**
+: Son olarak, ETG modeli (Li, [1995](https://www.doi.org/10.1093/chromsci/33.10.568),
+[1997](https://www.doi.org/10.1021/ac970481d), [2002](https://doi.org/10.1016/S0021-9673(02)00090-0)), sırasıyla pikin
+**ön** ($k_l$, $\lambda_l$ ve $\alpha$) ve **arka** ($k_r$, $\lambda_r$ ve $\beta$) kenarlarını tanımlayan 6 parametre
+içermesiyle benzersizdir. Pik yüksekliği $H_m$ ile birlikte toplam 7 parametre optimize edilir. Ayrıca fonksiyon, her
+pik için sabit kalan ve optimize edilmeyen sol ve sağ dönüm noktası sürelerinin ($t_l$ ve $t_r$) tahminlerini gerektirir:
 
 $$ H_{etg} = (2H_me^{0.5})/((1 + \lambda_l e^{k_l(t_l - t)})^\alpha + (1 + \lambda_r e^{k_r(t - t_r)})^\beta - 1) $$
 
-ETG modeli, yalnızca bir pik genliği parametresiyle (pik yüksekliğinden türetilen) ilişkili olan ön ve arka pik kenarlarının açıklamaları arasındaki gevşek bağlantının benzersiz avantajını sunar. Ek olarak, **7 parametrenin** yinelemeli optimizasyonuna rağmen, uydurma prosedürü hızla yakınsar (hesaplama açısından **pahalı değildir**).
+ETG modeli, ön ve arka pik kenarlarının tanımları arasında yalnızca bir pik genliği parametresiyle (pik yüksekliğinden
+türetilir) kurulan gevşek bir bağlantı sunma avantajına sahiptir. Ayrıca **7 parametrenin** yinelemeli optimizasyonuna
+rağmen uydurma işlemi hızla yakınsar (hesaplama açısından pahalı **değildir**).
 
-Yukarıdaki tüm fonksiyonlar, aşağıdaki gibi temsil edilebilen **Ortalama Karesel Hata Kökü (RMSE)** üzerine dayalı bir ceza fonksiyonu aracılığıyla yinelemeli optimizasyona sunulur:
+Bir pikin modellenen eğrisi hiçbir model için negatif olmaz, dolayısıyla uydurulan pik alanları negatif olamaz.
+Yukarıdaki fonksiyonların tümü, sinyal ile model arasındaki farkı ölçen bir ceza fonksiyonuyla yinelemeli optimizasyona
+tabi tutulur:
 
-$$ RMSE = \sum{\sqrt{(y_i - \hat{y}_i)^2/n}} $$
+$$ E = \frac{1}{n}\sum{|y_i - \hat{y}_i|} $$
 
-Burada $y_i$, $\hat{y}_i$ ve $n$ sırasıyla orijinal sinyal, modellenmiş eğri ve örneklem boyutudur (orijinal verideki nokta sayısı). Bu hata metriği, model performansını değerlendirmek ve yinelemeli optimizasyon sırasında GS, EMG, EGH ve ETG arasından **en uygun modeli seçmek** için kullanılır.
+Burada $y_i$, $\hat{y}_i$ ve $n$ sırasıyla orijinal sinyal, modellenen eğri ve örneklem büyüklüğüdür (orijinal verideki
+nokta sayısı) (yani ortalama mutlak hata; sonuç tablosunda **RMSE hatası** olarak verilir). Bu hata ölçütü model
+performansını değerlendirmek ve GS, EMG, EGH ve ETG arasından **en uygun modeli seçmek** için kullanılır: her pik grubu
+için en düşük hatayı veren model ve optimizasyon yöntemi tutulur. Pik alanları daha sonra piklerin modellenen eğrileri
+yamuk kuralıyla entegre edilerek elde edilir.
 
 #### Diğer temel seçenekler
 
-**Kritik genişliği otomatik belirle**
-: İş akışı, her pik için baz çizgileri oluşturmak amacıyla FastChrom algoritmasını (Johnsen *et al.*, [2013](https://doi.org/10.1039/c3an36276k)) kullanır. Algoritma, arttıkça daha az katı baz çizgisi düzeltme kurallarıyla sonuçlanan bir kritik genişlik parametresi kullanır. Bu parametre manuel olarak (tamsayı olarak) ayarlanabilir veya onay kutusu değerine göre otomatik olarak belirlenebilir.
+**Kritik genişliği otomatik olarak belirle**
+: İş akışı, her pik için taban çizgisi oluşturmak üzere FastChrom algoritmasını (Johnsen *et al.*, [2013](https://doi.org/10.1039/c3an36276k))
+kullanır. Algoritma, arttıkça taban çizgisi düzeltme kurallarını gevşeten bir kritik genişlik parametresi kullanır. Kutu
+işaretliyse (varsayılan), tespit edilen pikler arasındaki en küçük dönüm noktası genişliği (veri noktası cinsinden)
+kullanılır; değilse **Kritik Genişlik** elle ayarlanır (1 ile veri noktası sayısının beşte biri arasında bir tam sayı;
+varsayılan **5**).
 
-**Baz çizgisi ile ayrılmış pikleri modelle**
-: Varsayılan olarak, baz çizgisi ile ayrılmış pikler modellenmez çünkü pik alanlarını doğru bir şekilde entegre etmek için bu gerekli değildir. Ancak, bu onay kutusu etkinleştirilerek modellenebilirler.
+**Taban Çizgisi Ayrık Pikleri Modelle**
+: Varsayılan olarak, taban çizgisi ayrık pikler modellenmez, çünkü pik alanlarını doğru şekilde entegre etmek için
+bu gerekli değildir. Ancak bu onay kutusu etkinleştirilerek modellenebilirler. Kutu kapalıyken kalan tüm pikler taban
+çizgisi ayrıksa **Dekonvolüsyon Uygula** devre dışı kalır.
 <br></br>
 #### Gelişmiş seçenekler
 **Gelişmiş** sekmesi ek seçenekler sunar:
 
-**Optimizasyon Yöntemi**
-: Yinelemeli uydurma sırasında yakınsamaya ulaşmak için kullanılan algoritma(lar). Seçenekler arasında **Nelder-Mead**, **Broyden-Fletcher-Goldfarb-Shanno (BFGS)** ve kutu kısıtlamalı varyantı ile **Benzetimli Tavlama** bulunur. Varsayılan olarak tüm algoritmalar kullanılır ve **RMSE**'ye göre her pik için en iyi performans gösteren seçilir.
+**Optimizasyon Metodu**
+: Yinelemeli uydurma sırasında yakınsamaya ulaşmak için kullanılan algoritma(lar). Seçenekler arasında **Nelder-Mead**,
+**Broyden-Fletcher-Goldfarb-Shanno (BFGS)** ve sınırlı varyantı (**L-BFGS-B**) ile **Benzetilmiş Tavlama** bulunur.
+Varsayılan olarak tüm algoritmalar kullanılır ve her pik grubu için yukarıdaki hataya göre en iyi performansı gösteren
+seçilir. Sınırlı varyant için parametre sınırları yalnızca **EMG** modelinde uygulanır (pik alanı 0 ile grubun alanının
+1.5 katı arasında, merkez tepeden $\pm 5\sigma$ içinde, $\sigma$ tahminin 1/20'si ile 10 katı arasında, $\tau$ $-10\sigma$
+ile $10\sigma$ arasında); diğer modellerde sınırsız çalışır.
 
-**EMG gösterimi**
-: **EMG1**'in varsayılan ve **EMG2**'nin Lee *et al.* ([1997](https://www.doi.org/10.1021/ac970481d)) tarafından yazılan form olduğu EMG denkleminin biçimini seçer. Daha fazla ayrıntı için yukarıdaki EMG denklemlerine bakın. İki biçim matematiksel olarak eşittir, bu nedenle her iki seçenek de aynı eğriyi verir. Bir pikin uydurulan eğrisi hiçbir modelde negatif olmaz; dolayısıyla pik alanları negatif olamaz.
+**EMG Temsili**
+: EMG denkleminin biçimini seçer; **EMG1** varsayılandır, **EMG2** ise Li ([1997](https://www.doi.org/10.1021/ac970481d))
+tarafından yazılan biçimdir. Daha fazla ayrıntı için yukarıdaki EMG denklemlerine bakın. İki biçim matematiksel olarak
+özdeştir, dolayısıyla her iki seçenek de aynı eğriyi verir.
 
-Bir pik grubunun uydurması başarısız olursa, bir mesaj bunu (biliniyorsa o grubun pikleriyle birlikte) belirtir ve ne denenebileceğini önerir: başka modeller veya optimizasyon yöntemleri, manuel olarak ayarlanan bir kritik genişlik ya da **4. Pik Algılama** sekmesindeki **Manuel Pik Filtreleme** ile bu piklerin bazılarının hariç tutulması. Hariç tutulan pikler değiştiğinde dekonvolüsyon sonuçları silinir ve yeni bir dekonvolüsyondan önce entegrasyonun yeniden uygulanması gerekir.
+#### Dekonvolüsyonun çalıştırılması
+**Dekonvolüsyon Uygula**, uydurmayı ayrı bir arka plan R sürecinde çalıştırır; böylece uygulama yanıt vermeye devam eder.
+Bir iletişim kutusu ilerlemeyi (**Model uydurma k / N** – pik grubu, model ve optimizasyon yöntemi başına bir uydurma) ve
+dekonvolüsyonu durduran bir **İptal** düğmesini gösterir. Varsayılan ayarlarla (dört modelin ve dört optimizasyon
+yönteminin tümü) her pik grubu 16 kez uydurulur; bu, 4–5 kaynaşık pikten oluşan gruplarda uzun sürebilir. Daha az model
+veya optimizasyon yöntemi seçmek hesaplamayı hızlandırır.
+
+Bir pik grubunun uydurması başarısız olursa, bir mesaj bunu bildirir (biliniyorsa o grubun pikleriyle birlikte) ve neyin
+denenebileceğini önerir: başka modeller veya optimizasyon yöntemleri, elle ayarlanmış bir kritik genişlik ya da
+**4. Pik Algılama** sekmesinde **Manuel Pik Filtreleme** ile bu piklerin bazılarının hariç tutulması. Hariç tutulan
+pikler değiştiğinde dekonvolüsyon sonuçları silinir ve yeni bir dekonvolüsyondan önce entegrasyonun yeniden uygulanması
+gerekir.
 
 ---
 
@@ -83,4 +141,3 @@ Li, J. (1997). 'Development and Evaluation of Flexible Empirical Peak Functions 
 Li, J. (2002). 'Comparison of the Capability of Peak Functions in Describing Real Chromatographic Peaks', *Journal of Chromatography A* **952** (1), pp. 63-70. DOI: <https://doi.org/10.1016/S0021-9673(02)00090-0>.
 
 Nikitas, P., Pappa-Louisi, A., Papageorgiou, A. (2001). 'On the Equations Describing Chromatographic Peaks and the Problem of the Deconvolution of Overlapped Peaks', *Journal of Chromatography A* **912** (1), pp. 13-29. DOI: <https://doi.org/10.1016/S0021-9673(01)00524-6>.
-

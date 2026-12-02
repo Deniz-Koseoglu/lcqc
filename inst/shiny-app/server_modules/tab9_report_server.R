@@ -601,14 +601,14 @@ report_server <- function(id, sync, config, i18n) {
       current <- isolate(input$metric_AH)
       val <- if (!is.null(current)) current else config$rpr$metric_AH
       metric_checkbox_server("metric_AH", "AH", val,
-        i18n_r()$t("AH — Plate count using the Asymmetric Height method (peak width at 10% height with asymmetry correction)."))
+        i18n_r()$t("AH — Area-Height plate count. N = 2π × (tR × H / A)², using the peak height H and the peak area A."))
     })
 
     output$metric_S5_ui <- renderUI({
       current <- isolate(input$metric_S5)
       val <- if (!is.null(current)) current else config$rpr$metric_S5
       metric_checkbox_server("metric_S5", "S5", val,
-        i18n_r()$t("S5 — Plate count using sigma at 5σ peak width (statistical moments method)."))
+        i18n_r()$t("S5 — 5-sigma plate count. N = 25 × (tR / W4.4)², using the 5σ peak width measured at 4.4% of peak height."))
     })
 
     output$metric_EMG_ui <- renderUI({
@@ -622,7 +622,7 @@ report_server <- function(id, sync, config, i18n) {
       current <- isolate(input$metric_As)
       val <- if (!is.null(current)) current else config$rpr$metric_As
       metric_checkbox_server("metric_As", HTML("<i>A<sub>s</sub></i>"), val,
-        i18n_r()$t("As — USP asymmetry factor. (a + b) / 2a, measured at 5% peak height. Ideal range: 0.8 – 1.2."))
+        i18n_r()$t("As — Asymmetry factor. b / a, measured at 10% peak height. Ideal range: 0.8 – 1.2."))
     })
 
     output$metric_Tf_ui <- renderUI({

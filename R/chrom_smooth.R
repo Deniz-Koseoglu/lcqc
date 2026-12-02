@@ -3,7 +3,7 @@
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #' @title Chromatogram smoothing
 #'
-#' @description Smoothes an equi-spaced signal using various common approaches, including rectangular, triangular, and Savitsky-Golay (S-G) smoothing.
+#' @description Smoothes an equi-spaced signal using various common approaches, including rectangular, triangular, and Savitzky-Golay (S-G) smoothing.
 #'
 #' @param x Input numeric vector of equi-spaced values.
 #' @param method Smoothing method. One of: \code{"rect"} (rectangular), \code{"tri"} (triangular), \code{"sg_quad"} (S-G quadratic), or \code{"sg_quart"} (S-G quartic, see \strong{Details}).
@@ -19,7 +19,7 @@
 #' \deqn{S_j=\frac{Y_{j-1}+Y_j+Y_{j+1}}{3}}
 #' Triangular smoothing (\code{"tri"}) implements a weighted algorithm. For example, a 5-point smooth becomes:
 #' \deqn{S_j=\frac{Y_{j-2}+2Y_{j-1}+3Y_j+2Y_{j+1}+Y_{j+2}}{9}}
-#' Finally, the Savitsky-Golay (S-G) smoothing methods, also known as digital smoothing polynomial filters, implement moving average-based
+#' Finally, the Savitzky-Golay (S-G) smoothing methods, also known as digital smoothing polynomial filters, implement moving average-based
 #' smoothing via a quadratic (\code{"sg_quad"}) or quartic (\code{"sg_quart"}) polynomial regression. The latter usually performs better
 #' with narrower peaks, but may distort wider peaks.
 #'
@@ -30,7 +30,7 @@
 #'
 #' Isnanto, R. Rizal (2011), 'Comparison of Several Smoothing Methods in Nonparametric Regression', \emph{Jurnal Sistem Komputer} \strong{1} (1), pp. 41-47.
 #'
-#' Savitsky, A., Golay, J.E. (1964), 'Smoothing and Differentiation of Data by Simplified Least Squares Procedures', \emph{Analytical Chemistry} \strong{36} (8), pp. 1627-1639, DOI: \url{https://doi.org/10.1021/ac60214a047}.
+#' Savitzky, A., Golay, J.E. (1964), 'Smoothing and Differentiation of Data by Simplified Least Squares Procedures', \emph{Analytical Chemistry} \strong{36} (8), pp. 1627-1639, DOI: \url{https://doi.org/10.1021/ac60214a047}.
 #'
 #'@seealso \code{\link{chrom_width}}
 #'
@@ -78,7 +78,7 @@ chrom_smooth <- function(x, method = "rect", pts = 3, passes = 3) {
 
     if(any(c("sg_quad", "sg_quart") %in% method)) {
 
-      #Savitsky-Golay (SG) WITHOUT DERIVATIVES - i.e. the derivative order is zero!
+      #Savitzky-Golay (SG) WITHOUT DERIVATIVES - i.e. the derivative order is zero!
 
       smooth_input <- if(i==1) x[offset_min:offset_max] else ssig[offset_min:offset_max]
 

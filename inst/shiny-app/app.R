@@ -1,9 +1,5 @@
 # Sys.setlocale("LC_ALL","English")
 # inst/shiny-app/app.R
-reqlibs <- c(
-  "shiny", "shinyjs", "shinyalert", "rintrojs", "V8", "ggplot2",
-  "shinythemes", "lcqc", "bslib", "DT", "plotly", "xts"
-)
 library(lcqc)
 library(shiny)
 library(shiny.i18n)
@@ -526,7 +522,7 @@ server <- function(input, output, session) {
   observeEvent(input$show_about, {
     pkg_version <- tryCatch(
       as.character(utils::packageVersion("lcqc")),
-      error = function(e) "0.9.7"
+      error = function(e) "1.0.0"
     )
     showModal(modalDialog(
       title = tags$div(

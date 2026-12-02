@@ -9,12 +9,12 @@
      {
       "en": "Retention Time (min)",
       "ru": "Время удерживания (мин)",
-      "tr": "Alıkonma zamanı (dk)"
+      "tr": "Alıkonma Süresi (dk)"
     },
      {
       "en": "Signal Intensity",
       "ru": "Интенсивность сигнала",
-      "tr": "Sinyal"
+      "tr": "Sinyal Yoğunluğu"
     }
   ]
 }

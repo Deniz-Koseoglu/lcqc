@@ -93,7 +93,7 @@
     {
       "en": "No peak with a clear start and end could be found in the selected data (every candidate peak lacks a signal maximum or an inflection point on one side). Try a wider retention time range, a different smoothing setting, or lower peak detection sensitivity values.",
       "ru": "В выбранных данных не найдено ни одного пика с чётким началом и концом (у каждого пика-кандидата нет максимума сигнала или точки перегиба с одной из сторон). Попробуйте расширить диапазон времени удерживания, изменить параметры сглаживания или уменьшить значения чувствительности обнаружения пиков.",
-      "tr": "Seçilen verilerde başlangıcı ve bitişi belirgin bir pik bulunamadı (her aday pikte sinyal maksimumu veya bir taraftaki bükülme noktası eksik). Daha geniş bir alıkonma süresi aralığı, farklı bir yumuşatma ayarı veya daha düşük pik tespiti hassasiyet değerleri deneyin."
+      "tr": "Seçilen verilerde başlangıcı ve bitişi belirgin bir pik bulunamadı (her aday pikte sinyal maksimumu veya bir taraftaki dönüm noktası eksik). Daha geniş bir alıkonma süresi aralığı, farklı bir yumuşatma ayarı veya daha düşük pik tespiti hassasiyet değerleri deneyin."
     },
     {
       "en": "The minimum height and signal-to-noise filters removed all peaks. Lower these thresholds (or switch them off) and run peak detection again.",

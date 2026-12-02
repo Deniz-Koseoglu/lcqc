@@ -1,49 +1,70 @@
-### Baz Çizgisi Düzeltmesi
+### Temel Çizgi Düzeltme
 
 Bu modül, çeşitli algoritmalar kullanarak içe aktarılan kromatogram üzerinde baz çizgisi düzeltmesi yapar. 
-**Temel** sekmesi, çeşitli düzeltme yöntemleri arasında seçim yapmak için bir açılır liste içerir:
+**Temel** sekmesi, çeşitli düzeltme yöntemleri arasında seçim yapmak için **Temel Çizgi Düzeltme Yöntemi** açılır
+listesini içerir:
 
 **Yinelemeli Asimetrik En Küçük Kareler (ALS)**
 : 2. dereceden sonlu fark cezası ile ağırlıklı Eilers (yani Whittaker-Henderson) yumuşatmasına dayanan yinelemeli 
-yakınsama (Eilers, [2003](https://doi.org/10.1021/ac034173t)). Ayrıntılı açıklama ve örnekler için örneğin 
-Peng *et al.* ([2010](https://www.doi.org/10.1016/j.aca.2010.08.033)) çalışmasına bakınız.
+yakınsama (Eilers, [2003](https://doi.org/10.1021/ac034173t)). Her yinelemede mevcut baz çizgisinin üstündeki noktalar
+**p**, altındakiler ise 1 − **p** ağırlığını alır; böylece küçük bir **p** değeri baz çizgisini piklerin altında tutar.
+Ayrıntılı açıklama ve örnekler için örneğin Peng *et al.* ([2010](https://www.doi.org/10.1016/j.aca.2010.08.033))
+çalışmasına bakınız.
 
 **Chang Yöntemi**
 : Chang *et al.* ([2007](https://doi.org/10.1016/j.jmr.2007.05.008)) tarafından geliştirilen, sinyal yoğunluğu 
-yüksek kromatogramlar ve spektrumlar için gürbüz bir algoritma.
+yüksek kromatogramlar ve spektrumlar için gürbüz bir algoritma. Sinyal yüksek geçiren bir filtreden geçirilir ve
+segmentlere bölünür; gürültü düzeyi standart sapması en düşük segmentlerden tahmin edilir, bu düzeyin iki katını aşan
+noktalar (ve çevrelerindeki bir pencere) sinyal kabul edilir ve baz çizgisi kalan noktalardan enterpole edilir.
 
 **Kök Hata Ayarlamalı Yinelemeli Yumuşatma Spline'ları (ISREA)**
-: Baz çizgisini tahmin etmek için yumuşatma spline'larını kullanır (Xue *et al.*, [2021](https://www.doi.org/10.1177/0003702820955245)).
+: Baz çizgisini tahmin etmek için yumuşatma spline'larını kullanır (Xu *et al.*, [2021](https://www.doi.org/10.1177/0003702820955245)).
 
-**Modifiye Polinom Uyumu (ModPolyFit)**
+**Modifiye Polinom Uydurma (ModPolyFit)**
 : Lieber & Mahadevan-Jansen ([2003](https://www.doi.org/10.1366/000370203322554518)) tarafından geliştirilen, 
 otomatik polinom uydurmasına dayanan yinelemeli baz çizgisi düzeltme algoritması.
 
-Baz çizgisi düzeltmesi, **Yok** (varsayılan) seçilerek tamamen atlanabilir.
+Baz çizgisi düzeltmesi, **Seçilmemiş** (varsayılan) seçilerek tamamen atlanabilir.
+
+Bu adımı çalıştırmak için **Temel Çizgiyi Hesapla** düğmesine (**Seçilmemiş** seçiliyse **Atla** düğmesine) tıklayın;
+düğme her iki sekmede de bulunur. Ardından grafikte **Orijinal Sinyal**, **Baz Çizgisi** ve **Düzeltilmiş Sinyal**
+(orijinal sinyal eksi baz çizgisi) gösterilir ve **Yumuşatma** sekmesinin (3. sekme) kilidi açılır. Yeniden hesaplamak
+için ayarları değiştirip düğmeye tekrar tıklayın.
 <br></br>
 #### Gelişmiş seçenekler
 
-**Gelişmiş** sekmesi, seçilen düzeltme yöntemine göre bağlamsal olarak değişir ve çeşitli yönteme özgü 
-seçenekler içerir:
+**Gelişmiş** sekmesi **Mevcut Yöntem:** bilgisini gösterir, seçilen düzeltme yöntemine göre bağlamsal olarak değişir
+ve yönteme özgü seçenekler içerir (varsayılan değerler parantez içindedir):
 
-1. **ALS** seçenekleri ikinci türev kısıtlamasını (**Lambda**), pozitif artıkların ağırlıklarını (**p**), 
-yakınsamaya ulaşmak için gereken hata toleransını (hassasiyet) (**prec**) ve maksimum yineleme sayısını 
-(**Maks. Yineleme**) içerir.
+1. **ALS** seçenekleri, üs olarak girilen yumuşatma gücünü (**Lambda**, 6) içerir: kullanılan ikinci türev cezası
+10<sup>Lambda</sup> olduğundan, daha yüksek değerler daha sert ve daha düzgün bir baz çizgisi verir (aralık 0-12). Diğer
+seçenekler pozitif artıkların ağırlığı (**p**, 0,001; aralık 0,001-0,999; negatif pikler için 0,999'a yakın değerler
+kullanın), yakınsamaya ulaşmak için gereken hata toleransı (**Hassasiyet**, 1e-8; aralık 1e-12 ile 1 arası) ve maksimum
+yineleme sayısıdır (**Maksimum Yineleme**, 50; aralık 1-10000).
 
-2. **Chang Yöntemi** seçenekleri, baz çizgisinin gürültü bileşenine göre konumunu (**Eşik**), yüksek geçiren 
-filtre parametresini (**alpha**), baz çizgisi olarak kabul edilen filtrelenmiş sinyalin düşük yoğunluklu 
-parçalarının oranını (**Baz Çizgisi Oranı**), filtrelenmiş sinyalin bölüneceği segment sayısını (**Segmentler**), 
-nokta cinsinden sinyal penceresi boyutunu (**Sinyal Penceresi**) ve baz çizgisi uydurma yöntemini 
-(doğrusal veya kübik; **Uydurma Yöntemi**) içerir.
+2. **Chang Yöntemi** seçenekleri, baz çizgisinin gürültü bileşenine göre konumunu (**Eşik**, 0,5; aralık 0-1: 0,5 baz
+çizgisini gürültünün ortasına yerleştirir, daha düşük değerler onu aşağı, daha yüksek değerler yukarı, gürültü standart
+sapmasının en fazla iki katı kadar kaydırır), yüksek geçiren filtre parametresini (**Alfa**, 0,95; aralık 0-1), baz
+çizgisi olarak kabul edilen filtrelenmiş sinyalin düşük yoğunluklu segmentlerinin oranını (**Temel Çizgi Oranı**, 0,2;
+aralık 0,01-1), filtrelenmiş sinyalin bölüneceği segment sayısını (**Segmentler**, 100), nokta cinsinden sinyal
+penceresi boyutunu (**Sinyal Penceresi**, 10; tek bir değer bir sonraki çift sayıya yükseltilir) ve baz çizgisi uydurma
+yöntemini (**Uydurma Yöntemi**: varsayılan **Doğrusal** enterpolasyon veya çok daha yavaş olan **Kübik** yumuşatma
+spline'ı) içerir. **Segmentler** 2'den, **Sinyal Penceresi** 1'den başlayarak kromatogramın veri noktası sayısının
+onda birine kadar olabilir.
 
-3. **ISREA** seçenekleri **0.0001** ile **10** arasında yakınsama kriterini (**Eta**) ve maksimum yineleme 
-sayısını (**Maks. Yineleme**) içerir.
+3. **ISREA** seçenekleri yakınsama kriterini (**Eta**, 10; aralık **0,1** ile **10** arası; daha düşük değerler daha
+fazla yineleme gerektirir) ve maksimum yineleme sayısını (**Maksimum Yineleme**, 100; aralık 1-10000) içerir.
 
-4. **ModPolyFit** seçenekleri polinom uydurma derecesini (**Derece**), yakınsama için gereken hassasiyeti 
-(**Hassasiyet**) ve maksimum yineleme sayısını (**Maks. Yineleme**) içerir.
+4. **ModPolyFit** seçenekleri polinom uydurma derecesini (**Derece**, 4; aralık 1-12), yakınsama için gereken
+hassasiyeti (**Hassasiyet**, 0,001; aralık 1e-8 ile 1 arası) ve maksimum yineleme sayısını (**Maksimum Yineleme**, 100;
+aralık 1-10000) içerir.
 
-Tüm yöntemler ayrıca düzeltilmiş sinyalden negatif değerlerin kaldırılması (**Negatifleri Kaldır**) seçeneğini 
-içerir, böylece baz çizgisi sinyal değerleri hiçbir zaman orijinal değerleri aşmaz.
+Tüm yöntemler ayrıca düzeltilmiş sinyalden negatif değerlerin kaldırılması (**Negatifleri Kaldır**, varsayılan olarak
+açık) seçeneğini içerir: hesaplanan baz çizgisinin orijinal sinyalin üstünde kaldığı her yerde baz çizgisi sinyale
+indirilir; böylece baz çizgisi hiçbir zaman orijinal sinyali aşmaz ve düzeltilmiş sinyal hiçbir zaman negatif olmaz.
+
+Her değer siz yazarken kontrol edilir: aralığı dışındaki bir değer işaretlenir ve düzeltilene kadar **Temel Çizgiyi
+Hesapla** düğmesi devre dışı kalır.
 
 ---
 
@@ -58,4 +79,3 @@ Lieber, C.A., Mahadevan-Jansen, A. (2003). 'Automated Method for Subtraction of 
 Peng, J., Peng, S., Jiang, A., Wei, J., Li, C., Tan, J. (2010). 'Asymmetric Least Squares for Multiple Spectra Baseline Correction', *Analytica Chimica Acta* **683** (1), pp. 63-68. DOI: <https://doi.org/10.1016/j.aca.2010.08.033>.
 
 Xu, Y., Du, P., Senger, R., Robertson, J., Pirkle, J.L. (2021). 'ISREA: An Efficient Peak-Preserving Baseline Correction Algorithm for Raman Spectra', *Applied Spectroscopy* **75** (1), pp. 34-45. DOI: <https://doi.org/10.1177/0003702820955245>.
-

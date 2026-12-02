@@ -28,15 +28,28 @@ analysed for symmetry and other LC-specific metrics, and the results
 visualized in the form of accompanying plots and holistic PDF or CSV
 reports.
 
+Chromatograms can be imported directly from instrument files with
+`read_chrom()`, in pure R: Shimadzu LabSolutions binary files (`.lcd`,
+including PDA 3D data with a Max Plot, `.gcd` and `.qgd`), Shimadzu
+ASCII exports, vendor-neutral ANDI/AIA netCDF files (`.cdf`) and
+delimited text (`.csv`, `.txt` etc.). Other vendor formats (e.g. Agilent
+ChemStation/OpenLab, Waters, mzML) are read through the optional
+[chromConverter](https://CRAN.R-project.org/package=chromConverter)
+package, if installed.
+
 ## Installation
 
-Use the following command to install `lcqc` from
+Use the following commands to install `lcqc` from
 [GitHub](https://www.github.com/Deniz-Koseoglu/lcqc):
 
 ``` r
-install.packages(devtools)
-devtools::install_github("Deniz-Koseoglu/lcqc", build_vignettes = TRUE)
+install.packages("remotes")
+remotes::install_github("Deniz-Koseoglu/lcqc", dependencies = TRUE)
 ```
+
+`dependencies = TRUE` also installs the suggested packages, which the
+Shiny app (see below) and some optional features need. Without it, only
+the packages required by the core functions are installed.
 
 The package may then be loaded via:
 
@@ -50,11 +63,36 @@ The package documentation can be accessed with:
 ?lcqc # documentation
 ```
 
+## The LCQC app
+
+The whole workflow (import, peak detection, integration, curve fitting,
+column metrics and reports) is also available in a point-and-click
+Shiny application, started from R with:
+
+``` r
+lcqc::run_app()
+```
+
+The app needs the suggested packages (install `lcqc` with
+`dependencies = TRUE`, as shown above).
+
+### Windows desktop version
+
+A desktop version of the app for Windows 10 and 11 (64-bit) needs
+neither R nor anything else to be installed. Download the installer
+(`LCQC-<version>-win64-setup.exe`) or the portable zip file from the
+[releases page](https://github.com/Deniz-Koseoglu/lcqc/releases/latest);
+see [desktop/README.md](desktop/README.md) for details.
+
 ## Main functions
 
 The main workflow of `lcqc` is supported by the following key functions:
 
-- `chrom_detect`: Automatically detects and classifies chromatoraphic
+- `read_chrom`: Detects the format of a chromatography data file and
+  reads its chromatogram(s), peak table(s) and metadata (see the
+  Overview above for the supported formats).
+
+- `chrom_detect`: Automatically detects and classifies chromatographic
   peaks, as well as their inflection points, upslope points, and
   boundaries. Additional parameters facilitate chromatogram smoothing,
   baseline correction, peak width detection, and other helpful functions
@@ -68,8 +106,9 @@ The main workflow of `lcqc` is supported by the following key functions:
   Trapezoidal Rule integration of detected peaks to obtain peak areas.
 
 - `chrom_icf`: A useful alternative (or complementary method) to
-  `chrom_skim`. Iteratively models detected peaks and compares the
-  results of various curve fitting models on a peak-by-peak basis. The
+  `chrom_skim`. Iteratively models detected peaks (Gaussian, EMG, EGH
+  and ETG models) and picks the best-fitting model for each peak or
+  group of up to 5 fused peaks, which deconvolves overlapping peaks. The
   modeled peaks are integrated to calculate peak areas.
 
 - `chrom_tplate` Calculates the number of theoretical plates ***N*** and
@@ -84,9 +123,18 @@ The main workflow of `lcqc` is supported by the following key functions:
 - `chrom_retf`, `chrom_sepf`, and `chrom_res` These functions calculate
   retention factors ***k***, separation factors $\alpha$,
   and resolution ***R*** as key metrics of column selectivity
-  (separation quality). Since the calculation of ***R*** requires both
-  ***k*** and $\alpha$ as input, `chrom_res` alone may be
-  used to retrieve all three metrics with certain methods.
+  (separation quality). Since the fundamental resolution equation
+  (method `"sepret"`) uses both ***k*** and $\alpha$,
+  `chrom_res` alone may be used to retrieve all three metrics (with
+  `verbose_res = TRUE`).
+
+- `chrom_export` and `lcqc_render` Export the results and plots to a CSV
+  file and image files, or compile a PDF column performance report. By
+  default, `lcqc_render` draws the report directly in R, so no other
+  software is needed; the optional Quarto template (`engine = "quarto"`)
+  additionally needs the Quarto CLI with a LaTeX installation
+  (e.g. TinyTeX) and the suggested packages quarto, flextable, tibble,
+  knitr, glue, ggpubr and fs.
 
 ## Basic usage
 
@@ -96,6 +144,16 @@ functionality of the package, but instead serve as an introduction to
 the main workflow that hopefully facilitates the user experience.
 Significantly more extensive examples and detailed explanations of the
 algorithms involved are available in the `help()` documentation.
+
+Your own data may be imported from an instrument file with
+`read_chrom()`; each chromatogram is a `data.frame` of retention time
+(in minutes) and signal that can be passed to `chrom_detect()`:
+
+``` r
+x <- read_chrom("sample.lcd")   #e.g. a Shimadzu LabSolutions HPLC file
+names(x$chromatogram)           #the chromatograms in the file
+detres_own <- chrom_detect(x$chromatogram[[1]], vars = "auto")
+```
 
 As a first step of working with `lcqc`, the `chrom_detect()` workflow is
 used to automatically detect chromatographic peaks. Here, a simulated LC
@@ -162,10 +220,6 @@ ints$plot
 
 ``` r
 ints_icf$modplot$Modeled_Peaks
-#> Warning: No shared levels found between `names(values)` of the manual scale and the
-#> data's colour values.
-#> Warning: No shared levels found between `names(values)` of the manual scale and the
-#> data's fill values.
 ```
 
 <img src="man/figures/README-example2-2.png" width="100%" />
@@ -193,22 +247,30 @@ Asymmetry metrics and TPA (including visualizations) are calculated via
 ``` r
 sym <- chrom_asym(detres, tpa_thres = 0.60, show_widths = FALSE)
 sym$results
-#>   group peak       Tf       As        W60      sigma resid_sum resid_front
-#> 1     1    1 1.294854 1.578661 0.09550120 0.03114355  3.340086   0.4066152
-#> 2     2    2 1.088339 1.153885 0.11893812 0.03972085  3.426325   1.1732434
-#> 3     3    3 1.151964 1.288911 0.09842202 0.03327660  2.853050   0.7087908
-#> 4     4    4 1.056594 1.107532 0.10292893 0.03417634  3.020583   1.1790058
-#> 5     5    5 1.021420 1.058690 0.10145035 0.03318069  3.056708   1.3721428
-#> 6     6    6 1.172221 1.339222 0.11174486 0.03666499  3.535273   0.7876644
-#> 7     7    7 1.024062 1.057049 0.10610174 0.03427978  3.254304   1.4172212
-#>   resid_back percent_fronting percent_tailing tpa_suitability
-#> 1   2.933544         12.17379        87.82840               1
-#> 2   2.254884         34.24204        65.81058               1
-#> 3   2.145463         24.84327        75.19895               1
-#> 4   1.843096         39.03240        61.01789               1
-#> 5   1.684917         44.88956        55.12195               1
-#> 6   2.750706         22.28016        77.80744               1
-#> 7   1.837089         43.54914        56.45107               1
+#>   group peak               Tf               As                W60
+#> 1     1    1 1.29485378453624 1.57866084591858 0.0955011992551924
+#> 2     2    2 1.08833856503111 1.15388547982243  0.118938122413125
+#> 3     3    3 1.15196404766034 1.28891084854385 0.0984220154908098
+#> 4     4    4 1.05659448805701 1.10753239670076  0.102928928668087
+#> 5     5    5 1.02141963151569 1.05868961945868  0.101450350107548
+#> 6     6    6 1.17222071266275 1.33922153895578   0.11174485500192
+#> 7     7    7 1.02406212764766 1.05704855927056  0.106101735543039
+#>                sigma        resid_sum       resid_front       resid_back
+#> 1 0.0311435499886426 3.34008596419883 0.406615152885841 2.93354415659677
+#> 2 0.0397208485522365 3.42632457746681   1.1732434227643 2.25488424836076
+#> 3 0.0332765950498807 2.85304975031587 0.708790799230114 2.14546331382108
+#> 4 0.0341763433669285 3.02058256360165  1.17900576607035 1.84309571259476
+#> 5 0.0331806875440507  3.0567083486922  1.37214281716948 1.68491709568944
+#> 6 0.0366649936377601 3.53527346042982 0.787664445997811 2.75070575529142
+#> 7 0.0342797771510328 3.25430372216999  1.41722115339268 1.83708929523127
+#>   percent_fronting  percent_tailing tpa_suitability
+#> 1 12.1737930473707 87.8284028626917               ✔
+#> 2 34.2420397203499 65.8105849979885               ✔
+#> 3 24.8432681256835 75.1989450441077               ✔
+#> 4 39.0323966071146 61.0178888934958               ✔
+#> 5 44.8895563672778  55.121945029866               ✔
+#> 6 22.2801561127904 77.8074393983934               ✔
+#> 7 43.5491359868424 56.4510707072628               ✔
 sym$plots[[1]]
 ```
 
@@ -249,10 +311,19 @@ res$results
 #> 5   5   6     B     B 17.314803 20.372569 4.889072 14.054825 14.060449
 #> 6   6   7     B     B 20.372569 22.005209 2.650011  7.351827  7.354769
 #>   res_seprt
-#> 1 25.474803
-#> 2 17.963890
-#> 3 12.446691
-#> 4  6.476076
-#> 5 11.024161
-#> 6  5.449442
+#> 1 12.889689
+#> 2 13.313153
+#> 3 11.956377
+#> 4  7.024629
+#> 5 13.001999
+#> 6  7.114374
+```
+
+Finally, the results may be compiled into a PDF column performance
+report (drawn directly in R; no other software is needed):
+
+``` r
+lcqc_render(tpl = tplate, cplot = ints$plot, sym = sym,
+            tpars = c(desc = "C18 column (150 x 4.6 mm, 5 micron)", oper = "Analyst", unitc = "ppm"),
+            expath = tempdir())
 ```

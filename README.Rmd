@@ -29,14 +29,18 @@ knitr::opts_chunk$set(
 
 The abbreviation that forms the title of `lcqc` stands for "liquid chromatography quality control". The package is meant as a useful tool for chromatographic peak detection and analysis to determine various performance metrics characterizing high-performance liquid chromatography (HPLC) columns. The workflow of `lcqc` was designed to proceed via sequential steps, beginning with a one-dimensional chromatogram consisting of retention time and signal data (e.g. as a two-column `data.frame`). From this simple input, peaks are automatically detected, modeled, integrated to obtain peak areas, analysed for symmetry and other LC-specific metrics, and the results visualized in the form of accompanying plots and holistic PDF or CSV reports.
 
+Chromatograms can be imported directly from instrument files with `read_chrom()`, in pure R: Shimadzu LabSolutions binary files (`.lcd`, including PDA 3D data with a Max Plot, `.gcd` and `.qgd`), Shimadzu ASCII exports, vendor-neutral ANDI/AIA netCDF files (`.cdf`) and delimited text (`.csv`, `.txt` etc.). Other vendor formats (e.g. Agilent ChemStation/OpenLab, Waters, mzML) are read through the optional [chromConverter](https://CRAN.R-project.org/package=chromConverter) package, if installed.
+
 ## Installation
 
-Use the following command to install `lcqc` from [GitHub][githubrepo]:
+Use the following commands to install `lcqc` from [GitHub][githubrepo]:
 
 ``` {r, eval = FALSE}
-install.packages(devtools)
-devtools::install_github("Deniz-Koseoglu/lcqc", build_vignettes = TRUE)
+install.packages("remotes")
+remotes::install_github("Deniz-Koseoglu/lcqc", dependencies = TRUE)
 ```
+
+`dependencies = TRUE` also installs the suggested packages, which the Shiny app (see below) and some optional features need. Without it, only the packages required by the core functions are installed.
 
 The package may then be loaded via:
 
@@ -50,18 +54,35 @@ The package documentation can be accessed with:
 ?lcqc # documentation
 ```
 
+## The LCQC app
+
+The whole workflow (import, peak detection, integration, curve fitting, column metrics and reports) is also available in a point-and-click Shiny application, started from R with:
+
+```{r, eval = FALSE}
+lcqc::run_app()
+```
+
+The app needs the suggested packages (install `lcqc` with `dependencies = TRUE`, as shown above).
+
+### Windows desktop version
+
+A desktop version of the app for Windows 10 and 11 (64-bit) needs neither R nor anything else to be installed. Download the installer (`LCQC-<version>-win64-setup.exe`) or the portable zip file from the [releases page](https://github.com/Deniz-Koseoglu/lcqc/releases/latest); see [desktop/README.md](desktop/README.md) for details.
+
 ## Main functions
 
 The main workflow of `lcqc` is supported by the following key functions:
 
+* `read_chrom`:
+Detects the format of a chromatography data file and reads its chromatogram(s), peak table(s) and metadata (see the Overview above for the supported formats).
+
 * `chrom_detect`: 
-Automatically detects and classifies chromatoraphic peaks, as well as their inflection points, upslope points, and boundaries. Additional parameters facilitate chromatogram smoothing, baseline correction, peak width detection, and other helpful functions prior to peak detection. Peak filtering based on various criteria such as the signal-to-noise ratio (S/N) is also implemented. __Peak detection is always a sensible (and often necessary) first step of any `lcqc` workflow__, since other functions are largely designed to work with `chrom_detect` output.
+Automatically detects and classifies chromatographic peaks, as well as their inflection points, upslope points, and boundaries. Additional parameters facilitate chromatogram smoothing, baseline correction, peak width detection, and other helpful functions prior to peak detection. Peak filtering based on various criteria such as the signal-to-noise ratio (S/N) is also implemented. __Peak detection is always a sensible (and often necessary) first step of any `lcqc` workflow__, since other functions are largely designed to work with `chrom_detect` output.
 
 * `chrom_skim`:
 Draws traditional integration baselines and carries out Trapezoidal Rule integration of detected peaks to obtain peak areas.
 
 * `chrom_icf`:
-A useful alternative (or complementary method) to `chrom_skim`. Iteratively models detected peaks and compares the results of various curve fitting models on a peak-by-peak basis. The modeled peaks are integrated to calculate peak areas.
+A useful alternative (or complementary method) to `chrom_skim`. Iteratively models detected peaks (Gaussian, EMG, EGH and ETG models) and picks the best-fitting model for each peak or group of up to 5 fused peaks, which deconvolves overlapping peaks. The modeled peaks are integrated to calculate peak areas.
 
 * `chrom_tplate`
 Calculates the number of theoretical plates __*N*__ and other useful metrics such as the reduced plate height __*h*__ and separation impedance __*E*__ for detected peaks.
@@ -70,11 +91,22 @@ Calculates the number of theoretical plates __*N*__ and other useful metrics suc
 Assesses peak asymmetry using various well-known metrics such as the tailing factor __*T~f~*__ and asymmetry factor __*A~s~*__. Also incorporates Total Peak Analysis (TPA) for a more holistic independent assessment of peak fronting and tailing.
 
 * `chrom_retf`, `chrom_sepf`, and `chrom_res`
-These functions calculate retention factors __*k*__, separation factors $\alpha$, and resolution __*R*__ as key metrics of column selectivity (separation quality). Since the calculation of __*R*__ requires both __*k*__ and $\alpha$ as input, `chrom_res` alone may be used to retrieve all three metrics with certain methods.
+These functions calculate retention factors __*k*__, separation factors $\alpha$, and resolution __*R*__ as key metrics of column selectivity (separation quality). Since the fundamental resolution equation (method `"sepret"`) uses both __*k*__ and $\alpha$, `chrom_res` alone may be used to retrieve all three metrics (with `verbose_res = TRUE`).
+
+* `chrom_export` and `lcqc_render`
+Export the results and plots to a CSV file and image files, or compile a PDF column performance report. By default, `lcqc_render` draws the report directly in R, so no other software is needed; the optional Quarto template (`engine = "quarto"`) additionally needs the Quarto CLI with a LaTeX installation (e.g. TinyTeX) and the suggested packages quarto, flextable, tibble, knitr, glue, ggpubr and fs.
 
 ## Basic usage
 
 This section provides basic examples of using `lcqc` via HPLC data embedded into the package. These examples do not illustrate the full functionality of the package, but instead serve as an introduction to the main workflow that hopefully facilitates the user experience. Significantly more extensive examples and detailed explanations of the algorithms involved are available in the `help()` documentation.
+
+Your own data may be imported from an instrument file with `read_chrom()`; each chromatogram is a `data.frame` of retention time (in minutes) and signal that can be passed to `chrom_detect()`:
+
+```{r, eval = FALSE}
+x <- read_chrom("sample.lcd")   #e.g. a Shimadzu LabSolutions HPLC file
+names(x$chromatogram)           #the chromatograms in the file
+detres_own <- chrom_detect(x$chromatogram[[1]], vars = "auto")
+```
 
 As a first step of working with `lcqc`, the `chrom_detect()` workflow is used to automatically detect chromatographic peaks. Here, a simulated LC chromatogram is processed. Peak apices, inflection points, upslope points, and peak boundaries are visualized alongside the signal amplitude limit used for detection:
 
@@ -124,6 +156,14 @@ sepf <- chrom_sepf(detres, ks = c(t0,"manual"))
 sepf$results
 res <- chrom_res(detres, method = "all", ks = c(t0,"manual"))
 res$results
+```
+
+Finally, the results may be compiled into a PDF column performance report (drawn directly in R; no other software is needed):
+
+```{r, eval = FALSE}
+lcqc_render(tpl = tplate, cplot = ints$plot, sym = sym,
+            tpars = c(desc = "C18 column (150 x 4.6 mm, 5 micron)", oper = "Analyst", unitc = "ppm"),
+            expath = tempdir())
 ```
 
 [githubrepo]: https://www.github.com/Deniz-Koseoglu/lcqc

@@ -10,7 +10,8 @@ z_optim(
   thres_rng = seq(1, 6, 0.5),
   peak_thres = 0.02,
   noise_thres = 0.005,
-  mode = "percent"
+  mode = "percent",
+  influence = 0
 )
 }
 \arguments{
@@ -25,6 +26,8 @@ z_optim(
 \item{noise_thres}{Threshold value. Minimum number (or fraction) of consecutive points in \code{x} required to keep a peak in the final stage of optimization. Non-conforming peaks (which are too narrow) are removed as noise.}
 
 \item{mode}{One of \code{"percent"} or \code{"absolute"}. Determines whether \code{peak_thres} and \code{noise_thres} are interpreted as fractions of total points in \code{x}, or as absolute values.}
+
+\item{influence}{The influence (between 0 and 1) of new data points on the moving average and standard deviation (see \code{\link{z_thres}}). Defaults to \code{0}.}
 }
 \value{
 A list of length two containing the following elements:

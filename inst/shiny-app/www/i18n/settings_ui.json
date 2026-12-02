@@ -78,7 +78,7 @@
     {
       "en": "Deselect All",
       "ru": "Снять все",
-      "tr": "Tümünü Bırak"
+      "tr": "Tüm Seçimleri Kaldır"
     },
     {
       "en": "Previously selected: ",
@@ -98,7 +98,7 @@
     {
       "en": "Baseline Correction",
       "ru": "Коррекция базовой линии",
-      "tr": "Temel Çizgi Düzeltme"
+      "tr": "Taban Çizgisi Düzeltme"
     },
     {
       "en": "Smoothing",

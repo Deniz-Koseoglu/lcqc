@@ -9,7 +9,7 @@ Dynamic viscosity and density of various organic solvents is calculated using da
 [2024](https://www.ddbst.com/calculation.html)) and packaged with LCQC. Specifically, dynamic viscosity $\eta$ (mPas) 
 is calculated using the **Vogel Equation** (García-Colín et al., [1989](https://www.doi.org/10.1103/PhysRevB.40.7040)), which uses 
 experimentally derived empirical coefficients $A_V$, $B_V$, and $C_V$. The result is also dependent on temperature, given as 
-$T_K$ in Kelvin.A full list of coefficients and the temperature ranges (**in degrees Celsius**) within which they are valid 
+$T_K$ in Kelvin. A full list of coefficients and the temperature ranges (**in degrees Celsius**) within which they are valid 
 is shown below.
 
 <table class="table table-striped table-bordered" style="font-size: 0.85em;">
@@ -177,7 +177,7 @@ Thus, to calculate dynamic viscosity:
 
 $$\eta\text{ }(mPas) = exp[A_V+(B_V/(C_V + T_K))]$$
 
-Similarly, density $\rho$ (kg m^-3^) is calculated via the **DIPPR105 equation**, which incorporates 4 empirical coefficients
+Similarly, density $\rho$ (kg m$^{-3}$) is calculated via the **DIPPR105 equation**, which incorporates 4 empirical coefficients
 ($A$, $B$, $C$, and $D$) alongside temperature (DDB, [2024](https://www.ddbst.com/calculation.html); 
 Silva et al., [2018](https://doi.org/10.1002/jctb.5526)). A list of these coefficients used in LCQC is displayed below.
 
@@ -362,9 +362,11 @@ The following equation is then utilized for density calculation:
 $$\rho\text{ }(kg\text{ }m^{-3}) = A/B^{1+(1-T_K/C)^D}$$
 
 When a mixture of components is provided in **Mobile phase components**, they have to be accompanied by mole, mass,
-or volumetric (default) fractions given in appropriate fields. Whichever fraction type is chosen,
+or volumetric (default) fractions (**Fraction Type**) given in appropriate fields. The fractions must add up to 1 (see
+**Total Fraction**; **Equalize** sets all fractions to equal values). For purely organic mixtures, whichever fraction type is chosen,
 the others are calculated and included in the output. For example, conversion to $F_{mass}$ and $F_{mol}$ from
-$F_{vol}$ is carried out using density $\rho$ and relative molecular mass ($RMM$, g/mol) as follows for each component.
+$F_{vol}$ is carried out using density $\rho$ and relative molecular mass ($RMM$, g/mol) as follows for each component,
+after which the fractions are normalised to a sum of 1.
 
 $$F_{mass} = F_{vol}\times\rho$$
 $$F_{mol} = F_{mass}/RMM$$
@@ -381,6 +383,8 @@ the viscosity of such mixtures via **bilinear interpolation** of experimental da
 mobile phases in HPLC, **Methanol-Water** and **Acetonitrile-Water**, from various sources 
 (Snyder et al., [2009](https://doi.org/10.1002/9780470508183.app1); Thompson et al., [2006](https://doi.org/10.1016/j.chroma.2006.09.006);
 Teutenberg et al., [2009](https://doi.org/10.1016/j.chroma.2009.09.075); Wohlfarth & Wohlfahrt, [2001](https://www.doi.org/10.1007/10639275_6)).
+Water can therefore only be combined with **one** other component, methanol or acetonitrile, and the experimental data cover
+**20-60 &deg;C**. The valid **Temperature (&deg;C)** range shown next to the input is derived from the selected components.
 
 ---
 

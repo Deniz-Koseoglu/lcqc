@@ -30,7 +30,8 @@ Current representations include: EMG (\code{"emg1"} or \code{"emg2"}).}
 between \strong{left} (leading) and \strong{right} (trailing) inflection points.}
 }
 \value{
-The \code{numeric} Root Mean Squared Error (RMSE) of the model derived using chosen \code{pars}.
+The \code{numeric} fitting error of the model derived using chosen \code{pars}: the mean absolute residual
+(reported as \code{"model_rmse"} by \code{\link{chrom_icf}}).
 }
 \description{
 \strong{This function is not exported}. Part of the \code{\link{chrom_icf}} workflow, not intended for standalone use.

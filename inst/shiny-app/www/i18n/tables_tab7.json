@@ -3,7 +3,7 @@
     {
       "en": "Width A at 5%",
       "tr": "A genişliği (%5)",
-      "ru": "Ширина А при 5%"
+      "ru": "Ширина A при 5%"
     },
     {
       "en": "Width B at 5%",
@@ -13,7 +13,7 @@
     {
       "en": "Width A at 10%",
       "tr": "A genişliği (%10)",
-      "ru": "Ширина А при 10%"
+      "ru": "Ширина A при 10%"
     },
     {
       "en": "Width B at 10%",
@@ -23,7 +23,7 @@
     {
       "en": "Width A at 85%",
       "tr": "A genişliği (%85)",
-      "ru": "Ширина А при 85%"
+      "ru": "Ширина A при 85%"
     },
     {
       "en": "Width B at 85%",
@@ -33,11 +33,11 @@
     {
       "en": "USP Tailing Factor",
       "tr": "USP Kuyruklama Faktörü",
-      "ru": "Коэффициент асимметрии (USP)"
+      "ru": "Коэффициент хвостования (USP)"
     },
     {
       "en": "Asymmetry Factor",
-      "tr": "Asimmetri Faktörü",
+      "tr": "Asimetri Faktörü",
       "ru": "Коэффициент асимметрии (As)"
     },
     {
@@ -52,28 +52,28 @@
     },
     {
       "en": "TPA Residual Sum (Total)",
-      "tr": "TPA Artanları (Toplam)",
+      "tr": "TPA Kalıntı Toplamı (Toplam)",
       "ru": "Сумма остатков TPA (общая)"
     },
     {
       "en": "TPA Residual Sum (Front)",
-      "tr": "TPA Artanları (ilk yarıda)",
-      "ru": "Сумма остатков TPA (1я половина)"
+      "tr": "TPA Kalıntı Toplamı (Ön)",
+      "ru": "Сумма остатков TPA (передняя часть)"
     },
     {
       "en": "TPA Residual Sum (Back)",
-      "tr": "TPA Artanları (son yarıda)",
-      "ru": "Сумма остатков TPA (2я половина)"
+      "tr": "TPA Kalıntı Toplamı (Arka)",
+      "ru": "Сумма остатков TPA (задняя часть)"
     },
     {
       "en": "Percent Fronting",
       "tr": "Fronting yüzdesi",
-      "ru": "Процент фронтальности"
+      "ru": "Процент фронтирования"
     },
     {
       "en": "Percent Tailing",
       "tr": "Tailing yüzdesi",
-      "ru": "Процент хвостатости"
+      "ru": "Процент хвостования"
     }
   ]
 }

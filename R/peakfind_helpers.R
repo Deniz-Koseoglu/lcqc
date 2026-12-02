@@ -1003,7 +1003,9 @@ rej_filter <- function(rtime = NA, sig, apices, linfs = NA, rinfs = NA, crit = c
   #Compile results based on 'AND', 'OR' logic
   chklist <- lapply(chklist, function(x) { x[is.na(x)] <- FALSE
   return(x)})
-  rejres <- Reduce(ifelse(logic == "OR", '|', '&'), chklist)
+  #Only the criteria that were given take part: with 'AND' logic, a criterion that is not set must not count as FALSE
+  active <- names(chklist)[!is.na(crit[names(chklist)])]
+  rejres <- Reduce(ifelse(logic == "OR", '|', '&'), chklist[active])
 
   return(list(results = rejres, info = info))
 }

@@ -22,7 +22,7 @@
     },
     {
       "en": "Calculating Separation Factors",
-      "ru": "Расчет факторов разделения",
+      "ru": "Расчет коэффициентов разделения",
       "tr": "Ayırma Faktörleri Hesaplanıyor"
     },
     {
@@ -57,7 +57,7 @@
     },
     {
       "en": "Error calculating separation factors:",
-      "ru": "Ошибка при расчете факторов разделения:",
+      "ru": "Ошибка при расчете коэффициентов разделения:",
       "tr": "Ayırma faktörleri hesaplama hatası:"
     },
     {
@@ -83,7 +83,7 @@
     {
       "en": "Invalid dead time peak index for Theoretical Plates.",
       "ru": "Неверный индекс пика мертвого времени для теоретических тарелок.",
-      "tr": "Teorik Tabakalar için geçersiz ölü zaman pik indeksi."
+      "tr": "Teorik Plakalar için geçersiz ölü zaman pik indeksi."
     },
     {
       "en": "Mobile phase components",
@@ -94,11 +94,6 @@
       "en": "Only MeOH-H2O and MeCN-H2O aqueous mixtures are presently allowed!",
       "ru": "В настоящее время допускаются только водные смеси MeOH-H2O и MeCN-H2O!",
       "tr": "Şu anda yalnızca MeOH-H2O ve MeCN-H2O sulu karışımlarına izin verilmektedir!"
-    },
-    {
-      "en": "Particle diameter is required for HETP calculation.",
-      "ru": "Для расчета ВЭТТ требуется диаметр частицы.",
-      "tr": "HETP hesaplaması için partikül çapı gereklidir."
     },
     {
       "en": "Peaks 1 and Peaks 2 must have equal length!",
@@ -167,7 +162,7 @@
     },
     {
       "en": "Separation factors need at least three peaks after the dead-time peak. Select more peaks, or enter the dead time in minutes.",
-      "ru": "Для расчета факторов разделения нужно не менее трёх пиков после пика мертвого времени. Выберите больше пиков или введите мертвое время в минутах.",
+      "ru": "Для расчета коэффициентов разделения нужно не менее трёх пиков после пика мертвого времени. Выберите больше пиков или введите мертвое время в минутах.",
       "tr": "Ayırma faktörleri için ölü zaman pikinden sonra en az üç pik gerekir. Daha fazla pik seçin veya ölü zamanı dakika cinsinden girin."
     },
     {
@@ -177,13 +172,18 @@
     },
     {
       "en": "Separation factors need at least two peaks that elute after the dead time.",
-      "ru": "Для расчета факторов разделения нужно не менее двух пиков, которые элюируются после мертвого времени.",
+      "ru": "Для расчета коэффициентов разделения нужно не менее двух пиков, которые элюируются после мертвого времени.",
       "tr": "Ayırma faktörleri için ölü zamandan sonra elüe olan en az iki pik gerekir."
     },
     {
       "en": "Retention factors need at least two peaks when the dead time is taken from a peak. Enter the dead time in minutes instead.",
       "ru": "Для расчета факторов удерживания нужно не менее двух пиков, если мертвое время берётся по пику. Введите мертвое время в минутах.",
       "tr": "Ölü zaman bir pikten alındığında alıkonma faktörleri için en az iki pik gerekir. Bunun yerine ölü zamanı dakika cinsinden girin."
+    },
+    {
+      "en": "Particle diameter is required for the reduced plate height (h) calculation.",
+      "ru": "Для расчёта приведённой высоты тарелки (h) требуется диаметр частиц.",
+      "tr": "İndirgenmiş tabaka yüksekliği (h) hesaplaması için partikül çapı gereklidir."
     }
   ]
 }

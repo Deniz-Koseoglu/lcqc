@@ -26,25 +26,32 @@ chrom_asym(
 of peak indices included in \code{input}.}
 
 \item{show_widths}{A \code{logical} specifying whether the various peak half-widths at specific heights required for the
-calculations are included in the results (\code{TRUE} by default).}
+calculations are included in the results (\code{TRUE} by default): \code{A05}, \code{B05}, \code{A10}, \code{B10} (leading and
+trailing half-widths at 5\% and 10\% height) and, for TPA, those at \code{tpa_thres}.}
 
 \item{crit_w}{The critical width parameter to use for baseline calculation via FastChrom (\code{\link{fastchrom_bline}}).
 Defaults to \code{"auto"} or can be set manually as a \code{numeric} (usually equal to the minimum peak width at half height).}
 
 \item{asprat}{Aspect ratio of the plot(s). Defaults to \code{0.71}.}
 
-\item{tpa_thres}{The \code{numeric} threshold between 0 and 0.99 to use for calculation of peak width and its relation to
-Gaussian standard deviation for TPA. Defaults to \code{0.85}. See \strong{Details}.}
+\item{tpa_thres}{The \code{numeric} threshold between 0 and 0.99 (fraction of peak height) to use for calculation of peak width and its
+relation to Gaussian standard deviation for TPA. Defaults to \code{0.85}. See \strong{Details}.}
 
 \item{optmet}{A \code{character} string specifying which method to use for iterative adjustment of the Gaussian model.
-One of \code{"optim"} or \code{"nlp"} (default).}
+One of \code{"optim"} (\code{\link[stats]{optim}}, method L-BFGS-B, without the constraint described in \strong{Details}) or
+\code{"nlp"} (default; constrained optimization via \code{\link[nloptr]{nloptr}}).}
 
 \item{plotset}{A \code{character} string specifying whether results of TPA are visualized/shown via \code{\link{chrom_tpa}}.
 One of \code{"make"} (generates plots without printing; default), \code{"print"} (generates and prints plots), or \code{"none"}.}
 }
 \value{
-A named \code{list} of length 4 containing the \code{data.frame} of \code{results}, the function \code{call},
-the list of TPA \code{plots} (if any), and a \code{character} string providing various \code{information} about the results.
+A named \code{list} containing the \code{data.frame} of \code{results}, the function \code{call},
+the list of TPA \code{plots} (only when \code{method} includes \code{"tpa"} and \code{plotset} is not \code{"none"}; one plot
+per analysed peak, named \code{Peak_<number>}), and a \code{character} string providing various \code{information} about the results.
+The results hold the group and peak numbers, the half-widths (with \code{show_widths}), \code{Tf}, \code{As} and the TPA results
+(see \code{\link{chrom_tpa}}), with \code{tpa_suitability} shown as a tick (suitable) or a cross (unsuitable).
+A degenerate peak (e.g. with its apex at its start or end) gets \code{NA} for \code{Tf} and \code{As}. Peaks that are not
+baseline-resolved, and peaks for which no Gaussian model can be fitted (a warning is given), get \code{NA} TPA results.
 }
 \description{
 Calculates common asymmetry metrics for chromatographic data including the United States Pharmacopoeia (USP)/European
@@ -56,12 +63,13 @@ Peak asymmetry may be described in different ways, with most of the classical va
 All of the methods described below have been implemented in \pkg{lcqc}.
 Among the widespread metrics is the Asymmetry Factor \eqn{A_s}, calculated as the ratio between peak half-widths at 10\% peak height on
 the \strong{trailing} (\eqn{B_{10}}) and \strong{leading} (\eqn{A_{10}}) edges of the peak. Thus, values greater than 1 indicate tailing,
-values less than one indicate fronting, and a tailing factor of exactly 1 is characteristic of a perfectly symmetrical peak.
+values less than one indicate fronting, and a value of exactly 1 is characteristic of a perfectly symmetrical peak.
 \deqn{A_s = B_{10}/A_{10}}
-Another metric commonly calculated is the USP/EP Tailing Factor \eqn{T_f}, which uses half-widths at 5\% peak height.
+Another metric commonly calculated is the USP/EP Tailing Factor \eqn{T_f} (symmetry factor in the European Pharmacopoeia),
+which uses half-widths at 5\% peak height.
 \deqn{T_f = \frac{(A_5+B_5)}{2A_5}}
-Irrespective of whether \eqn{T_f} or \eqn{A_s} is used, acceptance criteria outlined in various pharmacopoeias list a range of \strong{0.8-1.8}
-as acceptable. In practice, values of \strong{0.9-1.2} are routinely achieved and desirable for typical test analytes.
+The European and United States Pharmacopoeias give \strong{0.8-1.8} as the acceptable range of the symmetry (tailing) factor
+unless a monograph states otherwise. In practice, values of \strong{0.9-1.2} are routinely achieved and desirable for typical test analytes.
 Both \eqn{T_f} and \eqn{A_s} provide information only about the \strong{relative} amount of tailing or fronting, but fail to accommodate cases
 where both are present. For example, a widened peak with both tailing and fronting (a so-called \emph{Eiffel Tower} effect) may have \eqn{T_f}
 and \eqn{A_s} values close to 1 despite being heavily distorted from a Gaussian profile. In order to provide separate measures of the absolute
@@ -72,14 +80,16 @@ the peak width at a chosen percentage of peak height (\eqn{W_H}):
 \deqn{\sigma = W_H/(2\sqrt{2ln(1/H)})}
 The estimation of \eqn{\sigma} takes advantage of the fact that the tops of chromatographic peaks (after 80-85\% peak height) usually follow a
 Gaussian distribution closely even for heavily-distorted peaks. Thus, a Gaussian model is constructed using the estimated \eqn{\sigma},
-a peak maximum equal to 1, and the actual peak retention time. A linear constrained solver is then used to ensure the top 15\% of the
-Gaussian model values are either equal to or enclosed by the actual chromatographic peak. Finally, absolute and relative (\%) residuals are
+a peak maximum equal to 1, and the actual peak retention time. \eqn{\sigma} is then refined iteratively by minimizing the squared
+differences between the model and the peak at 80-90\% of peak height; with \code{optmet = "nlp"}, a constrained solver keeps \eqn{\sigma}
+no larger than either half-width of the peak at 60\% height, so that the top of the Gaussian model is enclosed by the actual
+chromatographic peak. Finally, absolute and relative (\%) residuals are
 calculated separately for the leading and trailing edges of the peak, providing separate quantitative measures of the degree of peak fronting
 and tailing. Currently, the TPA procedure is limited by \pkg{lcqc} to only assess baseline-resolved peaks. Each peak is also assessed for
 its suitability for TPA based on residual sums to the left and right of the peak apex. The Gaussian model is supposed to be completely enclosed
-by the original chromatographic peak, but this is seldom the case, resulting in negative residuals where the model is outside the retention time
-boundaries of the peak. If \strong{>50\%} of residuals are found to be negative on either side of the peak, it is considered to be unsuitable
-for TPA.
+by the original chromatographic peak, but this is seldom the case, resulting in negative residuals where the model lies above the peak.
+If, on either side of the apex, \strong{>50\%} of the residuals are negative and their sum is negative, the peak is considered to be
+unsuitable for TPA.
 }
 \examples{
 \dontrun{

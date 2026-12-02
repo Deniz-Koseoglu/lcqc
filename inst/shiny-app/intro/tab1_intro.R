@@ -74,7 +74,7 @@ intro_steps_tab1_shimadzu_advanced <- function(ns, i18n) {
       ),
       list(
         element = paste0("#", ns("pnames_div")),
-        intro = i18n$t("Choose whether to retrieve and list peak names (GC-MS only)."),
+        intro = i18n$t("Choose whether to retrieve and list the peak names stored in the file's peak table (available for GC and LC data)."),
         position = "right"
       ),
       list(

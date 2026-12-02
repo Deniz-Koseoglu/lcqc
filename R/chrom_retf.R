@@ -11,8 +11,9 @@
 #' @param t0_mode The mode to use for calculation of dead time. One of: \code{"peak"} or \code{"manual"}, where \emph{t0} is taken
 #' directly as the time of specified peak maximum or given manually in minutes, respectively.
 #' @param t0 Dead time of the column, i.e. breakthrough time. Either given in \strong{minutes} if \code{t0_mode} is \code{"manual"},
-#' or given as a single peak index included in \code{which_peaks}.
+#' or given as the index of a peak in \code{input} if \code{t0_mode} is \code{"peak"} (default).
 #' @param peaks Either \code{"all"} (default) or a \code{numeric} vector of peak indices to calculate retention factors for.
+#' The dead-time peak and peaks eluting before \emph{t0} are left out (the latter with a warning).
 #' @param crit_w The critical width parameter to use for baseline calculation via FastChrom (\code{\link{fastchrom_bline}}).
 #' Defaults to \code{"auto"} or can be set manually as a \code{numeric} (usually equal to the minimum peak width at half height).
 #'
@@ -28,7 +29,7 @@
 #' for reversed-phase separations). It is calculated from dead time \eqn{t_0}, a.k.a. breakthrough time, using the following simple equation:
 #' \eqn{k = (t_R-t_0)/t_0}
 #' Typical RP separations include compounds with \eqn{k} ranging between 1 and 10 (up to 20 for difficult separations). In addition to providing
-#' a retention time manually, it is possible to set the dead time as the retention time of one of the peaks in \pkg{input} when \code{t0_mode} is
+#' a retention time manually, it is possible to set the dead time as the retention time of one of the peaks in \code{input} when \code{t0_mode} is
 #' set to \code{"peak"}.
 #'
 #' @references
