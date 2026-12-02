@@ -92,20 +92,25 @@ sırasıyla türevlerin ortalaması ve standart sapmasıdır).
 <br></br>
 #### Pik Reddetme Filtreleri
 İlk tespitten sonra pikleri **sinyal/gürültü (S/N) oranı**, pik **yüksekliği**, dönüm noktası **genişliği** ve pik
-**alanına** göre filtrelemek için dört farklı filtre mevcuttur. Bu filtreler iki aşamada uygulanır: yükseklik ve S/N oranı
-filtreleri pik sınıflandırmasından önce, pik genişliği ve alan filtreleri ise sonra uygulanır. Her iki filtreleme aşaması
-için mantık seçimi de mevcuttur (varsayılan **Veya**: aşamadaki herhangi bir filtre reddederse pik reddedilir; **Ve**
-seçildiğinde yalnızca tümü reddederse). Kutusu boş bırakılan (veya 0 girilen) bir filtre uygulanmaz (*Filtrelenmedi*);
-**Filtreleri Sıfırla** dört kutuyu da boşaltır ve her iki mantık listesini yeniden **Veya** olarak ayarlar.
+**alanına** göre filtrelemek için dört farklı filtre mevcuttur. Dört filtrenin tümü, pik sınırları ve pik tipleri
+belirlendikten sonra uygulanır. Filtreler, her birinin kendi mantık listesi olan iki grup oluşturur: **Yükseklik/S-N
+Mantığı** yükseklik ve S/N filtrelerini, **Genişlik/Alan Mantığı** ise genişlik ve alan filtrelerini birleştirir
+(varsayılan **Veya**: gruptaki herhangi bir filtre reddederse grup piki reddeder; **Ve** seçildiğinde yalnızca ikisi de
+reddederse). Gruplardan herhangi biri tarafından reddedilen pik kaldırılır. Kutusu boş bırakılan (veya 0 girilen) bir
+filtre uygulanmaz (*Filtrelenmedi*); **Filtreleri Sıfırla** dört kutuyu da boşaltır ve her iki mantık listesini yeniden **Veya** olarak ayarlar.
 
-- **Sinyal/Gürültü**: pik tepesindeki sinyalin gürültüye bölümü; gürültü, piklerin dışındaki sinyalin komşu yerel
-  maksimum ve minimumları arasındaki ortalama fark olarak tahmin edilir.
-- **Minimum Yükseklik**: pik tepesindeki sinyal, kromatogramın birimlerinde.
+- **Sinyal/Gürültü**: pik yüksekliğinin (bkz. **Minimum Yükseklik**) gürültüye bölümü; gürültü, piklerin dışındaki
+  sinyalin komşu yerel maksimum ve minimumları arasındaki ortalama fark olarak tahmin edilir. Pik tablosundaki **S/N**
+  sütunu aynı değeri gösterir.
+- **Minimum Yükseklik**: pik tepesinin, pikin kendi taban çizgisi (pikin başlangıcı ile bitişi arasındaki düz çizgi)
+  üzerindeki yüksekliği, kromatogramın birimlerinde. Yükseklik sıfır sinyalden ölçülmediği için sinyaldeki bir kayma
+  (ör. Max Plot'ta olduğu gibi bir plato üzerinde duran pik veya taban çizgisi düzeltmesi yapılmamış bir kromatogram)
+  ne yüksekliği ne de S/N oranını büyütür.
 - **Pik Genişliği**: bir pikin iki yanındaki dönüm noktaları arasındaki mesafe (veri noktası cinsinden).
 - **Pik Alanı**: pikin iki dönüm noktası arasındaki alanı.
 
 **Pik Genişliği** veya **Pik Alanı** filtresi ayarlandığında, iki dönüm noktası birden bulunamayan bir pik bu filtreyi
-geçememiş sayılır. Bu iki filtreden biri bir omuz veya kaynaşık piki kaldırdığında, onunla ortak bir sınırı olan ve tutulan
+geçememiş sayılır. Filtreler bir omuz veya kaynaşık piki kaldırdığında, onunla ortak bir sınırı olan ve tutulan
 pik, kaldırılan pikin dış sınırını devralır (bu sınır sinyalde daha aşağıdaysa); böylece tutulan pik kendi yamacında
 başlamaz veya bitmez. Bu yalnızca kaldırılan pik **küçük** olduğunda yapılır: tepesi tutulan pikin tepesinden alçaktır,
 tutulan pikten geniş değildir ve yalnızca eksik bir dönüm noktası nedeniyle değil, filtrelerin kendisi tarafından reddedilmiştir.
@@ -142,8 +147,14 @@ Z-skoru pik bölgeleri, türev eşikleri tahmin edilirken pikleri gürültüden 
 **FastChrom Taban Çizgisi Düzeltmesi**
 : Taban çizgisinden ayrık piklerin Johnsen *et al.* ([2013](https://doi.org/10.1039/c3an36276k)) tarafından geliştirilen
 FastChrom algoritmasıyla ek taban çizgisi düzeltmesini etkinleştiren veya devre dışı bırakan bir seçenek (varsayılan olarak
-etkin). İlgili **FastChrom kritik genişliği** parametresi (varsayılan **1**; 0 düzeltmeyi kapatır) de ayarlanmalıdır: bu,
-taban çizgisinin yeniden çizilmesine yol açan, sinyalin taban çizgisinin altında kaldığı ardışık noktaların minimum sayısıdır.
+kapalı). Taban çizgisinden ayrık her pikin (veya kaynaşık pik grubunun) başlangıcı ile bitişi arasındaki düz taban
+çizgisi, altında kalan sinyal noktalarından geçmeye zorlanır ve pik (grup) daha sonra sinyalinin bu taban çizgisinin
+üzerine çıktığı yerde başlar ve biter: sinyalin düz taban çizgisinin altına indiği yerlerde dış sınırlar içe doğru kayar
+(asla dışa doğru değil ve asla pik tepesinin ötesine değil). **Kritik genişlik**, taban çizgisinin yeniden çizilmesine yol
+açan, sinyalin taban çizgisinin altında kaldığı ardışık noktaların minimum sayısıdır. Varsayılan olarak, tek tek gürültü
+noktalarının düzeltmeyi tetiklememesi için, algılanan piklerin en dar dönüm noktası genişliği olarak **otomatik
+belirlenir** (Johnsen *et al.*'in önerdiği gibi, yaklaşık en dar pikin genişliği). **FastChrom kritik genişliğini** elle
+girmek için **Kritik genişliği otomatik olarak belirle** kutusunun işaretini kaldırın (0 düzeltmeyi kapatır).
 
 **Sınır Doğrulama Parametreleri**
 : Tespit edilen sinyal ve türev ekstremumlarını (yani maksimum ve minimumları) onaylamak (veya reddetmek) için 

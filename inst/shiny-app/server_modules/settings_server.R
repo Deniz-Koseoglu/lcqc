@@ -151,6 +151,7 @@ get_current_settings <- function(main_input, i18n, rt_user = NULL) {
     der_thres_method2 = list(selected = main_input[['peak_detect-der_thres_method2']]),
     fast_chrom_critical_width = list(value = main_input[['peak_detect-fast_chrom_critical_width']]),
     enable_fast_chrom = list(value = main_input[['peak_detect-enable_fast_chrom']]),
+    fast_chrom_auto = list(value = main_input[['peak_detect-auto_crit_width_fastchrom']]),
     # a blank filter box (not filtered) is saved as null
     rej = lapply(c(sn = "rej_sn", ht = "rej_ht", wd = "rej_wd", pa = "rej_pa"), function(id) {
       v <- suppressWarnings(as.numeric(unlist(main_input[[paste0("peak_detect-", id)]])))
@@ -420,6 +421,7 @@ update_pdet_inputs <- function(session, config, i18n) {
     updateNumericInput(session, "peak_detect-crosspts_signal", value = config$pdet$crosspts$signal$value)
     updateNumericInput(session, "peak_detect-crosspts_deriv", value = config$pdet$crosspts$deriv$value)
     updateCheckboxInput(session, "peak_detect-enable_fast_chrom", value = config$pdet$enable_fast_chrom$value)
+    if (!is.null(config$pdet$fast_chrom_auto$value)) updateCheckboxInput(session, "peak_detect-auto_crit_width_fastchrom", value = isTRUE(config$pdet$fast_chrom_auto$value))
     updateSelectInput(session, "peak_detect-rej_logic_pre", selected = config$pdet$rej_logic$pre$selected)
     updateSelectInput(session, "peak_detect-rej_logic_post", selected = config$pdet$rej_logic$post$selected)
     updateNumericInput(session, "peak_detect-apex_pars_liftoff", value = config$pdet$apex_pars$liftoff$value)

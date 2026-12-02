@@ -3,12 +3,15 @@
 Bu modül, baz çizgisi düzeltmesi yapıldıktan sonra (yapılmışsa) sinyal ile birinci ve ikinci türevlerin 
 yumuşatılması için tasarlanmıştır. **Temel** sekmesi iki açılır liste içerir:
 
-* **Sinyal Yumuşatma Yöntemi**: **Seçilmemiş** (varsayılan; yumuşatma yok), **Dikdörtgen**, **Üçgen** veya iki
+* **Sinyal Yumuşatma Yöntemi**: **Seçilmemiş** (yumuşatma yok), **Dikdörtgen**, **Üçgen** (varsayılan) veya iki
   Savitzky-Golay filtresinden biri (**Kuadratik** veya **Kuartik**). 2. sekmede baz çizgisi düzeltilmiş sinyale
   uygulanır.
 * **Türev Yumuşatma Yöntemi**: **Seçilmemiş**, **Dikdörtgen** veya **Üçgen** (varsayılan). Pik algılamanın (4. sekme)
   ve yumuşatma nokta ve geçiş sayısının otomatik tahmininin dayandığı sinyalin birinci ve ikinci türevleri için
   kullanılır. Savitzky-Golay filtreleri türevler için kullanılamaz.
+
+Pik algılama (4. sekme) tam olarak bu seçimleri kullanır: sinyal için **Seçilmemiş** seçildiğinde pikler yumuşatılmamış
+sinyalde aranır, türevler ise burada seçilen türev yumuşatma yöntemiyle yine yumuşatılır.
 
 Adından da anlaşılacağı gibi, **Dikdörtgen** yumuşatma, her noktayı birkaç komşu noktanın ortalamasıyla 
 değiştiren basit bir *dikdörtgen kutu* algoritmasıdır. Örneğin, 3 noktalı yumuşatma için:

@@ -208,13 +208,20 @@ peak_detect_ui <- function(id, config,i18n) {
           conditionalPanel(
             condition = "input['peak_detect-enable_fast_chrom'] == true",
             div(
-              id = ns("fast_chrom_critical_width_div"),
-              # Range check: 0 (disabled) to floor(N/5) of the loaded
-              # chromatogram length. Same upper bound used by the
-              # Critical Width inputs on the Peak Symmetry tab. Value 0
-              # is a sentinel meaning "don't apply FastChrom correction"
-              # — the consumer in chrom_detect treats `!=0` as the gate.
-              uiOutput(ns("fast_chrom_critical_width_ui"))
+              id = ns("auto_crit_width_fastchrom_div"),
+              uiOutput(ns("auto_crit_width_fastchrom_ui"))
+            ),
+            conditionalPanel(
+              condition = "input['peak_detect-auto_crit_width_fastchrom'] == false",
+              div(
+                id = ns("fast_chrom_critical_width_div"),
+                # Range check: 0 (disabled) to floor(N/5) of the loaded
+                # chromatogram length. Same upper bound used by the
+                # Critical Width inputs on the Peak Symmetry tab. Value 0
+                # is a sentinel meaning "don't apply FastChrom correction"
+                # — the consumer in chrom_detect treats `!=0` as the gate.
+                uiOutput(ns("fast_chrom_critical_width_ui"))
+              )
             )
           ),
           hr(style = "border-top:1px solid #000000;"),

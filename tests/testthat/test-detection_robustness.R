@@ -312,10 +312,10 @@ test_that("Filters that remove every peak say so in plain words (E09)", {
   ch <- data.frame(Time = t, Signal = fix3_gauss(t, 3, 0.08, 1000) + fix3_gauss(t, 5, 0.1, 600))
   r1 <- fix3_run(chrom_detect(ch, rej = c(wd = NA, pa = NA, sn = NA, ht = 1e9), plotset = "none"))
   expect_s3_class(r1, "lcqc_detect_error")
-  expect_match(fix3_msg(r1), "minimum height and signal-to-noise filters removed all peaks", fixed = TRUE)
+  expect_match(fix3_msg(r1), "peak filters (height, S/N, width and area) removed all peaks", fixed = TRUE)
   r2 <- fix3_run(chrom_detect(ch, rej = c(wd = 1e6, pa = NA, sn = NA, ht = NA), plotset = "none"))
   expect_s3_class(r2, "lcqc_detect_error")
-  expect_match(fix3_msg(r2), "peak width and peak area filters removed all peaks", fixed = TRUE)
+  expect_match(fix3_msg(r2), "peak filters (height, S/N, width and area) removed all peaks", fixed = TRUE)
   for(m in c(fix3_msg(r1), fix3_msg(r2))) {
     expect_match(m, "run peak detection again", fixed = TRUE)
     expect_false(grepl("function", m))
@@ -594,9 +594,9 @@ test_that("The width/area filter message names a negative baseline when peaks wi
   set.seed(2)
   neg <- data.frame(Time = t, Signal = -1000 + fix4p_gauss(t, 2, 0.08, 400) + fix4p_gauss(t, 4, 0.08, 500) +
                       fix4p_gauss(t, 6, 0.1, 3000) + rnorm(length(t), 0, 2))
-  newmsg <- paste0("The peak width and peak area filters removed the peaks that were left after the peaks whose tops lie below zero ",
-                   "signal were dropped. If the baseline is below zero, apply a baseline correction; otherwise lower the width ",
-                   "and area thresholds (or switch them off). Then run peak detection again.")
+  newmsg <- paste0("The peak filters (height, S/N, width and area) removed the peaks that were left after the peaks whose tops lie below zero ",
+                   "signal were dropped. If the baseline is below zero, apply a baseline correction; otherwise lower the filter ",
+                   "thresholds (or switch them off). Then run peak detection again.")
   for(r in list(fix4p_run(chrom_detect(neg, rej = c(wd = 1e6, pa = NA, sn = NA, ht = NA), plotset = "none")),
                 fix4p_run(fix4p_app(neg, rej = c(wd = 1e6, pa = NA, sn = NA, ht = NA))))) {
     expect_s3_class(r, "lcqc_detect_error")
@@ -609,7 +609,7 @@ test_that("The width/area filter message names a negative baseline when peaks wi
   #Without tops below zero the message is unchanged
   pos <- data.frame(Time = t, Signal = fix4p_gauss(t, 3, 0.08, 1000) + fix4p_gauss(t, 5, 0.1, 600))
   r2 <- fix4p_run(chrom_detect(pos, rej = c(wd = 1e6, pa = NA, sn = NA, ht = NA), plotset = "none"))
-  expect_identical(fix4p_msg(r2), "The peak width and peak area filters removed all peaks. Lower these thresholds (or switch them off) and run peak detection again.")
+  expect_identical(fix4p_msg(r2), "The peak filters (height, S/N, width and area) removed all peaks. Lower these thresholds (or switch them off) and run peak detection again.")
 })
 
 # --- a kept peak takes over the boundary of a rejected shoulder -----------------------------------------------

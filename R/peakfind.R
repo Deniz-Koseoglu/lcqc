@@ -17,11 +17,11 @@
 #' @param sig_thres Signal amplitude limit (threshold) for peak detection (see \code{chrom_amplim}).
 #' @param fd_thres,sd_thres Both are \code{numeric} vectors of length 2 containing the first and second derivative peak detection thresholds
 #' (see \code{\link{chrom_derlims}}).
-#' @param min_ht Height peak \strong{pre-}-filtering criterion (\code{numeric}). Peaks of lower height are removed. Defaults to \code{NA} (no filter applied).
+#' @param min_ht Minimum peak height (\code{numeric}), measured from the peak's own baseline (the straight line between its start and end). Peaks of lower height are removed. Defaults to \code{NA} (no filter applied).
 #' @param w_rej Inflection point width peak \strong{post}-filtering criterion (\code{numeric}). Defaults to \code{NA}.
 #' @param pa_rej Peak \strong{post}-filtering criterion for inflection point peak area (\code{numeric}). Defaults to \code{NA}.
-#' @param sn_rej Signal-to-noise ratio (S/N) peak \strong{pre}-filtering criterion. Defaults to \code{NA}.
-#' @param rej_logic Logic to use for peak filtering via \code{w_rej}, \code{pa_rej}, \code{min_ht}, and/or \code{sn_rej}. One of \code{"OR"} or \code{"AND"}. See \code{\link{rej_filter}} for more information.
+#' @param sn_rej Minimum signal-to-noise ratio (S/N); the signal is the peak height above the peak's own baseline. Defaults to \code{NA}.
+#' @param rej_logic Logic (a vector of length 2: for \code{min_ht} and \code{sn_rej}, and for \code{w_rej} and \code{pa_rej}) to use for peak filtering via \code{w_rej}, \code{pa_rej}, \code{min_ht}, and/or \code{sn_rej}. One of \code{"OR"} or \code{"AND"}. See \code{\link{rej_filter}} for more information.
 #' @param bnch A \code{logical} indicating whether peak bunching should be detected and mitigated (see \code{\link{detect_bunch}}).
 #' @param fchrom Either \code{NA} (default) or a \code{numeric} value of critical width to use for FastChrom baseline correction.
 #' Applies to resolved peaks only. See \code{\link{fastchrom_bline}} for details.
@@ -49,7 +49,8 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
                      min_ht = NA, w_rej = NA, pa_rej = NA, sn_rej = NA, rej_logic = rep("OR",2), bnch = TRUE, refine_infs = TRUE, fchrom = NA) { #fder and sder denote SMOOTHED first and second derivatives
 
   #Preliminary checks
-  if(is.na(fchrom)) fchrom <- 0
+  if(length(fchrom) != 1 || is.na(fchrom)) fchrom <- 0
+  if(!identical(fchrom, "auto") && is.na(suppressWarnings(as.numeric(fchrom)))) stop("Argument 'fchrom' must be NA, 'auto' or a number!")
 
   #Merge original and smoothed peak markers (when both are available)
   fin <- markmerge(marks = marks, smooth_marks = smooth_marks, max_w = max_w, minsim = 3)
@@ -98,12 +99,8 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   #Prepare for calculation of SN ratio for all peaks (calculate the NOISE component)
   snoise <- noise_calc(sig, sder, sig_thres, sd_thres)
 
-  #Filter peaks (ROUND 1 of 2) based on height ('ht') and signal-to-noise ratio ('sn')
-  cat("\nPre-filtering peaks based on height and S/N ratio...")
-  rej_vec <- rej_filter(rtime, sig, sdmin, linfs = NA, rinfs = NA, crit = c(ht = min_ht, wd = NA, pa = NA, sn = sn_rej), noise = snoise, logic = rej_logic[1])
-  #information <- append(information, rej_vec[["info"]])
-  sdmin <- sdmin[!rej_vec[["results"]]]
-  if(length(sdmin)==0) .detect_stop("The minimum height and signal-to-noise filters removed all peaks. Lower these thresholds (or switch them off) and run peak detection again.")
+  #(The height and S/N filters are applied further below, once the peak boundaries are known: both are measured from
+  #the peak's own baseline, not from zero signal, so that a signal offset does not inflate them)
 
   #Retrieve inflection points of the remaining peaks
   pinfs <- det_infs(sig, sdmin, sdcross, sdupcross, sdcross_nc, sdupcross_nc)
@@ -150,12 +147,34 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
     fused_bnds <- sr_bnds <- NA
   }
 
-  #Optionally carry out additional baseline correction using FastChrom to adjust baseline-resolved peak boundaries
+  #Optionally carry out additional baseline correction using FastChrom to adjust baseline-resolved peak boundaries.
+  #'auto': the narrowest inflection-point width of the detected peaks (as in dtprep()), at least 1 point
+  if(identical(fchrom, "auto")) {
+    infw <- rinfs - linfs
+    infw <- infw[is.finite(infw) & infw > 0]
+    fchrom <- if(length(infw)) max(1, round(min(infw))) else 1
+  }
+  fchrom <- as.numeric(fchrom)
   if(fchrom>0) {
     information <- paste0(information, "\nFastChrom baseline correction was carried out with a critical width of ", fchrom, ".")
 
-    fchrom_res <- fastchrom_bline(sig = sig, starts = base_str, ends = base_end,
-                                  crit_w = fchrom, for_plot = FALSE)[["peaklims"]]
+    #The FastChrom baselines are forced through points that lie below the straight start-end baselines; a peak (group)
+    #then starts and ends where its signal rises above that baseline, so its outer boundaries move inwards accordingly
+    fchrom_res <- tryCatch(fastchrom_bline(sig = sig, starts = base_str, ends = base_end,
+                                           crit_w = fchrom, for_plot = FALSE)[["peaklims"]], error = function(e) NULL)
+    if(!is.null(fchrom_res) && length(fchrom_res[["starts"]]) == length(base_str) && length(fchrom_res[["ends"]]) == length(base_end) &&
+       all(is.finite(c(fchrom_res[["starts"]], fchrom_res[["ends"]])))) {
+      #A boundary only ever moves inwards, and never onto or past the outermost peak apex of its region
+      new_str <- pmax(base_str, fchrom_res[["starts"]])
+      new_end <- pmin(base_end, fchrom_res[["ends"]])
+      for(r in seq_along(base_str)) {
+        apx <- sdmin[sdmin > base_str[r] & sdmin < base_end[r]]
+        if(length(apx) == 0 || new_str[r] >= min(apx)) new_str[r] <- base_str[r]
+        if(length(apx) == 0 || new_end[r] <= max(apx)) new_end[r] <- base_end[r]
+      }
+      base_str <- setNames(new_str, names(base_str))
+      base_end <- setNames(new_end, names(base_end))
+    }
   }
 
   #Combine all peaks boundaries into one vector
@@ -205,7 +224,12 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
     end <- inf_r[x]
     res <- if(!any(is.na(c(str,end)))) integ(cbind.data.frame(x = rtime[str:end], y = sig[str:end]), slnt = TRUE) else NA
   })
-  sn_ratio <- sig[true_pind]/snoise
+  #Peak height above the peak's own baseline (the straight line between its start and end), and the S/N ratio from it
+  pk_ht <- vapply(seq_along(sdmin), function(x) {
+    s <- bds_l[x]; e <- bds_r[x]; a <- true_pind[x]
+    if(any(is.na(c(s, e, a))) || e <= s) NA_real_ else sig[a] - (sig[s] + (sig[e] - sig[s])*(a - s)/(e - s))
+  }, numeric(1))
+  sn_ratio <- pk_ht/snoise
 
   #Create and populate data.frame
   peak_idres <- data.frame("group" = grp_vec, "peak" = seq_along(sdmin),
@@ -216,11 +240,11 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
                            "ind_lups" = ups_l, "ind_rups" = ups_r,
                            "ind_linf" = inf_l, "ind_rinf" = inf_r, row.names = NULL)
 
-  #Filter out peaks with a negative S/N ratio regardless of 'sn_rej'
-  sn_neg <- which(sn_ratio<0)
+  #Filter out peaks whose top lies below zero signal, regardless of 'sn_rej'
+  sn_neg <- which(sig[true_pind]<0)
   if(length(sn_neg)>0) {
     peak_idres <- peak_idres[-sn_neg,]
-    cat("\n", length(sn_neg), " peaks were removed due to a negative S/N ratio.")
+    cat("\n", length(sn_neg), " peaks were removed because their top lies below zero signal.")
     if(nrow(peak_idres)==0) .detect_stop(paste0("The tops of all peaks found lie below zero signal (the signal in the selected range is negative), ",
                                                 "so no peak could be kept. Apply a baseline correction to bring the baseline to zero, then run peak detection again."))
   }
@@ -230,7 +254,14 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   rej_vec2 <- rej_filter(rtime, sig, sdmin, inf_l, inf_r, crit = c(ht = NA, wd = w_rej, pa = pa_rej, sn = NA), noise = NA, logic = rej_logic[2])
   #information <- append(information, rej_vec2[["info"]])
   # 'rej_vec2' holds one flag per candidate peak ('sdmin'): drop the flags of the peaks removed above, so the flags match the rows
-  rej_keep <- !rej_vec2[["results"]]
+  #Height and S/N filters (combined with the first logic), measured from the peak's own baseline
+  hs_chk <- list(ht = if(!is.na(min_ht)) pk_ht < as.numeric(min_ht), sn = if(!is.na(sn_rej)) sn_ratio < as.numeric(sn_rej))
+  hs_chk <- Filter(Negate(is.null), hs_chk)
+  rej_hs <- if(length(hs_chk)) {
+    cat("\nFiltering peaks based on height and S/N ratio (measured from the peak baseline)...")
+    Reduce(if(rej_logic[1] == "AND") `&` else `|`, lapply(hs_chk, function(x) { x[is.na(x)] <- TRUE; x }))
+  } else rep(FALSE, length(sdmin))
+  rej_keep <- !(rej_vec2[["results"]] | rej_hs)
   if(length(sn_neg)>0) rej_keep <- rej_keep[-sn_neg]
   #A kept peak takes over the outer boundary of a rejected shoulder or fused peak that shared a boundary with it, when
   #that boundary lies lower on the signal: the kept peak then does not start (or end) on its own flank.
@@ -262,10 +293,10 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   }
   peak_idres <- peak_idres[rej_keep,]
   #(when peaks with a top below zero were dropped above, a baseline below zero is the likely cause)
-  if(nrow(peak_idres)==0) .detect_stop(if(length(sn_neg)>0) paste0("The peak width and peak area filters removed the peaks that were left after the peaks whose tops lie below zero ",
-                                                                   "signal were dropped. If the baseline is below zero, apply a baseline correction; otherwise lower the width ",
-                                                                   "and area thresholds (or switch them off). Then run peak detection again.") else
-                                         "The peak width and peak area filters removed all peaks. Lower these thresholds (or switch them off) and run peak detection again.")
+  if(nrow(peak_idres)==0) .detect_stop(if(length(sn_neg)>0) paste0("The peak filters (height, S/N, width and area) removed the peaks that were left after the peaks whose tops lie below zero ",
+                                                                   "signal were dropped. If the baseline is below zero, apply a baseline correction; otherwise lower the filter ",
+                                                                   "thresholds (or switch them off). Then run peak detection again.") else
+                                         "The peak filters (height, S/N, width and area) removed all peaks. Lower these thresholds (or switch them off) and run peak detection again.")
 
   #Remove peaks which do not have either the left or right boundary (NA) or whose peak type could not be identified (not sure about this second one)
   if(any(is.na(peak_idres[,c("ind_starts", "ind_ends", "ptype")]))) {

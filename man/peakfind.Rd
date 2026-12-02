@@ -47,15 +47,15 @@ peakfind(
 \item{fd_thres, sd_thres}{Both are \code{numeric} vectors of length 2 containing the first and second derivative peak detection thresholds
 (see \code{\link{chrom_derlims}}).}
 
-\item{min_ht}{Height peak \strong{pre-}-filtering criterion (\code{numeric}). Peaks of lower height are removed. Defaults to \code{NA} (no filter applied).}
+\item{min_ht}{Minimum peak height (\code{numeric}), measured from the peak's own baseline (the straight line between its start and end). Peaks of lower height are removed. Defaults to \code{NA} (no filter applied).}
 
 \item{w_rej}{Inflection point width peak \strong{post}-filtering criterion (\code{numeric}). Defaults to \code{NA}.}
 
 \item{pa_rej}{Peak \strong{post}-filtering criterion for inflection point peak area (\code{numeric}). Defaults to \code{NA}.}
 
-\item{sn_rej}{Signal-to-noise ratio (S/N) peak \strong{pre}-filtering criterion. Defaults to \code{NA}.}
+\item{sn_rej}{Minimum signal-to-noise ratio (S/N); the signal is the peak height above the peak's own baseline. Defaults to \code{NA}.}
 
-\item{rej_logic}{Logic to use for peak filtering via \code{w_rej}, \code{pa_rej}, \code{min_ht}, and/or \code{sn_rej}. One of \code{"OR"} or \code{"AND"}. See \code{\link{rej_filter}} for more information.}
+\item{rej_logic}{Logic (a vector of length 2: for \code{min_ht} and \code{sn_rej}, and for \code{w_rej} and \code{pa_rej}) to use for peak filtering via \code{w_rej}, \code{pa_rej}, \code{min_ht}, and/or \code{sn_rej}. One of \code{"OR"} or \code{"AND"}. See \code{\link{rej_filter}} for more information.}
 
 \item{bnch}{A \code{logical} indicating whether peak bunching should be detected and mitigated (see \code{\link{detect_bunch}}).}
 

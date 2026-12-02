@@ -91,21 +91,21 @@ for the \strong{second} element are \code{"none"}, \code{"all"}, \code{"iqr"}, \
 
 \item{apex_pars}{The \strong{liftoff} and \strong{touchdown} parameters to use for ApexTrack baseline expansion (see \strong{Details}, \strong{References}, and \code{\link{apexbnds}} for details).}
 
-\item{rej}{A \strong{named} \code{numeric} vector specifying peak filters to apply for selective peak removal (carried out in two stages, before and after boundary detection and classification).
+\item{rej}{A \strong{named} \code{numeric} vector specifying peak filters to apply for selective peak removal (carried out after boundary detection and classification, in two groups).
 Possible names are:
 \enumerate{
-\item For \strong{pre-}classification (filtering round 1): minimum height (\code{"ht"}), S/N ratio (\code{"sn"}).
-\item For \strong{post-}classification (filtering round 2): inflection point width (\code{"wd"}, in data points) and peak area (\code{"pa"}).
+\item Group 1: minimum height (\code{"ht"}) and S/N ratio (\code{"sn"}), both measured from the peak's own baseline (the straight line between its start and end), so that a signal offset does not inflate them.
+\item Group 2: inflection point width (\code{"wd"}, in data points) and peak area (\code{"pa"}).
 }
 Filters set to \code{NA} are not applied. By default, \code{"wd"} is \code{"auto"} (the average inflection point width estimated
 by \code{\link{chrom_width}}) and all other filters are \code{NA}; filters that are not named keep these defaults.}
 
 \item{asprat}{Aspect ratio of plots (defaults to \code{0.71}).}
 
-\item{rej_logic}{A \code{character} vector of length 2 specifying the logic to use for two rounds of peak filtering (\strong{pre-} and \strong{post-}classification).
+\item{rej_logic}{A \code{character} vector of length 2 specifying the logic used to combine the filters within each of the two groups of \code{rej} (a peak rejected by either group is removed).
 Possible values are \code{"OR"} or \code{"AND"}. Defaults to \code{rep("OR",2)}. A single value may also be provided, in which case the same logic will
-be applied for both rounds of peak filtering.
-When the second round rejects a shoulder or fused peak, the kept peak next to it takes over the outer boundary of the
+be applied to both groups.
+When the filters reject a shoulder or fused peak, the kept peak next to it takes over the outer boundary of the
 rejected peak if that boundary lies lower on the signal, so that the kept peak does not start or end on its own flank.}
 
 \item{zscore_pars}{Either \code{"default"} or a \code{list} providing the parameters to use for \code{\link{z_optim}}: the lag range (as fractions of the number of data points), the threshold range, the peak and noise thresholds (fractions), and optionally, as a fourth element, the influence (0 to 1; default 0).}
@@ -116,7 +116,7 @@ When \code{FALSE} (default), the original signal is plotted instead.}
 \item{plotset}{A \code{character} string specifying whether data is visualized/shown.
 One of \code{"make"} (generates plots without printing; default), \code{"print"} (generates and prints plots), or \code{"none"}.}
 
-\item{fchrom}{Either \code{NA} (default) or a \code{numeric} value of critical width to use for FastChrom baseline correction.
+\item{fchrom}{Either \code{NA} (default; no FastChrom correction), \code{"auto"} (the critical width is the narrowest inflection-point width of the detected peaks), or a \code{numeric} critical width (in data points) to use for FastChrom baseline correction of the peak boundaries. Boundaries only move inwards, never past a peak apex.
 Applies to resolved peaks only. See \code{\link{fastchrom_bline}} for details.}
 }
 \value{

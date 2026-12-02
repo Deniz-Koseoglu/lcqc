@@ -116,7 +116,7 @@ fastchrom_bline <- function(inds = NA, sig, starts, ends, crit_w = 1, for_plot =
       blwchk <- which(pts_rle[["values"]] & pts_rle[["lengths"]] >= crit_w)
 
       #Define new peak limits
-      if(length(blwchk)==0) {
+      if(length(blwchk)==0 && any((pk_y-pk_bls)>0)) {
         newrng <- range(which((pk_y-pk_bls)>0))
         peak_reg[[i]] <- peak_reg[[i]][newrng[1]:newrng[2]]
         starts_bckp[starts_bckp == starts[i]] <- min(peak_reg[[i]])

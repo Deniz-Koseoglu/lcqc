@@ -33,7 +33,7 @@ smoothing_server <- function(id, sync, config, i18n) {
                   label = label_tooltip_help(
                     i18n_r()$t("Signal Smoothing Method"),
                     i18n_r()$t("Choose signal smoothing algorithm"),
-                    i18n_r()$t("Select a signal smoothing method. Options include None, Rectangular, Triangular, and two Savitzky-Golay filters. Your selection determines the smoothing algorithm applied."),
+                    i18n_r()$t("Select a signal smoothing method (default: Triangular). Options include None, Rectangular, Triangular, and two Savitzky-Golay filters. With None, peaks are detected on the unsmoothed signal, while the derivatives are still smoothed with the derivative smoothing method."),
                     i18n_r()$t("Signal Smoothing Method")),
                   choices = sigsmooth_choices(), selected = sel)
     })
@@ -49,7 +49,7 @@ smoothing_server <- function(id, sync, config, i18n) {
                   label = label_tooltip_help(
                     i18n_r()$t("Derivative Smoothing Method"),
                     i18n_r()$t("Choose derivative smoothing algorithm"),
-                    i18n_r()$t("Select a derivative smoothing method. Options include None, Rectangular, or Triangular. Your selection determines the smoothing algorithm applied to derivative signals."),
+                    i18n_r()$t("Select a derivative smoothing method (default: Triangular). Options include None, Rectangular, or Triangular. Your selection determines the smoothing algorithm applied to the first and second derivatives used in peak detection, also when the signal itself is not smoothed."),
                     i18n_r()$t("Derivative Smoothing Method")),
                   choices = dersmooth_choices(), selected = sel)
     })

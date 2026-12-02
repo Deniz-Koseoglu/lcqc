@@ -89,10 +89,10 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
           selectInput(
             inputId = ns("rej_logic_pre"),
             label = label_tooltip_help(
-              i18n_r()$t("Pre-Class. Logic"),
+              i18n_r()$t("Height/S-N Logic"),
               i18n_r()$t("Logic for S/N and height filters"),
-              i18n_r()$t("Logic combining S/N and height filters applied before peak classification (Or = peak rejected if any filter triggers; And = peak rejected only if all filters trigger)."),
-              i18n_r()$t("Pre-Class. Logic")),
+              i18n_r()$t("Logic combining the Minimum Height and S/N filters, both measured from the peak's own baseline once the peak boundaries and types are known (Or = peak rejected if either filter triggers; And = peak rejected only if both trigger). A peak rejected by this group or by the Width/Area group is removed."),
+              i18n_r()$t("Height/S-N Logic")),
             choices = logic_choices(),
             selected = sel
           )
@@ -104,10 +104,10 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
           selectInput(
             inputId = ns("rej_logic_post"),
             label = label_tooltip_help(
-              i18n_r()$t("Post-Class. Logic"),
+              i18n_r()$t("Width/Area Logic"),
               i18n_r()$t("Logic for width and area filters"),
-              i18n_r()$t("Logic combining width and area filters applied after peak classification (Or = peak rejected if any filter triggers; And = peak rejected only if all filters trigger)."),
-              i18n_r()$t("Post-Class. Logic")),
+              i18n_r()$t("Logic combining the Peak Width and Peak Area filters, applied together with the height and S/N filters once the peak boundaries and types are known (Or = peak rejected if either filter triggers; And = peak rejected only if both trigger). A peak rejected by this group or by the Height/S-N group is removed."),
+              i18n_r()$t("Width/Area Logic")),
             choices = logic_choices(),
             selected = sel
           )
@@ -164,7 +164,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             min_val = NA, max_val = NA, step = NA,
             placeholder = i18n_r()$t("Not filtered"),
             tooltip = i18n_r()$t("S/N ratio threshold — peaks below this value are discarded"),
-            help = input_help(i18n_r()$t("Signal-to-noise threshold below which peaks are discarded. Peaks failing this test are removed before classification, so they don't influence how the surviving peaks are typed (baseline-resolved, fused, shoulder, round). Leave blank or at 0 to disable. Typical chromatographic cutoffs are around 3-10. Combined with the Minimum Height filter using the Pre-Class. Logic dropdown."), title = i18n_r()$t("Signal/Noise")))
+            help = input_help(i18n_r()$t("Signal-to-noise threshold below which peaks are discarded. The signal is the peak height above the peak's own baseline (the straight line between its start and end), so a signal offset does not inflate it; the S/N column of the peak table shows the same value. Like all four filters, it is applied once the peak boundaries and types are known. Leave blank or at 0 to disable. Typical chromatographic cutoffs are around 3-10. Combined with the Minimum Height filter using the Height/S-N Logic dropdown."), title = i18n_r()$t("Signal/Noise")))
         })
 
         output$rej_ht_ui <- renderUI({
@@ -175,8 +175,8 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             value = val,
             min_val = NA, max_val = NA, step = NA,
             placeholder = i18n_r()$t("Not filtered"),
-            tooltip = i18n_r()$t("Minimum apex height — peaks below this intensity are discarded"),
-            help = input_help(i18n_r()$t("Minimum apex height below which peaks are discarded, in the same units as the chromatogram's intensity. Peaks failing this test are removed before classification, so they don't influence how the surviving peaks are typed. Leave blank or at 0 to disable. Combined with the S/N filter using the Pre-Class. Logic dropdown."), title = i18n_r()$t("Minimum Height")))
+            tooltip = i18n_r()$t("Minimum peak height above the peak's own baseline — lower peaks are discarded"),
+            help = input_help(i18n_r()$t("Minimum peak height below which peaks are discarded, in the same units as the chromatogram's intensity. The height is measured from the peak's own baseline (the straight line between its start and end), not from zero signal, so a signal offset (e.g. a peak sitting on a plateau, or no baseline correction) does not inflate it. Like all four filters, it is applied once the peak boundaries and types are known. Leave blank or at 0 to disable. Combined with the S/N filter using the Height/S-N Logic dropdown."), title = i18n_r()$t("Minimum Height")))
         })
 
         output$rej_wd_ui <- renderUI({
@@ -188,7 +188,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             min_val = NA, max_val = NA, step = NA,
             placeholder = i18n_r()$t("Not filtered"),
             tooltip = i18n_r()$t("Minimum peak width — peaks narrower than this are discarded"),
-            help = input_help(i18n_r()$t("Minimum peak width — measured between the inflection points on the leading and trailing slopes — below which peaks are discarded. Applied after classification, so the typing (baseline-resolved, fused, shoulder, round) is already locked in. Leave blank or at 0 to disable. Combined with the Peak Area filter using the Post-Class. Logic dropdown."), title = i18n_r()$t("Peak Width")))
+            help = input_help(i18n_r()$t("Minimum peak width — measured between the inflection points on the leading and trailing slopes — below which peaks are discarded. Like all four filters, it is applied once the peak boundaries and types (baseline-resolved, fused, shoulder, round) are known; a peak whose two inflection points could not both be found counts as failing it. Leave blank or at 0 to disable. Combined with the Peak Area filter using the Width/Area Logic dropdown."), title = i18n_r()$t("Peak Width")))
         })
 
         output$rej_pa_ui <- renderUI({
@@ -200,7 +200,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             min_val = NA, max_val = NA, step = NA,
             placeholder = i18n_r()$t("Not filtered"),
             tooltip = i18n_r()$t("Minimum peak area (between the inflection points) — peaks with a smaller area are discarded"),
-            help = input_help(i18n_r()$t("Minimum peak area, measured between the two inflection points of the peak, below which peaks are discarded. Applied after classification, so the typing has already been assigned. Useful for catching low-area artefacts that slip through the height and S/N filters. Leave blank or at 0 to disable. Combined with the Peak Width filter using the Post-Class. Logic dropdown."), title = i18n_r()$t("Peak Area")))
+            help = input_help(i18n_r()$t("Minimum peak area, measured between the two inflection points of the peak, below which peaks are discarded. Like all four filters, it is applied once the peak boundaries and types are known; a peak whose two inflection points could not both be found counts as failing it. Useful for catching low-area artefacts that slip through the height and S/N filters. Leave blank or at 0 to disable. Combined with the Peak Width filter using the Width/Area Logic dropdown."), title = i18n_r()$t("Peak Area")))
         })
 
         output$sens_fd_ui <- renderUI({
@@ -277,8 +277,19 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
           val <- if (!is.null(current)) current else config$pdet$enable_fast_chrom$value
           checkboxInput(
             inputId = ns("enable_fast_chrom"),
-            label = label_with_tooltip(i18n_r()$t("Enable FastChrom Baseline Correction"), i18n_r()$t("Enable or disable FastChrom baseline correction for complex chromatograms.")),
+            label = label_with_tooltip(i18n_r()$t("Enable FastChrom Baseline Correction"), i18n_r()$t("Enable or disable FastChrom baseline correction: the straight start-end baseline of each baseline-resolved peak (group) is forced through signal points that lie below it, and the peak then starts and ends where its signal rises above that baseline.")),
             value = val)
+        })
+
+        output$auto_crit_width_fastchrom_ui <- renderUI({
+          current <- isolate(input$auto_crit_width_fastchrom)
+          val <- if (!is.null(current)) current else !isFALSE(config$pdet$fast_chrom_auto$value)
+          checkboxInput(ns("auto_crit_width_fastchrom"),
+                        label = label_with_tooltip(
+                          i18n_r()$t("Determine critical width automatically"),
+                          i18n_r()$t("Use the smallest inflection-point width of the detected peaks as the critical width of the FastChrom baselines; untick to enter it manually.")
+                        ),
+                        value = val)
         })
 
         output$fast_chrom_critical_width_ui <- renderUI({
@@ -289,8 +300,8 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             i18n_r()$t("FastChrom critical width"),
             value = val,
             min_val = 0, step = 1,
-            tooltip = i18n_r()$t("FastChrom critical width — minimum number of consecutive baseline points used to detect baseline-over-signal regions during FastChrom baseline correction. Valid range: 0 (no correction) to one fifth of the chromatogram length."),
-            help = input_help(i18n_r()$t("Minimum width of a baseline-above-signal stretch that triggers a FastChrom baseline refit beneath a resolved peak. Larger values give a more conservative correction — only blatant overshoots get refitted. Smaller values refit more aggressively. Set this to 0 to skip FastChrom altogether. Typical values are 1-5 points."), title = i18n_r()$t("FastChrom critical width")))
+            tooltip = i18n_r()$t("FastChrom critical width — minimum number of consecutive signal points lying below the straight peak baseline that the FastChrom baseline is forced through. Valid range: 0 (no correction) to one fifth of the chromatogram length."),
+            help = input_help(i18n_r()$t("Minimum number of consecutive points where the signal lies below the straight start-end baseline of a baseline-resolved peak (group) that makes FastChrom fit the baseline again through these points; the peak then starts and ends where its signal rises above the new baseline, so its outer boundaries move inwards. Larger values give a more conservative correction — only longer dips below the baseline count. Smaller values correct more aggressively. Set this to 0 to skip FastChrom altogether. Typical values are 1-5 points."), title = i18n_r()$t("FastChrom critical width")))
         })
 
         output$mpts_signal_ui <- renderUI({
@@ -383,6 +394,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
         outputOptions(output, "amp_thres_pars_zscore_sens_ui", suspendWhenHidden = FALSE)
         outputOptions(output, "enable_fast_chrom_ui", suspendWhenHidden = FALSE)
         outputOptions(output, "fast_chrom_critical_width_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "auto_crit_width_fastchrom_ui", suspendWhenHidden = FALSE)
         outputOptions(output, "mpts_signal_ui", suspendWhenHidden = FALSE)
         outputOptions(output, "mpts_deriv_ui", suspendWhenHidden = FALSE)
         outputOptions(output, "apex_pars_liftoff_ui", suspendWhenHidden = FALSE)
@@ -620,7 +632,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
           } else TRUE
           # FastChrom critical width check only matters when FastChrom
           # baseline correction is enabled.
-          fast_chrom_ok <- if (isTRUE(input$enable_fast_chrom)) {
+          fast_chrom_ok <- if (isTRUE(input$enable_fast_chrom) && isFALSE(input$auto_crit_width_fastchrom)) {
             is_fast_chrom_crit_w_valid()
           } else TRUE
 
@@ -853,8 +865,10 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                 }
 
                 fast_chrom <- NA
-                if (!is.null(input$enable_fast_chrom) && input$enable_fast_chrom) {
-                    if (!is.na(input$fast_chrom_critical_width) && input$fast_chrom_critical_width != 0) {
+                if (isTRUE(input$enable_fast_chrom)) {
+                    if (!isFALSE(input$auto_crit_width_fastchrom)) {
+                        fast_chrom <- "auto"   # the narrowest inflection-point width of the detected peaks
+                    } else if (!is.na(input$fast_chrom_critical_width) && input$fast_chrom_critical_width != 0) {
                         fast_chrom <- as.numeric(input$fast_chrom_critical_width)
                     }
                 }
@@ -900,21 +914,17 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                 # Smoothing parameters from Tab 3
                 smoothing_params <- sync$smoothing$params
 
-                smoothing_temp <- list()
-                if (smoothing_params$signal_method != "None") {
-                    smoothing_temp$smooth <- c(smoothing_params$signal_method, smoothing_params$deriv_method)
-
-                    if (smoothing_params$is_auto) {
-                        smoothing_temp$ma_pts <- c("auto", smoothing_params$ma_pts)
-                        smoothing_temp$ma_passes <- c("auto", smoothing_params$ma_passes)
-                    } else {
-                        smoothing_temp$ma_pts <- c(smoothing_params$ma_pts, smoothing_params$ma_pts)
-                        smoothing_temp$ma_passes <- c(smoothing_params$ma_passes, smoothing_params$ma_passes)
-                    }
+                # Tab 3's choices are passed on as they are: 'None' for the
+                # signal means the signal is not smoothed (the derivatives
+                # are still smoothed with the derivative method chosen there)
+                to_method <- function(m) if (is.null(m) || identical(m, "None")) "none" else m
+                smoothing_temp <- list(smooth = c(to_method(smoothing_params$signal_method), to_method(smoothing_params$deriv_method)))
+                if (isTRUE(smoothing_params$is_auto)) {
+                    smoothing_temp$ma_pts <- c("auto", smoothing_params$ma_pts)
+                    smoothing_temp$ma_passes <- c("auto", smoothing_params$ma_passes)
                 } else {
-                    smoothing_temp$smooth <- rep("none", 2)
-                    smoothing_temp$ma_pts <- c(3, 3)
-                    smoothing_temp$ma_passes <- c(3, 3)
+                    smoothing_temp$ma_pts <- rep(smoothing_params$ma_pts, 2)
+                    smoothing_temp$ma_passes <- rep(smoothing_params$ma_passes, 3)
                 }
 
 
@@ -948,12 +958,9 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                     plotset = "make"
                 )
 
-                # Smoothing params'ı sadece "None" değilse ekle
-                if (smoothing_params$signal_method != "None") {
-                    params$smooth <- smoothing_temp$smooth
-                    params$ma_pts <- smoothing_temp$ma_pts
-                    params$ma_passes <- smoothing_temp$ma_passes
-                }
+                params$smooth <- smoothing_temp$smooth
+                params$ma_pts <- smoothing_temp$ma_pts
+                params$ma_passes <- smoothing_temp$ma_passes
 
                 if (bline_method != "None") {
                     params$bline_method <- bline_method
@@ -2350,7 +2357,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
         })
 
 # Task 12: Reset Filters resets all four rejection filters AND
-        # the Pre-/Post-Class. Logic dropdowns. It does NOT
+        # the Height/S-N and Width/Area Logic dropdowns. It does NOT
         # trigger peak detection to re-run — previously a 100ms-delayed
         # peak_detect_trigger bump fired here, but that surprises users
         # who just wanted to clear values and decide what to do next.

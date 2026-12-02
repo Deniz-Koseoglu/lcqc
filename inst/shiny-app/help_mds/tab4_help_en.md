@@ -92,20 +92,24 @@ $SD$ are the mean and standard deviation of the derivatives, respectively).
 <br></br>
 #### Peak Rejection Filters
 Four different filters are available for filtering out peaks after initial detection based on the **signal/noise (S/N) ratio**,
-peak **height**, inflection point **width**, and peak **area**. These filters are applied in two stages.
-Height and S/N ratio filters are applied before peak classification, while peak width and area filters are applied
-afterwards. Logic toggles for both filtration stages are also available (**OR** logic is used by default: a peak is
-rejected if any filter of the stage rejects it; with **AND**, only if all of them do).
-A filter whose box is left empty (or set to 0) is not applied (*Not filtered*); **Reset Filters** empties all four boxes and sets both logic lists back to **OR**.
+peak **height**, inflection point **width**, and peak **area**. All four filters are applied once the peak boundaries
+and peak types are known. They form two groups, each with its own logic list: **Height/S-N Logic** combines the height and
+S/N filters, and **Width/Area Logic** combines the width and area filters (**OR** logic is used by default: a peak is
+rejected by a group if any filter of the group rejects it; with **AND**, only if both do). A peak rejected by either group
+is removed. A filter whose box is left empty (or set to 0) is not applied (*Not filtered*); **Reset Filters** empties all four boxes and sets both logic lists back to **OR**.
 
-- **Signal/Noise**: the signal at the peak apex divided by the noise, estimated as the mean difference between
-  neighbouring local maxima and minima of the signal outside the peaks.
-- **Minimum Height**: the signal at the peak apex, in the units of the chromatogram.
+- **Signal/Noise**: the peak height (see **Minimum Height**) divided by the noise, estimated as the mean difference
+  between neighbouring local maxima and minima of the signal outside the peaks. The **S/N** column of the peak table
+  shows the same value.
+- **Minimum Height**: the height of the peak apex above the peak's own baseline (the straight line between the start
+  and end of the peak), in the units of the chromatogram. As the height is not measured from zero signal, a signal
+  offset (e.g. a peak sitting on a plateau, as in a Max Plot, or a chromatogram without baseline correction) does not
+  inflate the height or the S/N ratio.
 - **Peak Width**: the distance between the inflection points on the two sides of a peak, in data points.
 - **Peak Area**: the area of the peak between its two inflection points.
 
 When a **Peak Width** or **Peak Area** filter is set, a peak whose two inflection points could not both be found counts as
-failing that filter. When one of these two filters removes a shoulder or fused peak, the kept peak that shared a boundary
+failing that filter. When the filters remove a shoulder or fused peak, the kept peak that shared a boundary
 with it takes over the outer boundary of the removed peak (if that boundary lies lower on the signal), so that the kept peak
 does not start or end on its own flank. This is done only when the removed peak is **minor**: its top is lower than that
 of the kept peak, it is not wider than the kept peak, and it was rejected by the filters themselves (not merely because
@@ -142,10 +146,16 @@ the moving average and moving standard deviation (0 keeps the peaks out of the b
 derivative thresholds are estimated.
 
 **FastChrom Baseline Correction**
-: A toggle (enabled by default) that enables or disables additional baseline correction of baseline-resolved peaks
-using the FastChrom algorithm developed by Johnsen *et al.* ([2013](https://doi.org/10.1039/c3an36276k)). The corresponding
-**FastChrom critical width** parameter (default **1**; 0 switches the correction off) must also be set: it is the minimum
-number of consecutive points where the signal lies below the baseline that makes the baseline be fitted again.
+: A toggle (disabled by default) that enables or disables additional baseline correction of baseline-resolved peaks
+using the FastChrom algorithm developed by Johnsen *et al.* ([2013](https://doi.org/10.1039/c3an36276k)). The straight
+baseline between the start and end of each baseline-resolved peak (or group of fused peaks) is forced through the points
+of the signal that lie below it, and the peak (group) then starts and ends where its signal rises above that baseline:
+where the signal dips below the straight baseline, the outer boundaries move inwards (never outwards, and never past
+the peak apex). The **critical width** is the minimum number of consecutive points where the signal lies below the
+baseline that makes the baseline be fitted again. By default it is **determined automatically** as the narrowest
+inflection-point width of the detected peaks (as Johnsen *et al.* suggest, about the width of the narrowest peak), so
+that single noisy points do not trigger a correction. Untick **Determine critical width automatically** to enter the
+**FastChrom critical width** manually (0 switches the correction off).
 
 **Boundary Verification Parameters**
 : Specify the number of points to survey on either side to confirm (or reject) detected signal and derivative 

@@ -86,14 +86,14 @@
       "tr": "Otomatik Yumuşatma için Başlangıç Geçiş Sayısı"
     },
     {
-      "en": "Select a signal smoothing method. Options include None, Rectangular, Triangular, and two Savitzky-Golay filters. Your selection determines the smoothing algorithm applied.",
-      "ru": "Выберите метод сглаживания сигнала. Доступны: «Не выбран», «Прямоугольный», «Треугольный» и два фильтра Савицкого–Голея. Выбор определяет применяемый алгоритм.",
-      "tr": "Bir sinyal yumuşatma yöntemi seçin. Seçenekler arasında Seçilmemiş, Dikdörtgen, Üçgen ve iki Savitzky-Golay filtresi bulunur. Seçiminiz uygulanacak yumuşatma algoritmasını belirler."
+      "en": "Select a signal smoothing method (default: Triangular). Options include None, Rectangular, Triangular, and two Savitzky-Golay filters. With None, peaks are detected on the unsmoothed signal, while the derivatives are still smoothed with the derivative smoothing method.",
+      "ru": "Выберите метод сглаживания сигнала (по умолчанию: «Треугольный»). Доступны: «Не выбран», «Прямоугольный», «Треугольный» и два фильтра Савицкого–Голея. При «Не выбран» пики обнаруживаются по несглаженному сигналу, а производные по-прежнему сглаживаются выбранным методом сглаживания производной.",
+      "tr": "Bir sinyal yumuşatma yöntemi seçin (varsayılan: Üçgen). Seçenekler arasında Seçilmemiş, Dikdörtgen, Üçgen ve iki Savitzky-Golay filtresi bulunur. Seçilmemiş seçildiğinde pikler yumuşatılmamış sinyalde tespit edilir; türevler ise yine seçilen türev yumuşatma yöntemiyle yumuşatılır."
     },
     {
-      "en": "Select a derivative smoothing method. Options include None, Rectangular, or Triangular. Your selection determines the smoothing algorithm applied to derivative signals.",
-      "ru": "Выберите метод сглаживания производной. Доступны: «Не выбран», «Прямоугольный» или «Треугольный». Выбор определяет применяемый алгоритм сглаживания производных сигналов.",
-      "tr": "Bir türev yumuşatma yöntemi seçin. Seçenekler Seçilmemiş, Dikdörtgen veya Üçgen'dir. Seçiminiz türev sinyallere uygulanacak yumuşatma algoritmasını belirler."
+      "en": "Select a derivative smoothing method (default: Triangular). Options include None, Rectangular, or Triangular. Your selection determines the smoothing algorithm applied to the first and second derivatives used in peak detection, also when the signal itself is not smoothed.",
+      "ru": "Выберите метод сглаживания производной (по умолчанию: «Треугольный»). Доступны: «Не выбран», «Прямоугольный» или «Треугольный». Выбор определяет алгоритм сглаживания первой и второй производных, используемых при обнаружении пиков, — в том числе когда сам сигнал не сглаживается.",
+      "tr": "Bir türev yumuşatma yöntemi seçin (varsayılan: Üçgen). Seçenekler Seçilmemiş, Dikdörtgen veya Üçgen'dir. Seçiminiz, pik tespitinde kullanılan birinci ve ikinci türevlere uygulanacak yumuşatma algoritmasını belirler; sinyalin kendisi yumuşatılmadığında da geçerlidir."
     },
     {
       "en": "Manually set the number of smoothing points (window width).",

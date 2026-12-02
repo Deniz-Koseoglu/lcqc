@@ -30,7 +30,7 @@ intro_steps_tab3_basic <- function(ns, i18n) {
       ),
       list(
         element = paste0("#", ns("apply_smoothing_div")),
-        intro = i18n$t("After selecting your desired method, click this button to apply smoothing. If 'None' is selected, this button will allow you to skip the smoothing step and proceed to peak detection."),
+        intro = i18n$t("After selecting your desired method, click this button to apply smoothing. If 'None' is selected, this button will allow you to skip signal smoothing and proceed to peak detection; the derivatives are still smoothed with the chosen derivative smoothing method."),
         position = "auto"
       )
     ),

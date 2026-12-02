@@ -96,14 +96,9 @@
       "tr": "Seçilen verilerde başlangıcı ve bitişi belirgin bir pik bulunamadı (her aday pikte sinyal maksimumu veya bir taraftaki dönüm noktası eksik). Daha geniş bir alıkonma süresi aralığı, farklı bir yumuşatma ayarı veya daha düşük pik tespiti hassasiyet değerleri deneyin."
     },
     {
-      "en": "The minimum height and signal-to-noise filters removed all peaks. Lower these thresholds (or switch them off) and run peak detection again.",
-      "ru": "Фильтры минимальной высоты и отношения сигнал/шум удалили все пики. Уменьшите эти пороги (или отключите их) и снова запустите обнаружение пиков.",
-      "tr": "Minimum yükseklik ve sinyal/gürültü filtreleri tüm pikleri kaldırdı. Bu eşikleri düşürün (veya kapatın) ve pik tespitini yeniden çalıştırın."
-    },
-    {
-      "en": "The peak width and peak area filters removed all peaks. Lower these thresholds (or switch them off) and run peak detection again.",
-      "ru": "Фильтры ширины и площади пика удалили все пики. Уменьшите эти пороги (или отключите их) и снова запустите обнаружение пиков.",
-      "tr": "Pik genişliği ve pik alanı filtreleri tüm pikleri kaldırdı. Bu eşikleri düşürün (veya kapatın) ve pik tespitini yeniden çalıştırın."
+      "en": "The peak filters (height, S/N, width and area) removed all peaks. Lower these thresholds (or switch them off) and run peak detection again.",
+      "ru": "Фильтры пиков (высота, S/N, ширина и площадь) удалили все пики. Уменьшите эти пороги (или отключите их) и снова запустите обнаружение пиков.",
+      "tr": "Pik filtreleri (yükseklik, S/N, genişlik ve alan) tüm pikleri kaldırdı. Bu eşikleri düşürün (veya kapatın) ve pik tespitini yeniden çalıştırın."
     },
     {
       "en": "Done.",
@@ -141,9 +136,9 @@
       "tr": "Seçilen verilerde başlangıcı ve bitişi tam olarak belirlenebilen bir pik bulunamadı ve tepeleri sıfır sinyalin altında olan pikler tutulmadı. Temel çizgi sıfırın altındaysa bir temel çizgi düzeltmesi uygulayın, ardından pik tespitini yeniden çalıştırın."
     },
     {
-      "en": "The peak width and peak area filters removed the peaks that were left after the peaks whose tops lie below zero signal were dropped. If the baseline is below zero, apply a baseline correction; otherwise lower the width and area thresholds (or switch them off). Then run peak detection again.",
-      "ru": "Фильтры ширины и площади пика удалили пики, оставшиеся после отбрасывания пиков, вершины которых лежат ниже нулевого сигнала. Если базовая линия ниже нуля, выполните коррекцию базовой линии; в противном случае уменьшите пороги ширины и площади (или отключите их). Затем снова запустите обнаружение пиков.",
-      "tr": "Pik genişliği ve pik alanı filtreleri, tepeleri sıfır sinyalin altında olan pikler çıkarıldıktan sonra kalan pikleri kaldırdı. Temel çizgi sıfırın altındaysa bir temel çizgi düzeltmesi uygulayın; değilse genişlik ve alan eşiklerini düşürün (veya kapatın). Ardından pik tespitini yeniden çalıştırın."
+      "en": "The peak filters (height, S/N, width and area) removed the peaks that were left after the peaks whose tops lie below zero signal were dropped. If the baseline is below zero, apply a baseline correction; otherwise lower the filter thresholds (or switch them off). Then run peak detection again.",
+      "ru": "Фильтры пиков (высота, S/N, ширина и площадь) удалили пики, оставшиеся после отбрасывания пиков, вершины которых лежат ниже нулевого сигнала. Если базовая линия ниже нуля, выполните коррекцию базовой линии; в противном случае уменьшите пороги фильтров (или отключите их). Затем снова запустите обнаружение пиков.",
+      "tr": "Pik filtreleri (yükseklik, S/N, genişlik ve alan), tepeleri sıfır sinyalin altında olan pikler çıkarıldıktan sonra kalan pikleri kaldırdı. Temel çizgi sıfırın altındaysa bir temel çizgi düzeltmesi uygulayın; değilse filtre eşiklerini düşürün (veya kapatın). Ardından pik tespitini yeniden çalıştırın."
     }
   ]
 }

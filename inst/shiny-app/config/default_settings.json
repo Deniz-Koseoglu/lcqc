@@ -56,7 +56,7 @@
   },
 
   "smooth": {
-    "signal_method": "None",
+    "signal_method": "tri",
     "deriv_method": "tri",
     "autosmooth": true,
     "smoothing_pts": { "value": 3 },
@@ -85,6 +85,7 @@
     "der_thres_method1": { "selected": "ncore" },
     "der_thres_method2": { "selected": "iqr" },
     "fast_chrom_critical_width": { "value": 1 },
+    "fast_chrom_auto": { "value": true },
     "rej": {
       "sn": { "value": null },
       "ht": { "value": null },
@@ -105,7 +106,7 @@
       "signal": { "value": 2 },
       "deriv": { "value": 2 }
     },
-    "enable_fast_chrom": { "value": true },
+    "enable_fast_chrom": { "value": false },
     "rej_logic": {
       "pre": { "selected": "OR" },
       "post": { "selected": "OR" }

@@ -98,7 +98,7 @@ intro_steps_tab4_basic <- function(ns, i18n, input) {
   steps <- append(steps, list(
     list(
       element = paste0("#", ns("peak_rejection_logic_div")),
-      intro = i18n$t("Specify how the rejection filters are combined logically when determining which peaks to discard. Height and S/N ratio filters are applied before peak classification, while peak width and area filters are applied afterwards."),
+      intro = i18n$t("Specify how the rejection filters are combined logically when determining which peaks to discard. All four filters are applied once the peak boundaries and types are known: the first list combines the height and S/N filters, the second the width and area filters, and a peak rejected by either group is removed."),
       position = "auto"
     )
   ))
@@ -153,20 +153,29 @@ intro_steps_tab4_advanced <- function(ns, i18n, input) {
   steps <- append(steps, list(
     list(
       element = paste0("#", ns("enable_fast_chrom_div")),
-      intro = i18n$t("Enable or disable FastChrom baseline correction for complex chromatograms."),
+      intro = i18n$t("Enable or disable FastChrom baseline correction, which moves the outer boundaries of baseline-resolved peaks inwards where the signal dips below their straight start-end baseline."),
       position = "auto"
     )
   ))
 
-  # FastChrom critical width
+  # FastChrom critical width: automatic, or entered manually
   if (isTRUE(input$enable_fast_chrom)) {
     steps <- append(steps, list(
       list(
-        element = paste0("#", ns("fast_chrom_critical_width_div")),
-        intro = i18n$t("Specify the critical width used by FastChrom for baseline correction."),
+        element = paste0("#", ns("auto_crit_width_fastchrom_div")),
+        intro = i18n$t("Choose whether the critical width should be determined automatically or specified manually."),
         position = "auto"
       )
     ))
+    if (isFALSE(input$auto_crit_width_fastchrom)) {
+      steps <- append(steps, list(
+        list(
+          element = paste0("#", ns("fast_chrom_critical_width_div")),
+          intro = i18n$t("Specify the critical width used by FastChrom for baseline correction."),
+          position = "auto"
+        )
+      ))
+    }
   }
 
   # Boundary verification (use section header div)

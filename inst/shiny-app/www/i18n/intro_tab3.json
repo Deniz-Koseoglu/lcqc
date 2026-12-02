@@ -1,9 +1,9 @@
 {
   "translation": [
     {
-      "en": "After selecting your desired method, click this button to apply smoothing. If 'None' is selected, this button will allow you to skip the smoothing step and proceed to peak detection.",
-      "ru": "Выбрав метод, нажмите эту кнопку, чтобы применить сглаживание. Если выбрано «Не выбран», эта кнопка позволяет пропустить этап сглаживания и перейти к обнаружению пиков.",
-      "tr": "İstediğiniz yöntemi seçtikten sonra yumuşatmayı uygulamak için bu düğmeye tıklayın. 'Seçilmemiş' seçiliyse bu düğme yumuşatma adımını atlayıp pik algılamaya geçmenizi sağlar."
+      "en": "After selecting your desired method, click this button to apply smoothing. If 'None' is selected, this button will allow you to skip signal smoothing and proceed to peak detection; the derivatives are still smoothed with the chosen derivative smoothing method.",
+      "ru": "Выбрав метод, нажмите эту кнопку, чтобы применить сглаживание. Если выбрано «Не выбран», эта кнопка позволяет пропустить сглаживание сигнала и перейти к обнаружению пиков; производные при этом по-прежнему сглаживаются выбранным методом сглаживания производной.",
+      "tr": "İstediğiniz yöntemi seçtikten sonra yumuşatmayı uygulamak için bu düğmeye tıklayın. 'Seçilmemiş' seçiliyse bu düğme sinyal yumuşatmasını atlayıp pik algılamaya geçmenizi sağlar; türevler ise yine seçilen türev yumuşatma yöntemiyle yumuşatılır."
     },
     {
       "en": "Apply or skip smoothing using these settings.",

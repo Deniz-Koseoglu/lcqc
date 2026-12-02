@@ -876,11 +876,6 @@
       "tr": "Filtrelenmedi"
     },
     {
-      "en": "FastChrom critical width — minimum number of consecutive baseline points used to detect baseline-over-signal regions during FastChrom baseline correction. Valid range: 0 (no correction) to one fifth of the chromatogram length.",
-      "ru": "Критическая ширина FastChrom — минимальное число последовательных точек базовой линии для обнаружения областей, где базовая линия превышает сигнал, во время коррекции FastChrom. Допустимый диапазон: 0 (без коррекции) до одной пятой длины хроматограммы.",
-      "tr": "FastChrom kritik genişliği — FastChrom temel çizgi düzeltmesi sırasında temel çizginin sinyalin üzerinde olduğu bölgeleri tespit etmek için kullanılan ardışık temel çizgi noktalarının minimum sayısı. Geçerli aralık: 0 (düzeltme yok) ile kromatogram uzunluğunun beşte biri arasında."
-    },
-    {
       "en": "Open Viscosity Calculation panel",
       "ru": "Открыть панель «Расчёт вязкости»",
       "tr": "Viskozite Hesaplama panelini aç"

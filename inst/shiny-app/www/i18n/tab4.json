@@ -456,14 +456,14 @@
       "tr": "Pik Reddetme Mantığı"
     },
     {
-      "en": "Pre-Class. Logic",
-      "ru": "Логика до клас.",
-      "tr": "Sınıf. Öncesi Mantık"
+      "en": "Height/S-N Logic",
+      "ru": "Логика: высота/S/N",
+      "tr": "Yükseklik/S-N Mantığı"
     },
     {
-      "en": "Post-Class. Logic",
-      "ru": "Логика после клас.",
-      "tr": "Sınıf. Sonrası Mantık"
+      "en": "Width/Area Logic",
+      "ru": "Логика: ширина/площадь",
+      "tr": "Genişlik/Alan Mantığı"
     },
     {
       "en": "Or (Disjunction)",
@@ -506,19 +506,19 @@
       "tr": "Seçilen eşikleme yöntemi tarafından kullanılan genlik oranını ayarlayın."
     },
     {
-      "en": "Signal-to-noise threshold below which peaks are discarded. Peaks failing this test are removed before classification, so they don't influence how the surviving peaks are typed (baseline-resolved, fused, shoulder, round). Leave blank or at 0 to disable. Typical chromatographic cutoffs are around 3-10. Combined with the Minimum Height filter using the Pre-Class. Logic dropdown.",
-      "ru": "Порог отношения сигнал/шум, ниже которого пики отбрасываются. Не прошедшие тест пики удаляются до классификации, поэтому не влияют на типизацию оставшихся (разрешённые по базовой линии, слитые, плечевые, круглые). Оставьте пустым или 0, чтобы отключить. Типичные хроматографические значения: 3-10. Сочетается с фильтром минимальной высоты через выпадающий список «Логика до клас.».",
-      "tr": "Piklerin atıldığı sinyal/gürültü eşiği. Bu testi geçemeyen pikler sınıflandırmadan önce kaldırılır; bu nedenle kalan piklerin tiplenmesini (taban çizgisi ayrık, kaynaşık, omuz, yuvarlak) etkilemezler. Devre dışı bırakmak için boş veya 0 bırakın. Tipik kromatografik kesim değerleri 3-10 civarındadır. 'Sınıf. Öncesi Mantık' açılır menüsü kullanılarak Minimum Yükseklik filtresi ile birleştirilir."
+      "en": "Signal-to-noise threshold below which peaks are discarded. The signal is the peak height above the peak's own baseline (the straight line between its start and end), so a signal offset does not inflate it; the S/N column of the peak table shows the same value. Like all four filters, it is applied once the peak boundaries and types are known. Leave blank or at 0 to disable. Typical chromatographic cutoffs are around 3-10. Combined with the Minimum Height filter using the Height/S-N Logic dropdown.",
+      "ru": "Порог отношения сигнал/шум, ниже которого пики отбрасываются. Сигналом служит высота пика над его собственной базовой линией (прямой между началом и концом пика), поэтому смещение сигнала её не завышает; то же значение показано в столбце S/N таблицы пиков. Как и все четыре фильтра, применяется после того, как определены границы и типы пиков. Оставьте пустым или 0, чтобы отключить. Типичные хроматографические значения: 3-10. Сочетается с фильтром минимальной высоты через выпадающий список «Логика: высота/S/N».",
+      "tr": "Piklerin atıldığı sinyal/gürültü eşiği. Sinyal, pikin kendi taban çizgisi (başlangıcı ile bitişi arasındaki düz çizgi) üzerindeki pik yüksekliğidir; bu nedenle sinyaldeki bir kayma onu büyütmez. Pik tablosundaki S/N sütunu aynı değeri gösterir. Dört filtrenin tümü gibi, pik sınırları ve tipleri belirlendikten sonra uygulanır. Devre dışı bırakmak için boş veya 0 bırakın. Tipik kromatografik kesim değerleri 3-10 civarındadır. 'Yükseklik/S-N Mantığı' açılır menüsü kullanılarak Minimum Yükseklik filtresi ile birleştirilir."
     },
     {
-      "en": "Minimum apex height below which peaks are discarded, in the same units as the chromatogram's intensity. Peaks failing this test are removed before classification, so they don't influence how the surviving peaks are typed. Leave blank or at 0 to disable. Combined with the S/N filter using the Pre-Class. Logic dropdown.",
-      "ru": "Минимальная высота вершины, ниже которой пики отбрасываются, в тех же единицах, что и интенсивность хроматограммы. Не прошедшие тест пики удаляются до классификации, поэтому не влияют на типизацию оставшихся. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром S/N через выпадающий список «Логика до клас.».",
-      "tr": "Piklerin atıldığı, kromatogramın yoğunluğuyla aynı birimde minimum tepe yüksekliği. Bu testi geçemeyen pikler sınıflandırmadan önce kaldırılır; bu nedenle kalan piklerin tiplenmesini etkilemezler. Devre dışı bırakmak için boş veya 0 bırakın. 'Sınıf. Öncesi Mantık' açılır menüsü kullanılarak S/N filtresi ile birleştirilir."
+      "en": "Minimum peak height below which peaks are discarded, in the same units as the chromatogram's intensity. The height is measured from the peak's own baseline (the straight line between its start and end), not from zero signal, so a signal offset (e.g. a peak sitting on a plateau, or no baseline correction) does not inflate it. Like all four filters, it is applied once the peak boundaries and types are known. Leave blank or at 0 to disable. Combined with the S/N filter using the Height/S-N Logic dropdown.",
+      "ru": "Минимальная высота пика, ниже которой пики отбрасываются, в тех же единицах, что и интенсивность хроматограммы. Высота измеряется от собственной базовой линии пика (прямой между его началом и концом), а не от нулевого сигнала, поэтому смещение сигнала (например, пик на плато или отсутствие коррекции базовой линии) её не завышает. Как и все четыре фильтра, применяется после того, как определены границы и типы пиков. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром S/N через выпадающий список «Логика: высота/S/N».",
+      "tr": "Piklerin atıldığı, kromatogramın yoğunluğuyla aynı birimde minimum pik yüksekliği. Yükseklik sıfır sinyalden değil, pikin kendi taban çizgisinden (başlangıcı ile bitişi arasındaki düz çizgi) ölçülür; bu nedenle sinyaldeki bir kayma (ör. bir plato üzerinde duran bir pik veya taban çizgisi düzeltmesinin yapılmamış olması) onu büyütmez. Dört filtrenin tümü gibi, pik sınırları ve tipleri belirlendikten sonra uygulanır. Devre dışı bırakmak için boş veya 0 bırakın. 'Yükseklik/S-N Mantığı' açılır menüsü kullanılarak S/N filtresi ile birleştirilir."
     },
     {
-      "en": "Minimum peak width — measured between the inflection points on the leading and trailing slopes — below which peaks are discarded. Applied after classification, so the typing (baseline-resolved, fused, shoulder, round) is already locked in. Leave blank or at 0 to disable. Combined with the Peak Area filter using the Post-Class. Logic dropdown.",
-      "ru": "Минимальная ширина пика, измеренная между точками перегиба переднего и заднего склонов, ниже которой пики отбрасываются. Применяется после классификации, поэтому типизация (разрешённые, слитые, плечевые, круглые) уже зафиксирована. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром площади пика через выпадающий список «Логика после клас.».",
-      "tr": "Piklerin atıldığı, ön ve arka eğimlerdeki dönüm noktaları arasında ölçülen minimum pik genişliği. Sınıflandırmadan sonra uygulanır; dolayısıyla tipleme (taban çizgisi ayrık, kaynaşık, omuz, yuvarlak) zaten kilitlenmiştir. Devre dışı bırakmak için boş veya 0 bırakın. 'Sınıf. Sonrası Mantık' açılır menüsü kullanılarak Pik Alanı filtresi ile birleştirilir."
+      "en": "Minimum peak width — measured between the inflection points on the leading and trailing slopes — below which peaks are discarded. Like all four filters, it is applied once the peak boundaries and types (baseline-resolved, fused, shoulder, round) are known; a peak whose two inflection points could not both be found counts as failing it. Leave blank or at 0 to disable. Combined with the Peak Area filter using the Width/Area Logic dropdown.",
+      "ru": "Минимальная ширина пика, измеренная между точками перегиба переднего и заднего склонов, ниже которой пики отбрасываются. Как и все четыре фильтра, применяется после того, как определены границы и типы пиков (разрешённые, слитые, плечевые, круглые); пик, у которого не удалось найти обе точки перегиба, считается не прошедшим этот фильтр. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром площади пика через выпадающий список «Логика: ширина/площадь».",
+      "tr": "Piklerin atıldığı, ön ve arka eğimlerdeki dönüm noktaları arasında ölçülen minimum pik genişliği. Dört filtrenin tümü gibi, pik sınırları ve tipleri (taban çizgisi ayrık, kaynaşık, omuz, yuvarlak) belirlendikten sonra uygulanır; iki dönüm noktası birden bulunamayan bir pik bu filtreyi geçememiş sayılır. Devre dışı bırakmak için boş veya 0 bırakın. 'Genişlik/Alan Mantığı' açılır menüsü kullanılarak Pik Alanı filtresi ile birleştirilir."
     },
     {
       "en": "Sensitivity of the amplitude threshold when the Z-Scores method is chosen. Larger values lower the threshold, so weaker peaks make it through (more sensitive). Smaller values raise the threshold, so only stronger peaks are admitted (more conservative). Only used when 'Z-Scores' is among the selected Amplitude Threshold Methods. Valid range: 1-10.",
@@ -541,9 +541,14 @@
       "tr": "'Z-skorlar' yönteminin, taban çizgisinin sürekli güncellenen tahminini hesaplarken pik parçası olarak işaretlenmiş noktalara verdiği ağırlık. 0 (veya yakını) değeri pikleri taban çizgisi tahmininden uzak tutar; bu, seyrek pikli kromatogramlar için olağan seçimdir. 1 değeri piklerin taban çizgisi tahminini tam etkilemesine izin verir — yalnızca pikler çok sık olduğunda ve çalışan istatistiklerin onları yansıtması gerektiğinde yararlıdır. Geçerli aralık: 0-1."
     },
     {
-      "en": "Minimum width of a baseline-above-signal stretch that triggers a FastChrom baseline refit beneath a resolved peak. Larger values give a more conservative correction — only blatant overshoots get refitted. Smaller values refit more aggressively. Set this to 0 to skip FastChrom altogether. Typical values are 1-5 points.",
-      "ru": "Минимальная ширина участка, на котором базовая линия находится выше сигнала, при которой запускается уточнение базовой линии FastChrom под разрешённым пиком. Большие значения дают более консервативную коррекцию — пересчитываются только явные превышения. Меньшие значения корректируют агрессивнее. Установите 0, чтобы полностью пропустить FastChrom. Типичные значения: 1-5 точек.",
-      "tr": "Çözünmüş bir pikin altında bir FastChrom taban çizgisi yeniden uyumunu tetikleyen, sinyalin üzerinde kalan taban çizgisi parçasının minimum genişliği. Daha büyük değerler daha muhafazakar bir düzeltme verir — yalnızca bariz aşımlar yeniden uydurulur. Daha küçük değerler daha agresif yeniden uydurma yapar. FastChrom'u tamamen atlamak için 0 olarak ayarlayın. Tipik değerler 1-5 noktadır."
+      "en": "Minimum number of consecutive points where the signal lies below the straight start-end baseline of a baseline-resolved peak (group) that makes FastChrom fit the baseline again through these points; the peak then starts and ends where its signal rises above the new baseline, so its outer boundaries move inwards. Larger values give a more conservative correction — only longer dips below the baseline count. Smaller values correct more aggressively. Set this to 0 to skip FastChrom altogether. Typical values are 1-5 points.",
+      "ru": "Минимальное число подряд идущих точек, в которых сигнал лежит ниже прямой базовой линии между началом и концом разрешённого по базовой линии пика (группы пиков), при котором FastChrom заново проводит базовую линию через эти точки; затем пик начинается и заканчивается там, где его сигнал поднимается над новой базовой линией, поэтому его внешние границы смещаются внутрь. Большие значения дают более консервативную коррекцию — учитываются только более длинные провалы ниже базовой линии. Меньшие значения корректируют агрессивнее. Установите 0, чтобы полностью пропустить FastChrom. Типичные значения: 1-5 точек.",
+      "tr": "Taban çizgisinden ayrık bir pikin (pik grubunun) başlangıç ile bitiş arasındaki düz taban çizgisinin altında sinyalin kaldığı ve FastChrom'un taban çizgisini bu noktalardan yeniden geçirmesine yol açan ardışık noktaların minimum sayısı; pik daha sonra sinyalinin yeni taban çizgisinin üzerine çıktığı yerde başlar ve biter, böylece dış sınırları içe doğru kayar. Daha büyük değerler daha muhafazakar bir düzeltme verir — yalnızca taban çizgisinin altındaki daha uzun düşüşler dikkate alınır. Daha küçük değerler daha agresif düzeltme yapar. FastChrom'u tamamen atlamak için 0 olarak ayarlayın. Tipik değerler 1-5 noktadır."
+    },
+    {
+      "en": "FastChrom critical width — minimum number of consecutive signal points lying below the straight peak baseline that the FastChrom baseline is forced through. Valid range: 0 (no correction) to one fifth of the chromatogram length.",
+      "ru": "Критическая ширина FastChrom — минимальное число подряд идущих точек сигнала ниже прямой базовой линии пика, через которые проводится базовая линия FastChrom. Допустимый диапазон: от 0 (без коррекции) до одной пятой длины хроматограммы.",
+      "tr": "FastChrom kritik genişliği — FastChrom taban çizgisinin içinden geçmeye zorlandığı, düz pik taban çizgisinin altında kalan ardışık sinyal noktalarının minimum sayısı. Geçerli aralık: 0 (düzeltme yok) ile kromatogram uzunluğunun beşte biri arasında."
     },
     {
       "en": "How many points on either side of a candidate signal maximum or minimum must support it before the apex (or trough) is accepted as real. Larger values reject narrow spikes that look like peaks but are noise — useful for already-smooth data or low-sampling-rate chromatograms. Smaller values preserve sharp, narrow peaks but admit more false positives. Around 3 is typical for HPLC; 5 or more suits smoothed or slow-acquisition data. Valid range: 1-20.",
@@ -576,19 +581,19 @@
       "tr": "Birbirine çok yakın elüe olan (kümelenmiş) piklerin tespitini ve azaltılmasını etkinleştirir."
     },
     {
-      "en": "Enable or disable FastChrom baseline correction for complex chromatograms.",
-      "ru": "Включает или отключает коррекцию базовой линии FastChrom для сложных хроматограмм.",
-      "tr": "Karmaşık kromatogramlar için FastChrom taban çizgisi düzeltmesini etkinleştirir veya devre dışı bırakır."
+      "en": "Enable or disable FastChrom baseline correction: the straight start-end baseline of each baseline-resolved peak (group) is forced through signal points that lie below it, and the peak then starts and ends where its signal rises above that baseline.",
+      "ru": "Включает или отключает коррекцию базовой линии FastChrom: прямая базовая линия между началом и концом каждого разрешённого по базовой линии пика (группы пиков) проводится через лежащие ниже неё точки сигнала, и затем пик начинается и заканчивается там, где его сигнал поднимается над этой базовой линией.",
+      "tr": "FastChrom taban çizgisi düzeltmesini etkinleştirir veya devre dışı bırakır: taban çizgisinden ayrık her pikin (pik grubunun) başlangıç ile bitiş arasındaki düz taban çizgisi, altında kalan sinyal noktalarından geçmeye zorlanır ve pik, sinyalinin bu taban çizgisinin üzerine çıktığı yerde başlar ve biter."
     },
     {
-      "en": "Logic combining S/N and height filters applied before peak classification (Or = peak rejected if any filter triggers; And = peak rejected only if all filters trigger).",
-      "ru": "Логика комбинирования фильтров S/N и высоты, применяемых до классификации пиков (Or = пик отклоняется, если срабатывает любой фильтр; And = пик отклоняется только если срабатывают все).",
-      "tr": "Pik sınıflandırmasından önce uygulanan S/N ve yükseklik filtrelerini birleştiren mantık (Or = herhangi bir filtre tetiklenirse pik reddedilir; And = yalnızca tüm filtreler tetiklenirse pik reddedilir)."
+      "en": "Logic combining the Minimum Height and S/N filters, both measured from the peak's own baseline once the peak boundaries and types are known (Or = peak rejected if either filter triggers; And = peak rejected only if both trigger). A peak rejected by this group or by the Width/Area group is removed.",
+      "ru": "Логика объединения фильтров минимальной высоты и S/N; оба измеряются от собственной базовой линии пика после того, как определены границы и типы пиков (Или = пик отбрасывается, если срабатывает любой из фильтров; И = пик отбрасывается, только если срабатывают оба). Удаляется пик, отброшенный этой группой или группой ширины/площади.",
+      "tr": "Minimum Yükseklik ve S/N filtrelerini birleştiren mantık; her ikisi de pik sınırları ve tipleri belirlendikten sonra pikin kendi taban çizgisinden ölçülür (Veya = filtrelerden biri tetiklenirse pik reddedilir; Ve = yalnızca ikisi de tetiklenirse pik reddedilir). Bu grup veya Genişlik/Alan grubu tarafından reddedilen pik kaldırılır."
     },
     {
-      "en": "Logic combining width and area filters applied after peak classification (Or = peak rejected if any filter triggers; And = peak rejected only if all filters trigger).",
-      "ru": "Логика комбинирования фильтров ширины и площади, применяемых после классификации пиков (Or = пик отклоняется, если срабатывает любой фильтр; And = пик отклоняется только если срабатывают все).",
-      "tr": "Pik sınıflandırmasından sonra uygulanan genişlik ve alan filtrelerini birleştiren mantık (Or = herhangi bir filtre tetiklenirse pik reddedilir; And = yalnızca tüm filtreler tetiklenirse pik reddedilir)."
+      "en": "Logic combining the Peak Width and Peak Area filters, applied together with the height and S/N filters once the peak boundaries and types are known (Or = peak rejected if either filter triggers; And = peak rejected only if both trigger). A peak rejected by this group or by the Height/S-N group is removed.",
+      "ru": "Логика объединения фильтров ширины и площади пика, применяемых вместе с фильтрами высоты и S/N после того, как определены границы и типы пиков (Или = пик отбрасывается, если срабатывает любой из фильтров; И = пик отбрасывается, только если срабатывают оба). Удаляется пик, отброшенный этой группой или группой высоты/S/N.",
+      "tr": "Pik Genişliği ve Pik Alanı filtrelerini birleştiren mantık; bu filtreler, pik sınırları ve tipleri belirlendikten sonra yükseklik ve S/N filtreleriyle birlikte uygulanır (Veya = filtrelerden biri tetiklenirse pik reddedilir; Ve = yalnızca ikisi de tetiklenirse pik reddedilir). Bu grup veya Yükseklik/S-N grubu tarafından reddedilen pik kaldırılır."
     },
     {
       "en": "Manual Peak Filtering",
@@ -986,9 +991,9 @@
       "tr": "S/N oranı eşiği — bu değerin altındaki pikler atılır"
     },
     {
-      "en": "Minimum apex height — peaks below this intensity are discarded",
-      "ru": "Минимальная высота — пики ниже этой интенсивности отбрасываются",
-      "tr": "Minimum tepe yüksekliği — bu yoğunluğun altındaki pikler atılır"
+      "en": "Minimum peak height above the peak's own baseline — lower peaks are discarded",
+      "ru": "Минимальная высота пика над его собственной базовой линией — более низкие пики отбрасываются",
+      "tr": "Pikin kendi taban çizgisi üzerindeki minimum pik yüksekliği — daha alçak pikler atılır"
     },
     {
       "en": "Minimum peak width — peaks narrower than this are discarded",
@@ -1056,9 +1061,9 @@
       "tr": "Minimum pik alanı (dönüm noktaları arasında) — daha küçük alanlı pikler atılır"
     },
     {
-      "en": "Minimum peak area, measured between the two inflection points of the peak, below which peaks are discarded. Applied after classification, so the typing has already been assigned. Useful for catching low-area artefacts that slip through the height and S/N filters. Leave blank or at 0 to disable. Combined with the Peak Width filter using the Post-Class. Logic dropdown.",
-      "ru": "Минимальная площадь пика, измеренная между двумя его точками перегиба, ниже которой пики отбрасываются. Применяется после классификации, поэтому тип пиков уже назначен. Полезно для отсева артефактов с малой площадью, прошедших фильтры высоты и S/N. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром ширины пика через выпадающий список «Логика после клас.».",
-      "tr": "Pikin iki dönüm noktası arasında ölçülen ve altındaki piklerin atıldığı minimum pik alanı. Sınıflandırmadan sonra uygulanır; dolayısıyla pik tipleri zaten atanmıştır. Yükseklik ve S/N filtrelerinden geçen düşük alanlı yapay pikleri yakalamak için yararlıdır. Devre dışı bırakmak için boş veya 0 bırakın. 'Sınıf. Sonrası Mantık' açılır menüsü kullanılarak Pik Genişliği filtresi ile birleştirilir."
+      "en": "Minimum peak area, measured between the two inflection points of the peak, below which peaks are discarded. Like all four filters, it is applied once the peak boundaries and types are known; a peak whose two inflection points could not both be found counts as failing it. Useful for catching low-area artefacts that slip through the height and S/N filters. Leave blank or at 0 to disable. Combined with the Peak Width filter using the Width/Area Logic dropdown.",
+      "ru": "Минимальная площадь пика, измеренная между двумя его точками перегиба, ниже которой пики отбрасываются. Как и все четыре фильтра, применяется после того, как определены границы и типы пиков; пик, у которого не удалось найти обе точки перегиба, считается не прошедшим этот фильтр. Полезно для отсева артефактов с малой площадью, прошедших фильтры высоты и S/N. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром ширины пика через выпадающий список «Логика: ширина/площадь».",
+      "tr": "Pikin iki dönüm noktası arasında ölçülen ve altındaki piklerin atıldığı minimum pik alanı. Dört filtrenin tümü gibi, pik sınırları ve tipleri belirlendikten sonra uygulanır; iki dönüm noktası birden bulunamayan bir pik bu filtreyi geçememiş sayılır. Yükseklik ve S/N filtrelerinden geçen düşük alanlı yapay pikleri yakalamak için yararlıdır. Devre dışı bırakmak için boş veya 0 bırakın. 'Genişlik/Alan Mantığı' açılır menüsü kullanılarak Pik Genişliği filtresi ile birleştirilir."
     },
     {
       "en": "Amplitude Fraction — quantile probability (Simple Quantiles) or percentage of the largest quantile jump (Relative Differences), in %",
