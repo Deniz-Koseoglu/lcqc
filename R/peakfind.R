@@ -164,13 +164,29 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
                                            crit_w = fchrom, for_plot = FALSE)[["peaklims"]], error = function(e) NULL)
     if(!is.null(fchrom_res) && length(fchrom_res[["starts"]]) == length(base_str) && length(fchrom_res[["ends"]]) == length(base_end) &&
        all(is.finite(c(fchrom_res[["starts"]], fchrom_res[["ends"]])))) {
-      #A boundary only ever moves inwards, and never onto or past the outermost peak apex of its region
+      #A boundary only ever moves inwards, and never onto or past the outermost inflection point (or, without one, the
+      #apex) of its region: a boundary inside a peak's inflection points would leave the peak without a valid type
       new_str <- pmax(base_str, fchrom_res[["starts"]])
       new_end <- pmin(base_end, fchrom_res[["ends"]])
+      all_marks_fc <- unique(na.omit(c(base_str, base_end, fused_bnds, sr_bnds)))
       for(r in seq_along(base_str)) {
-        apx <- sdmin[sdmin > base_str[r] & sdmin < base_end[r]]
-        if(length(apx) == 0 || new_str[r] >= min(apx)) new_str[r] <- base_str[r]
-        if(length(apx) == 0 || new_end[r] <= max(apx)) new_end[r] <- base_end[r]
+        inr <- which(sdmin > base_str[r] & sdmin < base_end[r])
+        if(length(inr) == 0) { new_str[r] <- base_str[r]; new_end[r] <- base_end[r]; next }
+        lim_l <- suppressWarnings(min(c(linfs[inr], sdmin[inr]), na.rm = TRUE))
+        lim_r <- suppressWarnings(max(c(rinfs[inr], sdmin[inr]), na.rm = TRUE))
+        if(new_str[r] >= lim_l) new_str[r] <- base_str[r]
+        if(new_end[r] <= lim_r) new_end[r] <- base_end[r]
+        #A boundary that is also the nearest boundary of a peak OUTSIDE the region (touching or overlapping regions, or a
+        #shared fused/shoulder boundary) is left as it is: moving it would hand that peak another, more distant boundary,
+        #so that peak would get wider instead
+        if(new_end[r] != base_end[r]) {
+          nxt <- suppressWarnings(min(all_marks_fc[all_marks_fc > base_end[r]]))
+          if(any(sdmin > base_end[r] & sdmin < nxt)) new_end[r] <- base_end[r]
+        }
+        if(new_str[r] != base_str[r]) {
+          prv <- suppressWarnings(max(all_marks_fc[all_marks_fc < base_str[r]]))
+          if(any(sdmin < base_str[r] & sdmin > prv)) new_str[r] <- base_str[r]
+        }
       }
       base_str <- setNames(new_str, names(base_str))
       base_end <- setNames(new_end, names(base_end))

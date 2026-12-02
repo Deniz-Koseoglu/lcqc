@@ -38,8 +38,12 @@ test_that("FastChrom ('auto' or a number) only moves peak boundaries inwards and
     for(fc in list("auto", 1)) {
       b <- q(chrom_detect(d, vars = colnames(d)[1:2], rej = c(wd = NA), fchrom = fc, plotset = "none"))$results$Peak_Extents
       expect_true(all(b$ind_starts < b$ind_finmax & b$ind_finmax < b$ind_ends))
-      m <- match(b$ind_finmax, a$ind_finmax); k <- !is.na(m)
-      expect_true(all(b$ind_starts[k] >= a$ind_starts[m[k]] - 3 & b$ind_ends[k] <= a$ind_ends[m[k]] + 3))
+      #no peak is lost, and no peak gets wider
+      expect_equal(b$ind_finmax, a$ind_finmax)
+      expect_true(all(b$ind_starts >= a$ind_starts & b$ind_ends <= a$ind_ends))
+      #a boundary never moves inside the peak's inflection points
+      expect_true(all(is.na(b$ind_linf) | b$ind_starts < b$ind_linf))
+      expect_true(all(is.na(b$ind_rinf) | b$ind_ends > b$ind_rinf))
     }
   }
   expect_error(chrom_detect(lcqc::exlc1, vars = colnames(lcqc::exlc1)[1:2], fchrom = "wide", plotset = "none"))

@@ -522,7 +522,7 @@ server <- function(input, output, session) {
   observeEvent(input$show_about, {
     pkg_version <- tryCatch(
       as.character(utils::packageVersion("lcqc")),
-      error = function(e) "1.0.1"
+      error = function(e) "1.0.2"
     )
     showModal(modalDialog(
       title = tags$div(
