@@ -343,6 +343,23 @@ test_that("helper.R loads successfully", {
   expect_true(exists("distabs", envir = local_env))
 })
 
+test_that("merge_translation_jsons() writes the merged file to output_dir, not into the app folder", {
+  skip_if(shiny_app_dir == "", "Shiny app directory not found")
+  skip_if_not_installed("jsonlite")
+
+  local_env <- new.env()
+  source(file.path(shiny_app_dir, "utils/helper.R"), local = local_env)
+  src <- file.path(shiny_app_dir, "www", "i18n")
+  before <- file.info(list.files(src, full.names = TRUE))[, c("size", "mtime")]
+  out <- tempfile("i18n_")
+  suppressMessages(local_env$merge_translation_jsons(dir_path = src, output_filename = "translation.json", output_dir = out))
+  merged <- jsonlite::read_json(file.path(out, "translation.json"))
+  expect_setequal(unlist(merged$languages), c("en", "ru", "tr"))
+  expect_gt(length(merged$translation), 100)
+  expect_identical(file.info(list.files(src, full.names = TRUE))[, c("size", "mtime")], before)
+  unlink(out, recursive = TRUE)
+})
+
 test_that("info_translator.R loads successfully", {
   skip_if(shiny_app_dir == "", "Shiny app directory not found")
   skip_if_not_installed("shiny")

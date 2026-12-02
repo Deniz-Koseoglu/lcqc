@@ -48,9 +48,8 @@
 #' of \eqn{R} may also be related to peak retention factors (\eqn{k_1} and \eqn{k_2}), separation factor \eqn{\alpha}, and average number of
 #' theoretical plates \eqn{\overline{N}} by the following equation (sometimes referred to as the fundamental resolution equation):
 #' \deqn{R = (\sqrt{\overline{N}}/4)\times[(\alpha-1)/\alpha]\times[k_2/(1+k_2)]}
-#' In \code{method} \code{"sepret"}, \eqn{\overline{N}} is one chromatogram-wide mean: the mean of the plate numbers
-#' (European Pharmacopoeia, half-height width) of \strong{all} peaks in all examined pairs, not only of the two peaks of a pair.
-#' The \code{"sepret"} resolution of a pair therefore also changes when other peaks are added to or removed from the pairs.
+#' In \code{method} \code{"sepret"}, \eqn{\overline{N}} is the mean of the plate numbers (European Pharmacopoeia, half-height width)
+#' of the two peaks of each pair (Meyer, 2010). When one of the two plate numbers is unavailable, the other is used.
 #'
 #' @references
 #' Meyer, V.R. (2010), \emph{Practical High-Performance Liquid Chromatography}, John Wiley & Sons, Chichester, United Kingdom.
@@ -180,7 +179,9 @@ chrom_res <- function(input, peaks1 = "all", peaks2 = "all", method = "all", ks 
     } else if(i=="sepret") {
       output[,"N1"] <- n1 <- 5.545*(tr1/wh1)^2
       output[,"N2"] <- n2 <- 5.545*(tr2/wh2)^2
-      output[,"res_seprt"] <- if(!all(is.na(c(n1,n2)))) 0.25*sqrt(mean(c(n1,n2), na.rm = TRUE))*((sf-1)/sf)*(k2/(1+k2)) else NA
+      nmean <- rowMeans(cbind(n1, n2), na.rm = TRUE)
+      nmean[is.nan(nmean)] <- NA
+      output[,"res_seprt"] <- 0.25*sqrt(nmean)*((sf-1)/sf)*(k2/(1+k2))
     }
   }
 

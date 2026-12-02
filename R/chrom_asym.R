@@ -138,12 +138,22 @@ chrom_asym <- function(input, method = "all", which_peaks = "all", show_widths =
         asyms[j] <- wvec["B10"]/wvec["A10"]
       } else if(j=="Tf") {
         asyms[j] <- (wvec["A05"]+wvec["B05"])/(2*wvec["A05"])
-      } else if(j=="tpa") {
+      }
+      #A degenerate peak (apex at its start or end) has no usable asymmetry: NA, not Inf
+      if(j %in% c("As", "Tf") && !isTRUE(is.finite(asyms[j]) && asyms[j] > 0)) asyms[j] <- NA
+      if(j=="tpa") {
         if(!is.na(hws[3,"W"]) & !is.na(ptypes[i]) & ptypes[i]=="B") {
-          tpa_out <- chrom_tpa(input = pklst[[i]], width = hws[3,"W"], accmax = c(trmax, sigmax), thres = tpa_thres, asprat = asprat,
-                               pknum = tpa_suffix, opt = optmet, print_plot = FALSE, plot_info = FALSE)
-          tpa_res <- tpa_out[["results"]]
-          plotlist[[paste0("Peak_",acc[i,"peak"])]] <- tpa_out[["Plot"]]
+          #A peak the TPA cannot model gets no TPA result (with a warning) instead of stopping the whole calculation
+          tpa_out <- tryCatch(chrom_tpa(input = pklst[[i]], width = hws[3,"W"], accmax = c(trmax, sigmax), thres = tpa_thres, asprat = asprat,
+                                        pknum = tpa_suffix, opt = optmet, print_plot = FALSE, plot_info = FALSE),
+                              error = function(e) {
+                                warning("Total Peak Analysis was not possible for peak ", acc[i,"peak"], ": ", conditionMessage(e), call. = FALSE)
+                                NULL
+                              })
+          if(!is.null(tpa_out)) {
+            tpa_res <- tpa_out[["results"]]
+            plotlist[[paste0("Peak_",acc[i,"peak"])]] <- tpa_out[["Plot"]]
+          } else tpa_res <- NA
         }  else tpa_res <- NA
 
         asyms[c(paste0(if(nchar(tpa_thres*100)==1) "W0" else "W", tpa_thres*100), "sigma", "resid_sum",
@@ -284,6 +294,9 @@ chrom_tpa <- function(input, vars = c("x","y"), width = "auto", accmax = "auto",
     ptop <- which(opt_dt[,"y"] >= max(opt_dt[,"y"], na.rm = TRUE)*0.80 & opt_dt[,"y"] <= max(opt_dt[,"y"], na.rm = TRUE)*0.90)
     err <- sum((gcurve[ptop]-opt_dt[ptop,"y"])^2, na.rm = TRUE)
     return(err)
+  }
+  if(!all(is.finite(c(sigma, llim, rlim)))) {
+    stop("the peak has no measurable width at ", thres*100, "% or 60% of its height, so no Gaussian model can be fitted", call. = FALSE)
   }
   if(opt=="nlp") {
     #Define constraint function

@@ -33,4 +33,4 @@ Onay kutusu, **8. Performans Metrikleri** modülünden kolona özgü ek metrikle
 Bu bölüm, kullanıcının raporda görüntülenecek statik bilgileri seçmesine olanak tanır; kolon seri numarası, hareketli faz, belge numarası, kalite kontrol operatörünün adı vb. Örnek yer tutucular sağlanmıştır.
 <br></br>
 #### Çıktı Ayarları
-Bu bölümde, belge başlığında görüntülenmek üzere özel bir şirket logosu (**.PNG** veya **.JPG** formatında) yüklenebilir. Kromatogramın en-boy oranı da burada seçilebilir. Son olarak, **mevcut** bir çıktı dizini seçildikten sonra rapor dışa aktarılabilir.
+Bu bölümde, belge başlığında görüntülenmek üzere özel bir şirket logosu (**.PNG** veya **.JPG** formatında) yüklenebilir. Logo yüklenmezse LCQC logosu gösterilir. Her sayfanın altındaki küçük bir not, raporu oluşturan LCQC sürümünü belirtir. Kromatogramın en-boy oranı da burada seçilebilir. Son olarak, **mevcut** bir çıktı dizini seçildikten sonra rapor dışa aktarılabilir.

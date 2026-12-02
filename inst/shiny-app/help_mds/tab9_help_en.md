@@ -43,6 +43,6 @@ This section allows the user to select static information to display in the repo
 document number, name of the quality control operator etc. Example placeholders are provided.
 <br></br>
 #### Output Settings
-In this section, a custom company logo (in **.PNG** or **.JPG** format) may be uploaded to be displayed in the document header.
+In this section, a custom company logo (in **.PNG** or **.JPG** format) may be uploaded to be displayed in the document header. If no logo is uploaded, the LCQC logo is shown. A small note at the bottom of each page names the LCQC version that generated the report.
 The aspect ratio of the chromatogram may also be chosen here. Finally, the report may be exported after selecting an **existing**
 output directory.

@@ -23,7 +23,6 @@ Imports:
     grid,
     stringr,
     fs (>= 1.6.3),
-    devtools (>= 2.4.5),
     data.table (>= 1.14.8),
     ggplot2 (>= 3.4.4),
     ggpubr (>= 0.6.0),
@@ -39,6 +38,7 @@ Imports:
     lifecycle,
     glue
 Suggests:
+    devtools (>= 2.4.5),
     callr (>= 3.7.0),
     chromConverter,
     chromote,

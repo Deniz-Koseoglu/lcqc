@@ -208,6 +208,8 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
       else if(j=="inf") 4*(tr/W60)^2
       else if(j=="AH") { if(isTRUE(is.finite(pa[i]) && pa[i] > 0)) 2*pi*((tr*H/pa[i]))^2 else NA } #(no usable area: NA, not Inf)
       else if(j=="EMG") 41.7*((tr/W10)^2/((B10/A10)+1.25))
+      #A degenerate peak (zero height or width) has no usable plate number: NA, not 0 or Inf
+      if(!isTRUE(is.finite(n_temp) && n_temp > 0)) ns[paste0("N_",j)] <- NA
     }
 
     #If requisite values are provided, calculate HETP and reduced plate height

@@ -1,6 +1,11 @@
 {
   "translation": [
     {
+      "en": "Total Peak Analysis (TPA) was not possible for these peaks (no Gaussian model could be fitted):",
+      "ru": "Полный анализ пиков (TPA) невозможен для этих пиков (не удалось подобрать гауссову модель):",
+      "tr": "Bu pikler için Toplam Pik Analizi (TPA) yapılamadı (Gauss modeli uydurulamadı):"
+    },
+    {
       "en": "Calculating Peak Symmetry",
       "ru": "Расчет симметрии пиков",
       "tr": "Pik Simetrisi Hesaplanıyor"

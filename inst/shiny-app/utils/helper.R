@@ -144,13 +144,20 @@ merge_translation_jsons <- function(
     output_filename = "translation.json",
     exclude_files = output_filename,
     special_keys = c("cultural_date_format", "languages"),
-    verbose = FALSE # New parameter: to show outputs
+    verbose = FALSE, # New parameter: to show outputs
+    output_dir = dir_path # Where the merged file is written (the app uses a temp folder: the install may be read-only)
 ) {
     # Ensure dir_path ends with a slash
     if (!endsWith(dir_path, "/")) {
         dir_path <- paste0(dir_path, "/")
     }
-    output_filepath <- paste0(dir_path, output_filename)
+    if (!endsWith(output_dir, "/")) {
+        output_dir <- paste0(output_dir, "/")
+    }
+    dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
+    output_filepath <- paste0(output_dir, output_filename)
+    # Special keys are read from the merged file shipped next to the per-tab JSONs
+    source_filepath <- paste0(dir_path, output_filename)
     if (verbose) {
         print(paste0("merge_translation_jsons is running. Output file: ", output_filepath)) # Debug print
     }
@@ -178,9 +185,9 @@ merge_translation_jsons <- function(
         languages = list("en", "ru", "tr")
     )
     special_key_values <- list()
-    if (file.exists(output_filepath)) {
+    if (file.exists(source_filepath)) {
         tryCatch({
-            current_main_json <- jsonlite::read_json(output_filepath, simplifyVector = FALSE)
+            current_main_json <- jsonlite::read_json(source_filepath, simplifyVector = FALSE)
             for (key in special_keys) {
                 if (!is.null(current_main_json[[key]])) {
                     special_key_values[[key]] <- current_main_json[[key]]
@@ -203,7 +210,7 @@ merge_translation_jsons <- function(
     # single key appearing twice if the same key was (accidentally)
     # placed in multiple per-tab JSONs.
     all_files <- list.files(dir_path, pattern = "\\.json$", full.names = TRUE)
-    files_to_merge <- setdiff(all_files, output_filepath)
+    files_to_merge <- setdiff(all_files, c(output_filepath, source_filepath))
     merged_translation_list <- list()
     existing_lookup <- list()
     if (verbose) {

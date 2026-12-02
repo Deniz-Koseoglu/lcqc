@@ -62,9 +62,8 @@ by other methods.
 of \eqn{R} may also be related to peak retention factors (\eqn{k_1} and \eqn{k_2}), separation factor \eqn{\alpha}, and average number of
 theoretical plates \eqn{\overline{N}} by the following equation (sometimes referred to as the fundamental resolution equation):
 \deqn{R = (\sqrt{\overline{N}}/4)\times[(\alpha-1)/\alpha]\times[k_2/(1+k_2)]}
-In \code{method} \code{"sepret"}, \eqn{\overline{N}} is one chromatogram-wide mean: the mean of the plate numbers
-(European Pharmacopoeia, half-height width) of \strong{all} peaks in all examined pairs, not only of the two peaks of a pair.
-The \code{"sepret"} resolution of a pair therefore also changes when other peaks are added to or removed from the pairs.
+In \code{method} \code{"sepret"}, \eqn{\overline{N}} is the mean of the plate numbers (European Pharmacopoeia, half-height width)
+of the two peaks of each pair (Meyer, 2010). When one of the two plate numbers is unavailable, the other is used.
 }
 \examples{
 \dontrun{

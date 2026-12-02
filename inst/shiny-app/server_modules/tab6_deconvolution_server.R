@@ -277,60 +277,122 @@ deconvolution_server <- function(id, sync, config, i18n) {
         }
       }
 
-      process_deconvolution <- function(data, method, crit_w, modres, optmet, reprs_emg, peak_ids = NULL) {
-        if (is.null(data)) {
-          showNotification(i18n_r()$t("No integration data available. Please perform integration first."), type = "warning")
-          return(NULL)
-        }
-        # EMG representation: 'emg1' or 'emg2' (settings saved by earlier
-        # versions of the app may hold 'exact' / 'approx')
-        if (identical(reprs_emg, "exact")) reprs_emg <- "emg1"
-        if (identical(reprs_emg, "approx")) reprs_emg <- "emg2"
-        if (is.null(reprs_emg) || !reprs_emg %in% c("emg1", "emg2")) reprs_emg <- "emg1"
-        reprs_param <- c(emg = reprs_emg)
-
-        # Use tryCatch to handle potential errors during the deconvolution process.
-        # The progress lines of the fit ('... peak group N ...') are kept, so
-        # that a failure can name the peaks of the group that failed.
-        icf_log <- character(0)
-        log_con <- textConnection("icf_log", "w", local = TRUE)
-        sink(log_con)
-        processing_results <- tryCatch(
-          withCallingHandlers(
-            {
-              crit_w_val <- if (isTRUE(input$auto_crit_width_decon)) "auto" else as.numeric(input$manual_width_decon)
-
-              chrom_icf(
-                input = data,
-                method = method,
-                crit_w = crit_w_val,
-                optmet = optmet,
-                reprs = reprs_param, # Pass the constructed reprs_param
-                modres = modres,
-                plotset = "make" # Always make the plot for display
-              )
-            },
-            warning = function(w) {
-              invokeRestart("muffleWarning") # Muffle warnings but let code continue
-            }
-          ),
-          error = function(e) e
-        )
-        sink()
-        close(log_con)
-
-        if (inherits(processing_results, "error")) {
-          grp_line <- utils::tail(grep("peak group [0-9]+", icf_log, value = TRUE), 1)
-          grp <- if (length(grp_line)) suppressWarnings(as.numeric(sub(".*peak group ([0-9]+).*", "\\1", grp_line))) else NA
-          pe <- data$results$Peak_Extents
-          pks <- if (!is.na(grp) && !is.null(pe) && "group" %in% colnames(pe)) pe$peak[pe$group == grp] else integer(0)
-          if (length(pks) > 0 && !is.null(peak_ids)) pks <- peak_ids[pks]
-          showNotification(decon_failed_text(processing_results, pks), type = "error", duration = NULL) # Show persistent error
-          return(NULL)
-        }
-
-        processing_results
+      # The deconvolution runs in a separate R process (callr), so the app stays
+      # responsive: a dialog shows the progress of the fits and a Cancel button
+      # stops the process. The package is loaded in that process the same way
+      # as here (installed, or from the source folder under devtools::load_all).
+      start_icf_job <- function(args) {
+        pkg_path <- getNamespaceInfo("lcqc", "path")
+        from_source <- file.exists(file.path(pkg_path, "R", "chrom_icf.R"))
+        callr::r_bg(function(args, pkg_path, from_source) {
+          if (from_source) pkgload::load_all(pkg_path, quiet = TRUE) else suppressPackageStartupMessages(library(lcqc))
+          withCallingHandlers(do.call(lcqc::chrom_icf, args), warning = function(w) invokeRestart("muffleWarning"))
+        }, args = list(args = args, pkg_path = pkg_path, from_source = from_source),
+        libpath = .libPaths(), stdout = "|", stderr = "|", supervise = TRUE)
       }
+
+      # Number of model fits chrom_icf() will run (one per peak group, model
+      # and optimizer); chrom_icf() prints one 'Optimizing curve fitting' line
+      # at the start of each fit, which is how the progress is followed.
+      count_icf_fits <- function(data, method, optmet, modres) {
+        pe <- data$results$Peak_Extents
+        if (is.null(pe) || !"group" %in% colnames(pe)) return(0)
+        sizes <- table(pe$group)
+        ngrp <- sum(sizes >= 2 & sizes <= 5) + if (isTRUE(modres)) sum(sizes == 1) else 0
+        nmod <- if (any(method %in% "all")) 4 else length(setdiff(method, "all"))
+        nopt <- if (any(optmet %in% "all")) 4 else length(setdiff(optmet, "all"))
+        ngrp * nmod * nopt
+      }
+
+      decon_job <- reactiveVal(NULL)       # the running job (an environment), or NULL
+      decon_progress <- reactiveVal(NULL)  # list(done =, total =) for the dialog
+
+      output$decon_progress_ui <- renderUI({
+        p <- decon_progress()
+        req(p)
+        pct <- if (p$total > 0) round(100 * min(p$done, p$total) / p$total) else 0
+        tagList(
+          tags$div(class = "progress", style = "margin-bottom: 8px;",
+                   tags$div(class = "progress-bar progress-bar-striped active", role = "progressbar",
+                            style = paste0("width: ", max(pct, 3), "%;"))),
+          tags$p(if (p$total > 0) sprintf(i18n_r()$t("Model fit %d of %d"), min(max(p$done, 1), p$total), p$total)
+                 else i18n_r()$t("Performing deconvolution"))
+        )
+      })
+
+      show_decon_dialog <- function() {
+        showModal(modalDialog(
+          title = i18n_r()$t("Applying Deconvolution"),
+          uiOutput(ns("decon_progress_ui")),
+          footer = actionButton(ns("cancel_deconvolution"), i18n_r()$t("Cancel"), icon = icon("stop"), class = "btn-danger"),
+          easyClose = FALSE, size = "s"
+        ))
+      }
+
+      # Results of a finished job: the peak IDs are mapped back to the
+      # original ones when peaks were excluded
+      finish_decon_job <- function(job) {
+        res <- tryCatch(job$proc$get_result(), error = function(e) e)
+        if (inherits(res, "error")) {
+          err <- if (inherits(res$parent, "error")) res$parent else res
+          grp_line <- utils::tail(grep("peak group [0-9]+", strsplit(job$log, "\n", fixed = TRUE)[[1]], value = TRUE), 1)
+          grp <- if (length(grp_line)) suppressWarnings(as.numeric(sub(".*peak group ([0-9]+).*", "\\1", grp_line))) else NA
+          pe <- job$data$results$Peak_Extents
+          pks <- if (!is.na(grp) && !is.null(pe) && "group" %in% colnames(pe)) pe$peak[pe$group == grp] else integer(0)
+          if (length(pks) > 0 && !is.null(job$original_peak_ids)) pks <- job$original_peak_ids[pks]
+          showNotification(decon_failed_text(err, pks), type = "error", duration = NULL)
+          return(NULL)
+        }
+        if (!is.null(job$original_peak_ids)) {
+          if (!is.null(res$integ_res) && "peak" %in% colnames(res$integ_res)) {
+            peak_indices <- res$integ_res$peak
+            if (all(peak_indices >= 1 & peak_indices <= length(job$original_peak_ids))) {
+              res$integ_res$peak <- job$original_peak_ids[peak_indices]
+            }
+          }
+          res$original_peak_ids <- job$original_peak_ids
+        }
+        showNotification(i18n_r()$t("Deconvolution completed successfully."), type = "message")
+        res
+      }
+
+      # Follows the running job: progress from its output, results when it ends
+      observe({
+        job <- decon_job()
+        req(job)
+        invalidateLater(500)
+        out <- tryCatch(job$proc$read_output(), error = function(e) "")
+        if (nzchar(out)) job$log <- paste0(job$log, out)
+        decon_progress(list(done = lengths(regmatches(job$log, gregexpr("Optimizing curve fitting", job$log, fixed = TRUE))),
+                            total = job$total))
+        if (!job$proc$is_alive()) {
+          rest <- tryCatch(job$proc$read_all_output(), error = function(e) "")
+          job$log <- paste0(job$log, rest)
+          decon_job(NULL)
+          removeModal()
+          result <- tryCatch(finish_decon_job(job), error = function(e) {
+            showNotification(decon_failed_text(e), type = "error", duration = NULL)
+            NULL
+          })
+          sync$deconvolution$outputs <- result
+          sync$deconvolution$completed <- !is.null(result)
+        }
+      })
+
+      observeEvent(input$cancel_deconvolution, {
+        job <- decon_job()
+        if (is.null(job)) return()
+        try(job$proc$kill(), silent = TRUE)
+        decon_job(NULL)
+        removeModal()
+        showNotification(i18n_r()$t("Deconvolution was cancelled."), type = "warning")
+      })
+
+      # A job still running when the window closes is stopped
+      session$onSessionEnded(function() {
+        job <- isolate(decon_job())
+        if (!is.null(job)) try(job$proc$kill(), silent = TRUE)
+      })
 
       # Function for styling progress messages
       incProgress_styling <- function(stage) {
@@ -356,19 +418,21 @@ deconvolution_server <- function(id, sync, config, i18n) {
         sync$deconvolution$completed <- FALSE
       }, ignoreNULL = FALSE)
 
-      # Apply Deconvolution: an error never ends the session; it is shown as
-      # a notification and the tab is left without results.
+      # Apply Deconvolution: starts the background job (see start_icf_job). An
+      # error never ends the session; it is shown as a notification and the tab
+      # is left without results.
       observeEvent(input$apply_deconvolution, {
-        result <- tryCatch(apply_deconvolution_now(), error = function(e) {
+        if (!is.null(decon_job())) return()   # one job at a time
+        tryCatch(apply_deconvolution_now(), error = function(e) {
           if (inherits(e, "shiny.silent.error")) stop(e)
+          removeModal()
           showNotification(decon_failed_text(e), type = "error", duration = NULL)
-          NULL
+          sync$deconvolution$outputs <- NULL
+          sync$deconvolution$completed <- FALSE
         })
-        sync$deconvolution$outputs <- result
-        sync$deconvolution$completed <- !is.null(result)
       })
 
-      # Runs the deconvolution for the Apply button (see above)
+      # Prepares the data and starts the deconvolution for the Apply button
       apply_deconvolution_now <- function() {
         # Defensive guard. The wrapper-div disable above should prevent
         # the click, but a savvy user could re-enable in DevTools or
@@ -378,15 +442,19 @@ deconvolution_server <- function(id, sync, config, i18n) {
             i18n_r()$t("Cannot apply deconvolution: one or more parameters are out of range."),
             type = "error", duration = 5
           )
-          return(NULL)
+          return(invisible(NULL))
         }
 
         input_data_for_deconvolution <- sync$peak_detection$outputs
+        if (is.null(input_data_for_deconvolution)) {
+          showNotification(i18n_r()$t("No integration data available. Please perform integration first."), type = "warning")
+          return(invisible(NULL))
+        }
 
         # Filter out excluded peaks from peak detection outputs
         excl_peaks <- sync$peak_detection$excluded_peaks
         original_peak_ids <- NULL
-        if (!is.null(excl_peaks) && length(excl_peaks) > 0 && !is.null(input_data_for_deconvolution)) {
+        if (!is.null(excl_peaks) && length(excl_peaks) > 0) {
           if (!is.null(input_data_for_deconvolution$results$Peak_Extents)) {
             pe <- input_data_for_deconvolution$results$Peak_Extents
             # Filter to only include non-excluded peaks
@@ -422,58 +490,30 @@ deconvolution_server <- function(id, sync, config, i18n) {
           }
         }
 
-        withProgress(message = incProgress_styling(i18n_r()$t("Applying Deconvolution")), value = 0, {
-          incProgress(0.2, detail = incProgress_styling(i18n_r()$t("Preparing data")))
+        method <- input$deconvolution_method
+        crit_w <- if (isTRUE(input$auto_crit_width_decon)) "auto" else as.numeric(input$manual_width_decon)
+        modres <- input$deconvolution_modres
+        optmet <- input$deconvolution_optmet
+        # EMG representation: 'emg1' or 'emg2' (settings saved by earlier
+        # versions of the app may hold 'exact' / 'approx')
+        reprs_emg <- input$deconvolution_reprs_emg
+        if (identical(reprs_emg, "exact")) reprs_emg <- "emg1"
+        if (identical(reprs_emg, "approx")) reprs_emg <- "emg2"
+        if (is.null(reprs_emg) || !reprs_emg %in% c("emg1", "emg2")) reprs_emg <- "emg1"
 
-          method <- input$deconvolution_method
-          crit_w <- if (isTRUE(input$auto_crit_width_decon)) "auto" else as.numeric(input$manual_width_decon)
-          modres <- input$deconvolution_modres
-          optmet <- input$deconvolution_optmet
-          reprs_emg <- input$deconvolution_reprs_emg
-
-
-          incProgress(0.4, detail = incProgress_styling(i18n_r()$t("Performing deconvolution")))
-          result <- process_deconvolution(
-            data = input_data_for_deconvolution,
-            method = method,
-            crit_w = crit_w,
-            modres = modres,
-            optmet = optmet,
-            reprs_emg = reprs_emg,
-            peak_ids = original_peak_ids
-          )
-          incProgress(0.8, detail = incProgress_styling(i18n_r()$t("Generating outputs")))
-          Sys.sleep(1)
-
-          # Map sequential peak IDs back to original peak IDs if we filtered
-          if (!is.null(result) && !is.null(original_peak_ids)) {
-            # Map integ_res peak IDs - ensure indices are within bounds
-            if (!is.null(result$integ_res) && "peak" %in% colnames(result$integ_res)) {
-              peak_indices <- result$integ_res$peak
-              # Only map if all indices are valid (within bounds of original_peak_ids)
-              if (all(peak_indices >= 1 & peak_indices <= length(original_peak_ids))) {
-                result$integ_res$peak <- original_peak_ids[peak_indices]
-              }
-            }
-            # Store original_peak_ids in result for plot label mapping
-            result$original_peak_ids <- original_peak_ids
-          }
-
-          if (!is.null(result)) {
-            # Mark deconvolution as completed in sync
-            sync$deconvolution$completed <- TRUE
-            showNotification(i18n_r()$t("Deconvolution completed successfully."), type = "message")
-          } else {
-            sync$deconvolution$completed <- FALSE # Mark as failed
-            # Error notification already handled by process_deconvolution
-          }
-
-          result
-        })
+        args <- list(input = input_data_for_deconvolution, method = method, crit_w = crit_w, optmet = optmet,
+                     reprs = c(emg = reprs_emg), modres = modres, plotset = "make")
+        job <- new.env()
+        job$data <- input_data_for_deconvolution
+        job$original_peak_ids <- original_peak_ids
+        job$total <- count_icf_fits(input_data_for_deconvolution, method, optmet, modres)
+        job$log <- ""
+        decon_progress(list(done = 0, total = job$total))
+        show_decon_dialog()
+        job$proc <- start_icf_job(args)
+        decon_job(job)
+        invisible(NULL)
       }
-
-
-
 
       output$deconvolution_plot1 <- renderPlotly({
         req(sync$deconvolution$outputs) # Require outputs from deconvolution

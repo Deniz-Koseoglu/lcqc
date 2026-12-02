@@ -2,7 +2,7 @@ export_server <- function(id, sync, export_button_input, i18n) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
-    current_expath <- reactiveVal(getwd()) # Initialize reactive value for export path
+    current_expath <- reactiveVal(normalizePath("~")) # Initialize reactive value for export path (home folder, never the app folder)
     restoring_path <- reactiveVal(FALSE)   # Flag to prevent overwriting during restore
 
     # Handle directory selection for export path
@@ -28,18 +28,18 @@ export_server <- function(id, sync, export_button_input, i18n) {
       }
     }, ignoreInit = TRUE)
 
-    # Reset export path to working directory
+    # Reset export path to the home folder
     observeEvent(input$reset_export_path, {
-      wd <- getwd()
+      wd <- normalizePath("~")
       current_expath(wd)
       updateTextInput(session, "export_path", value = wd)
     }, ignoreInit = TRUE)
 
-    # Disable Reset button when current path is already the working directory
+    # Disable Reset button when current path is already the home folder
     observe({
       # Normalize paths for comparison (handles trailing slashes, etc.)
       current_path <- normalizePath(current_expath(), winslash = "/", mustWork = FALSE)
-      working_dir <- normalizePath(getwd(), winslash = "/", mustWork = FALSE)
+      working_dir <- normalizePath("~", winslash = "/", mustWork = FALSE)
       is_at_wd <- identical(current_path, working_dir)
       shinyjs::toggleState("reset_export_path", condition = !is_at_wd)
     })
@@ -56,7 +56,7 @@ export_server <- function(id, sync, export_button_input, i18n) {
         # Update Reset button state after path is restored
         shinyjs::delay(50, {
           current_path <- normalizePath(current_expath(), winslash = "/", mustWork = FALSE)
-          working_dir <- normalizePath(getwd(), winslash = "/", mustWork = FALSE)
+          working_dir <- normalizePath("~", winslash = "/", mustWork = FALSE)
           is_at_wd <- identical(current_path, working_dir)
           shinyjs::toggleState("reset_export_path", condition = !is_at_wd)
         })

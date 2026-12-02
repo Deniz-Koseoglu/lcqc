@@ -1324,8 +1324,18 @@ grp_pks <- function(lbt, rbt, reclass = NA) {
           if(all(reclass[i,c("lb_type", "rb_type")] %in% "B")) reclass[i,"ptype"] <- "B"
           if(i==length(rbt)-1 & all(reclass[i+1,c("lb_type", "rb_type")] %in% "B")) reclass[i+1, "ptype"] <- "B"
         }
+      } else if(class_cond) {
+        #A boundary shared by two neighbouring peaks is never a baseline boundary: the signal does not return to the
+        #baseline there (e.g. a peak whose ApexTrack end is the start of a shoulder or round peak found later)
+        if(isTRUE(reclass[i,"rb_type"] == "B")) reclass[i,"rb_type"] <- "F"
+        if(isTRUE(reclass[i+1,"lb_type"] == "B")) reclass[i+1,"lb_type"] <- "F"
       }
       grp_vec <- append(grp_vec, ifelse(i==length(rbt)-1, rep(cur_grp,2), cur_grp))
+    }
+    #A peak with a fused boundary is not baseline-resolved
+    if(class_cond) {
+      demote <- which(reclass[,"ptype"] %in% "B" & !(reclass[,"lb_type"] %in% "B" & reclass[,"rb_type"] %in% "B"))
+      if(length(demote)) reclass[demote,"ptype"] <- "F"
     }
     return(list(group = grp_vec, pclass = reclass))
   }

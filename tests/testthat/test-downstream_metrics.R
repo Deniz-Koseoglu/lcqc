@@ -617,11 +617,36 @@ test_that("tab 6 deconvolves with a peak inside a fused group excluded, and a ne
     sync$peak_detection$excluded_peaks <- inner
     fix4d_echo(e, session)
     session$setInputs(apply_deconvolution = 1); fix4d_echo(e, session)
+    #The deconvolution runs in a background R process: advance the app's clock until it has finished
+    for(k in 1:600) { if(isTRUE(sync$deconvolution$completed) || !is.null(sync$deconvolution$outputs)) break; Sys.sleep(0.2); session$elapse(600) }
+    fix4d_echo(e, session)
     expect_false(any(grepl("^\\[error\\]", e$notes)))
     expect_true(isTRUE(sync$deconvolution$completed))
     expect_equal(sort(sync$deconvolution$outputs$integ_res$peak), setdiff(det$results$Peak_Extents$peak, inner))
     sync$peak_detection$excluded_peaks <- integer(0); fix4d_echo(e, session)
     expect_null(sync$deconvolution$outputs)
     expect_false(isTRUE(sync$deconvolution$completed))
+  }))
+})
+
+test_that("tab 6 runs the deconvolution in the background, and Cancel stops it without results", {
+  e <- fix4d_module_env("server_modules/tab6_deconvolution_server.R")
+  det <- fix4d_detect(lcqc::exlc1)
+  sync <- fix4d_sync()
+  fix4d_q(shiny::testServer(e$deconvolution_server, args = fix4d_args(sync), {
+    session$setInputs(deconvolution_method = "all", deconvolution_optmet = "all", auto_crit_width_decon = TRUE,
+                      deconvolution_modres = FALSE, deconvolution_reprs_emg = "emg1")
+    sync$peak_detection$outputs <- det
+    fix4d_echo(e, session)
+    session$setInputs(apply_deconvolution = 1); fix4d_echo(e, session)
+    #the app is not blocked: the job is running and the tab has no results yet
+    expect_false(isTRUE(sync$deconvolution$completed))
+    Sys.sleep(1); session$elapse(600)
+    session$setInputs(cancel_deconvolution = 1); fix4d_echo(e, session)
+    for(k in 1:10) { Sys.sleep(0.2); session$elapse(600) }
+    expect_null(sync$deconvolution$outputs)
+    expect_false(isTRUE(sync$deconvolution$completed))
+    expect_false(any(grepl("^\\[error\\]", e$notes)))
+    expect_false(session$isClosed())
   }))
 })

@@ -105,6 +105,7 @@ spec_width <- page_text_width * (spec_prop / 100) * (1 - gap_fraction)
 <!-- [footheight=30pt] -->
 
 \rofoot{Document Number:\\ `r tpars[["dnum"]]`}
+\cofoot{\raisebox{-2.6\baselineskip}{\textcolor{gray}{\tiny Generated with LCQC `r tpars[["lcqc_ver"]]`}}}
 
 <!-- [footheight=30pt] -->
 

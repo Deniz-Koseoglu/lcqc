@@ -1,6 +1,16 @@
 {
   "translation": [
     {
+      "en": "Model fit %d of %d",
+      "ru": "Подгонка модели %d из %d",
+      "tr": "Model uydurma %d / %d"
+    },
+    {
+      "en": "Deconvolution was cancelled.",
+      "ru": "Деконволюция отменена.",
+      "tr": "Dekonvolüsyon iptal edildi."
+    },
+    {
       "en": "Applying Deconvolution",
       "ru": "Применение деконволюции",
       "tr": "Dekonvolüsyon Uygulanıyor"

@@ -36,7 +36,7 @@ export_modal_ui <- function(id,i18n) {
               choices = c("PNG" = "png", "PDF" = "pdf"),
               selected = "png"
             ),
-            textInput(ns("export_path"), i18n$t("Export Directory"), value = getwd()),
+            textInput(ns("export_path"), i18n$t("Export Directory"), value = normalizePath("~")),
             tags$div(
               style = "display: flex; gap: 8px; align-items: center;",
               shinyDirButton(
@@ -48,7 +48,7 @@ export_modal_ui <- function(id,i18n) {
                 i18n$t("Reset"),
                 class = "btn-default",
                 icon = icon("rotate-left"),
-                title = i18n$t("Reset to working directory")
+                title = i18n$t("Reset to home folder")
               )
             )
           )

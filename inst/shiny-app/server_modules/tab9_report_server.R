@@ -460,7 +460,7 @@ report_server <- function(id, sync, config, i18n) {
         i18n_r()$t("Reset"),
         class = "btn-default",
         icon = icon("rotate-left"),
-        title = i18n_r()$t("Reset to working directory")
+        title = i18n_r()$t("Reset to home folder")
       )
     )})
 
@@ -764,9 +764,9 @@ report_server <- function(id, sync, config, i18n) {
       updateTextInput(session, "expath", value = path)
     })
 
-    # Reset export directory to working directory
+    # Reset export directory to the home folder
     observeEvent(input$reset_expath, {
-      updateTextInput(session, "expath", value = getwd())
+      updateTextInput(session, "expath", value = normalizePath("~"))
     })
 
 
@@ -1058,7 +1058,7 @@ report_server <- function(id, sync, config, i18n) {
           NA # Pass NA if not available or unchecked
         },
         mets = selected_metrics(), # Use the reactive value
-        extmets = selected_additional_metrics(), # Use the reactive value
+        exmets = selected_additional_metrics(), # Use the reactive value
         add_tpa = input$add_tpa,
         expath = current_expath, # Use the validated path
         asprat = input$asprat,

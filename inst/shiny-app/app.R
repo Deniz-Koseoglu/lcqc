@@ -98,9 +98,11 @@ version <- as.character(packageVersion("lcqc"))
 # the title) — see server-side observeEvent(input$show_about, ...).
 lib_name <- "LCQC"
 html_title <- lib_name  # kept for any legacy references
-merge_translation_jsons(dir_path = "./www/i18n/", output_filename = "translation.json")
+# The merged file goes to this R session's temp folder: the app folder may be read-only (desktop install)
+i18n_dir <- file.path(tempdir(), "lcqc-i18n")
+merge_translation_jsons(dir_path = "./www/i18n/", output_filename = "translation.json", output_dir = i18n_dir)
 
-i18n <- Translator$new(translation_json_path = "./www/i18n/translation.json")
+i18n <- Translator$new(translation_json_path = file.path(i18n_dir, "translation.json"))
 i18n$use_js() #This needs to be called in order for live translation to work in the dashboard header (or anywhere else)
 
 # i18n <- Translator$new(translation_json_path = system.file("shiny-app", "www","i18n","translation.json", package = "lcqc"))
@@ -331,23 +333,11 @@ ui <- fluidPage(
     # the ENTIRE dashboard DOM on every open — ~2s per help modal on this all-tabs-in-DOM app. We
     # switch observe_helpers to withMathJax = FALSE (see server) and instead typeset with KaTeX,
     # scoped to the modal element only (near-instant). KaTeX is loaded app-wide and cached.
-    tags$link(
-      rel = "stylesheet",
-      href = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css",
-      integrity = "sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV",
-      crossorigin = "anonymous"
-    ),
-    tags$script(
-      src = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js",
-      integrity = "sha384-XjKyOOlGwcjNTAIQHIpgOno0Hl1YQqzUOEleOLALmuqehneUG+vnGctmUb0ZY0l8",
-      crossorigin = "anonymous"
-    ),
-    # auto-render extension — no integrity hash so a CDN sub-resource mismatch can't silently block
-    # it; worst case math just doesn't render and the modal still opens.
-    tags$script(
-      src = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js",
-      crossorigin = "anonymous"
-    ),
+    # Served from the app's own www/katex (KaTeX 0.16.9, MIT, same files as supeRcrit's) so equations
+    # also render offline and behind proxies (desktop build).
+    tags$link(rel = "stylesheet", href = "katex/katex.min.css"),
+    tags$script(src = "katex/katex.min.js"),
+    tags$script(src = "katex/contrib/auto-render.min.js"),
     # Typeset math ONLY inside a modal as it opens, scoped to e.target (the .modal element), so it is
     # near-instant instead of MathJax walking the whole dashboard. Delimiters mirror MathJax's defaults
     # ($$ / \[ display, \( inline). Single '$' is intentionally omitted — it was never enabled under the

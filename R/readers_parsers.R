@@ -231,16 +231,16 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
 
   #Retrieve various variables
   if(sep=="auto") sep <- if(!any(mode %in% "gcms")) substr(x[2], 17, 17) else substr(x[2], 15, 15)
-  headings <- grep("\\[*\\]", x)
+  headings <- grep("\\[*\\]", x, useBytes = TRUE)
   #An export that ends within its header sections, before any section with data (e.g. a copy cut short), is damaged
   secs <- trimws(grep("^\\[.*\\][[:space:]]*$", x, value = TRUE, useBytes = TRUE))
   if(length(secs) && secs[length(secs)] %in% c("[Header]", "[File Information]", "[Sample Information]", "[Option Information]",
                                                "[Original Files]", "[File Description]", "[Configuration]")) {
     damaged("the file ends in its header, before the sections with the data")
   }
-  peaktab_idx <- grep(tags["ptab"], x)
-  chrom_idx <- grep(tags["chrom"], x)
-  simtab_idx <- grep(tags["simtab"], x)
+  peaktab_idx <- grep(tags["ptab"], x, useBytes = TRUE)
+  chrom_idx <- grep(tags["chrom"], x, useBytes = TRUE)
+  simtab_idx <- grep(tags["simtab"], x, useBytes = TRUE)
 
   #Vector to store channel names (wavelengths and m/z for LC and GC-MS)
   chanvec <- c()
@@ -412,6 +412,10 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
          !(length(secs) && secs[length(secs)] %in% c("[PDA 3D]", "[Fraction Collection Report]", "[MS Spectrum]"))) {
         damaged("the file ends in the middle of a line, before its chromatograms")
       }
+    }
+    #A similarity table cut before its column names is a damaged file (checked again where the table is read)
+    if(simtable & mode == "gcms" & length(simtab_idx)>0 && length(x) <= simtab_idx[1]+1) {
+      damaged(paste0("the file ends in the section ", x[simtab_idx[1]], " before its column names"))
     }
     if (!ptable & !simtable) stop("Chromatogram not found!") else warning("Chromatogram not found!")
     chromlst <- "No chromatogram was found."

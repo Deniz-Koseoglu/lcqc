@@ -524,15 +524,29 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
         tryCatch(
           {
             print(selected_peaks)
-            results <- chrom_asym(
-              input = input_data,
-              method = selected_methods,
-              which_peaks = selected_peaks,
-              crit_w = critical_width,
-              show_widths = show_widths,
-              optmet = optimization_method,
-              plotset = "make"
+            no_tpa <- character()
+            results <- withCallingHandlers(
+              chrom_asym(
+                input = input_data,
+                method = selected_methods,
+                which_peaks = selected_peaks,
+                crit_w = critical_width,
+                show_widths = show_widths,
+                optmet = optimization_method,
+                plotset = "make"
+              ),
+              warning = function(w) {
+                m <- conditionMessage(w)
+                if (startsWith(m, "Total Peak Analysis was not possible for peak ")) {
+                  no_tpa <<- c(no_tpa, sub("^Total Peak Analysis was not possible for peak ([^:]+):.*$", "\\1", m))
+                  invokeRestart("muffleWarning")
+                }
+              }
             )
+            if (length(no_tpa)) {
+              showNotification(paste(i18n_r()$t("Total Peak Analysis (TPA) was not possible for these peaks (no Gaussian model could be fitted):"),
+                                     paste(no_tpa, collapse = ", ")), type = "warning", duration = 8)
+            }
             incProgress(0.8, detail = incProgress_styling(i18n_r()$t("Creating output")))
             Sys.sleep(1)
             symmetry_results(results)

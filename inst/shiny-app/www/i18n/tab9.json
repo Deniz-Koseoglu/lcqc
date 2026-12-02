@@ -336,9 +336,9 @@
       "tr": "Sıfırla"
     },
     {
-      "en": "Reset to working directory",
-      "ru": "Сбросить в рабочий каталог",
-      "tr": "Çalışma dizinine sıfırla"
+      "en": "Reset to home folder",
+      "ru": "Сбросить в домашнюю папку",
+      "tr": "Ana klasöre sıfırla"
     },
     {
       "en": "names entered",

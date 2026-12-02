@@ -9,3 +9,4 @@
 ^lcqc_.*\.tar\.gz$
 (^|/)Rplots\.pdf$
 \.stackdump$
+^desktop$

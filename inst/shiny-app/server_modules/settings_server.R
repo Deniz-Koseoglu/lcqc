@@ -731,11 +731,6 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
       )
     })
 
-    user_settings_dir <- file.path(system.file("shiny-app", "config", package = "lcqc"), "user_settings")
-    if (!dir.exists(user_settings_dir)) {
-      dir.create(user_settings_dir, recursive = TRUE)
-    }
-
     # observeEvent(input$confirm_save, {
     #   req(input$save_settings_name)
     #   settings_name <- trimws(input$save_settings_name)

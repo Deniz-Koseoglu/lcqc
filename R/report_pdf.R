@@ -12,7 +12,7 @@
            bn = "Batch Number:", mp = "Mobile Phase:", bp = "Back Pressure:", flow = "Flow Rate:",
            temp = "Temperature:", inj = "Injection Volume:", tmix = "Test Mix:", obs = "Observed Values",
            spec = "Specification", colmets = "Column-Specific Metrics", tpa = "Total Peak Analysis (TPA)",
-           page = "Page %d of %d", cont = "continued", peak = "Peak"),
+           page = "Page %d of %d", cont = "continued", peak = "Peak", gen = "Generated with LCQC %s"),
     ru = c(
            title1 = "\u041e\u0442\u0447\u0451\u0442 \u043e \u043f\u0440\u043e\u0438\u0437\u0432\u043e\u0434\u0438\u0442\u0435\u043b\u044c\u043d\u043e\u0441\u0442\u0438",
            title2 = "\u0416\u0425-\u043a\u043e\u043b\u043e\u043d\u043a\u0438",
@@ -36,7 +36,8 @@
            colmets = "\u0421\u043f\u0435\u0446\u0438\u0444\u0438\u0447\u0435\u0441\u043a\u0438\u0435 \u043c\u0435\u0442\u0440\u0438\u043a\u0438 \u043a\u043e\u043b\u043e\u043d\u043a\u0438",
            tpa = "\u041f\u043e\u043b\u043d\u044b\u0439 \u0430\u043d\u0430\u043b\u0438\u0437 \u043f\u0438\u043a\u043e\u0432 (TPA)",
            page = "\u0421\u0442\u0440\u0430\u043d\u0438\u0446\u0430 %d \u0438\u0437 %d",
-           cont = "\u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0435\u043d\u0438\u0435", peak = "\u041f\u0438\u043a"),
+           cont = "\u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0435\u043d\u0438\u0435", peak = "\u041f\u0438\u043a",
+           gen = "\u0421\u043e\u0437\u0434\u0430\u043d\u043e \u0432 LCQC %s"),
     tr = c(title1 = "LC Kolon", title2 = "Performans Raporu", oper = "Operat\u00f6r:",
            shipped = "Bu kolon \u015fu ortamda g\u00f6nderilmektedir:", docnum = "Belge Numaras\u0131:",
            prod = "\u00dcr\u00fcn Bilgileri", method = "Analitik Y\u00f6ntem", sn = "Seri Numaras\u0131:",
@@ -45,7 +46,7 @@
            temp = "S\u0131cakl\u0131k:", inj = "Enjeksiyon Hacmi:", tmix = "Test Kar\u0131\u015f\u0131m\u0131:",
            obs = "G\u00f6zlemlenen De\u011ferler", spec = "Spesifikasyon",
            colmets = "Kolona \u00d6zg\u00fc Metrikler", tpa = "Toplam Pik Analizi (TPA)", page = "Sayfa %d / %d",
-           cont = "devam", peak = "Pik"))
+           cont = "devam", peak = "Pik", gen = "LCQC %s ile olu\u015fturulmu\u015ftur"))
   if(!lang %in% names(L)) lang <- "en"
   L[[lang]]
 }
@@ -194,12 +195,15 @@
   fixed(g$heights) + pw*asp
 }
 
-#A plot (ggplot object) drawn at the full width; 'asp' is the aspect ratio of its panel
+#A plot (ggplot object) drawn at the full width; 'asp' is the aspect ratio of its panel. A plot that would be
+#taller than a page is drawn narrower (centred) so that it fits.
 .rpt_plot <- function(plot, w, asp) {
   g <- ggplot2::ggplotGrob(plot)
-  h <- .rpt_plot_height(g, w, asp)
+  G <- .rpt_geom(); avail <- G$top - G$bot
+  pw <- w; h <- .rpt_plot_height(g, pw, asp)
+  while(h > avail && pw > 1) { pw <- pw*0.95; h <- .rpt_plot_height(g, pw, asp) }
   list(type = "plot", h = h, draw = function(x, top, w) {
-    grid::pushViewport(.rpt_vp(x, top, w, h)); grid::grid.draw(g); grid::popViewport()
+    grid::pushViewport(.rpt_vp(x + (w - pw)/2, top, pw, h)); grid::grid.draw(g); grid::popViewport()
   })
 }
 
@@ -267,7 +271,10 @@
          if(length(groups)) {
            for(g in groups) {
              lab <- if(!first && !is.null(cont)) paste0(g$label, " (", cont, ")") else g$label
-             .rpt_text(lab, xs[g$col], y - 11.5/72*1.25, .rpt_gp(11.5, "bold"))
+             ggp <- .rpt_gp(11.5, "bold")
+             #Kept inside the table width (a heading over the last columns would otherwise run off the page)
+             xl <- max(x, min(xs[g$col], x + tw - .rpt_tw(lab, ggp)))
+             .rpt_text(lab, xl, y - 11.5/72*1.25, ggp)
            }
            y <- y - gh
          }
@@ -328,6 +335,10 @@
   .rpt_text(tpars[["dnum"]], G$x + G$w, G$foot_rule - 0.40, gps, just = c("right", "bottom"))
   if(total > 1) grid::grid.text(sprintf(lab[["page"]], page, total), x = grid::unit(G$pw/2, "in"),
                                 y = grid::unit(G$foot_rule - 0.40, "in"), just = c("centre", "bottom"), gp = gps)
+  #A discreet note of the software (and its version) that made the report, below the footer
+  ver <- tryCatch(as.character(utils::packageVersion("lcqc")), error = function(e) "")
+  grid::grid.text(trimws(sprintf(lab[["gen"]], ver)), x = grid::unit(G$pw/2, "in"), y = grid::unit(G$foot_rule - 0.66, "in"),
+                  just = c("centre", "bottom"), gp = .rpt_gp(7, col = "grey55"))
 }
 
 #Pagination ----------------------------------------------------------------------------------------------------

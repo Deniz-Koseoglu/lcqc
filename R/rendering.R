@@ -47,7 +47,7 @@ render_defs <- function() {
 #' \item Timestamp for the report genesis \code{"tform"} (set to \code{"default"})
 #' }
 #' @param clogo A \code{character} filepath to a custom \strong{.JPG} logo to include in the report header.
-#' A placeholder is displayed if no logo is provided.
+#' The LCQC logo is used if no logo is provided.
 #' @param sym \strong{Optional} asymmetry metrics and Total Peak Analysis output from function \code{\link{chrom_asym}}.
 #' @param ext \strong{Optional} additional column-specific metrics output from function \code{\link{chrom_addmets}}.
 #' @param spec A \strong{named} \code{list} of QC specifications to display in the report. Names \strong{must match}
@@ -230,7 +230,7 @@ lcqc_render <- function(tpl, cplot, tpars, spec = list(), clogo = NA, sym = NA, 
 
   #Custom logo (a placeholder is used when none is given)
   if(is.na(clogo)) {
-    cat("No custom logo was provided. Using sample logo for report...")
+    cat("No custom logo was provided; the LCQC logo is used.\n")
   } else if(!file.exists(clogo)) stop("The chosen custom logo file path is invalid!") else {
     logo_ext <- tolower(strsplit(basename(clogo), split="\\.")[[1]][-1])
     if(!any(c("png", "jpg", "jpeg") %in% logo_ext)) stop("Currently only .png and .jpg formats are supported for custom logo!")
@@ -345,7 +345,7 @@ lcqc_render <- function(tpl, cplot, tpars, spec = list(), clogo = NA, sym = NA, 
     }
     #Test mix: listed only when names or concentrations were given, or when there are few peaks
     tmix <- if(named || conc_given || npk <= 8) paste0(pnms, " (", pconcs, " ", tpars[["unitc"]], ")") else NULL
-    logo_path <- if(is.na(clogo)) system.file("qmd_temp", "img", "sample_logo.jpg", package = "lcqc") else clogo
+    logo_path <- if(is.na(clogo)) system.file("qmd_temp", "img", "lcqc_report_logo.png", package = "lcqc") else clogo
     out <- file.path(expath, render_fname)
     .rpt_render(file = out, lang = lang, tpars = as.list(tpars), logo = .rpt_logo(logo_path), cplot = qcplot, asprat = asprat,
                 res = list(names = pnms, obs = obs, spec = spec_show), ext = ext_show,
@@ -358,13 +358,20 @@ lcqc_render <- function(tpl, cplot, tpars, spec = list(), clogo = NA, sym = NA, 
   #ENGINE 2: the Quarto template (needs Quarto and LaTeX; kept for those who use a customised template)
   tmpath <- list.files(system.file("qmd_temp", package = "lcqc"), full.names = TRUE, pattern = if(is.na(tmfile)) "\\.qmd$" else paste0(tmfile, ".qmd"))
   if(length(tmpath) != 1 || !file.exists(tmpath)) stop("The Quarto template .QMD file does not exist! Check the filepath...")
+  #The template is rendered from a temporary copy, so nothing is written into the (possibly read-only) package
+  #folder; the copy is removed when the function ends, whether or not the render succeeds
+  workdir <- tempfile("lcqc_qmd_")
+  dir.create(workdir)
+  on.exit(unlink(workdir, recursive = TRUE), add = TRUE)
+  file.copy(dirname(tmpath), workdir, recursive = TRUE)
+  tmpath <- file.path(workdir, basename(dirname(tmpath)), basename(tmpath))
   imgpath <- paste0(dirname(tmpath), "/img")
-  #The plot files written for the template are removed when the function ends, whether or not the render succeeds
-  on.exit(invisible(file.remove(list.files(imgpath, pattern = "tpa_[[:digit:]]|qcplot.png$", full.names = TRUE))), add = TRUE)
-  if(is.na(clogo)) clogo <- "false" else {
-    file.copy(from = clogo, to = paste0(imgpath,"/custom_logo.",logo_ext[length(logo_ext)]), overwrite = TRUE)
-    clogo <- "true"
-  }
+  #The template shows img/custom_logo.jpg: the chosen logo (or the LCQC logo) is converted to JPEG on a white background
+  logo_src <- if(is.na(clogo)) file.path(imgpath, "lcqc_report_logo.png") else clogo
+  magick::image_write(magick::image_background(magick::image_read(logo_src), "white"),
+                      file.path(imgpath, "custom_logo.jpg"), format = "jpeg", quality = 95)
+  clogo <- "true"
+  tpars["lcqc_ver"] <- tryCatch(as.character(utils::packageVersion("lcqc")), error = function(e) "")
   plst <- list(qcplot = qcplot)
   if(length(tplt)) {
     #Extract and export plot legend with translated labels
@@ -414,7 +421,7 @@ lcqc_render <- function(tpl, cplot, tpars, spec = list(), clogo = NA, sym = NA, 
                         quiet = "default")
 
   #Move the output file to a custom directory (file is also removed from working directory)
-  outdir <- paste0(system.file("qmd_temp", package = "lcqc"), "/", render_fname)
+  outdir <- file.path(dirname(tmpath), render_fname)
   fs::file_move(outdir, expath)
   invisible(file.path(expath, render_fname))
 }

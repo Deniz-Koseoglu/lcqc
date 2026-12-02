@@ -3312,6 +3312,16 @@
       "tr": "Veri hazırlanıyor"
     },
     {
+      "en": "Model fit %d of %d",
+      "ru": "Подгонка модели %d из %d",
+      "tr": "Model uydurma %d / %d"
+    },
+    {
+      "en": "Deconvolution was cancelled.",
+      "ru": "Деконволюция отменена.",
+      "tr": "Dekonvolüsyon iptal edildi."
+    },
+    {
       "en": "Applying Deconvolution",
       "ru": "Применение деконволюции",
       "tr": "Dekonvolüsyon Uygulanıyor"
@@ -3360,6 +3370,11 @@
       "en": "Deconvolution could not be completed. Try other models or optimization methods, set the critical width manually, or exclude problem peaks with Manual Peak Filtering in the Peak Detection tab.",
       "ru": "Деконволюцию не удалось завершить. Попробуйте другие модели или методы оптимизации, задайте критическую ширину вручную или исключите проблемные пики с помощью «Ручной отбор пиков» на вкладке «Обнаружение пиков».",
       "tr": "Dekonvolüsyon tamamlanamadı. Başka modeller veya optimizasyon yöntemleri deneyin, kritik genişliği manuel olarak ayarlayın ya da Pik Algılama sekmesindeki Manuel Pik Filtreleme ile sorunlu pikleri hariç tutun."
+    },
+    {
+      "en": "Total Peak Analysis (TPA) was not possible for these peaks (no Gaussian model could be fitted):",
+      "ru": "Полный анализ пиков (TPA) невозможен для этих пиков (не удалось подобрать гауссову модель):",
+      "tr": "Bu pikler için Toplam Pik Analizi (TPA) yapılamadı (Gauss modeli uydurulamadı):"
     },
     {
       "en": "Calculating Peak Symmetry",
@@ -7122,9 +7137,9 @@
       "tr": "Rapor için en fazla 2 teorik plaka metriği seçilebilir."
     },
     {
-      "en": "Reset to working directory",
-      "ru": "Сбросить в рабочий каталог",
-      "tr": "Çalışma dizinine sıfırla"
+      "en": "Reset to home folder",
+      "ru": "Сбросить в домашнюю папку",
+      "tr": "Ana klasöre sıfırla"
     },
     {
       "en": "names entered",

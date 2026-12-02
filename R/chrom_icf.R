@@ -66,7 +66,7 @@
 #' component into the Gaussian model and is by far the most popular approach to modeling chromatographic peaks with tailing and fronting:
 #' \deqn{H_{emg} = A\times e^{0.5\times(\sigma/\tau)^2 - ((t_R-t_0)/\tau)}\times\mathcal{P}((t_R-t_0)/\sigma - \sigma/\tau)/\tau}
 #' Sometimes also written as (Li, 1997):
-#' \deqn{H_{emg} = A/2\tau\times e^{(\sigma^2/2\tau^2 + (t_0-t_R)/\tau)}\times(1+erf((t_R-t_0)/\sqrt{2\sigma} - \sigma/\sqrt{2\tau}))}
+#' \deqn{H_{emg} = A/2\tau\times e^{(\sigma^2/2\tau^2 + (t_0-t_R)/\tau)}\times(1+erf((t_R-t_0)/(\sqrt{2}\sigma) - \sigma/(\sqrt{2}\tau)))}
 #' Where new parameters \eqn{A} and \eqn{\tau} are, respectively, the peak area and the exponential time constant, which is negative
 #' for fronting peaks and positive for tailing peaks. The two expressions are mathematically equal, so both EMG representations
 #' (\code{"emg1"} and \code{"emg2"}) give the same curve; it is evaluated in a form that cannot overflow, and for a negative

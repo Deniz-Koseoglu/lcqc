@@ -60,7 +60,7 @@ the elements of \code{mets}. Each element holds either one value (used for every
 An empty list (default) leaves the specification out.}
 
 \item{clogo}{A \code{character} filepath to a custom \strong{.JPG} logo to include in the report header.
-A placeholder is displayed if no logo is provided.}
+The LCQC logo is used if no logo is provided.}
 
 \item{sym}{\strong{Optional} asymmetry metrics and Total Peak Analysis output from function \code{\link{chrom_asym}}.}
 
