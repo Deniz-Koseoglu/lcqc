@@ -217,8 +217,10 @@ test_that("copy_button_no_popup returns JS code", {
   skip_if(shiny_app_dir == "", "Shiny app directory not found")
 
   local_env <- new.env()
+  skip_if_not_installed("DT")
   suppressPackageStartupMessages({
     if (requireNamespace("jsonlite", quietly = TRUE)) library(jsonlite)
+    library(DT) # JS(), attached by the app; also when this file runs on its own
   })
   source(file.path(shiny_app_dir, "utils/helper.R"), local = local_env)
 
@@ -231,8 +233,10 @@ test_that("copy_button_no_popup uses custom labels", {
   skip_if(shiny_app_dir == "", "Shiny app directory not found")
 
   local_env <- new.env()
+  skip_if_not_installed("DT")
   suppressPackageStartupMessages({
     if (requireNamespace("jsonlite", quietly = TRUE)) library(jsonlite)
+    library(DT) # JS(), attached by the app; also when this file runs on its own
   })
   source(file.path(shiny_app_dir, "utils/helper.R"), local = local_env)
 

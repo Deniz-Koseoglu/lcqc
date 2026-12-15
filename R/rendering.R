@@ -5,6 +5,7 @@
 #FUNCTION A: Show definitions of text parameters to 'lcqc_render'
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #' @rdname lcqc_render
+#' @export
 render_defs <- function() {
   return(setNames(data.frame(list(Parameter = c("sn", "pn", "desc", "bn", "dnum", "oper", "mp", "sp", "bp", "flow", "temp", "inj", "unitc", "tform"),
                                   Name = c("Serial Number", "Part Number", "Description", "Batch Number", "Document Number", "Operator", "Mobile Phase",
@@ -47,32 +48,43 @@ render_defs <- function() {
 #' \item Analyte concentration unit \code{"unitc"}
 #' \item Timestamp for the report genesis \code{"tform"} (\code{"default"} uses the current date and time)
 #' }
-#' Values that are not given are shown as \code{"?"}.
+#' Values that are not given (or empty) are left blank: a dash is shown in the product and method information,
+#' and the operator, shipment phase and document number are left out of the page header and footer.
+#' Defaults to an empty \code{list()}.
 #' @param clogo A \code{character} filepath to a custom logo (\strong{.png} or \strong{.jpg}) to include in the report header.
-#' The LCQC logo is used if no logo is provided (\code{NA}, default).
+#' The LCQC logo is used if no logo is provided (\code{NA}, default). A large picture is scaled down to 800 pixels on its
+#' longer side. A logo file that cannot be read gives a warning of class \code{"lcqc_report_bad_logo"}, and the report
+#' is made without a logo.
 #' @param sym \strong{Optional} asymmetry metrics and Total Peak Analysis output from function \code{\link{chrom_asym}}.
 #' @param ext \strong{Optional} additional column-specific metrics output from function \code{\link{chrom_addmets}}.
 #' @param spec A \strong{named} \code{list} of QC specifications to display in the report. Names \strong{must match}
 #' the elements of \code{mets}. Each element holds either one value (used for every peak) or one value per reported peak.
-#' An empty list (default) leaves the specification out.
+#' An empty list (default) leaves the specification out. The specification is printed next to the observed values; when
+#' the columns do not fit side by side at a readable size (e.g. all seven metrics with a specification), it is printed below
+#' them in the same columns: as a last row when every peak has the same specification, otherwise as a table of its own.
 #' @param mets A \code{character} vector of theoretical plate (\emph{N}) and asymmetry metrics to display in the report.
-#' Possible metrics are: European Pharmacopoeia \emph{N} (\code{"EP"}), Area-Height \emph{N} (\code{"AH"}),
+#' Possible metrics are: USP tangent-width \emph{N} (\code{"USP"}), European Pharmacopoeia \emph{N} (\code{"EP"}), Area-Height \emph{N} (\code{"AH"}),
 #' sigma-5 \emph{N} (\code{"S5"}), Exponentially-Modified Gaussian \emph{N} (\code{"EMG"}), Asymmetry Factor (\code{"As"}),
 #' and/or USP/EP Tailing Factor (\code{"Tf"}), or \code{"all"}. A metric that is missing from \code{tpl} or \code{sym}
 #' for every reported peak is left out of the table (\code{"Tf"} and \code{"As"} always when \code{sym} is not given).
+#' When none of the chosen metrics is available, the function stops with an error of class \code{"lcqc_report_no_metrics"}.
 #' @param exmets \strong{Optional} \code{character} vector of \strong{additional} column-specific metrics to display
 #' at the bottom of the first page. \strong{Only relevant if} \code{ext} is provided.
 #' Possible values are \code{"Linear Velocity"}, \code{"Packing Porosity"}, \code{"Flow Resistance"}, and/or \code{"Permeability"}.
 #' @param add_tpa A \code{logical} switch indicating whether to add the TPA plots of the reported peaks after the first page(s)
 #' of the report (defaults to \code{FALSE}). They are taken from \code{sym}; when \code{sym} holds no TPA plots for the
 #' reported peaks, a warning of class \code{"lcqc_report_no_tpa"} is given and the report is made without them.
-#' @param expath A \code{character} directory path into which to export the .PDF report.
+#' @param expath A \code{character} directory path into which to export the .PDF report. A relative path is taken from
+#' the working directory, except when the working directory lies in the R installation or the LCQC app folder (as when
+#' the function is called from the LCQC app or the desktop version): it is then taken from the home folder, so that
+#' reports are not saved in (and deleted with) the program folder.
 #' @param asprat,asprat_tpa Aspect ratio of the chromatogram plot (\code{0.4} by default) and TPA plots (\code{0.55} by default), respectively.
 #' @param pnms Either \code{NA} (default) or a \code{character} vector of peak names to include in the report.
 #' Must be equal in length to the number of reported peaks (all peaks of \code{tpl}, or those in \code{which_pks}).
-#' Without names, the peaks are labelled "Peak 1", "Peak 2" etc.
+#' Without names, the peaks are labelled "Peak 1", "Peak 2" etc.; so is a peak whose name is empty or \code{NA}.
 #' @param pconcs Either \code{NA} (default) or a vector of concentrations, one for each reported peak
-#' (all peaks of \code{tpl}, or those in \code{which_pks}).
+#' (all peaks of \code{tpl}, or those in \code{which_pks}). A peak whose concentration is \code{NA} or empty is listed
+#' in the test mix without a concentration.
 #' @param add_pnums A \code{logical} switch specifying whether to add peak index numbers to the PDF report \strong{when \code{pnms} are given}.
 #' Defaults to \code{TRUE}.
 #' @param fontsize The font size to use for main text of the report (\code{10} by default).
@@ -87,10 +99,11 @@ render_defs <- function() {
 #' software; \code{"quarto"} renders the Quarto template of the package. The Quarto engine needs the Quarto CLI
 #' (\url{https://quarto.org}) with a LaTeX installation, and the suggested R packages \pkg{quarto}, \pkg{flextable},
 #' \pkg{tibble}, \pkg{knitr}, \pkg{glue}, \pkg{ggpubr} and \pkg{fs}; it stops with an error naming any of these packages
-#' that are missing. Its layout holds a limited number of peaks on its single results page.
+#' that are missing. Its layout holds a limited number of peaks on its single results page (fewer with long peak names,
+#' specifications that differ by peak, or the column-specific metrics).
 #'
 #' @return The column performance report .PDF file (named \code{LC_Col_Report_}, followed by the date and time) is exported to the
-#' directory specified in \code{expath}; its path is returned invisibly.
+#' directory specified in \code{expath}; its full path is returned invisibly.
 #'
 #' @references
 #' Allaire, J.J., Teague, C., Scheidegger, C., Xie, Y., Dervieux, C., (2024), \emph{Quarto, version 1.4}, DOI: \url{https://www.doi.org/10.5281/zenodo.5960048}.
@@ -98,15 +111,24 @@ render_defs <- function() {
 #' @export
 #'
 #' @examples
-#' \dontrun{
 #' #View available definitions
 #' render_defs()
 #'
+#' \dontrun{
+#' #Results of the workflow for an example chromatogram (peaks 4-7 are resolved)
+#' det <- chrom_detect(simlc1, vars = c("Time", "Signal"))
+#' ints <- chrom_skim(det)
+#' tpl <- chrom_tplate(det, method = c("EP", "AH"), pa = ints[["integ_res"]][["pa"]],
+#'                     ph = ints[["integ_res"]][["pk_ht"]], prt = ints[["integ_res"]][["acc_apex_rt"]],
+#'                     len = 250, dp = 5, t0 = 1, t0_mode = "manual")
+#' asyms <- chrom_asym(det, method = c("As", "Tf", "tpa"), which_peaks = 4:7)
+#' perfmets <- chrom_addmets(t0 = 1, len = 250, flow = 1, id = 4.6, deltap = 126, visc = 0.9, dp = 5)
+#'
 #' #Render .PDF report into the working directory
-#' lcqc_render(tpl = lcqc:::wf_tplate,
-#' cplot = lcqc:::wf_ints[["plot"]], #its title and legend are removed in the report
-#' sym = lcqc:::wf_asyms,
-#' ext = lcqc:::wf_perfmets,
+#' lcqc_render(tpl = tpl,
+#' cplot = ints[["plot"]], #its title and legend are removed in the report
+#' sym = asyms,
+#' ext = perfmets,
 #' which_pks = 4:7,
 #' pnms = c("Naphthalene", "Anthracene", "Caffeine", "Benzene"),
 #' pconcs = c(250, 500, 250, 500),
@@ -142,7 +164,7 @@ render_defs <- function() {
 #'
 #' @import magick
 #'
-lcqc_render <- function(tpl, cplot, tpars, spec = list(), clogo = NA, sym = NA, ext = NA,
+lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, sym = NA, ext = NA,
                         mets = c("EP", "AH", "Tf", "As"), exmets = c("Linear Velocity", "Packing Porosity", "Flow Resistance", "Permeability"),
                         add_tpa = FALSE, expath = getwd(), asprat = 0.4, asprat_tpa = 0.55, pnms = NA, pconcs = NA, add_pnums = TRUE,
                         fontsize = 10, which_pks = "all", addpars = "default", engine = c("grid", "quarto")) {
@@ -169,9 +191,10 @@ lcqc_render <- function(tpl, cplot, tpars, spec = list(), clogo = NA, sym = NA, 
                 sym = if(has_sym) sym[["results"]][match(which_pks, pk_of(sym)), , drop = FALSE] else NA,
                 ext = if(is.list(ext)) ext[["results"]] else NA)
 
-  #Check text parameters (mobile phase, serial number etc.)
+  #Check text parameters (mobile phase, serial number etc.); those not given are left blank
   parnms <- c("sn", "pn", "desc", "bn", "dnum", "oper", "mp", "sp", "bp", "flow", "temp", "inj", "unitc", "tform")
-  defpars <- setNames(c(rep("?", 13),"default"), parnms)
+  defpars <- setNames(c(rep("", 13),"default"), parnms)
+  if(is.null(tpars)) tpars <- list()
   misnms <- which(!parnms %in% names(tpars))
   if(length(misnms)>0) tpars[parnms[misnms]] <- defpars[parnms[misnms]]
 
@@ -200,41 +223,66 @@ lcqc_render <- function(tpl, cplot, tpars, spec = list(), clogo = NA, sym = NA, 
 
   #Check additional parameters
   if(!is.numeric(fontsize)|length(fontsize)!=1) stop("Argument 'fontsize' must be a single numeric value!")
+  #A relative folder is taken from the home folder instead of the working directory when the latter is the program's
+  #own folder (the R installation or the LCQC app folder): a report saved there would be deleted with the program
+  if(is.character(expath) && length(expath) == 1 && !is.na(expath) && !grepl("^([A-Za-z]:|[/\\\\~])", expath)) {
+    under <- function(p, roots) {
+      p <- tolower(normalizePath(p, winslash = "/", mustWork = FALSE))
+      roots <- tolower(normalizePath(roots[nzchar(roots)], winslash = "/", mustWork = FALSE))
+      any(p == roots | startsWith(p, paste0(roots, "/")))
+    }
+    if(under(getwd(), c(R.home(), system.file("shiny-app", package = "lcqc")))) expath <- file.path(normalizePath("~", winslash = "/"), expath)
+  }
   if(!dir.exists(expath)) stop("The export directory ('expath') does not exist!")
+  expath <- normalizePath(expath, winslash = "/")
   if(any(tpars["tform"] %in% "default")) tpars["tform"] <- format(Sys.time(), "%d-%m-%Y (%H:%M:%S)")
 
-  #Peak names (for the tables) and the titles of the TPA plots
-  named <- !all(is.na(pnms))
+  #Peak names (for the tables) and the titles of the TPA plots; a peak without a name is labelled 'Peak n'
+  noname <- function(x) is.na(x) | !nzchar(trimws(as.character(x)))
+  named <- !all(noname(pnms))
   if(!named) {
     pnms <- ptpa <- paste(rlab[["peak"]], which_pks)
   } else {
     if(length(pnms) != npk) stop("The number of peak names ('pnms') must be equal to the number of reported peaks ('which_pks')!")
+    unnamed <- noname(pnms)
+    pnms <- trimws(as.character(pnms))
     ptpa <- if(add_pnums) paste0(pnms, " (", which_pks, ")") else pnms
     if(add_pnums) pnms <- paste(which_pks, ":", pnms)
+    pnms[unnamed] <- ptpa[unnamed] <- paste(rlab[["peak"]], which_pks[unnamed])
   }
-  conc_given <- !all(is.na(pconcs))
-  if(!conc_given) pconcs <- rep("?", npk) else if(length(pconcs) != npk) {
+  conc_given <- !all(noname(pconcs))
+  if(!conc_given) pconcs <- rep(NA, npk) else if(length(pconcs) != npk) {
     stop("The number of peak concentrations ('pconcs') must be equal to the number of reported peaks ('which_pks')!")
   }
-  metnms <- c("EP", "AH", "S5", "EMG", "Tf", "As")
+  #Test mix: 'name (concentration unit)', or the name alone when the concentration is not given
+  unitc <- if(.rpt_blank(tpars[["unitc"]])) "" else paste0(" ", trimws(tpars[["unitc"]]))
+  tmix_all <- ifelse(noname(pconcs), pnms, paste0(pnms, " (", trimws(as.character(pconcs)), unitc, ")"))
+  metnms <- c("USP", "EP", "AH", "S5", "EMG", "Tf", "As")
   exmetnms <- c("Linear Velocity", "Packing Porosity", "Flow Resistance", "Permeability")
   if(any(mets %in% "all")) mets <- metnms
   if(any(exmets %in% "all")) exmets <- exmetnms
   if(!all(mets %in% metnms)) stop(paste0("Argument 'mets' must be one or more of: ", paste0("'", metnms, "'", collapse = ", "), "!"))
   if(!all(exmets %in% exmetnms)) stop(paste0("Argument 'exmets' must be one or more of: ", paste0("'", exmetnms, "'", collapse = ", "), "!"))
   if(!is.data.frame(input[["sym"]])) mets <- mets[!mets %in% c("Tf","As")]
+  #(spaces around a specification are dropped, so that e.g. ">5000" and " >5000" count as the same specification)
   spec <- lapply(spec, function(x) {
+    x <- trimws(as.character(x))
     if(!any(length(x) %in% c(1,npk))) {
       stop("Argument 'spec' must be a list of character vectors containing QC specification limits, with each element possessing length of either 1 or equal to that of 'which_pks'!")
     } else if(length(x)==1) rep(x, npk) else x
   })
 
-  #Custom logo (a placeholder is used when none is given)
+  #Custom logo (a placeholder is used when none is given). A logo that cannot be read is left out, with a warning.
+  logo_ok <- TRUE
   if(is.na(clogo)) {
     cat("No custom logo was provided; the LCQC logo is used.\n")
   } else if(!file.exists(clogo)) stop("The chosen custom logo file path is invalid!") else {
     logo_ext <- tolower(strsplit(basename(clogo), split="\\.")[[1]][-1])
     if(!any(c("png", "jpg", "jpeg") %in% logo_ext)) stop("Currently only .png and .jpg formats are supported for custom logo!")
+    logo_ok <- tryCatch({ magick::image_info(magick::image_read(clogo)); TRUE }, error = function(e) FALSE)
+    if(!logo_ok) warning(structure(class = c("lcqc_report_bad_logo", "warning", "condition"),
+                                   list(message = "The logo file could not be read (it may be damaged or not a real .png/.jpg picture), so the report was made without a logo.",
+                                        call = NULL)))
   }
 
   #Chromatogram plot
@@ -297,17 +345,22 @@ lcqc_render <- function(tpl, cplot, tpars, spec = list(), clogo = NA, sym = NA, 
 
   #Compile data for the results table: the peak names and one vector per metric
   mainres <- c(list(pnms), lapply(mets, function(x) {
-    cn <- if(x %in% c("EP", "AH", "S5", "EMG")) paste0("N_", x) else x
-    src <- if(x %in% c("EP", "AH", "S5", "EMG")) input[["tpl"]] else input[["sym"]]
+    cn <- if(x %in% c("USP", "EP", "AH", "S5", "EMG")) paste0("N_", x) else x
+    src <- if(x %in% c("USP", "EP", "AH", "S5", "EMG")) input[["tpl"]] else input[["sym"]]
     if(is.data.frame(src) && cn %in% colnames(src)) suppressWarnings(as.numeric(as.character(src[,cn]))) else rep(NA_real_, npk)
   }))
   names(mainres) <- c(addpars[["nametag"]], mets)
 
-  #Remove metrics which are missing for every peak
-  mainres_rm <- which(sapply(mainres[-1], function(x) all(is.na(x)))) + 1
+  #Remove metrics which are missing for every peak; a report needs at least one
+  mainres_rm <- which(vapply(mainres[-1], function(x) all(is.na(x)), logical(1))) + 1
   if(length(mainres_rm)>0) {
     mainres <- mainres[-mainres_rm]
     mets <- mets[-(mainres_rm - 1)]
+  }
+  if(!length(mets)) {
+    stop(structure(class = c("lcqc_report_no_metrics", "error", "condition"),
+                   list(message = "None of the chosen metrics ('mets') were calculated for the reported peaks, so there are no results to report. Choose metrics that were calculated with 'chrom_tplate' (plate numbers) or 'chrom_asym' (As, Tf).",
+                        call = NULL)))
   }
 
   #Optionally also compile extra column-specific parameters
@@ -323,7 +376,7 @@ lcqc_render <- function(tpl, cplot, tpars, spec = list(), clogo = NA, sym = NA, 
   if(engine == "grid") {
     dash <- "\u2013"
     fmt <- function(x, m) {
-      out <- if(m %in% c("EP", "AH", "S5", "EMG")) format(round(x), big.mark = ",", trim = TRUE, scientific = FALSE)
+      out <- if(m %in% c("USP", "EP", "AH", "S5", "EMG")) format(round(x), big.mark = ",", trim = TRUE, scientific = FALSE)
       else formatC(x, format = "f", digits = 2)
       out[is.na(x) | !is.finite(x)] <- dash
       out
@@ -331,24 +384,24 @@ lcqc_render <- function(tpl, cplot, tpars, spec = list(), clogo = NA, sym = NA, 
     obs <- setNames(lapply(mets, function(m) fmt(as.numeric(mainres[[m]]), m)), mets)
     spec_show <- spec[intersect(mets, names(spec))]
     spec_show <- lapply(spec_show, as.character)
-    #Column-specific metrics with their units in the column labels
+    #Column-specific metrics: their (translated) labels and units
     ext_show <- NULL
     if(is.list(exres) && length(exres)) {
       exl <- addpars[["extmets_labels"]]
-      ext_head <- lapply(names(exres), function(nm) {
-        lb <- if(!is.null(exl) && nm %in% names(exl)) exl[[nm]] else nm
-        if(nm == "Linear Velocity") bquote(bold(.(lb)~"(mm"~s^-1*")"))
-        else if(nm == "Permeability") bquote(bold(.(lb)~"(mm"^2~s^-1~bar^-1*")"))
-        else if(nm == "Specific Permeability") bquote(bold(.(lb)~"(mm"^2*")"))
-        else bquote(bold(.(lb)))
+      ext_lab <- vapply(names(exres), function(nm) as.character(if(!is.null(exl) && nm %in% names(exl)) exl[[nm]] else nm), character(1), USE.NAMES = FALSE)
+      ext_unit <- lapply(names(exres), function(nm) {
+        if(nm == "Linear Velocity") quote("(mm"~s^-1*")")
+        else if(nm == "Permeability") quote("(mm"^2~s^-1~bar^-1*")")
+        else if(nm == "Specific Permeability") quote("(mm"^2*")")
+        else NULL
       })
-      ext_show <- list(head = ext_head, values = format(round(unlist(exres), 3), trim = TRUE, scientific = FALSE, drop0trailing = TRUE))
+      ext_show <- list(labels = ext_lab, units = ext_unit, values = format(round(unlist(exres), 3), trim = TRUE, scientific = FALSE, drop0trailing = TRUE))
     }
     #Test mix: listed only when names or concentrations were given, or when there are few peaks
-    tmix <- if(named || conc_given || npk <= 8) paste0(pnms, " (", pconcs, " ", tpars[["unitc"]], ")") else NULL
+    tmix <- if(named || conc_given || npk <= 8) tmix_all else NULL
     logo_path <- if(is.na(clogo)) system.file("qmd_temp", "img", "lcqc_report_logo.png", package = "lcqc") else clogo
     out <- file.path(expath, render_fname)
-    .rpt_render(file = out, lang = lang, tpars = as.list(tpars), logo = .rpt_logo(logo_path), cplot = qcplot, asprat = asprat,
+    .rpt_render(file = out, lang = lang, tpars = as.list(tpars), logo = if(logo_ok) .rpt_logo(logo_path) else NULL, cplot = qcplot, asprat = asprat,
                 res = list(names = pnms, obs = obs, spec = spec_show), ext = ext_show,
                 tpa = if(length(tplt)) list(plots = tplt, legend = unname(tpa_leglabs), cols = unname(tpa_cols), ltys = c("dashed", "solid", "dotted"),
                                             asp = if(is.na(asprat_tpa)) 0.55 else asprat_tpa) else NULL,
@@ -373,8 +426,10 @@ lcqc_render <- function(tpl, cplot, tpars, spec = list(), clogo = NA, sym = NA, 
   tmpath <- file.path(workdir, basename(dirname(tmpath)), basename(tmpath))
   imgpath <- paste0(dirname(tmpath), "/img")
   #The template shows img/custom_logo.jpg: the chosen logo (or the LCQC logo) is converted to JPEG on a white background
+  #(a large picture is scaled down; a logo that cannot be read is replaced by a blank picture)
   logo_src <- if(is.na(clogo)) file.path(imgpath, "lcqc_report_logo.png") else clogo
-  magick::image_write(magick::image_background(magick::image_read(logo_src), "white"),
+  logo_img <- if(logo_ok) magick::image_scale(magick::image_read(logo_src)[1], "800x800>") else magick::image_blank(10, 10, "white")
+  magick::image_write(magick::image_background(logo_img, "white"),
                       file.path(imgpath, "custom_logo.jpg"), format = "jpeg", quality = 95)
   clogo <- "true"
   tpars["lcqc_ver"] <- tryCatch(as.character(utils::packageVersion("lcqc")), error = function(e) "")
@@ -413,9 +468,11 @@ lcqc_render <- function(tpl, cplot, tpars, spec = list(), clogo = NA, sym = NA, 
     knitr::plot_crop(paste0(imgpath, "/", pltnm))
     if(grepl("tpa_", names(plst)[i])) tpafnms <- append(tpafnms, pltnm)
   }
-  tpars["tmix"] <- paste0(pnms, " (", pconcs, " ", tpars["unitc"], ")", collapse = "\n")
+  tpars["tmix"] <- paste(tmix_all, collapse = "\n")
   #Missing values cannot be passed to the template as such: they are passed as the text "NA" (shown as an empty cell)
   mainres[-1] <- lapply(mainres[-1], function(x) ifelse(is.na(x), "NA", format(x, digits = 15, trim = TRUE)))
+  #A text field given as NA is passed as empty text (the template shows a dash, as the default engine does)
+  tpars <- lapply(as.list(tpars), function(x) if(length(x) == 1 && is.na(x)) "" else x)
   quarto::quarto_render(input = tmpath,
                         output_format = "pdf",
                         output_file = render_fname,

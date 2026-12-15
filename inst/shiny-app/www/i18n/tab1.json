@@ -529,6 +529,31 @@
       "en": "Choose whether to retrieve and list the peak names stored in the file's peak table (GC and LC data).",
       "ru": "Выберите, нужно ли извлекать и отображать названия пиков из таблицы пиков файла (данные ГХ и ЖХ).",
       "tr": "Dosyanın pik tablosunda kayıtlı pik adlarının alınıp listelenmesini seçin (GC ve LC verileri)."
+    },
+    {
+      "en": "Time Unit",
+      "ru": "Единица времени",
+      "tr": "Zaman Birimi"
+    },
+    {
+      "en": "Unit of the times in the time column",
+      "ru": "Единица времени в столбце времени",
+      "tr": "Zaman sütunundaki sürelerin birimi"
+    },
+    {
+      "en": "Unit of the times in the Time Column of your file. LCQC works in minutes: times in seconds are divided by 60 when the file is read. When the column name gives the unit (e.g. 'Time (s)' or 'Time [min]'), it is chosen for you when the file is loaded or another time column is chosen (a Time Unit you set yourself for the file is kept).",
+      "ru": "Единица времени в столбце времени вашего файла. LCQC работает в минутах: время в секундах при чтении файла делится на 60. Если название столбца указывает единицу (например, «Time (s)» или «Time [min]»), она выбирается автоматически при загрузке файла или при выборе другого столбца времени (единица, которую вы сами выбрали для этого файла, сохраняется).",
+      "tr": "Dosyanızın Zaman Sütunundaki sürelerin birimi. LCQC dakika cinsinden çalışır: saniye cinsinden süreler dosya okunurken 60'a bölünür. Sütun adı birimi belirtiyorsa (örn. 'Time (s)' veya 'Time [min]'), dosya yüklenirken veya başka bir zaman sütunu seçildiğinde birim sizin için seçilir (bu dosya için kendiniz ayarladığınız Zaman Birimi korunur)."
+    },
+    {
+      "en": "Minutes",
+      "ru": "Минуты",
+      "tr": "Dakika"
+    },
+    {
+      "en": "Seconds",
+      "ru": "Секунды",
+      "tr": "Saniye"
     }
   ]
 }

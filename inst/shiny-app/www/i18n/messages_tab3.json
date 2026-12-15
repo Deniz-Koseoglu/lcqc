@@ -19,6 +19,21 @@
       "en": "No baseline corrected data available. Please perform baseline correction first.",
       "ru": "Нет данных с коррекцией базовой линии. Сначала выполните коррекцию базовой линии.",
       "tr": "Baz çizgisi düzeltilmiş veri mevcut değil. Lütfen önce baz çizgisi düzeltmesi yapın."
+    },
+    {
+      "en": "The selected data have too few points for this smoothing (number of smoothing points and passes). Use fewer points or passes, or widen the retention time range.",
+      "ru": "В выбранных данных слишком мало точек для такого сглаживания (число точек и проходов сглаживания). Уменьшите число точек или проходов либо расширьте диапазон времени удерживания.",
+      "tr": "Seçilen verilerde bu yumuşatma için yeterli nokta yok (yumuşatma noktası ve geçiş sayısı). Daha az nokta veya geçiş kullanın ya da alıkonma süresi aralığını genişletin."
+    },
+    {
+      "en": "The smoothing points and passes could not be estimated automatically: no clear, well-shaped peak was found in the data. Untick the automatic estimate and enter the points and passes yourself.",
+      "ru": "Не удалось автоматически оценить число точек и проходов сглаживания: в данных не найден чёткий пик правильной формы. Снимите флажок автоматической оценки и введите число точек и проходов вручную.",
+      "tr": "Yumuşatma nokta ve geçiş sayıları otomatik olarak tahmin edilemedi: verilerde net, düzgün biçimli bir pik bulunamadı. Otomatik tahmin seçeneğinin işaretini kaldırın ve nokta ile geçiş sayılarını kendiniz girin."
+    },
+    {
+      "en": "The smoothing changed, so the results of peak detection and the later steps were cleared. Run these steps again.",
+      "ru": "Сглаживание изменилось, поэтому результаты обнаружения пиков и последующих шагов удалены. Выполните эти шаги заново.",
+      "tr": "Yumuşatma değişti; bu nedenle pik tespiti ve sonraki adımların sonuçları silindi. Bu adımları yeniden çalıştırın."
     }
   ]
 }

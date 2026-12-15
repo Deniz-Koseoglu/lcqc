@@ -69,7 +69,27 @@
   grid::convertWidth(grid::grobWidth(grid::textGrob(lab, gp = gp)), "in", valueOnly = TRUE)
 }
 
-#Word wrap of a text to a width in inches; line breaks in the text are kept. Returns the lines
+#A text value that was not given (NULL, NA or only spaces)
+.rpt_blank <- function(x) is.null(x) || length(x) != 1 || is.na(x) || !nzchar(trimws(as.character(x)))
+
+#Splits a word that is wider than 'width' into pieces that fit, preferably after a hyphen, comma, bracket etc.
+.rpt_break_word <- function(word, width, gp) {
+  out <- character(); rest <- word
+  while(nzchar(rest) && .rpt_tw(rest, gp) > width) {
+    ch <- strsplit(rest, "")[[1]]
+    cw <- cumsum(vapply(ch, .rpt_tw, numeric(1), gp = gp, USE.NAMES = FALSE))
+    n <- max(1, sum(cw <= width))
+    if(n >= length(ch)) break
+    brk <- which(ch[seq_len(n)] %in% c("-", ",", "/", ")", "]", ";", "_", ".", ":"))
+    brk <- brk[brk >= n/3]
+    if(length(brk)) n <- max(brk)
+    out <- c(out, paste(ch[seq_len(n)], collapse = "")); rest <- paste(ch[-seq_len(n)], collapse = "")
+  }
+  c(out, rest)
+}
+
+#Word wrap of a text to a width in inches; line breaks in the text are kept, and a word that is wider than the
+#width on its own (a long chemical name or serial number) is split over lines. Returns the lines
 .rpt_wrap <- function(txt, width, gp) {
   txt <- as.character(txt)
   if(length(txt) != 1 || is.na(txt)) txt <- ""
@@ -82,9 +102,15 @@
     words <- words[nzchar(words)]
     if(!length(words)) { out <- c(out, ""); next }
     ww <- vapply(words, .rpt_tw, numeric(1), gp = gp, USE.NAMES = FALSE)
-    line <- words[1]; lw <- ww[1]
-    for(k in seq_along(words)[-1]) {
-      if(lw + sp + ww[k] <= width) {
+    line <- ""; lw <- 0
+    for(k in seq_along(words)) {
+      if(ww[k] > width) {
+        pcs <- .rpt_break_word(words[k], width, gp)
+        if(nzchar(line)) out <- c(out, line)
+        out <- c(out, utils::head(pcs, -1)); line <- pcs[length(pcs)]; lw <- .rpt_tw(line, gp)
+      } else if(!nzchar(line)) {
+        line <- words[k]; lw <- ww[k]
+      } else if(lw + sp + ww[k] <= width) {
         line <- paste(line, words[k]); lw <- lw + sp + ww[k]
       } else {
         out <- c(out, line); line <- words[k]; lw <- ww[k]
@@ -93,6 +119,28 @@
     out <- c(out, line)
   }
   out
+}
+
+#A line of the page header or footer that must stay within 'maxw' inches: drawn at its size when it fits, else in a
+#smaller font (down to 'min_size'), else on two lines of that size in the height of one line (the second line ends
+#with an ellipsis when even two lines are not enough). 'y' is the baseline of the (lower) line.
+.rpt_text_fit <- function(txt, x, y, maxw, just = c("left", "bottom"), size = 10, family = "serif", min_size = 6) {
+  if(.rpt_blank(txt)) return(invisible())
+  txt <- gsub("[[:space:]]+", " ", trimws(as.character(txt)))
+  gp <- .rpt_gp(size, family = family); w <- .rpt_tw(txt, gp)
+  if(w <= maxw) return(.rpt_text(txt, x, y, gp, just = just))
+  s <- max(min_size, floor(size*maxw/w*2)/2)
+  gp <- .rpt_gp(s, family = family)
+  while(s > min_size && .rpt_tw(txt, gp) > maxw) { s <- s - 0.5; gp <- .rpt_gp(s, family = family) }
+  if(.rpt_tw(txt, gp) <= maxw) return(.rpt_text(txt, x, y, gp, just = just))
+  lines <- .rpt_wrap(txt, maxw, gp)
+  if(length(lines) > 2) {
+    l2 <- paste(lines[-1], collapse = " ")
+    while(nchar(l2) > 1 && .rpt_tw(paste0(l2, "\u2026"), gp) > maxw) l2 <- substr(l2, 1, nchar(l2) - 1)
+    lines <- c(lines[1], paste0(trimws(l2), "\u2026"))
+  }
+  for(k in seq_along(lines)) .rpt_text(lines[k], x, y + (length(lines) - k)*s/72*1.05, gp, just = just)
+  invisible()
 }
 
 #A viewport given in inches (x from the left, 'top' from the page bottom)
@@ -135,8 +183,10 @@
   labw <- max(vapply(labs, .rpt_tw, numeric(1), gp = gp)) + 0.22
   valw <- max(w - labw, 1)
   rows <- lapply(seq_along(labs), function(i) {
-    lines <- .rpt_wrap(vals[i], valw, gp)
-    tl <- tails[[as.character(i)]]
+    #(a value that was not given is shown as a dash, without its tail)
+    blank <- .rpt_blank(vals[i])
+    lines <- if(blank) "\u2013" else .rpt_wrap(vals[i], valw, gp)
+    tl <- if(blank) NULL else tails[[as.character(i)]]
     tail_newline <- FALSE
     if(!is.null(tl)) {
       tlw <- sum(vapply(tl, function(p) .rpt_tw(p[1], .rpt_gp(size, p[2])), numeric(1)))
@@ -207,9 +257,37 @@
   })
 }
 
+#The title (e.g. a long peak name) and the subtitle ('part; part; part', e.g. the TPA results) of a plot wrapped into
+#lines that fit between the left edge of the panel and the right edge of the plot, give or take 'over' inches (less than
+#the gap between two plots); the subtitle is broken at its semicolons. 'sub_size' is the font size of the subtitle in
+#points (the title is 1.2 times larger). The plot is returned unchanged when both fit.
+.rpt_fit_subtitle <- function(plot, width, sub_size = 9, over = 0.2) {
+  lab_of <- function(k) { v <- tryCatch(plot$labels[[k]], error = function(e) NULL); if(is.character(v) && length(v) == 1 && !is.na(v)) v else NULL }
+  st <- lab_of("subtitle"); ti <- lab_of("title")
+  if(is.null(st) && is.null(ti)) return(plot)
+  g <- ggplot2::ggplotGrob(plot)
+  pl <- min(g$layout$l[grepl("^panel", g$layout$name)])
+  ut <- grid::unitType(g$widths)
+  avail <- width + over - sum(vapply(which(ut != "null" & seq_along(ut) < pl), function(i) grid::convertUnit(g$widths[i], "in", valueOnly = TRUE), numeric(1)))
+  gp <- .rpt_gp(sub_size); gpt <- .rpt_gp(sub_size*1.2)
+  new <- list()
+  if(!is.null(ti) && .rpt_tw(ti, gpt) > avail) new$title <- paste(.rpt_wrap(ti, avail, gpt), collapse = "\n")
+  if(!is.null(st) && .rpt_tw(st, gp) > avail) {
+    parts <- strsplit(st, "; ", fixed = TRUE)[[1]]
+    lines <- parts[1]
+    for(p in parts[-1]) {
+      cand <- paste0(lines[length(lines)], "; ", p)
+      if(.rpt_tw(cand, gp) <= avail) lines[length(lines)] <- cand else { lines[length(lines)] <- paste0(lines[length(lines)], ";"); lines <- c(lines, p) }
+    }
+    new$subtitle <- paste(unlist(lapply(lines, .rpt_wrap, width = avail, gp = gp)), collapse = "\n")
+  }
+  if(length(new)) plot + do.call(ggplot2::labs, new) else plot
+}
+
 #A row of plots side by side (the TPA plots, two per row)
-.rpt_plot_row <- function(plots, w, asp, ncol = 2, gap = 0.25) {
+.rpt_plot_row <- function(plots, w, asp, ncol = 2, gap = 0.25, sub_size = 9) {
   cw <- (w - gap*(ncol - 1))/ncol
+  plots <- lapply(plots, .rpt_fit_subtitle, width = cw, sub_size = sub_size)
   gs <- lapply(plots, ggplot2::ggplotGrob)
   hs <- vapply(gs, .rpt_plot_height, numeric(1), width = cw, asp = asp)
   h <- max(hs)
@@ -248,21 +326,31 @@
 }
 
 #A table that can continue on the following pages (its heading(s) and column header are repeated).
-#body: character matrix; head: list of column labels (character or plotmath expression); widths: column widths (inches);
+#body: character matrix; head: list of column labels (character or plotmath expression, or a list of these for a label
+#of several lines); widths: column widths (inches);
 #groups: optional list of list(label =, col =) headings drawn above the table at the left edge of column 'col';
-#rules: draw the top, header and bottom rules; bold_head: bold column labels; wrap_col: column whose text is wrapped.
+#rules: draw the top, header and bottom rules; bold_head: bold column labels; wrap_col: column whose text is wrapped;
+#foot: optional character matrix of rows (with the columns of 'body') drawn after the last row, below a thin rule and with
+#the text of their 'wrap_col' cell in bold (the specification of all peaks); they are kept with the last row of 'body'.
 .rpt_table <- function(body, head, widths, size = 10, groups = NULL, rules = TRUE, bold_head = FALSE, wrap_col = 1L,
-                       cont = NULL) {
+                       cont = NULL, foot = NULL) {
   body <- as.matrix(body); storage.mode(body) <- "character"
+  nb <- nrow(body); n_foot <- if(is.null(foot)) 0L else nrow(as.matrix(foot))
+  if(n_foot) body <- rbind(body, matrix(as.character(as.matrix(foot)), nrow = n_foot))
   body[is.na(body)] <- ""
   gp <- .rpt_gp(size); lh <- size/72*1.15; padv <- size/72*0.25; padx <- 0.06
+  gpb <- .rpt_gp(size, "bold"); frule <- 0.05     #(the rule above the first foot row takes 'frule' inches)
   cells <- lapply(seq_len(nrow(body)), function(i) {
-    ln <- if(is.na(wrap_col)) "" else .rpt_wrap(body[i, wrap_col], widths[wrap_col] - 2*padx, gp)
-    list(lines = ln, h = length(ln)*lh + padv)
+    ln <- if(is.na(wrap_col)) "" else .rpt_wrap(body[i, wrap_col], widths[wrap_col] - 2*padx, if(i > nb) gpb else gp)
+    list(lines = ln, h = length(ln)*lh + padv + if(i == nb + 1) frule else 0)
   })
   gh <- if(length(groups)) 11.5/72*1.7 + 0.03 else 0
-  hh <- lh + padv + 0.03
-  list(type = "table", split = TRUE, n = nrow(body), row_h = vapply(cells, function(c) c$h, numeric(1)),
+  hlines <- function(h) if(is.list(h)) h else list(h)
+  nh <- max(1L, vapply(head, function(h) length(hlines(h)), integer(1)))
+  #(the lines of a label on several lines are spaced more widely: a unit with superscripts, e.g. s^-1, needs the room)
+  hlh <- if(nh > 1) lh*1.3 else lh
+  hh <- nh*hlh + padv + 0.03
+  list(type = "table", split = TRUE, n = nrow(body), n_foot = n_foot, row_h = vapply(cells, function(c) c$h, numeric(1)),
        head_h = gh + hh + 0.05, h = gh + hh + 0.05 + sum(vapply(cells, function(c) c$h, numeric(1))) + 0.05,
        #Draws rows i..j with the heading(s) and the column header; returns nothing
        draw_rows = function(i, j, x, top, w, first = TRUE) {
@@ -280,45 +368,111 @@
          }
          if(rules) .rpt_line(x, x + tw, y - 0.01, lwd = 1.3)
          for(k in seq_along(head)) {
-           grid::grid.text(head[[k]], x = grid::unit((xs[k] + xs[k + 1])/2, "in"), y = grid::unit(y - 0.02 - hh/2, "in"),
-                           gp = .rpt_gp(size, if(bold_head) "bold" else "plain"))
+           hl <- hlines(head[[k]]); n <- length(hl)
+           for(m in seq_len(n)) {
+             grid::grid.text(hl[[m]], x = grid::unit((xs[k] + xs[k + 1])/2, "in"), y = grid::unit(y - 0.02 - hh/2 + hlh*((n + 1)/2 - m), "in"),
+                             gp = .rpt_gp(size, if(bold_head) "bold" else "plain"))
+           }
          }
          y <- y - hh - 0.02
          if(rules) .rpt_line(x, x + tw, y, lwd = 0.7)
          y <- y - 0.03
          for(r in i:j) {
-           cl <- cells[[r]]
+           cl <- cells[[r]]; ch <- cl$h
+           if(r == nb + 1) {
+             if(r > i) .rpt_line(x, x + tw, y - frule*0.4, lwd = 0.7)
+             y <- y - frule; ch <- ch - frule
+           }
            for(k in seq_len(ncol(body))) {
              cx <- (xs[k] + xs[k + 1])/2
              if(!is.na(wrap_col) && k == wrap_col) {
                n <- length(cl$lines)
                for(m in seq_len(n)) grid::grid.text(cl$lines[m], x = grid::unit(cx, "in"),
-                                                    y = grid::unit(y - padv/2 - lh*(m - 0.5), "in"), gp = gp)
+                                                    y = grid::unit(y - padv/2 - lh*(m - 0.5), "in"), gp = if(r > nb) gpb else gp)
              } else if(nzchar(body[r, k])) {
-               grid::grid.text(body[r, k], x = grid::unit(cx, "in"), y = grid::unit(y - cl$h/2, "in"), gp = gp)
+               grid::grid.text(body[r, k], x = grid::unit(cx, "in"), y = grid::unit(y - ch/2, "in"), gp = gp)
              }
            }
-           y <- y - cl$h
+           y <- y - ch
          }
          if(rules) .rpt_line(x, x + tw, y - 0.02, lwd = 1.3)
        })
 }
 
+#Column widths of a results table (body: character matrix, its first column the peak names; head: column labels) and
+#the font size at which its cells fit: the metric columns share the width equally; the name column gets what its longest
+#name needs (between one share and 35 percent of the width; longer names are wrapped). The font shrinks in steps of 0.5 pt
+#from 'fontsize' (down to 6.5 pt) until every metric cell fits; 'fits' is FALSE when they do not fit even then.
+#bold_name: optional text printed in bold in the name column (the label of a foot row), which the column also fits.
+.rpt_fit_cols <- function(body, head, width, fontsize = 10, bold_name = NULL) {
+  ncols <- ncol(body); size <- fontsize
+  repeat {
+    gp <- .rpt_gp(size)
+    need <- vapply(seq_len(ncols), function(k) max(c(vapply(body[, k], .rpt_tw, numeric(1), gp = gp), .rpt_tw(head[[k]], gp))), numeric(1)) + 0.12
+    if(!is.null(bold_name)) need[1] <- max(need[1], .rpt_tw(bold_name, .rpt_gp(size, "bold")) + 0.12)
+    w1 <- min(max(need[1], width/ncols), 0.35*width)
+    wk <- (width - w1)/max(ncols - 1, 1)
+    fits <- ncols == 1 || all(need[-1] <= wk)
+    if(fits || size <= 6.5) break
+    size <- size - 0.5
+  }
+  list(size = size, fits = fits, widths = if(ncols == 1) width else c(w1, rep(wk, ncols - 1)))
+}
+
+#Layout of the results: the specification of the metrics in further columns next to the observed values ('side'), as long
+#as all columns fit side by side at a good size ('good' points, or the body font size when that is smaller). Otherwise
+#(many metrics with a specification) the specification goes below the observed values, in the same columns ('spec_all':
+#one column per observed metric, a dash for a metric without a specification), so that the font stays readable: as a last
+#row labelled 'spec_label' when every peak has the same specification ('foot'; side by side is kept only when it is at
+#least as large as that), or else as a table of its own with one row per peak ('below'; side by side is kept down to the
+#readable size). Side by side never goes below 'readable' points (or the body font size when that is smaller).
+#Returns list(mode =, size =, widths =) with the body and head of the side-by-side table, the foot row ('foot') or the
+#body of the specification table ('body_spec').
+.rpt_results_layout <- function(obs_body, obs_head, spec_body = NULL, spec_head = list(), spec_all = NULL, width, fontsize = 10,
+                                readable = 8, good = 10, spec_label = "Specification") {
+  if(is.null(spec_body) || !length(spec_head)) {
+    f <- .rpt_fit_cols(obs_body, obs_head, width, fontsize)
+    return(list(mode = "side", body = obs_body, head = obs_head, size = f$size, widths = f$widths))
+  }
+  body <- cbind(obs_body, spec_body); head <- c(obs_head, spec_head)
+  f <- .rpt_fit_cols(body, head, width, fontsize)
+  side <- list(mode = "side", body = body, head = head, size = f$size, widths = f$widths)
+  side_ok <- f$fits && f$size >= min(fontsize, readable)
+  if(side_ok && f$size >= min(fontsize, good)) return(side)
+  spec_all <- as.matrix(spec_all)
+  #(the columns are fitted to the observed values and the specification together, so that they line up)
+  if(all(apply(spec_all, 2, function(x) length(unique(x)) == 1))) {
+    foot <- matrix(c(spec_label, spec_all[1, ]), nrow = 1)
+    ff <- .rpt_fit_cols(rbind(obs_body, cbind("", foot[, -1, drop = FALSE])), obs_head, width, fontsize, bold_name = spec_label)
+    if(side_ok && f$size >= ff$size) return(side)
+    return(list(mode = "foot", foot = foot, size = ff$size, widths = ff$widths))
+  }
+  if(side_ok) return(side)
+  body_spec <- cbind(obs_body[, 1], spec_all)
+  f <- .rpt_fit_cols(rbind(obs_body, body_spec), obs_head, width, fontsize)
+  list(mode = "below", body_spec = body_spec, size = f$size, widths = f$widths)
+}
+
 #Page frame ----------------------------------------------------------------------------------------------------
-#Reads a logo (.png or .jpg) as a raster; NULL when it cannot be read
-.rpt_logo <- function(path) {
+#Reads a logo (.png or .jpg) as a raster; NULL when it cannot be read. A large picture (e.g. a photo) is scaled down
+#to at most 'max_px' pixels on its longer side first, so that it does not make the report file very large.
+.rpt_logo <- function(path, max_px = 800) {
   if(is.null(path) || is.na(path) || !file.exists(path)) return(NULL)
-  tryCatch(grDevices::as.raster(magick::image_read(path)), error = function(e) NULL)
+  tryCatch({
+    img <- magick::image_read(path)
+    if(length(img) > 1) img <- img[1]
+    inf <- magick::image_info(img)
+    if(max(inf$width, inf$height) > max_px) img <- magick::image_scale(img, paste0(max_px, "x", max_px, ">"))
+    grDevices::as.raster(img)
+  }, error = function(e) NULL)
 }
 
 .rpt_frame <- function(page, total, lab, tpars, logo) {
   G <- .rpt_geom()
   gps <- .rpt_gp(10, family = "serif")
-  #Header: title (left), logo (centre), time stamp and operator (right), and a rule
-  .rpt_text(lab[["title1"]], G$x, G$ph - 0.57, gps)
-  .rpt_text(lab[["title2"]], G$x, G$ph - 0.76, gps)
-  .rpt_text(tpars[["tform"]], G$x + G$w, G$ph - 0.57, gps, just = c("right", "bottom"))
-  .rpt_text(paste(lab[["oper"]], tpars[["oper"]]), G$x + G$w, G$ph - 0.76, gps, just = c("right", "bottom"))
+  #Header: title (left), logo (centre), time stamp and operator (right), and a rule. Texts that would run into the
+  #logo are drawn smaller or on two lines; the operator is left out when no name was given.
+  lw <- 0
   if(!is.null(logo)) {
     ar <- ncol(logo)/nrow(logo)
     lw <- 6/2.54; lhh <- lw/ar
@@ -326,14 +480,26 @@
     grid::grid.raster(logo, x = grid::unit(G$pw/2, "in"), y = grid::unit(G$ph - 0.52, "in"),
                       width = grid::unit(lw, "in"), height = grid::unit(lhh, "in"), just = "centre")
   }
+  hw <- G$w/2 - lw/2 - 0.12
+  .rpt_text_fit(lab[["title1"]], G$x, G$ph - 0.57, hw)
+  .rpt_text_fit(lab[["title2"]], G$x, G$ph - 0.76, hw)
+  .rpt_text_fit(tpars[["tform"]], G$x + G$w, G$ph - 0.57, hw, just = c("right", "bottom"))
+  if(!.rpt_blank(tpars[["oper"]])) .rpt_text_fit(paste(lab[["oper"]], tpars[["oper"]]), G$x + G$w, G$ph - 0.76, hw, just = c("right", "bottom"))
   .rpt_line(G$x, G$x + G$w, G$head_rule, lwd = 0.6)
-  #Footer: a rule, the shipment phase (left), the document number (right) and the page number (centre, from two pages on)
+  #Footer: a rule, the shipment phase (left), the document number (right) and the page number (centre, from two pages on);
+  #the shipment phase and the document number are left out when they were not given
   .rpt_line(G$x, G$x + G$w, G$foot_rule, lwd = 0.6)
-  .rpt_text(lab[["shipped"]], G$x, G$foot_rule - 0.21, gps)
-  .rpt_text(paste0(tpars[["sp"]], "."), G$x, G$foot_rule - 0.40, gps)
-  .rpt_text(lab[["docnum"]], G$x + G$w, G$foot_rule - 0.21, gps, just = c("right", "bottom"))
-  .rpt_text(tpars[["dnum"]], G$x + G$w, G$foot_rule - 0.40, gps, just = c("right", "bottom"))
-  if(total > 1) grid::grid.text(sprintf(lab[["page"]], page, total), x = grid::unit(G$pw/2, "in"),
+  pg <- if(total > 1) sprintf(lab[["page"]], page, total) else ""
+  fw <- (G$w - .rpt_tw(pg, gps))/2 - 0.12
+  if(!.rpt_blank(tpars[["sp"]])) {
+    .rpt_text_fit(lab[["shipped"]], G$x, G$foot_rule - 0.21, fw)
+    .rpt_text_fit(sub("([^.])$", "\\1.", trimws(tpars[["sp"]])), G$x, G$foot_rule - 0.40, fw)
+  }
+  if(!.rpt_blank(tpars[["dnum"]])) {
+    .rpt_text_fit(lab[["docnum"]], G$x + G$w, G$foot_rule - 0.21, fw, just = c("right", "bottom"))
+    .rpt_text_fit(tpars[["dnum"]], G$x + G$w, G$foot_rule - 0.40, fw, just = c("right", "bottom"))
+  }
+  if(total > 1) grid::grid.text(pg, x = grid::unit(G$pw/2, "in"),
                                 y = grid::unit(G$foot_rule - 0.40, "in"), just = c("centre", "bottom"), gp = gps)
   #A discreet note of the software (and its version) that made the report, below the footer
   ver <- tryCatch(as.character(utils::packageVersion("lcqc")), error = function(e) "")
@@ -367,6 +533,9 @@
         cs <- cumsum(b$row_h[i:b$n])
         nfit <- max(1, sum(cs <= remain + 1e-6))
         j <- i + nfit - 1
+        #(the foot rows of a table go on with its last row: when not all of them fit, that row goes on with them)
+        nb <- b$n - (if(is.null(b$n_foot)) 0L else b$n_foot)
+        if(nb < b$n && j >= nb && j < b$n && nb - 1 >= i) j <- nb - 1
         local({
           i0 <- i; j0 <- j; f0 <- first; b0 <- b
           add(b0$head_h + sum(b0$row_h[i0:j0]) + 0.05, function(x, top, w) b0$draw_rows(i0, j0, x, top, w, first = f0))
@@ -392,31 +561,36 @@
 #Report --------------------------------------------------------------------------------------------------------
 #Builds and writes the report. All texts arrive ready to print; see lcqc_render() for the meaning of the arguments.
 #res: list(names =, obs = named list of character vectors (one per metric), spec = named list of character vectors)
-#ext: NULL or list(head = list of column labels, values = character vector) of the column-specific metrics
+#ext: NULL or list(labels = column labels, units = list of plotmath units (NULL for none), values = character vector)
+#of the column-specific metrics
 #tpa: NULL or list(plots = list of ggplot objects, legend = labels, cols = colours, ltys = line types, asp = aspect ratio)
 .rpt_render <- function(file, lang, tpars, logo, cplot, asprat, res, ext = NULL, tpa = NULL, fontsize = 10,
                         nametag = NULL, tmix = NULL) {
   lab <- .rpt_labels(lang)
   G <- .rpt_geom()
-  dev_ok <- FALSE
+  #The report is drawn into a temporary file and then copied to its folder: the PDF devices cannot write to a path
+  #that contains '%' (e.g. a folder 'QC 100% reports'), and no half-written report is left in the folder
+  tmp <- tempfile("lcqc_report_", fileext = ".pdf")
   #The cairo device prints all letters and symbols of the three languages; the plain PDF device is the fallback
   n_dev <- length(grDevices::dev.list())
-  tryCatch(grDevices::cairo_pdf(filename = file, width = G$pw, height = G$ph, onefile = TRUE),
+  tryCatch(grDevices::cairo_pdf(filename = tmp, width = G$pw, height = G$ph, onefile = TRUE),
            error = function(e) NULL, warning = function(w) NULL)
-  if(length(grDevices::dev.list()) == n_dev) grDevices::pdf(file = file, width = G$pw, height = G$ph, onefile = TRUE)
+  if(length(grDevices::dev.list()) == n_dev) grDevices::pdf(file = tmp, width = G$pw, height = G$ph, onefile = TRUE)
+  dev <- grDevices::dev.cur()
   on.exit({
-    grDevices::dev.off()
-    if(!dev_ok && file.exists(file)) unlink(file)   #no half-written report is left behind
+    if(dev %in% grDevices::dev.list()) grDevices::dev.off(dev)
+    unlink(tmp)
   }, add = TRUE)
   blocks <- list()
   push <- function(b) blocks[[length(blocks) + 1]] <<- b
   npk <- length(res$names)
+  tval <- function(k) vapply(k, function(x) { v <- tpars[[x]]; if(.rpt_blank(v)) "" else as.character(v) }, character(1), USE.NAMES = FALSE)
 
   #Product information and analytical method. The test mix is listed in the method column when it is short,
   #and as a paragraph of its own (wrapped to the page width) when there are many peaks.
   tmix_inline <- !is.null(tmix) && length(tmix) <= 8
-  left <- .rpt_kv_col(lab[["prod"]], lab[c("sn", "pn", "desc", "bn")], unlist(tpars[c("sn", "pn", "desc", "bn")]), G$w/2 - 0.2)
-  mlabs <- lab[c("mp", "bp", "flow", "temp", "inj")]; mvals <- unlist(tpars[c("mp", "bp", "flow", "temp", "inj")])
+  left <- .rpt_kv_col(lab[["prod"]], lab[c("sn", "pn", "desc", "bn")], tval(c("sn", "pn", "desc", "bn")), G$w/2 - 0.2)
+  mlabs <- lab[c("mp", "bp", "flow", "temp", "inj")]; mvals <- tval(c("mp", "bp", "flow", "temp", "inj"))
   if(tmix_inline) { mlabs <- c(mlabs, lab[["tmix"]]); mvals <- c(mvals, paste(tmix, collapse = "\n")) }
   right <- .rpt_kv_col(lab[["method"]], mlabs, mvals, G$w/2,
                        tails = list("1" = list(c(" (", "plain"), c("v/v", "italic"), c(")", "plain"))))
@@ -428,35 +602,39 @@
   push(.rpt_plot(cplot, G$w, asprat))
   push(.rpt_spacer(0.05))
 
-  #Observed values next to their specification, one row per peak
+  #Observed values, one row per peak, and their specification
   obs <- res$obs; spec <- res$spec
-  hd <- function(m) if(m %in% c("EP", "AH", "S5", "EMG")) bquote(italic(N)~"("*.(m)*")") else bquote(italic(.(m)))
-  head <- c(list(if(is.null(nametag) || nametag %in% c("Peak", "Name")) lab[["peak"]] else nametag),
-            lapply(names(obs), hd), lapply(names(spec), hd))
-  body <- cbind(res$names, do.call(cbind, obs), if(length(spec)) do.call(cbind, spec))
-  ncols <- ncol(body)
-  #Column widths: the metric columns share the width equally; the name column gets what its longest name needs
-  #(between one share and 35 percent of the width). The font shrinks (down to 6.5 pt) until every cell fits.
-  size <- fontsize
-  repeat {
-    gp <- .rpt_gp(size)
-    need <- vapply(seq_len(ncols), function(k) max(c(vapply(body[, k], .rpt_tw, numeric(1), gp = gp), .rpt_tw(head[[k]], gp))), numeric(1)) + 0.12
-    share <- G$w/ncols
-    w1 <- min(max(need[1], share), 0.35*G$w)
-    wk <- (G$w - w1)/max(ncols - 1, 1)
-    if(ncols == 1 || all(need[-1] <= wk) || size <= 6.5) break
-    size <- size - 0.5
+  hd <- function(m) if(m %in% c("USP", "EP", "AH", "S5", "EMG")) bquote(italic(N)~"("*.(m)*")") else bquote(italic(.(m)))
+  obs_head <- c(list(if(is.null(nametag) || nametag %in% c("Peak", "Name")) lab[["peak"]] else nametag), lapply(names(obs), hd))
+  obs_body <- cbind(res$names, do.call(cbind, obs))
+  tab <- .rpt_results_layout(obs_body, obs_head, if(length(spec)) do.call(cbind, spec), lapply(names(spec), hd),
+                             spec_all = if(length(spec)) do.call(cbind, lapply(names(obs), function(m) if(m %in% names(spec)) spec[[m]] else rep("\u2013", npk))),
+                             width = G$w, fontsize = fontsize, spec_label = lab[["spec"]])
+  obs_group <- list(list(label = lab[["obs"]], col = 1))
+  if(tab$mode == "foot") {
+    push(.rpt_table(obs_body, obs_head, tab$widths, size = tab$size, groups = obs_group, cont = lab[["cont"]], foot = tab$foot))
+  } else if(tab$mode == "below") {
+    push(.rpt_table(obs_body, obs_head, tab$widths, size = tab$size, groups = obs_group, cont = lab[["cont"]]))
+    push(.rpt_table(tab$body_spec, obs_head, tab$widths, size = tab$size, groups = list(list(label = lab[["spec"]], col = 1)), cont = lab[["cont"]]))
+  } else {
+    groups <- list(list(label = lab[["obs"]], col = 1))
+    if(length(spec)) groups[[2]] <- list(label = lab[["spec"]], col = 2 + length(obs))
+    push(.rpt_table(tab$body, tab$head, tab$widths, size = tab$size, groups = groups, cont = lab[["cont"]]))
   }
-  widths <- if(ncols == 1) G$w else c(w1, rep(wk, ncols - 1))
-  groups <- list(list(label = lab[["obs"]], col = 1))
-  if(length(spec)) groups[[2]] <- list(label = lab[["spec"]], col = 2 + length(obs))
-  push(.rpt_table(body, head, widths, size = size, groups = groups, cont = lab[["cont"]]))
 
   #Column-specific metrics
+  #(a label that is wider than its column, e.g. in Russian, is wrapped, with its unit on a line of its own)
   if(!is.null(ext) && length(ext$values)) {
     push(.rpt_spacer(0.12))
     push(.rpt_heading(lab[["colmets"]]))
-    push(.rpt_table(matrix(unname(ext$values), nrow = 1), ext$head, rep(G$w/length(ext$values), length(ext$values)), size = fontsize,
+    ne <- length(ext$values); cw <- G$w/ne; egp <- .rpt_gp(fontsize, "bold")
+    ext_head <- lapply(seq_len(ne), function(k) {
+      lb <- ext$labels[k]; un <- ext$units[[k]]
+      one <- if(is.null(un)) bquote(bold(.(lb))) else bquote(bold(.(lb)~.(un)))
+      if(.rpt_tw(one, egp) <= cw - 0.06) return(one)
+      c(as.list(.rpt_wrap(lb, cw - 0.06, egp)), if(!is.null(un)) list(bquote(bold(.(un)))))
+    })
+    push(.rpt_table(matrix(unname(ext$values), nrow = 1), ext_head, rep(cw, ne), size = fontsize,
                     rules = FALSE, bold_head = TRUE, wrap_col = NA))
   }
 
@@ -477,6 +655,9 @@
     top <- G$top
     for(it in pages[[p]]) { it$draw(G$x, top, G$w); top <- top - it$h - G$gap }
   }
-  dev_ok <- TRUE
+  grDevices::dev.off(dev)
+  if(!isTRUE(file.copy(tmp, file, overwrite = TRUE))) {
+    stop("The report could not be saved in the folder '", dirname(file), "'. Choose another folder.", call. = FALSE)
+  }
   invisible(file)
 }

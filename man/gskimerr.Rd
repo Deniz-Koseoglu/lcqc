@@ -14,12 +14,12 @@ the standard deviation of the Gaussian curve, and the signal (y-value) at the pa
 from the maximum of the \strong{parent} peak to the valley (or other boundary) between the parent and child peaks.}
 }
 \value{
-A single \code{numeric} error measure (Euclidean Distance) between the Gaussian model and baseline-corrected chromatogram.
+A single \code{numeric} error measure (sum of absolute differences) between the Gaussian model and baseline-corrected chromatogram.
 }
 \description{
 \strong{This function is not exported}. Part of the \code{\link{chrom_skim}} workflow, not intended for standalone use.
 
-Calculates the Euclidean Distance between the Gaussian model and chromatographic data as error measure for
+Calculates the sum of absolute differences between the Gaussian model and chromatographic data as error measure for
 iterative optimization of the Gaussian skim (\code{\link{gskim}}). For further details, see \code{\link{chrom_skim}}.
 }
 \seealso{

@@ -104,6 +104,36 @@
       "en": "Warning: Invalid peak indices entered:",
       "ru": "Предупреждение: Введены неверные индексы пиков:",
       "tr": "Uyarı: Geçersiz pik indeksleri girildi:"
+    },
+    {
+      "en": "Provide a name for each of the %d selected peaks, separated by semicolons (;). Badge shows provided / expected count.",
+      "ru": "Укажите через точку с запятой (;) название для каждого из %d выбранных пиков. Бейдж показывает количество указанных / ожидаемых.",
+      "tr": "Seçili %d pikin her biri için noktalı virgülle (;) ayrılmış bir ad girin. Rozet, girilen / beklenen sayısını gösterir."
+    },
+    {
+      "en": "Separate the names with semicolons (;) when a name contains a comma.",
+      "ru": "Если название содержит запятую, разделяйте названия точкой с запятой (;).",
+      "tr": "Bir ad virgül içeriyorsa adları noktalı virgülle (;) ayırın."
+    },
+    {
+      "en": "Deconvolution results are missing. Please carry out peak deconvolution first, or choose the Peak Integration chart.",
+      "ru": "Результаты деконволюции отсутствуют. Сначала выполните деконволюцию пиков или выберите график «Интеграция пиков».",
+      "tr": "Dekonvolüsyon sonuçları eksik. Lütfen önce pik dekonvolüsyonu yapın veya Pik İntegrasyonu grafiğini seçin."
+    },
+    {
+      "en": "The logo file could not be read (it may be damaged or not a real PNG/JPG picture), so the report was made without a logo.",
+      "ru": "Не удалось прочитать файл логотипа (возможно, он повреждён или не является настоящим изображением PNG/JPG), поэтому отчёт создан без логотипа.",
+      "tr": "Logo dosyası okunamadı (bozuk olabilir veya gerçek bir PNG/JPG resmi değildir), bu nedenle rapor logosuz oluşturuldu."
+    },
+    {
+      "en": "None of the ticked metrics has results for the selected peaks. Tick a metric that was calculated in the Performance Metrics (plate numbers) or Peak Symmetry tab, or calculate it there first.",
+      "ru": "Ни у одной из отмеченных метрик нет результатов для выбранных пиков. Отметьте метрику, рассчитанную на вкладке «Показатели производительности» (числа тарелок) или «Симметрия пиков», или сначала рассчитайте её там.",
+      "tr": "İşaretli metriklerin hiçbirinin seçilen pikler için sonucu yok. Performans Metrikleri (plaka sayıları) veya Pik Simetrisi sekmesinde hesaplanmış bir metriği işaretleyin ya da önce orada hesaplayın."
+    },
+    {
+      "en": "The deconvolution chart is not available for these results. Please choose the Peak Integration chart.",
+      "ru": "График деконволюции недоступен для этих результатов. Выберите график «Интеграция пиков».",
+      "tr": "Bu sonuçlar için dekonvolüsyon grafiği mevcut değil. Lütfen Pik İntegrasyonu grafiğini seçin."
     }
   ]
 }

@@ -363,7 +363,7 @@ $$\rho\text{ }(kg\text{ }m^{-3}) = A/B^{1+(1-T_K/C)^D}$$
 
 When a mixture of components is provided in **Mobile phase components**, they have to be accompanied by mole, mass,
 or volumetric (default) fractions (**Fraction Type**) given in appropriate fields. The fractions must add up to 1 (see
-**Total Fraction**; **Equalize** sets all fractions to equal values). For purely organic mixtures, whichever fraction type is chosen,
+**Total Fraction**: until they do, it is shown in red with a message and **Calculate Viscosity** stays off; **Equalize** sets all fractions to equal values). For purely organic mixtures, whichever fraction type is chosen,
 the others are calculated and included in the output. For example, conversion to $F_{mass}$ and $F_{mol}$ from
 $F_{vol}$ is carried out using density $\rho$ and relative molecular mass ($RMM$, g/mol) as follows for each component,
 after which the fractions are normalised to a sum of 1.

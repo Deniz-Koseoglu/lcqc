@@ -84,6 +84,15 @@ ad_read_shim <- function(file, ptable, simtable, pnames, pcas, metadata, mode, s
       if (has_name && is.list(res$metadata)) res$metadata[["Data File Name"]] <- name
       res
     } else if (!identical(fmt, "shimadzu_ascii")) {
+      # A file named like a Shimadzu data file (.lcd/.gcd/.qgd) that does not
+      # read as one is empty or overwritten (e.g. zero-filled): damaged, not
+      # of another kind.
+      ext <- tolower(tools::file_ext(if (has_name) name else file))
+      if (ext %in% c("lcd", "gcd", "qgd")) {
+        stop(structure(class = c("lcqc_damaged_file", "error", "condition"),
+                       list(message = paste0("'", shown, "' is truncated or damaged (it is empty or does not start like a Shimadzu data file)."),
+                            call = NULL)))
+      }
       # Anything else (a plain text table, unknown binary, netCDF-4/HDF5,
       # other vendors' raw files) would only give a cryptic error from the
       # text reader.
@@ -120,6 +129,10 @@ ad_read_shim <- function(file, ptable, simtable, pnames, pcas, metadata, mode, s
   }, error = function(e) {
     msg <- if (inherits(e, "lcqc_unsupported_file")) {
       tr_sprintf(tr, ad_msg_unsupported, shown)
+    } else if (inherits(e, "lcqc_read_settings")) {
+      # a Column / Decimal Separator chosen that does not fit the file
+      message(user_msg(conditionMessage(e)))
+      tr_sprintf(tr, if (identical(e$setting, "decsep")) ad_msg_wrong_decsep else ad_msg_wrong_sep, shown)
     } else if (inherits(e, "lcqc_damaged_file")) {
       message(user_msg(conditionMessage(e)))  # the technical detail goes to the console
       tr_sprintf(tr, ad_msg_damaged, shown)
@@ -141,6 +154,8 @@ ad_msg_unsupported <- paste(
   "'%s' is not a supported instrument file. Supported are Shimadzu .lcd, .gcd and .qgd files,",
   "Shimadzu ASCII (.txt) exports and ANDI/AIA (.cdf) exports. For a simple two-column table, choose the 'CSV File' data source.")
 ad_msg_damaged <- "'%s' is truncated or damaged. It may be an incomplete copy: please copy the original file again."
+ad_msg_wrong_sep <- "'%s' could not be read with the Column Separator chosen: the file uses another one. Set the Column Separator to Auto-detect and load the file again."
+ad_msg_wrong_decsep <- "'%s' could not be read with the Decimal Separator chosen: the numbers in the file use another one. Set the Decimal Separator to Auto-detect and load the file again."
 ad_msg_no_chrom <- "No chromatogram was found in '%s'. Check that the Chromatogram Mode (GC-FID, GC-MS or HPLC) matches the file."
 ad_msg_no_chrom_in_file <- "'%s' contains no chromatogram: the export holds only tables (or PDA 3D data), or it is incomplete. Export the chromatogram again, or load the instrument's own data file (.lcd, .gcd or .qgd)."
 
@@ -470,17 +485,18 @@ bin_gcms_view <- function(cache, mz, decode) {
 # the pnames option the file was read with.
 bin_apply_trange <- function(res, trange, pnames = TRUE) {
   if (is.null(res) || all(is.na(trange))) return(res)
-  lim <- function(v) if (length(trange) == 1) c(trange[1], max(v, na.rm = TRUE)) else trange
+  # (a missing limit leaves that side open, as in read_shim_bin())
+  lim <- function(v) lcqc:::.tr_lim(trange)
   res$chromatogram <- lapply(res$chromatogram, function(x) {
     tr <- lim(x[, 1])
-    x <- x[x[, 1] >= tr[1] & x[, 1] <= tr[2], , drop = FALSE]
+    x <- x[!is.na(x[, 1]) & x[, 1] >= tr[1] & x[, 1] <= tr[2], , drop = FALSE]
     rownames(x) <- NULL
     x
   })
   if (is.list(res$ptable)) {
     res$ptable <- lapply(res$ptable, function(x) {
       tr <- lim(x$RTime)
-      x <- x[x$RTime >= tr[1] & x$RTime <= tr[2], , drop = FALSE]
+      x <- x[!is.na(x$RTime) & x$RTime >= tr[1] & x$RTime <= tr[2], , drop = FALSE]
       if (!is.null(x$Area_Percent)) x$Area_Percent <- x$Area / sum(x$Area, na.rm = TRUE) * 100
       x
     })

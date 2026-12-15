@@ -713,13 +713,59 @@ etg_penalty <- function(pars, input, vars = c("x","y"), infs) {
 #}
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#FUNCTION: Check whether the modelled curves of a peak group are plausible
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#' @title Plausibility check of Iterative Curve Fitting (ICF) results
+#'
+#' @description \strong{This function is not exported}. Part of the \code{\link{chrom_icf}} workflow, not intended for standalone use.
+#'
+#' Checks the modelled curves of the peaks of one group: the maximum of each curve must lie within the start and end of its
+#' peak (widened by \code{sigmas} on either side) and inside the group (not on its first or last point), the curve must not stay
+#' above half its maximum at both ends of the group (a flat curve), and the area of each curve must be at least \code{minfrac} of the
+#' Perpendicular Drop area of the peak. Together, the curves must hold the area of the group: their summed area must lie within
+#' \code{grptol} of the summed Perpendicular Drop areas. A fit with a curve that takes over a neighbouring peak, keeps only a small
+#' part of its peak or flattens out over the group, or a fit that misses (or adds) a large part of the signal of the group,
+#' fails the check even when its fitting error is low.
+#'
+#' @param curves A \code{list} of \code{numeric} vectors: the modelled curve of each peak of the group (in peak order), over \code{t}.
+#' @param t The \code{numeric} vector of retention times of the group.
+#' @param lims A two-column \code{matrix} of the start and end retention times of each peak.
+#' @param sigmas A \code{numeric} vector of the starting width (\eqn{\sigma}) of each peak, used to widen \code{lims}.
+#' @param drop_areas A \code{numeric} vector of the Perpendicular Drop area of each peak.
+#' @param minfrac The smallest accepted fraction of the Perpendicular Drop area (defaults to \code{0.1}).
+#' @param grptol The largest accepted relative difference between the summed curve areas and the summed Perpendicular Drop areas (defaults to \code{0.25}).
+#'
+#' @return \code{TRUE} when every curve passes the checks, otherwise \code{FALSE}.
+#'
+#' @seealso \code{\link{chrom_icf}}
+#'
+#' @keywords internal
+icf_plausible <- function(curves, t, lims, sigmas, drop_areas, minfrac = 0.1, grptol = 0.25) {
+  if(length(curves)!=nrow(lims)) return(FALSE)
+  pas <- numeric(length(curves))
+  for(k in seq_along(curves)) {
+    y <- curves[[k]]
+    if(length(y)!=length(t) || !all(is.finite(y)) || max(y)<=0) return(FALSE)
+    if(which.max(y) %in% c(1, length(y)) || min(y[1], y[length(y)]) > 0.5*max(y)) return(FALSE)
+    tmax <- t[which.max(y)]
+    if(tmax < lims[k,1]-sigmas[k] || tmax > lims[k,2]+sigmas[k]) return(FALSE)
+    pa <- pas[k] <- sum(diff(t)*(y[-1]+y[-length(y)])/2)
+    if(pa < minfrac*abs(drop_areas[k])) return(FALSE)
+  }
+  if(abs(sum(pas) - sum(drop_areas)) > grptol*abs(sum(drop_areas))) return(FALSE)
+  TRUE
+}
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #FUNCTION: Visualize integration baselines on a graph
 #Visualize the results (including group/common and individual baselines)
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #' @title Visualize the results of Non-Linear Least Squares Iterative Curve Fitting (ICF)
 #'
 #' @description Visualizes the results of Non-Linear Least Squares Iterative Curve Fitting (ICF) of chromatographic data
-#' obtained via \code{\link{chrom_icf}}.
+#' obtained via \code{\link{chrom_icf}}. Data of more than 20000 points (the chromatogram, the group models, the peak models)
+#' are thinned for drawing: of every few consecutive points, the first, lowest and highest are drawn, so the traces look the
+#' same while the plot is much smaller.
 #'
 #' @param input The \code{data.frame} of data output from the \code{[["main_data"]]} element of \code{\link{chrom_icf}}.
 #' @param cols Plot colour palette. Either \code{"default"} or a \strong{named} \code{character} vector of colours.
@@ -732,7 +778,7 @@ etg_penalty <- function(pars, input, vars = c("x","y"), infs) {
 #' @param plotind A \code{logical} switch. Should individual peak models be plotted? Defaults to \code{FALSE}.
 #' @param fillplot A \code{logical} specifying whether peak models should be coloured/filled (\code{TRUE} by default).
 #' When \code{FALSE}, only outlines of peak models are plotted.
-#' @param txtmax A \code{logical} switch specifying whether to plot peak numbers at apices. Defaults to \code{FALSE}.
+#' @param txtmax A \code{logical} switch specifying whether to plot peak numbers at apices. Defaults to \code{TRUE}.
 #' Only applies to plots of individual peak models (\code{plotind = TRUE}).
 #' @param norm A \code{logical} specifying whether to normalize the chromatographic signal (y-axis) to a percentage scale (0 to 100).
 #' Defaults to \code{FALSE}.
@@ -771,11 +817,17 @@ icf_plot <- function(input, cols = "default", plabs = "default", plotsum = TRUE,
   deflabs <- c(main = "Truncated chromatogram with integration baselines", x = "Time (min)", y = "Signal")
   plabs <- supp_pars(pars = plabs, defpars = deflabs, parlb = "plabs")
 
+  #Individual peak models: one long data.frame, each peak over its own (non-NA) rows only
+  #(a chromatogram of many points and peaks would otherwise need one full-length layer per peak)
+  pkcols <- grep("^peak_", colnames(input), value = TRUE)
+  pkdat <- do.call(rbind, c(list(data.frame(x = numeric(0), y = numeric(0), peak = character(0))), lapply(pkcols, function(i) {
+    y <- input[,i] + input[,"bline"]
+    k <- which(!is.na(y))
+    data.frame(x = input[k,"x"], y = y[k], peak = rep(i, length(k)))
+  })))
+
   #Correct modeled data for common baselines
-  input[,grep("modsum_y|peak_", colnames(input))] <- lapply(grep("modsum_y|peak_", colnames(input)), function(x) {
-    input[,x] <- input[,x] + input[,"bline"]
-    return(input[,x])
-  })
+  input[,"modsum_y"] <- input[,"modsum_y"] + input[,"bline"]
 
   #Convert model type to factor
   input[,"model_type"] <- factor(input[,"model_type"], levels = unique(input[,"model_type"]))
@@ -786,7 +838,7 @@ icf_plot <- function(input, cols = "default", plabs = "default", plotsum = TRUE,
     maxsig <- max(input[,"corr_y"], na.rm = TRUE)
     input[,"corr_y"] <- input[,"corr_y"]/maxsig*100
     input[,"modsum_y"] <- input[,"modsum_y"]/maxsig*100
-    input[,grep("peak_",colnames(input))] <- input[,grep("peak_",colnames(input))]/maxsig*100
+    pkdat[,"y"] <- pkdat[,"y"]/maxsig*100
   }
 
   #Create the plot
@@ -798,12 +850,36 @@ icf_plot <- function(input, cols = "default", plabs = "default", plotsum = TRUE,
   aes_xvar <- "x"
   aes_yvar <- "corr_y"
 
+  #Displayed range (the peak regions, with 3 more points on each side where the data have them)
+  bl_rows <- which(!is.na(input[,"bline"]))
+  xlims <- input[c(max(1, min(bl_rows)-3), min(nrow(input), max(bl_rows)+3)),"x"]
+
+  #Data of more than 20000 points (the chromatogram, the group models, the peak models) are thinned for drawing: of every few
+  #consecutive points of the same group or peak, the first, lowest and highest are drawn, and the last point of each group or
+  #peak (the traces look the same, but the plots are much smaller)
+  thin <- function(d, yvar, gvar = NULL) {
+    if(nrow(d)<=20000) return(d)
+    r <- seq_len(nrow(d))
+    g <- if(is.null(gvar)) rep(1, nrow(d)) else match(d[,gvar], unique(d[,gvar]))
+    bins <- g*nrow(d) + (r-match(g, g)) %/% ceiling(nrow(d)/10000)
+    ord <- order(bins, d[,yvar], -r) #(of equal highest points, the first)
+    d[sort(unique(c(r[!duplicated(bins)], ord[!duplicated(bins[ord])], ord[!duplicated(bins[ord], fromLast = TRUE)], r[!duplicated(g, fromLast = TRUE)]))), , drop = FALSE]
+  }
+
+  #Group models (only the columns and rows that are drawn)
+  grpdat <- thin(input[!is.na(input[,"bline"]) & !is.na(input[,"modsum_y"]), c("x", "modsum_y", "group", "model_type")], "modsum_y", "group")
+
+  #Peak models
+  pkdat <- thin(pkdat, "y", "peak")
+
+  #The chromatogram
+  input <- thin(input[, c(aes_xvar, aes_yvar)], aes_yvar)
+
   baseplot <- ggplot(data = input, aes(x = .data[[aes_xvar]])) +
     geom_path(aes(y = .data[[aes_yvar]]), col = cols["main"]) +
     scale_x_continuous(breaks = breaks_pretty(n = 6)) +
     scale_y_continuous(breaks = breaks_pretty(n = 6)) +
-    coord_cartesian(xlim = c(input[min(which(!is.na(input[,"bline"])))-3,"x"],
-                             input[max(which(!is.na(input[,"bline"])))+3,"x"])) +
+    coord_cartesian(xlim = xlims) +
     labs(title = if(plabs["main"]=="") NULL else plabs["main"],
          x = plabs["x"],
          y = plabs["y"]) +
@@ -820,8 +896,8 @@ icf_plot <- function(input, cols = "default", plabs = "default", plotsum = TRUE,
     aes_grpvar <- "group"
     aes_mtype <- "model_type"
 
-    modplot[["Modeled_Groups"]] <- baseplot + geom_path(data = input[!is.na(input[,"bline"]) & !is.na(input[,"modsum_y"]),], aes(y = .data[[aes_msum]], group = .data[[aes_grpvar]], col = .data[[aes_mtype]]), lwd = 1.02) +
-      {if(fillplot) geom_ribbon(data = input[!is.na(input[,"bline"]) & !is.na(input[,"modsum_y"]),], aes(ymax = .data[[aes_msum]], fill = .data[[aes_mtype]], group = .data[[aes_grpvar]]), ymin = 0, alpha = 0.15)} +
+    modplot[["Modeled_Groups"]] <- baseplot + geom_path(data = grpdat, aes(y = .data[[aes_msum]], group = .data[[aes_grpvar]], col = .data[[aes_mtype]]), lwd = 1.02) +
+      {if(fillplot) geom_ribbon(data = grpdat, aes(ymax = .data[[aes_msum]], fill = .data[[aes_mtype]], group = .data[[aes_grpvar]]), ymin = 0, alpha = 0.15)} +
     scale_colour_manual(name = "", values = c("gs" = cols[["gs"]],
                                               "egh" = cols[["egh"]],
                                               "emg" = cols[["emg"]],
@@ -835,28 +911,32 @@ icf_plot <- function(input, cols = "default", plabs = "default", plotsum = TRUE,
   }
 
   if(plotind) {
-    modplot[["Modeled_Peaks"]] <- baseplot
-    for(i in grep("peak_", colnames(input), value = TRUE)) {
-      modplot[["Modeled_Peaks"]] <- modplot[["Modeled_Peaks"]] + geom_path(aes(y = .data[[i]]), col = cols["indiv"], lwd = 1.02, na.rm = TRUE) +
-        {if(fillplot) geom_ribbon(aes(ymax = .data[[i]]), ymin = 0, fill = cols[6], alpha = 0.15)}
-    }
+    #Define vars for new ggplot3.4.0 aes (after aes_string deprecation)
+    aes_yvar2 <- "y"
+    aes_pkvar <- "peak"
 
-    if(txtmax) {
-      #Retrieve max values of MODELED peaks
-      pkcols <- grep("peak_", colnames(input))
-      pkseq <- seq_along(pkcols)
-      pkinds <- sapply(pkcols, function(x) which.max(input[,x]))
-      pkmax <- sapply(pkcols, function(x) max(input[,x], na.rm = TRUE))
-      maxs <- cbind.data.frame(ind = pkseq, x = input[pkinds,"x"], y = pkmax)
+    #All peak models in two layers (grouped by peak)
+    modplot[["Modeled_Peaks"]] <- baseplot + geom_path(data = pkdat, aes(y = .data[[aes_yvar2]], group = .data[[aes_pkvar]]), col = cols["indiv"], lwd = 1.02, na.rm = TRUE) +
+      {if(fillplot) geom_ribbon(data = pkdat, aes(ymax = .data[[aes_yvar2]], group = .data[[aes_pkvar]]), ymin = 0, fill = cols[6], alpha = 0.15)}
 
-      #Define vars for new ggplot3.4.0 aes (after aes_string deprecation)
-      aes_yvar2 <- "y"
+    if(txtmax && nrow(pkdat)>0) {
+      #Retrieve max values of MODELED peaks, labelled with the peak IDs (from the 'peak_' column names)
+      pkids <- unique(pkdat[,"peak"])
+      pkinds <- sapply(split(seq_len(nrow(pkdat)), factor(pkdat[,"peak"], levels = pkids)), function(r) r[which.max(pkdat[r,"y"])])
+      lbls <- sub("^peak_", "", pkids)
+      if(!anyNA(suppressWarnings(as.integer(lbls)))) lbls <- as.integer(lbls)
+      maxs <- cbind.data.frame(ind = lbls, x = pkdat[pkinds,"x"], y = pkdat[pkinds,"y"])
 
       #Add text label layer to the individual peaks plot
+      #(each label is drawn above its own peak, not shifted sideways)
       modplot[["Modeled_Peaks"]] <- modplot[["Modeled_Peaks"]] +
-        geom_text(data = maxs, aes(y = .data[[aes_yvar2]]), label = maxs[,"ind"], col = cols["none"], nudge_x = -0.005*max(maxs[,"x"], na.rm = TRUE), nudge_y = 0.04*max(maxs[,"y"], na.rm = TRUE), check_overlap = TRUE)
+        geom_text(data = maxs, aes(y = .data[[aes_yvar2]]), label = maxs[,"ind"], col = cols["none"], nudge_y = 0.04*max(maxs[,"y"], na.rm = TRUE), check_overlap = TRUE)
     }
   }
+
+  #The plots keep the environment of this function (their aesthetics are evaluated there): the data held in their layers
+  #are not needed in it again, so that a saved or transferred plot does not carry extra copies of them
+  rm(list = intersect(c("input", "pkdat", "grpdat", "baseplot", "maxs", "pkinds"), ls()))
 
   #Return the plot(s)
   return(modplot)

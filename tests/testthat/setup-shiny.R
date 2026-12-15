@@ -243,11 +243,9 @@ utility_files <- c(
   "utils/empty_state.R",
   "utils/input_help.R",
   "utils/lcqc_adapter.R",
-  "utils/csv_data_module.R",
-  "utils/shimadzu_data_module.R",
   "utils/messages.R",
-  "utils/notifier.R",
-  "utils/subscription.R"
+  "utils/tag_utils.R",
+  "utils/help_buttons.R"
 )
 
 # Intro files
@@ -314,6 +312,7 @@ load_module_dependencies <- function(env) {
     "utils/range_badges.R",
     "utils/peak_picker_modal.R",
     "utils/peak_indices_badge.R",
+    "utils/decon_time.R",
     "utils/empty_state.R",
     "utils/input_help.R"
   )

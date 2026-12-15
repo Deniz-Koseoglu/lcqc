@@ -248,6 +248,10 @@ report_ui <- function(id, config, i18n) {
             id = ns("tplate_inputs_div"),
             uiOutput(ns("metric_header_row_tplate_ui")),
             metric_row(
+              uiOutput(ns("metric_USP_ui")),
+              spec_input("spec_USP", !isFALSE(config$rpr$metric_USP), config$rpr$spec_USP %||% "", ">10000")
+            ),
+            metric_row(
               uiOutput(ns("metric_EP_ui")),
               spec_input("spec_EP", config$rpr$metric_EP, config$rpr$spec_EP, ">10000")
             ),
@@ -302,7 +306,7 @@ report_ui <- function(id, config, i18n) {
             id = ns("document_number_div"),
             fluidRow(
               column(4, tags$label(i18n$t("Document Number"))),
-              column(8, textAreaInput(ns("tpars_dnum"), NULL, rows = 1, value = config$rpr$tpars_dnum))
+              column(8, textAreaInput(ns("tpars_dnum"), NULL, rows = 1, value = config$rpr$tpars_dnum, placeholder = "LC-C18-2024-0001"))
             )
           ),
           div(
@@ -317,28 +321,28 @@ report_ui <- function(id, config, i18n) {
             id = ns("column_serial_number_div"),
             fluidRow(
               column(4, tags$label(i18n$t("Column Serial Number"))),
-              column(8, textAreaInput(ns("tpars_sn"), NULL, rows = 1, value = config$rpr$tpars_sn))
+              column(8, textAreaInput(ns("tpars_sn"), NULL, rows = 1, value = config$rpr$tpars_sn, placeholder = "C18-2024000001"))
             )
           ),
           div(
             id = ns("column_part_number_div"),
             fluidRow(
               column(4, tags$label(i18n$t("Column Part Number"))),
-              column(8, textAreaInput(ns("tpars_pn"), NULL, rows = 1, value = config$rpr$tpars_pn))
+              column(8, textAreaInput(ns("tpars_pn"), NULL, rows = 1, value = config$rpr$tpars_pn, placeholder = "L-C182546510"))
             )
           ),
           div(
             id = ns("column_description_div"),
             fluidRow(
               column(4, tags$label(i18n$t("Column Description"))),
-              column(8, textAreaInput(ns("tpars_desc"), NULL, rows = 3, value = config$rpr$tpars_desc))
+              column(8, textAreaInput(ns("tpars_desc"), NULL, rows = 3, value = config$rpr$tpars_desc, placeholder = "C18 (250 x 4.6 mm, 5 µm, 10 nm)"))
             )
           ),
           div(
             id = ns("batch_number_div"),
             fluidRow(
               column(4, tags$label(i18n$t("Batch Number"))),
-              column(8, textAreaInput(ns("tpars_bn"), NULL, rows = 1, value = config$rpr$tpars_bn))
+              column(8, textAreaInput(ns("tpars_bn"), NULL, rows = 1, value = config$rpr$tpars_bn, placeholder = "20240000001"))
             )
           ),
           tags$h4(i18n$t("Analytical Method")),
@@ -346,42 +350,42 @@ report_ui <- function(id, config, i18n) {
             id = ns("mobile_phase_div"),
             fluidRow(
               column(4, tags$label(i18n$t("Mobile Phase"))),
-              column(8, textAreaInput(ns("tpars_mp"), NULL, rows = 1, value = config$rpr$tpars_mp))
+              column(8, textAreaInput(ns("tpars_mp"), NULL, rows = 1, value = config$rpr$tpars_mp, placeholder = "70:30 MeOH:H2O"))
             )
           ),
           div(
             id = ns("shipment_phase_div"),
             fluidRow(
               column(4, tags$label(i18n$t("Shipment Phase"))),
-              column(8, textAreaInput(ns("tpars_sp"), NULL, rows = 3, value = config$rpr$tpars_sp))
+              column(8, textAreaInput(ns("tpars_sp"), NULL, rows = 3, value = config$rpr$tpars_sp, placeholder = "80:20 IPA:H2O"))
             )
           ),
           div(
             id = ns("back_pressure_div"),
             fluidRow(
               column(4, tags$label(i18n$t("Back Pressure (bar)"))),
-              column(8, textAreaInput(ns("tpars_bp"), NULL, rows = 1, value = config$rpr$tpars_bp))
+              column(8, textAreaInput(ns("tpars_bp"), NULL, rows = 1, value = config$rpr$tpars_bp, placeholder = "126"))
             )
           ),
           div(
             id = ns("flow_rate_div"),
             fluidRow(
               column(4, tags$label(i18n$t("Flow Rate (mL/min)"))),
-              column(8, textAreaInput(ns("tpars_flow"), NULL, rows = 1, value = config$rpr$tpars_flow))
+              column(8, textAreaInput(ns("tpars_flow"), NULL, rows = 1, value = config$rpr$tpars_flow, placeholder = "1.0"))
             )
           ),
           div(
             id = ns("column_temperature_div"),
             fluidRow(
               column(4, tags$label(i18n$t("Column Temperature (°C)"))),
-              column(8, textAreaInput(ns("tpars_temp"), NULL, rows = 1, value = config$rpr$tpars_temp))
+              column(8, textAreaInput(ns("tpars_temp"), NULL, rows = 1, value = config$rpr$tpars_temp, placeholder = "30"))
             )
           ),
           div(
             id = ns("injection_volume_div"),
             fluidRow(
               column(4, tags$label(i18n$t("Injection Volume (µL)"))),
-              column(8, textAreaInput(ns("tpars_inj"), NULL, rows = 1, value = config$rpr$tpars_inj))
+              column(8, textAreaInput(ns("tpars_inj"), NULL, rows = 1, value = config$rpr$tpars_inj, placeholder = "20"))
             )
           )
           )   # close report_content_section_div

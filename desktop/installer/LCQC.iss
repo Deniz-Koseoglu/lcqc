@@ -132,6 +132,9 @@ russian.NoWriteAccess=У вас нет прав на установку в эт�
 english.StillRunning=LCQC (or part of it) is still running. Please close LCQC and try again.
 turkish.StillRunning=LCQC (veya bir bileşeni) hâlâ çalışıyor. Lütfen LCQC'yi kapatıp yeniden deneyin.
 russian.StillRunning=LCQC (или его часть) всё ещё работает. Закройте LCQC и повторите попытку.
+english.OldWindows=LCQC is made for Windows 11 and Windows 10 version 1903 (May 2019 Update) or later. This PC has an older version of Windows 10, on which LCQC may show or read some characters wrongly (for example in file names, or Russian and Turkish text).%n%nDo you want to install LCQC anyway?
+turkish.OldWindows=LCQC, Windows 11 ve Windows 10 sürüm 1903 (Mayıs 2019 Güncelleştirmesi) veya üzeri için tasarlanmıştır. Bu bilgisayarda daha eski bir Windows 10 sürümü var; bu sürümde LCQC bazı karakterleri (örneğin dosya adlarında ya da Rusça ve Türkçe metinlerde) yanlış gösterebilir veya okuyabilir.%n%nLCQC'yi yine de yüklemek istiyor musunuz?
+russian.OldWindows=LCQC рассчитан на Windows 11 и Windows 10 версии 1903 (обновление за май 2019 г.) или новее. На этом компьютере установлена более старая версия Windows 10, в которой LCQC может неправильно отображать или читать некоторые символы (например, в именах файлов или в тексте на русском и турецком языках).%n%nВсё равно установить LCQC?
 english.NewerInstalled=LCQC %1 is already installed. This setup contains an older version (%2).%n%nDo you want to replace the installed version with the older one?
 turkish.NewerInstalled=LCQC %1 zaten yüklü. Bu kurulum yardımcısı daha eski bir sürüm (%2) içeriyor.%n%nYüklü sürümü bu eski sürümle değiştirmek istiyor musunuz?
 russian.NewerInstalled=Уже установлен LCQC %1. Эта программа установки содержит более старую версию (%2).%n%nЗаменить установленную версию более старой?
@@ -538,8 +541,20 @@ end;
 function InitializeSetup(): Boolean;
 var
   Installed, Key, Tasks: String;
+  Win: TWindowsVersion;
 begin
   Result := True;
+  // R uses UTF-8 only from Windows 10 version 1903 (build 18362) on. Older builds (e.g. LTSC 2019 on lab PCs)
+  // still run LCQC, so warn and let the user decide; silent installs go on.
+  GetWindowsVersionEx(Win);
+  if (Win.Major = 10) and (Win.Build < 18362) then begin
+    Log(Format('Windows 10 build %d is older than 18362 (version 1903): R does not use UTF-8 there', [Win.Build]));
+    if not WizardSilent() then
+      if SuppressibleMsgBox(CustomMessage('OldWindows'), mbConfirmation, MB_YESNO, IDYES) <> IDYES then begin
+        Result := False;
+        exit;
+      end;
+  end;
   // Inno's uninstall key of this AppId, for the current install mode (HKCU per user, HKLM for all users).
   Key := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\' + ExpandConstant('{#SetupSetting("AppId")}') + '_is1';
   // Read now: the installation rewrites it before RemoveUnwantedShortcuts runs.

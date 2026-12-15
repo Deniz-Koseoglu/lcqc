@@ -156,8 +156,8 @@
       intToUtf8(readBin(e[seq_len(nl - 2)], "integer", n = (nl - 2) / 2, size = 2,
                         endian = "little", signed = FALSE))
     } else ""
-    sz <- .le_i32(e, 120)
-    if(sz < 0) sz <- sz + 2^32
+    #(unsigned 32-bit: 0x80000000 would read as NA as a signed integer)
+    sz <- sum(as.numeric(e[121:124]) * 256^(0:3))
     list(name = nm, type = as.integer(e[67]), left = .le_i32(e, 68), right = .le_i32(e, 72),
          child = .le_i32(e, 76), start = .le_i32(e, 116), size = sz)
   })
@@ -193,6 +193,8 @@
   #so that degenerate (list-like) trees cannot exhaust the R stack
   paths <- character(n_ent)
   visited <- logical(n_ent)
+  #A tree that links to unused (e.g. zero-filled) entries, or a root entry that is not one, means a damaged directory
+  dir_ok <- root$type == 5L
   st_i <- root$child; st_p <- ""
   while(length(st_i)) {
     k <- length(st_i)
@@ -201,6 +203,7 @@
     if(is.na(i) || i < 0 || i >= n_ent || visited[i + 1]) next
     visited[i + 1] <- TRUE
     e <- ents[[i + 1]]
+    if(!e$type %in% 1:2) dir_ok <- FALSE
     paths[i + 1] <- if(nzchar(parent)) paste(parent, e$name, sep = "/") else e$name
     #Pushed in reverse so that the left sibling is processed first
     if(e$type == 1L) { st_i <- c(st_i, e$child); st_p <- c(st_p, paths[i + 1]) }
@@ -225,7 +228,7 @@
   }
   list(file = file,
        streams = data.frame(path = paths[is_stream], size = sizes[is_stream], stringsAsFactors = FALSE),
-       read = read_stream)
+       read = read_stream, dir_ok = dir_ok)
 }
 
 #--- Low-level Shimadzu decoders ---------------------------------------------------
@@ -257,11 +260,16 @@
 #' here, while the matrix is not yet shared: set later, R would wrap or duplicate the whole matrix.
 #' @param attr_fun Optional \code{function(nrow, ncol)} returning a named list of further attributes of the
 #' result (set here for the same reason).
+#' @param on_damage Optional \code{function(what)} called (e.g. to stop with the damaged-file error) when the
+#' stream is not made of whole blocks from start to end (a block header that is not one, a block running past
+#' the end of the stream, or bytes left over after the last block), or when a block does not hold
+#' \code{expect_vals} values. Without it, the blocks found before such a point are decoded.
+#' @param expect_vals Optional number of values every block must hold (e.g. the number of PDA wavelengths).
 #' @return A numeric matrix with one row per block (e.g. one PDA spectrum per row) and \code{max(nvals)}
 #' columns (bounded by the largest block payload and \code{max_cols}), padded with \code{NA}.
 #' @noRd
 .sz_decode_rc <- function(r, chunk_bytes = 524288, keep_nvals = FALSE, zero_row = 0L, max_cols = Inf, dimnames_fun = NULL,
-                          attr_fun = NULL) {
+                          attr_fun = NULL, on_damage = NULL, expect_vals = NULL) {
   len <- length(r)
   W <- max(as.numeric(chunk_bytes), 65536)
 
@@ -288,9 +296,18 @@
     nvals[nrow] <- b[q + 9] + 256 * b[q + 10] + 65536 * b[q + 11] + 16777216 * b[q + 12]
     off <- off + L
   }
+  if(!is.null(on_damage)) {
+    if(nrow == 0L) on_damage("no data blocks were found")
+    if(off != len) on_damage(paste0("the data end after block ", nrow, if(off > len) ", which is cut short" else
+                                      ", before the end of the stream"))
+  }
   if(nrow == 0L) stop("No compressed data blocks were found in the stream.")
   ix <- seq_len(nrow)
   rows_off <- rows_off[ix]; rows_len <- rows_len[ix]; nvals <- nvals[ix]
+  if(!is.null(on_damage) && length(expect_vals) == 1 && any(nvals != expect_vals)) {
+    on_damage(paste0("block ", which(nvals != expect_vals)[1], " holds ", nvals[which(nvals != expect_vals)[1]],
+                     " values instead of ", expect_vals))
+  }
   rm(b)
 
   #Every token takes at least one byte, so the largest payload also bounds the number of columns
@@ -639,8 +656,9 @@
     "Injection Volume" = .sz_ftox(g("inj_vol")),
     "Sample Amount" = .sz_ftox(g("smpl_amount")),
     "Dilution Factor" = .sz_ftox(g("dil_factor")),
-    "Method File" = g("methodfile"),
-    "Batch File" = g("batchfile"),
+    #LabSolutions shows (and exports) the original method and batch files, not the copies stored with the data
+    "Method File" = { v <- g("orgmethodfile"); if(is.na(v) || !nzchar(v)) g("methodfile") else v },
+    "Batch File" = { v <- g("orgbatchfile"); if(is.na(v) || !nzchar(v)) g("batchfile") else v },
     "Data File" = g("datafile"))
   .sz_meta_clean(meta)
 }
@@ -1049,14 +1067,16 @@
 #' \itemize{
 #'   \item \code{interp = TRUE} (current methods, \code{GUD} revision 19 or later): the mean of the linearly
 #'   interpolated spectrum over \code{[w - bw, w + bw]} (checked against 652 multi-chromatograms of LabSolutions
-#'   ASCII exports of LC-2050 data: identical to integer rounding). The weights are the exact ones of that mean
+#'   ASCII exports of LC-2050 data: within 1 uAU of the exported whole numbers, which differ from the rounded
+#'   computed values by 1 uAU at about 0.6\% of the points, all within 0.005 uAU of a rounding boundary). The weights
+#'   are the exact ones of that mean
 #'   (trapezoid integral of the piecewise-linear interpolant). A band reaching past the recorded range is clipped
 #'   to it and averaged over the part that was recorded (this reproduces LabSolutions' 190 nm peak heights on an
 #'   LC-2050 PDA, whose first diode is at 188.97 nm). Zero-width intervals (repeated wavelengths) are skipped,
 #'   so the weights stay finite and sum to 1.
 #'   \item \code{interp = FALSE} (older method layouts, revision below 19): the plain mean of the diodes within
-#'   \code{w +/- bw} (checked against the exports of Shimadzu's PDA demo and library-search samples: identical to
-#'   integer rounding, and against stored i-PDeA sample peak areas). With no diode in the band, the interpolated
+#'   \code{w +/- bw} (checked against the exports of Shimadzu's PDA demo and library-search samples: within 1 uAU
+#'   of the exported whole numbers, and against stored i-PDeA sample peak areas). With no diode in the band, the interpolated
 #'   rule is used.
 #' }
 #' The chromatogram is \code{cube \%*\% weights}. \code{bw <= 0} gives the interpolated value at \code{w}.
@@ -1150,7 +1170,8 @@
 #' ("GUMM_Information/ShimadzuPDA.1/PDA.1.METHOD", revision of its \code{<GUD>} element): revision 19 or later
 #' (LC-2050/2060 and SPD-M40 data) uses the interpolated mean, older layouts the plain mean of the diodes in the
 #' band. Checked: revision 19 against LC-2050 ASCII exports and SPD-M40 stored peak areas; revisions 0 and 2
-#' against the ASCII exports of Shimadzu's PDA demo and library-search samples (exact to integer rounding);
+#' against the ASCII exports of Shimadzu's PDA demo and library-search samples (within 1 uAU of the exported whole
+#' numbers);
 #' revision 10 against the stored peak areas of the i-PDeA samples (0.3 \% instead of 2 \% off). For revision 18
 #' (i-DReC samples) the stored areas do not tell the two rules apart. Files without that stream (LCsolution files)
 #' or without a revision get the interpolated rule, which is not verified for them.
@@ -1211,10 +1232,17 @@
     if(length(r) < 32) next
     interval <- .le_i32(r, 4)
     nval <- .le_i32(r, 8)
-    nval <- min(nval, (length(r) - 24) %/% 8)
+    #The stream holds a 24-byte header and the number of values (doubles) its header states, in some files followed
+    #by a few (5) bytes that are not a value: any other size, or a value that cannot be read (NaN), means a damaged
+    #file (the chromatogram would end early or have gaps)
+    if(is.na(nval) || nval != (length(r) - 24) %/% 8) {
+      .cfb_damaged(cfb$file, paste0("the data stream of channel ", sub(".*Ch", "Ch", p), " holds ", (length(r) - 24) %/% 8,
+                                    " values instead of the ", nval, " its header states"))
+    }
     if(nval <= 0) next
-    chans[[length(chans) + 1L]] <- list(k = as.integer(sub(".*Ch", "", p)), interval = interval, nval = nval,
-                                        sig = readBin(r[24 + seq_len(8 * nval)], "double", n = nval, size = 8, endian = "little"))
+    sig <- readBin(r[24 + seq_len(8 * nval)], "double", n = nval, size = 8, endian = "little")
+    if(!all(is.finite(sig))) .cfb_damaged(cfb$file, paste0("value ", which(!is.finite(sig))[1], " of channel ", sub(".*Ch", "Ch", p), " cannot be read"))
+    chans[[length(chans) + 1L]] <- list(k = as.integer(sub(".*Ch", "", p)), interval = interval, nval = nval, sig = sig)
   }
   if(!length(chans)) stop("No chromatogram data found in '", basename(cfb$file), "'.")
   ks <- vapply(chans, function(x) x$k, integer(1))
@@ -1284,18 +1312,24 @@
   for(p in chs) {
     r <- cfb$read(p)
     if(length(r) < 48) next
-    m <- tryCatch(.sz_decode_rc(r, keep_nvals = TRUE), error = function(e) e)
+    #(a stream that does not end with its last block is noted, so that its readable start is not taken as the whole run)
+    dmg <- NULL
+    m <- tryCatch(.sz_decode_rc(r, keep_nvals = TRUE, on_damage = function(what) dmg <<- what), error = function(e) e)
     sig <- if(inherits(m, "error")) NULL else .sz_rc_concat(m)
-    if(!length(sig)) {
+    #A channel with values that cannot be decoded within it would leave gaps (NA) that no later step can handle
+    if(!length(sig) || anyNA(sig)) {
       warning("Detector channel '", sub(".*/", "", p), "' in '", basename(cfb$file), "' could not be decoded and was skipped",
               if(inherits(m, "error")) paste0(" (", conditionMessage(m), ")"), ".", call. = FALSE)
       next
     }
     npt <- sum(attr(m, "nvals"))
     rm(m)
-    if(length(sig) < npt || anyNA(sig)) {
-      warning("Detector channel '", sub(".*/", "", p), "' in '", basename(cfb$file), "': only ", sum(!is.na(sig)), " of ", npt,
+    if(length(sig) < npt) {
+      warning("Detector channel '", sub(".*/", "", p), "' in '", basename(cfb$file), "': only ", length(sig), " of ", npt,
               " data points could be decoded.", call. = FALSE)
+    } else if(!is.null(dmg)) {
+      warning("Detector channel '", sub(".*/", "", p), "' in '", basename(cfb$file), "' is damaged: only its first ", length(sig),
+              " data points could be read.", call. = FALSE)
     }
     chans[[length(chans) + 1L]] <- list(k = as.integer(sub(".*Ch", "", p)), interval = .le_i32(r, 4), sig = sig)
   }
@@ -1332,8 +1366,11 @@
   #LCsolution files (channel table under "LC Data Processing" only) offer every channel set up in the table
   lcsol <- nrow(chan) > 0 && !"LSS Data Processing/Multi Chromato Table" %in% cfb$streams$path
   if(has_pda) {
+    #The wavelength table holds a count and that many wavelengths (x 100): a count the stream cannot hold (or a
+    #table that is missing) means a damaged file, which would otherwise ask for a huge matrix
     wt <- cfb$read("PDA 3D Raw Data/Wavelength Table")
-    nl <- .le_i32(wt, 0)
+    nl <- if(length(wt) >= 8) .le_i32(wt, 0) else NA_integer_
+    if(is.na(nl) || nl < 1 || nl > (length(wt) - 4) %/% 4) .cfb_damaged(cfb$file, "the PDA wavelength table is missing or damaged")
     lam <- .le_i32(wt, 4, nl) / 100
     #Start delay, rate and end time of the 3D data (3D Data Item, else the PDA entry of the processing
     #2D Data Item). A missing item gives way to the next source; a damaged one stops with 'lcqc_damaged_file'.
@@ -1354,9 +1391,13 @@
     #exports and the stored Max Plot are exactly cube - cube[1, ]) and, for the returned 'pda' matrix, sets
     #the dimnames and the attributes "rt" (exact times) and "band_rule" while the matrix is unshared (set later,
     #R would wrap or duplicate it).
+    #A spectrum stream that is not made of whole spectra of 'nl' values, or a spectrum that cannot be decoded
+    #(NA values), means a damaged file: its chromatograms would end early or have gaps
     cube <- .sz_decode_rc(cfb$read("PDA 3D Raw Data/3D Raw Data"), zero_row = 1L, max_cols = nl,
                           dimnames_fun = if(pda) function(nr, nc) list(round(tfun(nr), 5), lam[seq_len(nc)]),
-                          attr_fun = if(pda) function(nr, nc) list(rt = tfun(nr), band_rule = if(interp) "interp" else "diode"))
+                          attr_fun = if(pda) function(nr, nc) list(rt = tfun(nr), band_rule = if(interp) "interp" else "diode"),
+                          on_damage = function(what) .cfb_damaged(cfb$file, paste("PDA spectra:", what)), expect_vals = nl)
+    if(anyNA(cube)) .cfb_damaged(cfb$file, paste("PDA spectra: spectrum", which(rowSums(is.na(cube)) > 0)[1], "cannot be decoded"))
     lam <- lam[seq_len(min(nl, ncol(cube)))]
     rt <- tfun(nrow(cube))
     if(!is.null(d3) && is.finite(d3$end) && nrow(cube) > 1 && abs(dlt + (nrow(cube) - 1) * interval - d3$end) > interval) {
@@ -1498,12 +1539,19 @@
       stop("Arguments 'mz' (numeric m/z values) and 'mz_tol' (a single non-negative number) are invalid.", call. = FALSE)
   }
   fn <- basename(cfb$file)
-  tic <- .le_u64(cfb$read("GCMS Raw Data/TIC Data"))
+  ticr <- cfb$read("GCMS Raw Data/TIC Data")
+  if(!length(ticr)) stop("No TIC data found in '", fn, "'.")
   rtr <- cfb$read("GCMS Raw Data/Retention Time")
+  #One retention time (int32) per TIC value (uint64): streams of other sizes (or a missing time stream) mean a
+  #damaged file, whose TIC would otherwise end early without notice
+  if(length(ticr) %% 8 || length(rtr) %% 4 || length(rtr) %/% 4 != length(ticr) %/% 8) {
+    .cfb_damaged(cfb$file, paste0("the TIC holds ", length(ticr) %/% 8, " values but the retention time stream holds ",
+                                  length(rtr) %/% 4))
+  }
+  tic <- .le_u64(ticr)
   rtms <- readBin(rtr, "integer", n = length(rtr) %/% 4, size = 4, endian = "little")
-  n <- min(length(tic), length(rtms))
-  if(n == 0) stop("No TIC data found in '", fn, "'.")
-  tic <- tic[seq_len(n)]; rtms <- rtms[seq_len(n)]
+  n <- length(tic)
+  if(anyNA(rtms)) .cfb_damaged(cfb$file, "the retention time stream holds values that cannot be read")
   rt <- rtms / 60000
 
   #Detector base level: read once from the scan headers of the raw data, used for the TIC and the EICs
@@ -1705,8 +1753,10 @@
 #'   Each PDA chromatogram is the mean absorbance over wavelength +/- bandwidth, computed as LabSolutions computes it
 #'   for the data: for current PDA methods (LC-2050/2060 and SPD-M40 data; PDA method revision 19 or later) the mean
 #'   of the linearly interpolated spectrum, for older method layouts (e.g. SPD-M10Avp and SPD-M30A data) the plain
-#'   mean of the diodes in the band. Both rules reproduce the multi-chromatograms of LabSolutions ASCII exports to
-#'   integer rounding (LC-2050 data and Shimadzu's PDA sample files). LCsolution files store no PDA method; the
+#'   mean of the diodes in the band. Both rules reproduce the multi-chromatograms of LabSolutions ASCII exports
+#'   (LC-2050 data and Shimadzu's PDA sample files) to within 1 uAU: the exports hold whole numbers, and at about
+#'   0.6\% of the points (values within 0.005 uAU of a rounding boundary) the exported value differs by 1 uAU from
+#'   the rounded value computed here. LCsolution files store no PDA method; the
 #'   interpolated rule is used for them, which has not been checked against LCsolution. A band reaching past the recorded range is averaged over the recorded part. PDA intensities are in
 #'   micro-absorbance units (uAU). If no channel table is found at all, 254 nm is extracted with a warning.
 #'   \item \strong{.qgd} (GC-MS): the Total Ion Current (TIC) chromatogram is read, and extracted-ion
@@ -1819,12 +1869,24 @@ read_shim_bin <- function(file, mode = "auto", ptable = TRUE, pnames = TRUE, met
                           wavelengths = "method", bw = NA, maxplot = TRUE, mz = NULL, mz_tol = 0.5, pda = FALSE,
                           fix_names = TRUE, unify_cols = NA, trange = NA) {
   if(length(file) != 1 || !file.exists(file)) stop("The specified file path does not exist... Check the 'file' argument!")
-  if(!.is_cfb(file)) stop("'", basename(file), "' is not a Shimadzu binary (.lcd/.gcd/.qgd) file.")
+  if(!.is_cfb(file)) {
+    #A file named like a Shimadzu data file that does not start like one is empty or overwritten (e.g. zero-filled)
+    if(tolower(tools::file_ext(file)) %in% c("lcd", "gcd", "qgd")) {
+      .cfb_damaged(file, if(isTRUE(file.size(file) == 0)) "the file is empty" else "the file does not start like a Shimadzu data file")
+    }
+    stop("'", basename(file), "' is not a Shimadzu binary (.lcd/.gcd/.qgd) file.")
+  }
   if(!any(is.na(unify_cols)) && length(unify_cols) != 8) stop("Argument 'unify_cols' must be an ordered character vector of length 8!")
   if(!any(is.na(trange)) && length(trange) > 2) stop("The length of retention time range 'trange' must be no more than 2!")
+  if(!all(is.na(trange)) && !is.numeric(trange)) stop("Argument 'trange' must be numeric (retention times in minutes).")
 
   cfb <- .cfb_open(file)
+  #A directory that links to unused (e.g. zero-filled) entries has lost streams: the file is damaged unless the
+  #chromatograms can still be read, which are then returned with a warning (a channel or table may be missing)
+  dir_bad <- !isTRUE(cfb$dir_ok)
+  dir_damaged <- function(...) .cfb_damaged(file, "its directory of data streams is damaged")
   detected <- .sz_detect_mode(cfb)
+  if(is.na(detected) && dir_bad) dir_damaged()
   if(is.na(detected)) stop("No supported chromatographic data were found in '", basename(file), "'.")
   if(identical(mode, "auto")) mode <- detected
   if(!mode %in% c("lc", "fid", "gcms")) stop("Argument 'mode' must be one of: 'auto', 'lc', 'fid', or 'gcms'!")
@@ -1834,22 +1896,29 @@ read_shim_bin <- function(file, mode = "auto", ptable = TRUE, pnames = TRUE, met
   }
 
   cat("\nDecoding Shimadzu binary file (", mode, ")...", sep = "")
-  res <- switch(mode,
-                fid = .sz_read_gcd(cfb),
-                lc = .sz_read_lcd(cfb, wavelengths = wavelengths, bw = bw, maxplot = maxplot, pda = pda, ptable = ptable),
-                gcms = .sz_read_qgd(cfb, mz = mz, mz_tol = mz_tol))
+  decode <- function() switch(mode,
+                              fid = .sz_read_gcd(cfb),
+                              lc = .sz_read_lcd(cfb, wavelengths = wavelengths, bw = bw, maxplot = maxplot, pda = pda, ptable = ptable),
+                              gcms = .sz_read_qgd(cfb, mz = mz, mz_tol = mz_tol))
+  res <- if(!dir_bad) decode() else tryCatch(decode(), lcqc_damaged_file = function(e) stop(e), error = dir_damaged)
+  if(dir_bad) {
+    if(!length(res$chroms)) dir_damaged()
+    warning("The directory of data streams of '", basename(file), "' is damaged: the chromatograms were read, but data ",
+            "such as a detector channel or the peak table may be missing. Please copy the original file again.", call. = FALSE)
+  }
   chromlst <- res$chroms
   ptabs <- res$ptables
   rtcol <- if(mode == "gcms") "Ret.Time" else "R.Time"
 
   #Truncate chromatograms and peak tables according to 'trange'; Area_Percent is recalculated over the peaks
   #kept, as read_shim() does for ASCII exports
+  #(a missing limit, e.g. trange = c(NA, 5), leaves that side open)
   if(!all(is.na(trange))) {
-    lim <- function(v) { if(length(trange) == 1) c(trange[1], max(v, na.rm = TRUE)) else trange }
-    chromlst <- lapply(chromlst, function(x) { tr <- lim(x[, 1]); x[x[, 1] >= tr[1] & x[, 1] <= tr[2], , drop = FALSE] })
+    lim <- function(v) .tr_lim(trange)
+    chromlst <- lapply(chromlst, function(x) { tr <- lim(x[, 1]); x[!is.na(x[, 1]) & x[, 1] >= tr[1] & x[, 1] <= tr[2], , drop = FALSE] })
     ptabs <- lapply(ptabs, function(x) {
       tr <- lim(x$RTime)
-      x <- x[x$RTime >= tr[1] & x$RTime <= tr[2], , drop = FALSE]
+      x <- x[!is.na(x$RTime) & x$RTime >= tr[1] & x$RTime <= tr[2], , drop = FALSE]
       if(!is.null(x$Area_Percent)) x$Area_Percent <- x$Area / sum(x$Area, na.rm = TRUE) * 100
       x
     })
@@ -1876,6 +1945,23 @@ read_shim_bin <- function(file, mode = "auto", ptable = TRUE, pnames = TRUE, met
     m[["Type"]] <- switch(mode, lc = "HPLC", fid = "GC", gcms = "GC-MS")
     first <- res$info[[1]]
     if(length(first)) m <- c(m, first)
+    #Chromatograms on another time axis or in other units than the first (e.g. the PDA chromatograms of a file that
+    #also holds a 2D detector, or a second GC channel at another rate) are described as well, each group once, with
+    #its name (or "PDA") after the entry names, e.g. "Interval(msec) (PDA)"
+    ax <- c("Interval(msec)", "# of Points", "Intensity Units")
+    is_pda <- function(x) identical(x[["Intensity Units"]], "uAU") && !is.null(x[["Wavelength(nm)"]])
+    axk <- function(x) if(is_pda(x)) "PDA" else paste(unlist(x[c(ax, "Start Time(min)", "End Time(min)")]), collapse = "|")
+    if(length(res$info) > 1 && all(ax %in% names(first))) {
+      seen <- axk(first)
+      for(i in 2:length(res$info)) {
+        x <- res$info[[i]]
+        if(!all(ax %in% names(x)) || axk(x) %in% seen) next
+        seen <- c(seen, axk(x))
+        pda_grp <- is_pda(x)
+        x <- x[intersect(names(x), c(ax, "Start Time(min)", "End Time(min)", if(!pda_grp) c("Wavelength(nm)", "Bandwidth(nm)")))]
+        m <- c(m, stats::setNames(x, paste0(names(x), " (", if(pda_grp) "PDA" else names(res$info)[i], ")")))
+      }
+    }
     #Numbers are written out in full ("0.0007", not "7e-04")
     lapply(m, function(v) if(is.double(v)) format(v, digits = 15, scientific = FALSE, trim = TRUE) else as.character(v))
   } else "Metadata was not retrieved."

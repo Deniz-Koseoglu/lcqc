@@ -19,17 +19,19 @@ chrom_res(
 
 \item{peaks1, peaks2}{Either \code{"all"} (default) or \code{numeric} vectors of \strong{start} and \strong{end} peaks for which to calculate
 resolution. Each element of \code{peaks1} therefore corresponds to the same element of \code{peaks2}. When set to \code{"all"},
-resolution is calculated for pairs of successive peaks (e.g. 1:2, 2:3 etc.). Pairs whose first peak elutes at or before the
-dead time are left out.}
+resolution is calculated for pairs of successive peaks (e.g. 1:2, 2:3 etc.). Pairs with a peak that elutes at or before the
+dead time (or that is the dead-time peak itself) are left out; with the dead time taken from a peak, a single pair of later peaks is enough.
+A pair given in reverse order (\code{peaks2} eluting before \code{peaks1}) is swapped, as in \code{\link{chrom_sepf}}.
+Each pair gives one row of results, in the order given (a pair given twice, also once reversed, gives two rows).}
 
 \item{method}{A \code{character} vector specifying the method(s) to use for the calculations. One or more of: \code{"all"} (default),
-\code{"W0"} (full width), \code{"W50_1"} (50\% width, variant 1), \code{"W50_2"} (50\% width, variant 2),
+\code{"W0"} (full width), \code{"Wtan"} (USP tangent width), \code{"W50_1"} (50\% width, variant 1), \code{"W50_2"} (50\% width, variant 2),
 and/or \code{"sepret"} (separation factor and theoretical plate method).}
 
 \item{ks}{Used to configure retention factor calculations, as in \code{\link{chrom_sepf}}: a \code{vector} of length 2 giving
 a value and the mode \code{"peak"} or \code{"manual"}. In \code{"peak"} mode (default, \code{c(1, "peak")}) the value is the index of
 a peak in \code{input} whose retention time is used as the dead time; in \code{"manual"} mode it is the dead time itself
-(in minutes), e.g. \code{c(0.25, "manual")}. Alternatively, a \code{numeric} vector of retention factors (see \code{\link{chrom_sepf}}).}
+(in minutes, greater than zero), e.g. \code{c(0.25, "manual")}. Alternatively, a \code{numeric} vector of retention factors (see \code{\link{chrom_sepf}}).}
 
 \item{crit_w}{The critical width parameter to use for baseline calculation via FastChrom (\code{\link{fastchrom_bline}}).
 Defaults to \code{"auto"} or can be set manually as a \code{numeric} (usually equal to the minimum peak width at half height).}
@@ -41,8 +43,8 @@ Defaults to \code{"auto"} or can be set manually as a \code{numeric} (usually eq
 A named \code{list} of length 4 containing a \code{data.frame} of \code{results}, which includes the peak IDs
 (\code{id1} and \code{id2}), peak types (\code{type1} and \code{type2}), retention times (\code{rt1} and \code{rt2}) and
 resolution values calculated via one or more methods specified in \code{method} and prefixed with \code{res_}
-(\code{res_W0}, \code{res_W50_1}, \code{res_W50_2}, \code{res_seprt}). If \code{verbose_res} is \code{TRUE}, the peak widths
-at the base and at half height (\code{W0_1}, \code{W0_2}, \code{W50_1}, \code{W50_2}) and, for \code{"sepret"}, the retention
+(\code{res_W0}, \code{res_Wtan}, \code{res_W50_1}, \code{res_W50_2}, \code{res_seprt}). If \code{verbose_res} is \code{TRUE}, the peak widths
+at the base, the tangent widths and the widths at half height (\code{W0_1}, \code{W0_2}, \code{Wtan_1}, \code{Wtan_2}, \code{W50_1}, \code{W50_2}) and, for \code{"sepret"}, the retention
 factors (\code{k1}, \code{k2}; see \code{\link{chrom_retf}}), the separation factor (\code{sep_factor}; see \code{\link{chrom_sepf}})
 and the plate numbers of the two peaks (\code{N1}, \code{N2}) are also included. Peak names (\code{Compound1}, \code{Compound2})
 are added as the first columns when \code{input} contains them.
@@ -50,7 +52,7 @@ Also included is the dead time \code{t0}, a \code{character} string of various \
 and the function \code{call} as separate list elements.
 }
 \description{
-Calculates chromatographic resolution using the full width, width at 50\%, and separation factor methods (see \strong{Details}).
+Calculates chromatographic resolution using the full width, USP tangent width, width at 50\%, and separation factor methods (see \strong{Details}).
 }
 \details{
 Chromatographic resolution \eqn{R} may be calculated between two neighbouring peaks using various approaches which incorporate, in one
@@ -65,6 +67,11 @@ by other methods. Note that \pkg{lcqc} measures the base width \eqn{W} at 0.1\% 
 \eqn{7.4\sigma} rather than the tangent base width of \eqn{4\sigma} for which the equation was derived; \code{res_W0} values are
 therefore lower than those from the half-height methods (about 0.54 times for a Gaussian peak, and less for tailing peaks).
 \deqn{R = (t_{R2}-t_{R1})/(0.5\times(W_1+W_2))}
+The \strong{USP} resolution (United States Pharmacopeia <621>; the 'USP resolution' of chromatography data systems) uses the
+same equation with the tangent widths \eqn{W_{tan}} of the two peaks: the distance between the points where the tangents drawn
+through the inflection points of a peak meet its baseline (see \code{\link{chrom_tplate}}, method \code{"USP"}). A pair with a
+peak without an inflection point on a side, or whose tangents do not slope down to the baseline, gets \code{NA} (method \code{"Wtan"}).
+\deqn{R = 2(t_{R2}-t_{R1})/(W_{tan1}+W_{tan2})}
 \deqn{R = 1.176\times[(t_{R2}-t_{R1})/(W_{0.5h1}+W_{0.5h2})]}
 \deqn{R = (t_{R2}-t_{R1})/[1.7\times 0.5\times(W_{0.5h1}+W_{0.5h2})]}
 \strong{For isocratic separations}, where the number of theoretical plates between adjacent peaks should largely be the same, the value

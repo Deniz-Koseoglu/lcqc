@@ -74,6 +74,11 @@
       "en": "Choose whether to retrieve and list the peak names stored in the file's peak table (available for GC and LC data).",
       "ru": "Выберите, нужно ли извлекать и отображать названия пиков, сохранённые в таблице пиков файла (доступно для данных ГХ и ЖХ).",
       "tr": "Dosyanın pik tablosunda kayıtlı pik adlarının alınıp listelenmesini seçin (GC ve LC verileri için kullanılabilir)."
+    },
+    {
+      "en": "Choose the unit of the times in the time column. LCQC works in minutes: times in seconds are divided by 60. When the column name gives the unit (e.g. 'Time (s)'), it is chosen for you.",
+      "ru": "Выберите единицу времени в столбце времени. LCQC работает в минутах: время в секундах делится на 60. Если название столбца указывает единицу (например, «Time (s)»), она выбирается автоматически.",
+      "tr": "Zaman sütunundaki sürelerin birimini seçin. LCQC dakika cinsinden çalışır: saniye cinsinden süreler 60'a bölünür. Sütun adı birimi belirtiyorsa (örn. 'Time (s)'), birim sizin için seçilir."
     }
   ]
 }

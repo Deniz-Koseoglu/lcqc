@@ -115,6 +115,11 @@
     try {
       if (!window.Shiny || !Shiny.addCustomMessageHandler) return false;
 
+      // Whether a chromatogram is loaded (see UNSAVED DATA below)
+      Shiny.addCustomMessageHandler('lcqc_has_data', function(msg) {
+        window.lcqcHasData = !!(msg && msg.has);
+      });
+
       // Tooltip resync handler
       Shiny.addCustomMessageHandler('lcqc_resync_tooltips', function(_msg) {
         setTimeout(syncAll, 0);
@@ -196,20 +201,16 @@
           var $links = $candidates.find('.nav-tabs > li > a, .nav > li > a')
             .add($candidates.filter('.nav-tabs, .nav').children('li').children('a'));
 
+          // Only blocks the links (mouse and keyboard). Their greyed-out look comes from the
+          // .lcqc-output-disabled rules in app.R, which the server sets on the same tabset.
           $links.each(function() {
             var a = this;
             if (on) {
               a.style.setProperty('pointer-events', 'none', 'important');
-              a.style.setProperty('color', '#aaa', 'important');
-              a.style.setProperty('cursor', 'not-allowed', 'important');
-              a.style.setProperty('background-color', 'transparent', 'important');
               a.setAttribute('aria-disabled', 'true');
               a.setAttribute('tabindex', '-1');
             } else {
               a.style.removeProperty('pointer-events');
-              a.style.removeProperty('color');
-              a.style.removeProperty('cursor');
-              a.style.removeProperty('background-color');
               a.removeAttribute('aria-disabled');
               a.removeAttribute('tabindex');
             }
@@ -397,16 +398,39 @@
   });
 
   // ============================================================
+  // UNSAVED DATA
+  // ============================================================
+  // window.lcqcHasData is true while a chromatogram is loaded (message
+  // 'lcqc_has_data' from the server). A web browser then asks before a
+  // reload (F5) or closing the tab discards the data and all results.
+  // Not asked: in the desktop window (WebView2), which asks by itself when
+  // it is closed (it reads window.lcqcHasData), and when the connection to
+  // the app has already ended (nothing is left to keep).
+  window.lcqcHasData = false;
+  window.addEventListener('beforeunload', function(e) {
+    if (window.lcqcHasData !== true) return;
+    if (window.chrome && window.chrome.webview) return;
+    if (window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected && !Shiny.shinyapp.isConnected()) return;
+    e.preventDefault();
+    e.returnValue = '';  // (the browser shows its own question; the text cannot be chosen)
+    return '';
+  });
+
+  // ============================================================
   // REVEAL-ON-LOAD
   // ============================================================
   // Elements marked .lcqc-reveal-onload (e.g. the File Data Import sidebar)
-  // start hidden via CSS and are revealed together once Shiny finishes the
-  // initial render burst, so the many uiOutput-backed inputs don't pop in
-  // one-by-one. The first `shiny:idle` fires after the initial outputs are
-  // flushed and rendered; a timeout fallback guarantees the reveal even if
-  // that event is missed. The body class is idempotent, so language switches
-  // (which re-fire idle) never re-hide anything.
+  // are hidden (style.css) while <html> has the class lcqc-reveal-pending,
+  // and are revealed together once Shiny finishes the initial render burst,
+  // so the many uiOutput-backed inputs don't pop in one-by-one. The class is
+  // set here, so without this script nothing is ever hidden. The first
+  // `shiny:idle` fires after the initial outputs are flushed and rendered; a
+  // timeout fallback guarantees the reveal even if that event is missed.
+  // Revealing is idempotent, so language switches (which re-fire idle) never
+  // re-hide anything.
+  document.documentElement.classList.add('lcqc-reveal-pending');
   function lcqcRevealOnLoad() {
+    document.documentElement.classList.remove('lcqc-reveal-pending');
     if (document.body) document.body.classList.add('lcqc-first-idle');
   }
   runWhenDOMReady(function() {

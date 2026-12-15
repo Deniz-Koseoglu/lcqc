@@ -326,11 +326,6 @@
       "tr": "PDF raporun yazılacağı dizin. Etkileşimli seçim için Gözat düğmesini kullanın veya bir yolu manuel olarak yapıştırın."
     },
     {
-      "en": "Maximum of 2 Theoretical Plates metrics can be selected for the report.",
-      "ru": "Для отчёта можно выбрать не более 2 метрик теоретических тарелок.",
-      "tr": "Rapor için en fazla 2 teorik plaka metriği seçilebilir."
-    },
-    {
       "en": "Reset",
       "ru": "Сброс",
       "tr": "Sıfırla"
@@ -419,6 +414,16 @@
       "en": "As — Asymmetry factor. b / a, measured at 10% peak height. Ideal range: 0.8 – 1.2.",
       "ru": "As — фактор асимметрии. b / a, измеряется на 10% высоты пика. Идеальный диапазон: 0,8 – 1,2.",
       "tr": "As — Asimetri faktörü. b / a, %10 pik yüksekliğinde ölçülür. İdeal aralık: 0,8 – 1,2."
+    },
+    {
+      "en": "Names of the peaks to display in the report, separated by semicolons (;), in the order of the peak indices selected above. Commas may be used instead when no name contains a comma. A peak whose name is left empty (e.g. 'Uracil;;Anisole') is shown as 'Peak' and its number.",
+      "ru": "Названия пиков для отображения в отчёте через точку с запятой (;), в порядке выбранных выше индексов пиков. Если ни одно название не содержит запятой, можно использовать запятые. Пик с пустым названием (например, 'Урацил;;Анизол') показывается как «Пик» и его номер.",
+      "tr": "Raporda gösterilecek piklerin noktalı virgülle (;) ayrılmış adları, yukarıda seçilen pik indekslerinin sırasıyla. Hiçbir ad virgül içermiyorsa virgül de kullanılabilir. Adı boş bırakılan bir pik (örn. 'Urasil;;Anisol') \"Pik\" ve numarasıyla gösterilir."
+    },
+    {
+      "en": "Name and surname",
+      "ru": "Имя и фамилия",
+      "tr": "Ad ve soyad"
     }
   ]
 }

@@ -17,9 +17,11 @@ z_optim(
 \arguments{
 \item{x}{Input numeric vector of equi-spaced signal values.}
 
-\item{lag_rng}{Sequence of lag values to test, as outlined in \code{\link{z_thres}}.}
+\item{lag_rng}{Sequence of lag values to test, as fractions of the number of points in \code{x} (see \code{lag} in \code{\link{z_thres}}).
+Defaults to 1 to 5\% of the points in steps of 0.5\% (\code{seq(0.01, 0.05, 0.005)}).}
 
-\item{thres_rng}{Sequence of threshold values to test, as outlined in \code{\link{z_thres}}.}
+\item{thres_rng}{Sequence of threshold values to test, as outlined in \code{\link{z_thres}}. Defaults to 1 to 6 in steps of 0.5
+(\code{seq(1, 6, 0.5)}): 99 runs in all with the default \code{lag_rng}, as with the default \code{zscore_pars} of \code{\link{chrom_detect}}.}
 
 \item{peak_thres}{Threshold value. Minimum number (or fraction) of consecutive points in \code{x} required to initially accept a peak.}
 

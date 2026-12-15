@@ -109,6 +109,81 @@
       "en": "'%s' contains no chromatogram: the export holds only tables (or PDA 3D data), or it is incomplete. Export the chromatogram again, or load the instrument's own data file (.lcd, .gcd or .qgd).",
       "ru": "Файл «%s» не содержит хроматограммы: в экспорте есть только таблицы (или 3D-данные ДМД), либо он неполный. Экспортируйте хроматограмму ещё раз или загрузите исходный файл данных прибора (.lcd, .gcd или .qgd).",
       "tr": "'%s' bir kromatogram içermiyor: çıktıda yalnızca tablolar (veya PDA 3B verileri) var ya da dosya eksik. Kromatogramı yeniden dışa aktarın veya cihazın kendi veri dosyasını (.lcd, .gcd ya da .qgd) yükleyin."
+    },
+    {
+      "en": "'%s' could not be read with the Column Separator chosen: the file uses another one. Set the Column Separator to Auto-detect and load the file again.",
+      "ru": "Файл «%s» не удалось прочитать с выбранным разделителем столбцов: в файле используется другой. Выберите для параметра «Разделитель столбцов» значение «Автоопределение» и загрузите файл снова.",
+      "tr": "'%s' dosyası seçilen Sütun Ayırıcı ile okunamadı: dosyada başka bir ayırıcı kullanılıyor. Sütun Ayırıcıyı Otomatik algıla olarak ayarlayın ve dosyayı yeniden yükleyin."
+    },
+    {
+      "en": "'%s' could not be read with the Decimal Separator chosen: the numbers in the file use another one. Set the Decimal Separator to Auto-detect and load the file again.",
+      "ru": "Файл «%s» не удалось прочитать с выбранным десятичным разделителем: в числах файла используется другой. Выберите для параметра «Десятичный разделитель» значение «Автоопределение» и загрузите файл снова.",
+      "tr": "'%s' dosyası seçilen Ondalık Ayırıcı ile okunamadı: dosyadaki sayılarda başka bir ayırıcı kullanılıyor. Ondalık Ayırıcıyı Otomatik algıla olarak ayarlayın ve dosyayı yeniden yükleyin."
+    },
+    {
+      "en": "'%s': the table was read from lines %s to %s of the file; the lines of numbers after it were skipped.",
+      "ru": "«%s»: таблица прочитана из строк %s–%s файла; строки с числами после неё пропущены.",
+      "tr": "'%s': tablo dosyanın %s ile %s arasındaki satırlarından okundu; sonrasındaki sayı satırları atlandı."
+    },
+    {
+      "en": "The text of '%s' was read as %s.",
+      "ru": "Текст файла «%s» прочитан в кодировке %s.",
+      "tr": "'%s' dosyasının metni %s olarak okundu."
+    },
+    {
+      "en": "'%s' could not be read with the settings chosen. It seems to use '%s' as the Column Separator and '%s' as the Decimal Separator: choose these and load the file again.",
+      "ru": "Файл «%s» не удалось прочитать с выбранными параметрами. По-видимому, в нём используются разделитель столбцов «%s» и десятичный разделитель «%s»: выберите их и загрузите файл снова.",
+      "tr": "'%s' dosyası seçilen ayarlarla okunamadı. Dosyada Sütun Ayırıcı olarak '%s', Ondalık Ayırıcı olarak '%s' kullanılıyor gibi görünüyor: bunları seçin ve dosyayı yeniden yükleyin."
+    },
+    {
+      "en": "'%s' seems to use '%s' as the Column Separator and '%s' as the Decimal Separator, not the ones chosen: the numbers read may be wrong. Check these settings.",
+      "ru": "По-видимому, в файле «%s» используются разделитель столбцов «%s» и десятичный разделитель «%s», а не выбранные: прочитанные числа могут быть неверными. Проверьте эти параметры.",
+      "tr": "'%s' dosyasında seçilenler yerine Sütun Ayırıcı olarak '%s', Ondalık Ayırıcı olarak '%s' kullanılıyor gibi görünüyor: okunan sayılar yanlış olabilir. Bu ayarları kontrol edin."
+    },
+    {
+      "en": "The first line of '%s' holds numbers, not column names, so its first data point was taken as the column names. Untick Header Row.",
+      "ru": "Первая строка файла «%s» содержит числа, а не названия столбцов, поэтому его первая точка данных была принята за названия столбцов. Отключите параметр «Строка заголовка».",
+      "tr": "'%s' dosyasının ilk satırı sütun adları değil sayılar içeriyor, bu nedenle ilk veri noktası sütun adları olarak alındı. Başlık Satırı seçeneğinin işaretini kaldırın."
+    },
+    {
+      "en": "The column '%s' does not hold numbers, so it cannot be the time or the intensity. Choose another Time Column or Intensity Column.",
+      "ru": "Столбец «%s» не содержит чисел, поэтому он не может быть временем или интенсивностью. Выберите другой столбец времени или столбец интенсивности.",
+      "tr": "'%s' sütunu sayı içermediği için zaman veya yoğunluk olamaz. Başka bir Zaman Sütunu veya Yoğunluk Sütunu seçin."
+    },
+    {
+      "en": "The time column '%s' appears to be in seconds: Time Unit was set to Seconds, and the times are converted to minutes.",
+      "ru": "Столбец времени «%s», по-видимому, содержит секунды: для параметра «Единица времени» выбрано значение «Секунды», и время пересчитывается в минуты.",
+      "tr": "'%s' zaman sütunu saniye cinsinden görünüyor: Zaman Birimi Saniye olarak ayarlandı ve süreler dakikaya çevriliyor."
+    },
+    {
+      "en": "The time column '%s' appears to be in minutes: Time Unit was set to Minutes.",
+      "ru": "Столбец времени «%s», по-видимому, содержит минуты: для параметра «Единица времени» выбрано значение «Минуты».",
+      "tr": "'%s' zaman sütunu dakika cinsinden görünüyor: Zaman Birimi Dakika olarak ayarlandı."
+    },
+    {
+      "en": "The name of the time column '%s' does not give its unit: Time Unit was set back to Minutes. If the times are in seconds, set Time Unit to Seconds.",
+      "ru": "Название столбца времени «%s» не указывает единицу: для параметра «Единица времени» снова выбрано значение «Минуты». Если время указано в секундах, выберите «Секунды».",
+      "tr": "'%s' zaman sütununun adı birimini belirtmiyor: Zaman Birimi yeniden Dakika olarak ayarlandı. Süreler saniye cinsindense Zaman Birimini Saniye olarak ayarlayın."
+    },
+    {
+      "en": "Time Unit is Seconds: the times in the time column '%s' are divided by 60. If they are in minutes, set Time Unit to Minutes.",
+      "ru": "Для параметра «Единица времени» выбрано значение «Секунды»: время в столбце времени «%s» делится на 60. Если оно указано в минутах, выберите «Минуты».",
+      "tr": "Zaman Birimi Saniye: '%s' zaman sütunundaki süreler 60'a bölünüyor. Süreler dakika cinsindense Zaman Birimini Dakika olarak ayarlayın."
+    },
+    {
+      "en": "The times in the time column '%s' go up to %s. LCQC works in minutes: if these times are in seconds, set Time Unit to Seconds.",
+      "ru": "Время в столбце времени «%s» доходит до %s. LCQC работает в минутах: если это время указано в секундах, выберите для параметра «Единица времени» значение «Секунды».",
+      "tr": "'%s' zaman sütunundaki süreler %s değerine kadar çıkıyor. LCQC dakika cinsinden çalışır: bu süreler saniye cinsindense Zaman Birimini Saniye olarak ayarlayın."
+    },
+    {
+      "en": "The time column '%s' appears to be in seconds, but Time Unit is Minutes, as you set it. If the times are in seconds, set Time Unit to Seconds.",
+      "ru": "Столбец времени «%s», по-видимому, содержит секунды, но для параметра «Единица времени» выбрано значение «Минуты», как вы его задали. Если время указано в секундах, выберите «Секунды».",
+      "tr": "'%s' zaman sütunu saniye cinsinden görünüyor, ancak Zaman Birimi sizin ayarladığınız gibi Dakika. Süreler saniye cinsindense Zaman Birimini Saniye olarak ayarlayın."
+    },
+    {
+      "en": "The time column '%s' appears to be in minutes, but Time Unit is Seconds, as you set it: the times are divided by 60. If they are in minutes, set Time Unit to Minutes.",
+      "ru": "Столбец времени «%s», по-видимому, содержит минуты, но для параметра «Единица времени» выбрано значение «Секунды», как вы его задали: время делится на 60. Если оно указано в минутах, выберите «Минуты».",
+      "tr": "'%s' zaman sütunu dakika cinsinden görünüyor, ancak Zaman Birimi sizin ayarladığınız gibi Saniye: süreler 60'a bölünüyor. Süreler dakika cinsindense Zaman Birimini Dakika olarak ayarlayın."
     }
   ]
 }

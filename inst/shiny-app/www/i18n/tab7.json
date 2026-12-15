@@ -224,6 +224,11 @@
       "en": "Display peak width measurements (A and B values) at different height percentages in the results table.",
       "ru": "Отображать измерения ширины пиков (значения A и B) при разных процентах высоты в таблице результатов.",
       "tr": "Sonuç tablosunda farklı yükseklik yüzdelerinde pik genişliği ölçümlerini (A ve B değerleri) görüntüle."
+    },
+    {
+      "en": "Quasi-Newton (L-BFGS-B)",
+      "tr": "Yarı-Newton (L-BFGS-B)",
+      "ru": "Квазиньютоновский метод (L-BFGS-B)"
     }
   ]
 }

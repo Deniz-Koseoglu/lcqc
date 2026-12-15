@@ -14,7 +14,7 @@
 #' \code{"linvel"} (Linear Velocity; mm/s), \code{"porosity"} (Packing Porosity; dimensionless),
 #' \code{"flowres"} (Flow Resistance; dimensionless), \code{"pabil"} (Permeability; mm^2/s/bar),
 #' and/or \code{"spabil"} (Specific Permeability; mm^2).
-#' @param t0 The \code{numeric} value for dead time (i.e. breakthrough time) in \strong{minutes}.
+#' @param t0 The \code{numeric} value for dead time (i.e. breakthrough time) in \strong{minutes} (greater than zero).
 #' @param len The \code{numeric} column length (in mm).
 #' @param flow Flow rate (mL/min, \code{numeric}).
 #' @param id Column internal diameter (in mm, \code{numeric}).
@@ -70,6 +70,8 @@ chrom_addmets <- function(which_mets = "all", t0, len,  flow = NA, id = NA, delt
   if(any(which_mets %in% "flowres") & any(is.na(c(visc, flow, deltap, dp, id)))) stop("Flow resistance calculation also requires flow rate ('flow'), eluent viscosity ('visc'), particle size ('dp'), back pressure ('deltap'), and internal diameter ('id')!")
   if(any(which_mets %in% "pabil") & is.na(deltap)) stop("Permeability calculation also requires back pressure ('deltap')!")
   if(any(which_mets %in% "spabil") & any(is.na(c(visc, flow, deltap, id)))) stop("Specific permeability calculation also requires eluenty viscosity ('visc'), flow rate ('flow'), internal diameter ('id'), and back pressure ('deltap')!")
+  #(the dead time is used by linear velocity, packing porosity and permeability; zero or less gives infinite or zero values)
+  if(any(which_mets %in% c("linvel", "porosity", "pabil")) && !missing(t0) && isTRUE(t0 <= 0)) .detect_stop("The dead time (t0) must be greater than zero.")
 
   #Generate function call
   cl_rec <- match.call()

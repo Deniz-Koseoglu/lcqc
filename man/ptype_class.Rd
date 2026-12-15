@@ -4,7 +4,7 @@
 \alias{ptype_class}
 \title{Classify peak apices based on various peak markers and boundary types}
 \usage{
-ptype_class(bnds, infs, sdmin, sigmax, fdcross, fdcross_nc)
+ptype_class(bnds, infs, sdmin, sigmax, fdcross, fdcross_nc, own_max = NULL)
 }
 \arguments{
 \item{bnds}{A \strong{named} \code{numeric} vector of \strong{all} peak boundary indices. Possible types are: \code{"B"} (baseline-resolved),
@@ -19,6 +19,9 @@ ptype_class(bnds, infs, sdmin, sigmax, fdcross, fdcross_nc)
 \item{fdcross}{Indices of \strong{compliant} first derivative downcrosses (\code{numeric}).}
 
 \item{fdcross_nc}{\strong{Non-compliant} equivalent of \code{fdcross}.}
+
+\item{own_max}{(\strong{Optional}) the signal maximum of each peak (a \code{numeric} vector as long as \code{sdmin}), \code{NA} for
+a peak without a top of its own. When \code{NULL} (default), a signal maximum within 3 points of \code{sdmin} counts.}
 }
 \value{
 A \code{character} vector of peak apex types including any of: \code{"B"}, \code{"F"}, \code{"S"}, and/or \code{"R"}.
@@ -27,6 +30,10 @@ A \code{character} vector of peak apex types including any of: \code{"B"}, \code
 \strong{This function is not exported}. Part of the \code{\link{chrom_detect}} workflow, not intended for standalone use.
 
 Classifies peak apices into one of four categories (see \strong{Arguments} and \strong{Value}).
+}
+\details{
+Every peak gets a type: \code{"B"} when the nearest boundaries on both sides are baseline boundaries, otherwise \code{"F"}
+when it has a top of its own, \code{"S"} when it has none but is flanked by inflection points, and \code{"R"} otherwise.
 }
 \seealso{
 \code{\link{chrom_detect}}, \code{\link{peakfind}}

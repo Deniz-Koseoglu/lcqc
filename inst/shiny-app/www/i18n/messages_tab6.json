@@ -51,14 +51,64 @@
       "tr": "Uyarı: Grafik 2 için ggplot nesnesi bekleniyordu, ancak 'modplot' öğesi bir ggplot nesnesi değil."
     },
     {
-      "en": "Deconvolution failed for the peak group with peaks %s. Try other models or optimization methods, set the critical width manually, or exclude some of these peaks with Manual Peak Filtering in the Peak Detection tab.",
-      "ru": "Деконволюция не удалась для группы с пиками %s. Попробуйте другие модели или методы оптимизации, задайте критическую ширину вручную или исключите некоторые из этих пиков с помощью «Ручной отбор пиков» на вкладке «Обнаружение пиков».",
-      "tr": "%s numaralı pikleri içeren pik grubunun dekonvolüsyonu başarısız oldu. Başka modeller veya optimizasyon yöntemleri deneyin, kritik genişliği manuel olarak ayarlayın ya da Pik Algılama sekmesindeki Manuel Pik Filtreleme ile bu piklerin bazılarını hariç tutun."
+      "en": "Deconvolution failed for the peak group with peaks %s. Try other models or optimization methods, or set the critical width manually.",
+      "ru": "Деконволюция не удалась для группы с пиками %s. Попробуйте другие модели или методы оптимизации либо задайте критическую ширину вручную.",
+      "tr": "%s numaralı pikleri içeren pik grubunun dekonvolüsyonu başarısız oldu. Başka modeller veya optimizasyon yöntemleri deneyin ya da kritik genişliği manuel olarak ayarlayın."
     },
     {
-      "en": "Deconvolution could not be completed. Try other models or optimization methods, set the critical width manually, or exclude problem peaks with Manual Peak Filtering in the Peak Detection tab.",
-      "ru": "Деконволюцию не удалось завершить. Попробуйте другие модели или методы оптимизации, задайте критическую ширину вручную или исключите проблемные пики с помощью «Ручной отбор пиков» на вкладке «Обнаружение пиков».",
-      "tr": "Dekonvolüsyon tamamlanamadı. Başka modeller veya optimizasyon yöntemleri deneyin, kritik genişliği manuel olarak ayarlayın ya da Pik Algılama sekmesindeki Manuel Pik Filtreleme ile sorunlu pikleri hariç tutun."
+      "en": "Deconvolution could not be completed. Try other models or optimization methods, or set the critical width manually.",
+      "ru": "Деконволюцию не удалось завершить. Попробуйте другие модели или методы оптимизации либо задайте критическую ширину вручную.",
+      "tr": "Dekonvolüsyon tamamlanamadı. Başka modeller veya optimizasyon yöntemleri deneyin ya da kritik genişliği manuel olarak ayarlayın."
+    },
+    {
+      "en": "Groups of more than 5 fused peaks cannot be deconvolved (the limit is 5 peaks per group). These peaks were integrated without models: %s.",
+      "tr": "5'ten fazla birleşik pik içeren gruplar dekonvolüe edilemez (sınır grup başına 5 piktir). Bu pikler modelsiz entegre edildi: %s.",
+      "ru": "Группы из более чем 5 слившихся пиков нельзя разделить деконволюцией (предел — 5 пиков в группе). Эти пики проинтегрированы без моделей: %s."
+    },
+    {
+      "en": "No plausible model could be fitted to some peak groups (a modelled peak had its maximum outside the peak or less than a tenth of its area). These peaks were integrated by perpendicular drop instead: %s.",
+      "tr": "Bazı pik grupları için makul bir model uydurulamadı (modellenen bir pikin maksimumu pikin dışında kaldı veya alanı pik alanının onda birinden azdı). Bu pikler bunun yerine dik düşüş yöntemiyle entegre edildi: %s.",
+      "ru": "Для некоторых групп пиков не удалось подобрать правдоподобную модель (максимум модели пика оказался вне пика или её площадь меньше десятой части площади пика). Эти пики вместо этого проинтегрированы методом опускания перпендикуляра: %s."
+    },
+    {
+      "en": "No peaks can be deconvolved with the current settings.",
+      "ru": "При текущих настройках нет пиков, которые можно подвергнуть деконволюции.",
+      "tr": "Mevcut ayarlarla dekonvolüe edilebilecek pik yok."
+    },
+    {
+      "en": "Less than a minute left",
+      "ru": "Осталось меньше минуты",
+      "tr": "Bir dakikadan az kaldı"
+    },
+    {
+      "en": "About %d min left",
+      "ru": "Осталось около %d мин",
+      "tr": "Yaklaşık %d dk kaldı"
+    },
+    {
+      "en": "Long deconvolution",
+      "ru": "Длительная деконволюция",
+      "tr": "Uzun dekonvolüsyon"
+    },
+    {
+      "en": "This deconvolution will take about %d min (%d model fits).",
+      "ru": "Эта деконволюция займёт около %d мин (подгонок моделей: %d).",
+      "tr": "Bu dekonvolüsyon yaklaşık %d dk sürecek (%d model uydurma)."
+    },
+    {
+      "en": "To make it faster, deconvolve fewer peaks (Visual Select) or choose fewer models or optimization methods (Advanced tab).",
+      "ru": "Чтобы ускорить расчёт, выберите меньше пиков («Визуальный выбор») или меньше моделей или методов оптимизации (вкладка «Расширенные»).",
+      "tr": "Daha hızlı olması için daha az pik (Detaylı Seçim) ya da daha az model veya optimizasyon yöntemi (Gelişmiş sekmesi) seçin."
+    },
+    {
+      "en": "Change settings",
+      "ru": "Изменить настройки",
+      "tr": "Ayarları değiştir"
+    },
+    {
+      "en": "Run anyway",
+      "ru": "Всё равно запустить",
+      "tr": "Yine de çalıştır"
     }
   ]
 }

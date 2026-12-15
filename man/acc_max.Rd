@@ -2,7 +2,7 @@
 % Please edit documentation in R/acc_max.R
 \name{acc_max}
 \alias{acc_max}
-\title{Obtain accurate peak apex data via quadratic fitting}
+\title{Obtain accurate peak apex data via spline interpolation of the peak top}
 \usage{
 acc_max(inds = seq_along(xvals), xvals, yvals, maxes, linfs, rinfs, ptypes)
 }
@@ -22,17 +22,23 @@ shoulder (\code{"S"}), and round (\code{"R"}) peaks.}
 }
 \value{
 A 3-column \code{data.frame} containing the accurate xy-coordinates and the utilized method for each peak (one of \code{"5_point"},
-\code{"3_point"}, or \code{"no_fit"}).
+\code{"3_point"}, \code{"3_point_gauss"}, or \code{"no_fit"}).
 }
 \description{
-Evaluates the shape of peak tops and, if appropriate, quadratically fits a parabola to derive accurate retention time (and signal) data.
+Evaluates the shape of peak tops and, if appropriate, interpolates a cubic spline through the highest points of the peak
+to derive accurate retention time (and signal) data.
 }
 \details{
 The function tests various conditions to pick the appropriate method of estimating accurate peak retention time (and signal) among a
-5-point quadratic fit or a 3-point quadratic fit. No fit is carried out for shoulder and round peaks, or those where at least one
-inflection point is above the maximum in terms of signal. For others, provided the inflection point width is >5 points, a 5-point
-quadratic fit is attempted. Else, or if the estimated retention time is outside that of the 5 points used for the fit, a 3-point fit is
-instead attempted. If the estimated retention time is again outside that of the 3 points used for the fit, no fit is carried out.
+5-point or a 3-point fit. Each fit is an interpolating cubic spline (\code{\link[stats]{spline}}, method \code{"fmm"}, 100 points)
+through the highest points of the peak, whose maximum is taken as the apex. No fit is carried out for shoulder and round peaks, or
+those where at least one inflection point is above the maximum in terms of signal. For others, provided the inflection points are at
+least 5 points apart, a spline through the 5 highest points is used. If the maximum of that spline lies outside the retention times of
+those 5 points, a spline through the 3 highest of them is tried instead; if its maximum again lies outside them, no fit is carried out.
+Narrow peaks, whose inflection points are fewer than 5 points apart, get a 3-point Gaussian fit (\code{"3_point_gauss"}; Empower
+also uses a 3-point fit there): a parabola through the logarithms of the highest point between the inflection points and its two
+neighbours, which is exact on a Gaussian top. It is used when the three values are positive and the middle one is the highest, and
+when the fitted apex is at most 10 percent above it; otherwise the detected apex is kept.
 Only the points of the peak itself (between its inflection points) are used for the fit. A peak whose apex or inflection point
 index is missing (\code{NA}) or not found in \code{inds} is not fitted.
 The fit is also not used (\code{"no_fit"}, i.e. the detected apex is kept) when the fitted apex lies more than 5 percent above

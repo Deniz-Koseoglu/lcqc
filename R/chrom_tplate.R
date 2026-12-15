@@ -1,20 +1,24 @@
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #FUNCTION: Calculate Theoretical Plate Number, Height Equivalent to a Theoretical Plate (HETP), Reduced Plate Height h, and/or Separation Impedance E
-#USP, EP/BP/DAB, Area Height, and EMG (Exponentially-Modified Gaussian) methods included
+#USP tangent, EP/BP/DAB, Area Height, and EMG (Exponentially-Modified Gaussian) methods included
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #' @title Number of Theoretical Plates and related metrics for LC columns
 #'
 #' @description Calculates the theoretical plate number \emph{N}, Height Equivalent to a Theoretical Plate (HETP),
-#' reduced plate height \emph{h}, and separation impedance \emph{E} using various methods such as 5-sigma (S5),
+#' reduced plate height \emph{h}, and separation impedance \emph{E} using various methods such as the USP tangent width (USP), 5-sigma (S5),
 #' European/British Pharmacopoeia (EP), Area-Height (AH), and Exponentially-Modified Gaussian (EMG). See \strong{Details} for further
 #' information.
 #'
 #' @param input The output of function \code{\link{chrom_detect}}.
-#' @param method The method(s) to use for the calculation of \emph{N}. One or more of: full-width (\code{"FW"}), 5-sigma (\code{"S5"}),
+#' @param method The method(s) to use for the calculation of \emph{N}. One or more of: USP tangent width (\code{"USP"}), full-width (\code{"FW"}), 5-sigma (\code{"S5"}),
 #' European Pharmacopoeia (\code{"EP"}), inflection point width (\code{"inf"}), Area-Height (\code{"AH"}),
 #' Exponentially-Modified Gaussian (\code{"EMG"}), or \code{"all"} (default).
 #' @param pa \strong{Optional} \code{numeric} vector of peak areas of length equal to the examined number of peaks. Required if \code{method}
 #' includes \code{"AH"}. A peak whose area is missing (\code{NA}), not finite, zero or negative gets \code{NA} for the AH values.
+#' @param ph,prt \strong{Optional} \code{numeric} vectors of peak heights and retention times for the AH method, given like \code{pa}
+#' (e.g. columns \code{"pk_ht"} and \code{"acc_apex_rt"} of the \code{integ_res} output of \code{\link{chrom_skim}}, which for a skimmed
+#' child peak are measured above its skim, like its area). Missing values (\code{NA}, the default) use the height and retention time
+#' above the group baseline. A peak whose height is zero or negative gets \code{NA} for the AH values.
 #' @param len \strong{Optional} \code{numeric} column length (in mm). Defaults to \code{NA}. Required for calculation of HETP.
 #' @param dp \strong{Optional} \code{numeric} column stationary phase particle diameter (in µm). Required alongside \code{len} for
 #' calculation of reduced plate height \emph{h}.
@@ -23,12 +27,13 @@
 #' @param crit_w The critical width parameter to use for baseline calculation via FastChrom (\code{\link{fastchrom_bline}}).
 #' Defaults to \code{"auto"} or can be set manually as a \code{numeric} (usually equal to the minimum peak width at half height).
 #' @param which_peaks Selects specific peaks from \code{input} to process. Either \code{"all"} (default) or a \code{numeric} vector
-#' of peak indices included in \code{input}.
+#' of peak indices included in \code{input}. All peaks are used for the peak baselines; only the chosen peaks are reported (and must elute after \code{t0}).
+#' The areas in \code{pa} are given for all peaks (\code{NA} for peaks that are not chosen).
 #' @param deltap \strong{Optional} back pressure observed for the column with a specific mobile phase (in \strong{bar}). Required for calculation of
 #' separation impedance \emph{E} (see \strong{Details}).
 #' @param visc \strong{Optional} dynamic viscosity of the mobile phase (in \strong{mPas}). May be calculated by \code{\link{chrom_visc}}.
 #' Required for calculation of separation impedance \emph{E} (see \strong{Details}).
-#' @param t0 \strong{Optional} dead time of the column, i.e. breakthrough time. Either given in \strong{minutes} if \code{t0_mode} is \code{"manual"},
+#' @param t0 \strong{Optional} dead time of the column, i.e. breakthrough time (greater than zero). Either given in \strong{minutes} if \code{t0_mode} is \code{"manual"},
 #' or given as the index of a peak in \code{input} if \code{t0_mode} is \code{"peak"} (default). Required for calculation of separation
 #' impedance \emph{E} (see \strong{Details}).
 #' @param t0_mode The mode to use for calculation of dead time. One of: \code{"peak"} or \code{"manual"}, where \emph{t0} is taken
@@ -42,18 +47,29 @@
 #' @return A named \code{list} of length 3 containing the \code{data.frame} of results for each examined peak (\code{results}),
 #' a \code{character} string of various information about the results (\code{information}), and the function call (\code{call}).
 #' The results hold the group and peak numbers, the peak widths (\code{W044}, \code{W10}, \code{W13}, \code{W50}, \code{W60}, at
-#' 4.4, 10, 13.4, 50 and 60.7% of peak height) and leading/trailing half-widths (\code{A...}, \code{B...}) when \code{show_widths}
+#' 4.4, 10, 13.4, 50 and 60.7% of peak height, and the USP tangent width \code{Wtan}) and leading/trailing half-widths (\code{A...}, \code{B...}) when \code{show_widths}
 #' is \code{TRUE}, the plate numbers \code{N_<method>}, and, when the required inputs are given, \code{HETP_<method>} (in the units
 #' of \code{len}), \code{h_<method>}, \code{E_<method>} (\code{"indiv"}) and \code{E} (\code{"univ"}). A degenerate peak (zero height
-#' or width, or no usable area for \code{"AH"}) gets \code{NA} instead of a plate number.
+#' or width, or no usable area for \code{"AH"}) gets \code{NA} instead of a plate number, as does a peak without a tangent width
+#' for \code{"USP"} (the \code{information} names these peaks and the reason).
 #'
 #' @export
 #'
 #' @details
 #' The number of theoretical plates \eqn{N} is a widely-used column performance index where a higher number of theoretical plates
-#' represents better column efficiency. Several methods of calculation are implemented in \pkg{lcqc}. The full-width method
-#' uses the 'base width' \eqn{W_b} of a Gaussian peak, defined by the baseline intercepts of the tangents drawn through its inflection
-#' points (\eqn{W_b = 4\sigma}); a Gaussian peak has this width at \strong{13.4% peak height}, where \eqn{W_b} is measured.
+#' represents better column efficiency. Several methods of calculation are implemented in \pkg{lcqc}. The \strong{USP} method
+#' uses the tangent width \eqn{W_{tan}} (United States Pharmacopeia <621>; the 'USP plate count' of chromatography data systems):
+#' the distance between the points where the tangents drawn through the two inflection points of the peak meet its baseline.
+#' Each inflection point is found on the baseline-corrected signal as the steepest point of its side of the peak (between the apex
+#' and 5% of peak height, or the end of a fused peak), and the tangent's position and slope come from a local cubic fit there; the
+#' baseline is the one under the peak (the straight start-end line of a baseline-resolved peak, the common baseline of a group of
+#' fused peaks). A peak without an inflection point on a side (e.g. a shoulder riding on the flank of another peak), or whose
+#' tangents do not slope down to the baseline, gets \code{NA} (method \code{"USP"}).
+#' \deqn{N_{USP} = 16(t_R/W_{tan})^2}
+#' The \strong{full-width} (FW) method uses the same equation with the width \eqn{W_b} at \strong{13.4% peak height}, where a
+#' Gaussian peak is \eqn{4\sigma} wide, as wide as its tangent width. This holds only for Gaussian peaks: a tailing peak is wider
+#' at 13.4% height than its tangent width, so \eqn{N_{FW}} is lower than \eqn{N_{USP}} (for an exponentially-modified Gaussian
+#' peak by about 10% when the exponential time constant equals \eqn{\sigma}, and by about 27% when it is \eqn{2\sigma}).
 #' \deqn{N_{FW} = 16(t_R/W_b)^2}
 #' The \strong{5-sigma} method utilises the fact that a perfectly Gaussian peak is exactly 5-sigma (i.e. 5 standard deviations)
 #' wide at a 4.4% height (Bidlingmeyer & Warren Jr., 1984; Villalon, 2023) and uses the 5-sigma measure to determine width.
@@ -67,6 +83,8 @@
 #' \deqn{N_{inf} = 4(t_R/w_{60.7})^2}
 #' True to its name, the Area-Height (AH) method utilizes peak area \eqn{A} and height \eqn{H} to calculate \eqn{N}.
 #' \deqn{N_{AH} = 2\pi(t_RH/A)^2}
+#' \eqn{A}, \eqn{H} and \eqn{t_R} should come from the same baseline: for a child peak skimmed off its parent by \code{\link{chrom_skim}},
+#' pass the heights and retention times measured above the skim in \code{ph} and \code{prt} together with its areas in \code{pa}.
 #' All of the above methods are based on a true Gaussian peak shape, which is almost never encountered in practical chromatography.
 #' Tailing and (less prevalent) fronting phenomena distort the peak shape and cause errors in calculation. A simple equation that
 #' results in "approximately accurate" (Meyer, 2010) values of \eqn{N} and based on the Exponentially-Modified Gaussian (EMG) model
@@ -117,31 +135,35 @@
 #' #Get main data and peak areas
 #' dt <- lcqc:::wf_detpeaks
 #' pas <- lcqc:::wf_ints$integ_res$pa
+#' phs <- lcqc:::wf_ints$integ_res$pk_ht
+#' prts <- lcqc:::wf_ints$integ_res$acc_apex_rt
 #'
 #' #Theoretical plates only
 #' res <- chrom_tplate(dt, method = c("S5","EP", "EMG"))
 #'
-#' #With AH method, HETP, and h
-#' res2 <- chrom_tplate(dt, method = "AH", pa = pas, len = 150, dp = 5)
+#' #With AH method (heights and apex times as integrated), HETP, and h
+#' res2 <- chrom_tplate(dt, method = "AH", pa = pas, ph = phs, prt = prts, len = 150, dp = 5)
 #'
 #' #With Separation Impedance E
-#' res3 <- chrom_tplate(dt, method = "AH", pa = pas, len = 150, dp = 5, visc = 0.5264825,
-#' t0 = 0.25, t0_mode = "manual", deltap = 85, imped_met = "all")
+#' res3 <- chrom_tplate(dt, method = "AH", pa = pas, ph = phs, prt = prts,
+#'                      len = 150, dp = 5, visc = 0.5264825, t0 = 0.25,
+#'                      t0_mode = "manual", deltap = 85, imped_met = "all")
 #' }
 #'
 #' @seealso \code{\link{chrom_detect}}, \code{\link{chrom_visc}}
 chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show_widths = TRUE, crit_w = "auto", which_peaks = "all",
-                         deltap = NA, visc = NA, t0 = NA, t0_mode = "peak", imped_met = "all") {
+                         deltap = NA, visc = NA, t0 = NA, t0_mode = "peak", imped_met = "all", ph = NA, prt = NA) {
   #Perform checks
   input <- chkdt(input)
 
   if(!any(c("all", "indiv","univ") %in% imped_met)) stop("Argument 'imped_met' must be one of: 'all', 'indiv' or 'univ'!")
   if(any(imped_met %in% "all")) imped_met <- c("indiv","univ")
-  metacc <- c("all", "FW", "S5", "EP", "inf", "AH", "EMG")
+  metacc <- c("all", "USP", "FW", "S5", "EP", "inf", "AH", "EMG")
   if(!any(metacc %in% method)) stop(paste0("Method must be one or more of: ", paste0("'", metacc, "'", collapse = ", "), "!"))
   if(any(method %in% "all")) method <- metacc[!metacc %in% "all"]
   if(any(method %in% "AH") & all(is.na(pa))) stop("Peak Areas ('pa') must be provided if method 'AH' is selected!")
   if(!all(is.na(pa)) & length(pa)!=nrow(input[["Peak_Extents"]])) stop("If a vector of peak areas ('pa') is provided, its length must equal the number of peaks!")
+  if((!all(is.na(ph)) & length(ph)!=nrow(input[["Peak_Extents"]])) | (!all(is.na(prt)) & length(prt)!=nrow(input[["Peak_Extents"]]))) stop("If peak heights ('ph') or retention times ('prt') are provided, their length must equal the number of peaks!")
   if(is.numeric(which_peaks)) {
     if(max(which_peaks)>nrow(input[["Peak_Extents"]])) stop("At least one of the chosen peak indices exceeds the number of peaks in the input data!")
   }
@@ -162,10 +184,12 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
   if(!is.na(t0)) {
     if(!all(t0_mode %in% c("peak", "manual"))) stop("Argument 't0_mode' must be one of 'peak' or 'manual'!")
     if(t0%%1!=0 & t0_mode=="peak") stop("When 't0_mode' is set to 'peak', 't0' must be an integer!")
-    else if(t0_mode=="peak" & (t0 > nrow(acc))) stop("The peak ID identifying t0 is outside of the input data range!")
+    else if(t0_mode=="peak" & (t0 > nrow(acc) | t0 < 1)) stop("The peak ID identifying t0 is outside of the input data range!")
     t_bckp <- t0
     if(t0_mode == "peak") t0 <- acc[t0,"rt_max"]
-    if(any(acc[,"rt_max"] < t0, na.rm = TRUE)) stop("At least one of the peaks elutes before t0!")
+    if(!isTRUE(t0 > 0)) .detect_stop("The dead time (t0) must be greater than zero.")
+    #(only the peaks chosen in 'which_peaks' must elute after t0)
+    if(any(acc[if(is.numeric(which_peaks)) which_peaks else seq_len(nrow(acc)),"rt_max"] < t0, na.rm = TRUE)) stop("At least one of the peaks elutes before t0!")
 
     #Convert t0 to seconds
     t0 <- t0*60
@@ -173,6 +197,7 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
 
   #Output list
   output <- list()
+  tan_na <- list(noinf = c(), tangent = c()) #Peaks without a USP tangent width, by reason
   #outdf <- as.data.frame(matrix(NA, nrow = length(ptypes), ncol = 2))
   #outdf[,c("group","peak")] <- acc[,c("group","peak")]
 
@@ -181,6 +206,9 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
     #Retrieve accurate peak maximum and corresponding retention time
     tr <- acc[i,"rt_max"]
     H <- acc[i,"sig_max"]
+    #(the AH method uses the height and retention time given with the areas, e.g. above the skim of a skimmed child peak)
+    H_ah <- if(isTRUE(is.finite(ph[i]))) ph[i] else H
+    tr_ah <- if(isTRUE(is.finite(prt[i]))) prt[i] else tr
 
     #Calculate peak half-widths
     hws <- peak_hw(pklst[[i]], accmax = c(tr, H), frac = c(0.044, 0.10, 0.134, 0.50, 0.607), resolved = if(!is.na(ptypes[i]) & ptypes[i]=="B") TRUE else FALSE, slnt = TRUE)
@@ -191,6 +219,9 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
     W13 <- hws[3,"W"]
     W50 <- hws[4,"W"]
     W60 <- hws[5,"W"]
+    #USP tangent width: between the baseline intercepts of the tangents through the inflection points
+    Wtan <- .tan_width(pklst[[i]], tr, H, acc[i,"rt_linf"], acc[i,"rt_rinf"])
+    if(!is.null(attr(Wtan, "reason"))) tan_na[[attr(Wtan, "reason")]] <- c(tan_na[[attr(Wtan, "reason")]], i)
     A044 <- hws[1,"A"]
     B044 <- hws[1,"B"]
     A10 <- hws[2,"A"]
@@ -206,17 +237,18 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
     ns <- c()
 
     #Add calculated widths if show_widths == TRUE
-    if(show_widths) ns[c("W044", "W10", "W13", "W50", "W60", "A044", "B044", "A10", "B10", "A13", "B13", "A50", "B50", "A60", "B60")] <-
-      c(W044, W10, W13, W50, W60, A044, B044, A10, B10, A13, B13, A50, B50, A60, B60)
+    if(show_widths) ns[c("W044", "W10", "W13", "W50", "W60", "Wtan", "A044", "B044", "A10", "B10", "A13", "B13", "A50", "B50", "A60", "B60")] <-
+      c(W044, W10, W13, W50, W60, as.numeric(Wtan), A044, B044, A10, B10, A13, B13, A50, B50, A60, B60)
 
     for(j in method) {
       #Calculate N values
       ns[paste0("N_",j)] <- n_temp <-
-        if(j=="FW") 16*(tr/W13)^2
+        if(j=="USP") 16*(tr/as.numeric(Wtan))^2
+        else if(j=="FW") 16*(tr/W13)^2
         else if(j=="S5") 25*(tr/W044)^2
       else if(j=="EP") 5.545*(tr/W50)^2
       else if(j=="inf") 4*(tr/W60)^2
-      else if(j=="AH") { if(isTRUE(is.finite(pa[i]) && pa[i] > 0)) 2*pi*((tr*H/pa[i]))^2 else NA } #(no usable area: NA, not Inf)
+      else if(j=="AH") { if(isTRUE(is.finite(pa[i]) && pa[i] > 0 && H_ah > 0)) 2*pi*((tr_ah*H_ah/pa[i]))^2 else NA } #(no usable area or height: NA, not Inf)
       else if(j=="EMG") 41.7*((tr/W10)^2/((B10/A10)+1.25))
       #A degenerate peak (zero height or width) has no usable plate number: NA, not 0 or Inf
       if(!isTRUE(is.finite(n_temp) && n_temp > 0)) ns[paste0("N_",j)] <- NA
@@ -250,7 +282,7 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
   if(is.list(output)) output <- as.data.frame(output) #For cases where only one peak is present!
 
   #Compile information about function
-  metnms <- c(FW = "Full Width", S5 = "5-sigma", EP = "European Pharmacopoeia", inf = "Inflection Point", AH = "Area-Height", EMG = "Exponentially-Modified Gaussian") #USP = "US Pharmacopoeia"
+  metnms <- c(USP = "USP Tangent Width", FW = "Full Width", S5 = "5-sigma", EP = "European Pharmacopoeia", inf = "Inflection Point", AH = "Area-Height", EMG = "Exponentially-Modified Gaussian")
   parnms <- c(len = "Column Length", dp = "Particle Size", deltap = "Back Pressure", visc = "Dynamic Viscosity")
   parlst <- setNames(c(len, dp, deltap, round(visc,3)), names(parnms))
   parunits <- setNames(c("mm", "microns", "bar", "mPas"), names(parnms))
@@ -263,7 +295,8 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
                         add_state,
                         ifelse(is.numeric(pa), " Peak areas were also provided.", ""),
                         ifelse(!any(is.na(c(len,dp))), "\nHeight Equivalents to a Theoretical Plate (HETP) and reduced plate heights (h) were calculated.", ""),
-                        ifelse(!any(is.na(c(deltap, visc, t0))), "\nSeparation Impedance (E) was calculated.", ""))
+                        ifelse(!any(is.na(c(deltap, visc, t0))), "\nSeparation Impedance (E) was calculated.", ""),
+                        .tan_info(tan_na, if(is.numeric(which_peaks)) which_peaks else seq_along(pklst), "USP" %in% method))
 
   #Add compound names (optional)
   if(any(colnames(acc) %in% "Compound")) output <- cbind.data.frame(Compound = acc[,"Compound"], output)
@@ -271,4 +304,74 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
   #Filter unwanted peaks
   if(is.numeric(which_peaks)) output <- output[which_peaks,]
   return(list(results = output, information = information, call = cl_rec))
+}
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#HELPER: USP tangent width of a peak
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#The distance between the points where the tangents through the peak's two inflection points meet the peak's baseline, where
+#the baseline-corrected signal is zero (the straight start-end line of a baseline-resolved peak, the group baseline under fused
+#peaks). The inflection point of each side is the steepest point of the signal on that side: between the apex and where the
+#signal first falls below 5% of the peak height (or the end of the peak), with the slope of a moving straight-line fit over
+#half the half-width at 60.7% height (one standard deviation of a Gaussian peak; the distance of the detected inflection point
+#when that width is not available), at least 1 sampling interval, each way. The steepest point is refined by a cubic fit to the
+#points around it (at least 2 sampling intervals each way; the cubic's own inflection point, when it lies within the slope window);
+#the tangent runs through the fitted signal there with the fitted slope.
+#A side whose steepest point lies at the end of that range has no inflection point (e.g. a peak riding on the flank of another).
+#Argument pk is a peak of dtprep's 'peak_list'; 'apex' and 'H' its accurate apex time and height, and 'linf', 'rinf' the accurate
+#inflection-point times of 'acc_tops'. Returns the width, or NA with attribute 'reason': "noinf" (no inflection point on a
+#side) or "tangent" (a tangent does not slope down to the baseline).
+.tan_width <- function(pk, apex, H, linf = NA, rinf = NA) {
+  na_res <- function(reason) structure(NA_real_, reason = reason)
+  ok <- is.finite(pk[,"x"]) & is.finite(pk[,"y"])
+  pk <- pk[ok,]
+  x <- pk[,"x"]
+  y <- pk[,"y"]
+  if(length(x) < 5 || !isTRUE(is.finite(apex) && is.finite(H) && H > 0)) return(na_res("tangent"))
+  dx <- stats::median(diff(x))
+  hw60 <- unlist(peak_hw(pk, accmax = c(apex, H), frac = 0.607, slnt = TRUE)[1, c("A","B")])
+  #Baseline intercept of the tangent on one side ('dir' 1 on the left, -1 on the right: the signal rises towards the apex),
+  #or the reason why there is none
+  icpt <- function(dir) {
+    sc <- hw60[if(dir == 1) 1 else 2]
+    if(!isTRUE(sc > 0)) sc <- abs((if(dir == 1) linf else rinf) - apex)
+    if(!isTRUE(sc > 0)) return("noinf")
+    hw <- max(sc/2, dx)
+    m <- max(1, round(hw/dx))
+    if(length(y) <= 2*m) return("noinf")
+    slp <- as.numeric(stats::filter(y, rev(-m:m)/(sum((-m:m)^2)*dx), sides = 2))
+    #(the side, ordered from the apex outwards, up to the first point below 5% of the peak height)
+    side <- if(dir == 1) rev(which(x <= apex)) else which(x >= apex)
+    low <- which(y[side] < 0.05*H)
+    if(length(low) > 0) side <- side[seq_len(low[1])]
+    cand <- side[is.finite(slp[side])]
+    j <- if(length(cand) >= 3) which.max(dir*slp[cand]) else 1
+    if(j == 1 || j == length(cand)) return("noinf")
+    x0 <- x[cand[j]]
+    w <- which(abs(x - x0) <= max(hw, 2*dx))
+    d <- x[w] - x0
+    cf <- tryCatch(stats::lm.fit(cbind(1, d, d^2, d^3), y[w])[["coefficients"]], error = function(e) rep(NA_real_, 4))
+    if(all(is.finite(cf)) && dir*cf[[4]] < 0 && abs(cf[[3]]/(3*cf[[4]])) <= hw) {
+      di <- -cf[[3]]/(3*cf[[4]])
+      cf <- c(cf[[1]] + cf[[2]]*di + cf[[3]]*di^2 + cf[[4]]*di^3, cf[[2]] + 2*cf[[3]]*di + 3*cf[[4]]*di^2)
+      x0 <- x0 + di
+    }
+    if(!isTRUE(is.finite(cf[1]) && is.finite(cf[2]) && cf[1] > 0 && dir*cf[2] > 0)) return("tangent")
+    x0 - cf[[1]]/cf[[2]]
+  }
+  xl <- icpt(1)
+  xr <- icpt(-1)
+  if(is.character(xl) || is.character(xr)) return(na_res(if("noinf" %in% c(xl, xr)) "noinf" else "tangent"))
+  wtan <- xr - xl
+  if(!isTRUE(is.finite(wtan) && wtan > 0)) return(na_res("tangent"))
+  wtan
+}
+
+#Information line naming the reported peaks without a USP tangent width (empty when there are none or 'used' is FALSE)
+.tan_info <- function(tan_na, pks, used = TRUE) {
+  tan_na <- lapply(tan_na, function(p) p[p %in% pks])
+  if(!used || length(unlist(tan_na)) == 0) return("")
+  why <- c(noinf = "no inflection point on one side", tangent = "tangents that do not meet the baseline")
+  paste0("\nNo USP tangent width (NA) for peak(s) ", paste0(sapply(names(why)[lengths(tan_na[names(why)]) > 0], function(r)
+    paste0(paste0(tan_na[[r]], collapse = ", "), " (", why[[r]], ")")), collapse = "; "), ".")
 }

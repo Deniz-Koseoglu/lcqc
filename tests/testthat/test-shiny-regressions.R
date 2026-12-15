@@ -1399,10 +1399,10 @@ test_that("A CSV file with lines above its column names is read; messages carry 
   # Header Row off: the column-name line is skipped too
   x2 <- fix4a_q(e$read_data(f, FALSE, ";", ",", NULL, name = "delim.csv"))
   expect_equal(unname(as.matrix(x2)), unname(as.matrix(x)))
-  # with the wrong separators: a plain message, no R text, no Instrument File suggestion
+  # with the wrong separators: a plain message naming the separators the file uses, no R text, no Instrument File suggestion
   expect_null(fix4a_q(e$read_data(f, TRUE, ",", ".", NULL, name = "delim.csv")))
   last <- shown[length(shown)]
-  expect_match(last, "'delim.csv' could not be read as a CSV table. Check the Column Separator", fixed = TRUE)
+  expect_match(last, "'delim.csv' could not be read with the settings chosen. It seems to use 'Semicolon' as the Column Separator", fixed = TRUE)
   expect_false(grepl("more columns|Instrument File|\\(", last))
   one <- tempfile(fileext = ".csv"); writeLines(c("name", "a", "b"), one)
   expect_null(fix4a_q(e$read_data(one, TRUE, ",", ".", NULL, name = "one.csv")))
@@ -1433,4 +1433,62 @@ test_that("The language input reports its changes as ordinary updates (E09)", {
   expect_false(is.na(j))
   expect_true(j > i)
   expect_match(src[j], "callback(false)", fixed = TRUE)
+})
+
+# --- fix round 7 (misc): peak boxes, 1.0.0 method files, CSV Time Unit -------------------------------------------
+
+test_that("The peak boxes have one parser, whose errors are translated (X4)", {
+  e <- fix3a_env()
+  tr <- function(x) paste0("{", x, "}")
+  expect_error(e$parse_peak_indices("9", 5, tr = tr), "{Peak indices out of range (}9{). Valid range: 1-}5", fixed = TRUE)
+  expect_error(e$parse_peak_indices("2,x", 5, tr = tr), "{Invalid format: '}x{'. Use numbers", fixed = TRUE)
+  expect_identical(e$parse_peak_indices("5,4,4", 5, keep_order = TRUE), c(5L, 4L, 4L))
+  src <- list.files(file.path(fix3a_dir(), c("server_modules", "utils")), "\\.R$", full.names = TRUE)
+  defs <- unlist(lapply(src, function(f) grep("parse_peak_indices\\s*<-\\s*function", readLines(f, warn = FALSE), value = TRUE)))
+  expect_length(defs, 1)
+})
+
+test_that("The note for a method file of LCQC 1.0.0 names only the changes made in the modules loaded (X6)", {
+  e <- fix3a_env("server_modules/settings_server.R")
+  fx <- e$legacy_method_fix(list(smooth = list(signal_method = "None"), pdet = list(enable_fast_chrom = list(value = TRUE))))
+  expect_match(e$legacy_method_note(fx, c("smooth", "pdet")), "it. FastChrom is off. Signal smoothing 'None' is loaded", fixed = TRUE)
+  expect_false(grepl("smoothing", e$legacy_method_note(fx, "pdet")))
+  expect_false(grepl("FastChrom", e$legacy_method_note(fx, "smooth")))
+  expect_null(e$legacy_method_note(fx, "bline"))
+  rect <- e$legacy_method_fix(list(smooth = list(signal_method = "rect"), pdet = list(enable_fast_chrom = list(value = TRUE))))
+  expect_false(grepl("smoothing", e$legacy_method_note(rect, c("smooth", "pdet"))))
+  off <- e$legacy_method_fix(list(smooth = list(signal_method = "rect"), pdet = list(enable_fast_chrom = list(value = FALSE))))
+  expect_null(e$legacy_method_note(off, c("smooth", "pdet")))
+  expect_identical(e$legacy_method_note(fx, "pdet", function(x) paste0("<", x, ">")),
+                   "<This method file was saved with LCQC 1.0.0 or earlier and is loaded as that version used it.> <FastChrom is off.>")
+})
+
+test_that("Time Unit is suggested again for another time column of the same file; a unit set by hand is kept (X9)", {
+  e <- fix3a_env()
+  t <- seq(0, 10, by = 0.01)
+  f <- tempfile(fileext = ".csv")
+  utils::write.csv(data.frame(Time = t, `RT (s)` = t * 60, `RT [min]` = t, Index = seq_along(t), Signal = 100 * exp(-((t - 5)^2) / 0.5) + 1,
+                              check.names = FALSE), f, row.names = FALSE)
+  has <- function(txt) any(grepl(txt, e$notes, fixed = TRUE))
+  fix3a_q(shiny::testServer(e$infile_read_server, args = fix3a_args(), {
+    fix3a_init(e, session, input, source = "CSV File")
+    session$setInputs(csvTimeUnit = "min")                                  #(the first value the browser sends)
+    session$setInputs(csvFile = fix3a_upload(f)); fix3a_echo(e, session, input)
+    expect_identical(c(input$timeColumn, input$csvTimeUnit), c("Time", "min"))
+    e$notes <- character(0)
+    session$setInputs(timeColumn = "RT..s."); fix3a_echo(e, session, input)
+    expect_identical(input$csvTimeUnit, "s"); expect_true(has("appears to be in seconds: Time Unit was set to Seconds"))
+    expect_equal(max(sync$infile$chromatogram[[1]]), 10)
+    e$notes <- character(0)
+    session$setInputs(timeColumn = "Index"); fix3a_echo(e, session, input)  #no unit in the name: back to Minutes; past 200
+    expect_identical(input$csvTimeUnit, "min"); expect_true(has("set back to Minutes")); expect_true(has("go up to 1001"))
+    e$notes <- character(0)
+    session$setInputs(csvTimeUnit = "s"); fix3a_echo(e, session, input)     #set by hand for this file: kept
+    session$setInputs(timeColumn = "RT..min."); fix3a_echo(e, session, input)
+    expect_identical(input$csvTimeUnit, "s")
+    expect_true(any(startsWith(e$notes, "[warning]") & grepl("appears to be in minutes, but Time Unit is Seconds, as you set it", e$notes, fixed = TRUE)))
+    e$notes <- character(0)
+    session$setInputs(csvFile = fix3a_upload(f, "other.csv")); fix3a_echo(e, session, input)  #a new file starts afresh
+    expect_identical(input$timeColumn, "Time"); expect_false(has("as you set it"))
+  }))
 })

@@ -24,7 +24,9 @@
 #' @param sep,decsep A single \code{character} indicating the \strong{column} and \strong{decimal} (\code{"decsep"}) separator
 #' of input ASCII files. The default value \code{"auto"} attempts to determine this automatically: the decimal separator
 #' is a comma when one of the first five data lines of the chromatogram contains one (possible only when columns are not
-#' separated by commas), and a point otherwise.
+#' separated by commas), and a point otherwise. \code{"\\t"} or \code{"tab"} stand for a tab. A separator that does not
+#' fit the file (e.g. \code{sep = ","} for a tab-separated export, or \code{decsep = ","} for numbers with a decimal
+#' point) stops with an error of class \code{lcqc_read_settings} that says which setting to change.
 #' @param fix_names A \code{logical} specifying whether column names should be made syntactically correct (\code{TRUE} by default).
 #' @param fil_cols A \code{logical} specifying whether to truncate the peak table to only include the most relevant columns
 #' (\code{TRUE} by default).
@@ -36,7 +38,8 @@
 #' universal column names to assign for all function output and corresponding to the following variables:
 #' peak number, retention time, start time, end time, area, height, area/height ratio, and compound name.
 #' @param trange Either \code{NA} (default) or a \code{numeric} vector of length \strong{1} or \strong{2} specifying
-#' the \strong{lower} and/or \strong{upper} retention time limit(s) used to truncate the chromatogram and peak table.
+#' the \strong{lower} and/or \strong{upper} retention time limit(s) used to truncate the chromatogram and peak table
+#' (and the peak names). A missing limit (e.g. \code{c(NA, 5)}) leaves that side open.
 #' @param ... Further arguments passed to \code{\link{read_shim_bin}} when \code{file} is a Shimadzu binary file
 #' (e.g. \code{wavelengths}, \code{bw}, or \code{mz}). For ASCII files these arguments are ignored with a warning;
 #' arguments that \code{\link{read_shim_bin}} does not know either (e.g. misspelled names) give an error.
@@ -44,9 +47,21 @@
 #' @details Native Shimadzu binary files (\code{.lcd}, \code{.gcd}, \code{.qgd}) are recognised automatically and
 #' decoded by \code{\link{read_shim_bin}}; \code{mode} is then determined from the file contents. ASCII exports saved as
 #' UTF-16 (Unicode) text are converted to UTF-8 before parsing. Exports re-saved by a spreadsheet program, whose lines
-#' are padded with column separators, are read with the padding removed. Peak and similarity table text that is not
-#' valid UTF-8 (an export with non-ASCII characters, such as MS library compound names, saved in the ANSI code page of
-#' the instrument computer) is decoded from the ANSI code page of this computer.
+#' are padded with column separators, are read with the padding removed. An export that is not valid UTF-8 (one with
+#' non-ASCII characters, such as sample, operator or compound names, saved in the ANSI code page of the instrument
+#' computer) is decoded from the ANSI code page of this computer, metadata and table text included; on a computer with
+#' the Western European, Turkish or Cyrillic code page, text that looks Turkish or Cyrillic is decoded from the Turkish
+#' (CP1254) or Cyrillic (CP1251) code page instead. Fields are not
+#' taken as quoted unless they start with a quote (so a name such as \verb{6"-malonyl} keeps its quote), and a
+#' chromatogram may hold repeated retention times. A metadata value may contain square brackets; only lines that are
+#' a section heading as a whole (e.g. \code{[Sample Information]}) are left out. When an LC section header names more
+#' than one wavelength (e.g. excitation and emission of a fluorescence detector), the first one names the
+#' chromatogram.
+#'
+#' Peak table columns whose export name ends in \code{\%} (e.g. GC-MS \code{"Area\%"}, LC \code{"Conc. \%"}) are
+#' named \code{<name>_Percent} (\code{Area_Percent}, \code{Conc_Percent}); \code{Area_Percent} is calculated from the
+#' areas when the export has no such column (an LC \code{"Area Ratio"} column, kept with \code{fil_cols = FALSE}, is
+#' \code{AreaRatio}).
 #'
 #' Each chromatogram section gives exactly the number of data points stated in its \code{"# of Points"} line. An
 #' export that was cut short (for example by an interrupted copy), so that it ends in its header sections, inside the
@@ -115,12 +130,12 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
   peak_names <- peak_cas <- NULL
 
   #Table text that is not valid UTF-8 (ANSI exports, e.g. MS library compound names with characters such as a
-  #typographic apostrophe or a plus-minus sign) is decoded from the ANSI code page of this computer: text functions
+  #typographic apostrophe or a plus-minus sign) is decoded from an ANSI code page (.ansi_guess()): text functions
   #such as nchar() and strsplit() fail on it in a UTF-8 session
   utf8_df <- function(df) {
     if(is.data.frame(df) && isTRUE(l10n_info()[["UTF-8"]])) {
       for(j in which(vapply(df, is.character, logical(1)))) {
-        if(!all(validUTF8(df[[j]]))) df[[j]] <- .to_utf8(df[[j]], .ansi_encoding())
+        if(!all(validUTF8(df[[j]]))) df[[j]] <- .to_utf8(df[[j]], .ansi_guess(df[[j]]))
       }
     }
     df
@@ -159,13 +174,16 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
                         call = NULL)))
   }
 
-  #Exports that the ASCII parser below cannot read as they are get a temporary copy: UTF-16 (Unicode) text is
-  #converted to UTF-8, and the padding of exports re-saved by a spreadsheet program (lines padded with column
-  #separators) is removed
+  #Exports that the ASCII parser below cannot read as they are get a temporary copy: UTF-16 (Unicode) text and
+  #ANSI text (not valid UTF-8, e.g. a Turkish or Cyrillic sample or peak name saved in the code page of the
+  #instrument computer: read.csv() stops on such a name in a UTF-8 session) are converted to UTF-8, and the padding
+  #of exports re-saved by a spreadsheet program (lines padded with column separators) is removed
   utf16 <- grepl("^UTF-16", .bom_encoding(readBin(file, "raw", n = 4096)))
   x <- if(utf16) .read_text_lines(file) else readLines(file, warn = FALSE)
+  ansi <- !utf16 && !all(validUTF8(x))
+  if(ansi) x <- .read_text_lines(file)
   padded <- length(x) > 0 && grepl("\\[Header\\](\t+|,+|;+)$", x[1], useBytes = TRUE)
-  if(utf16 || padded) {
+  if(utf16 || ansi || padded) {
     if(padded) x <- sub(paste0(sub("^.*(.)$", "\\1", x[1], useBytes = TRUE), "+$"), "", x, useBytes = TRUE)
     tmp <- tempfile(fileext = ".txt")
     on.exit(unlink(tmp), add = TRUE)
@@ -230,8 +248,22 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
   }
 
   #Retrieve various variables
-  if(sep=="auto") sep <- if(!any(mode %in% "gcms")) substr(x[2], 17, 17) else substr(x[2], 15, 15)
-  headings <- grep("\\[*\\]", x, useBytes = TRUE)
+  #A separator or decimal mark that does not fit the file stops with an error of class 'lcqc_read_settings' that
+  #names the setting, instead of a misleading 'damaged file' or parser error further on
+  wrong_setting <- function(setting, msg) {
+    stop(structure(class = c("lcqc_read_settings", "error", "condition"), list(message = msg, call = NULL, setting = setting)))
+  }
+  sep_name <- function(s) switch(s, "\t" = "tabs", "," = "commas", ";" = "semicolons", paste0("'", s, "'"))
+  if(sep %in% c("\\t", "tab")) sep <- "\t"
+  auto_sep <- if(length(x) >= 2) { if(!any(mode %in% "gcms")) substr(x[2], 17, 17) else substr(x[2], 15, 15) } else ""
+  if(sep=="auto") {
+    sep <- auto_sep
+  } else if(auto_sep %in% c("\t", ",", ";") && sep != auto_sep) {
+    wrong_setting("sep", paste0("The column separator sep = \"", sep, "\" does not fit '", basename(src), "', whose columns are separated by ",
+                                sep_name(auto_sep), ". Use sep = \"auto\"."))
+  }
+  #Section headings are whole lines in square brackets (a metadata value may contain brackets, e.g. 'Extract [batch 2]')
+  headings <- grep("^\\[.*\\][[:space:]]*$", x, useBytes = TRUE)
   #An export that ends within its header sections, before any section with data (e.g. a copy cut short), is damaged
   secs <- trimws(grep("^\\[.*\\][[:space:]]*$", x, value = TRUE, useBytes = TRUE))
   if(length(secs) && secs[length(secs)] %in% c("[Header]", "[File Information]", "[Sample Information]", "[Option Information]",
@@ -310,7 +342,17 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
 
       #Automatic decimal separator: a comma in the first data lines (only possible when columns are not comma-separated;
       #a spreadsheet re-save writes the first time, 0, without decimals)
-      if(decsep=="auto") decsep <- if(sep != "," && any(grepl(",", x[curhead[[3]] + seq_len(min(max(pts, 1), 5))], fixed = TRUE))) "," else "."
+      dl <- x[curhead[[3]] + seq_len(min(max(pts, 1), 5))]
+      if(decsep=="auto") {
+        decsep <- if(sep != "," && any(grepl(",", dl, fixed = TRUE))) "," else "."
+      } else if(i == 1 && sep != "," && decsep %in% c(".", ",")) {
+        #A decimal mark that the first data lines do not use, while they use the other one
+        other <- setdiff(c(".", ","), decsep)
+        if(!any(grepl(decsep, dl, fixed = TRUE)) && any(grepl(other, dl, fixed = TRUE))) {
+          wrong_setting("decsep", paste0("The decimal separator decsep = \"", decsep, "\" does not fit '", basename(src),
+                                         "', whose numbers have a decimal ", if(other == ".") "point" else "comma", ". Use decsep = \"auto\"."))
+        }
+      }
 
       if(identical(sep, decsep)) stop("The decimal separator ('decsep') and text delimiter ('sep') must not be equal!")
 
@@ -323,11 +365,13 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
       nrows <- as.numeric(met[grep(tags["pts"], met[,1]),2])
       ncols <- 1
 
-      xx <- read.csv(file, skip = curhead[[3]], header = FALSE, sep = sep, colClasses="numeric",
-                     row.names = 1, nrows = nrows, dec = decsep)
+      #(the times are not used as row names: two equal retention times are allowed; a section of 0 points gives an
+      #empty chromatogram)
+      xx <- if(nrows > 0) {
+        read.csv(file, skip = curhead[[3]], header = FALSE, sep = sep, colClasses="numeric", nrows = nrows, dec = decsep)
+      } else as.data.frame(matrix(numeric(0), 0, if(mode == "gcms") 3 else 2))
 
-      xx <- cbind.data.frame(as.numeric(rownames(xx)[!is.na(xx[,1])]),
-                             xx[!is.na(xx[,1]),])
+      xx <- xx[!is.na(xx[,2]), , drop = FALSE]
       rownames(xx) <- NULL
 
       #Section label, used below to tell apart different chromatograms of the same name: e.g. "Detector A-Ch1",
@@ -340,7 +384,9 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
 
       #Retrieve extra data from channels (e.g. different Wavelengths from DAD or SIM data from GC-MS)
       if(!any(mode %in% "fid")) {
-        channel_id <- met[grep(tags["channel_id"], met[,1]),2]
+        #(the first such line when a section header has several, e.g. the excitation and emission wavelengths of a
+        #fluorescence detector)
+        channel_id <- utils::head(met[grep(tags["channel_id"], met[,1]),2], 1)
         channel_id <- if(mode=="gcms") gsub("^(\\d+\\-\\d+ )", "", channel_id) else if(mode=="lc") round(as.numeric(channel_id), 2)
         #An LC detector channel without a wavelength (e.g. a refractive index detector) is named by its section,
         #e.g. "Detector A-Ch1"; its peak table is then named without a wavelength (NA in 'chanvec')
@@ -356,9 +402,11 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
       names(chromlst)[i] <- channel_id
 
       #Truncate chromatogram(s) according to 'trange' (rows are numbered from 1 again, as in the untruncated output)
+      #(a missing limit, e.g. trange = c(NA, 5), leaves that side open)
       if(!all(is.na(trange))) {
-        if(length(trange)==1) trange[2] <- max(chromlst[[i]][,tags["rt"]], na.rm = TRUE)
-        chromlst[[i]] <- chromlst[[i]][chromlst[[i]][,tags["rt"]] >= trange[1] & chromlst[[i]][,tags["rt"]] <= trange[2],]
+        tr <- .tr_lim(trange)
+        rtv <- chromlst[[i]][,tags["rt"]]
+        chromlst[[i]] <- chromlst[[i]][!is.na(rtv) & rtv >= tr[1] & rtv <= tr[2], , drop = FALSE]
         rownames(chromlst[[i]]) <- NULL
       }
 
@@ -442,8 +490,16 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
           decsep <- if(isTRUE(grepl(".", t1, fixed = TRUE))) "." else if(isTRUE(grepl(",", t1, fixed = TRUE))) "," else
             if(decsep %in% c(".", ",")) decsep else "."
 
-          peak_tab <- utf8_df(read.csv(file, skip = idx+pind[1], sep = sep, nrows = nrows,
-                                       dec = decsep))
+          #Exports do not quote their fields, so a double quote in a peak name (e.g. 6"-malonyl) is part of the name:
+          #fields are read as quoted only when one starts with a quote and every line holds an even number of quotes
+          tl <- x[idx + pind[2] + 0:nrows]
+          nq <- lengths(regmatches(tl, gregexpr("\"", tl, fixed = TRUE)))
+          qt <- if(any(startsWith(trimws(unlist(strsplit(tl, sep, fixed = TRUE))), "\"")) && all(nq %% 2 == 0)) "\"" else ""
+          pt <- utf8_df(read.csv(file, skip = idx+pind[1], sep = sep, nrows = nrows, dec = decsep, quote = qt))
+          #Columns whose export name ends in '%' (e.g. GC-MS "Area%", LC "Conc. %"), named "<name>_Percent" below
+          hdr <- strsplit(x[idx + pind[2]], sep, fixed = TRUE)[[1]]
+          attr(pt, "pct_cols") <- if(length(hdr) == ncol(pt)) names(pt)[grepl("%[[:space:]]*$", hdr)] else intersect(names(pt), "Area.")
+          pt
         } else NA
       })
 
@@ -460,6 +516,8 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
 
       for(i in if(is.list(peak_tab)) seq_along(peak_tab) else integer(0)) {
         curptab <- peak_tab[[i]]
+        pct <- attr(curptab, "pct_cols")
+        attr(curptab, "pct_cols") <- NULL
 
         #Flag items in the peak table where Compound Name is not unknown but CAS is not available
         if(mode=="gcms") {
@@ -489,20 +547,25 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
           #}
         }
 
-        #(Optionally) retrieve peak names and/or CAS numbers
+        #Truncate peak table according to 'trange' (a missing limit leaves that side open)
+        if(!all(is.na(trange))) {
+          tr <- .tr_lim(trange)
+          rtv <- curptab[,tags["rt"]]
+          curptab <- curptab[!is.na(rtv) & rtv >= tr[1] & rtv <= tr[2], , drop = FALSE]
+        }
+
+        #(Optionally) retrieve peak names and/or CAS numbers (of the peaks within 'trange')
         # Assign to the pre-initialized variables
         peak_names <- if(pnames) curptab[,tags["pname"]] else "Peak names were not retrieved."
         peak_cas <- if(pcas & mode=="gcms") curptab[,tags["cas"]] else "Peak CAS numbers were not retrieved."
 
-        #Truncate peak table according to 'trange'
-        if(!all(is.na(trange))) {
-          if(length(trange)==1) trange[2] <- max(curptab[,tags["rt"]], na.rm = TRUE)
-          curptab <- curptab[curptab[,tags["rt"]] >= trange[1] & curptab[,tags["rt"]] <= trange[2],]
-        }
-
-        #Adjust column names to be "prettier"
-        colnames(curptab)[grep("Area.", colnames(curptab))] <- "Area_Percent"
-        colnames(curptab) <- gsub(" ", "_", gsub("\\.", "", colnames(curptab)))
+        #Adjust column names to be "prettier". Columns whose export name ends in '%' become "<name>_Percent" (e.g.
+        #"Area%" -> "Area_Percent", "Conc. %" -> "Conc_Percent"); an LC "Area Ratio" column is not an area percentage
+        cn <- colnames(curptab)
+        isp <- cn %in% pct
+        cn <- gsub(" ", "_", gsub("\\.", "", cn))
+        cn[isp] <- paste0(cn[isp], "_Percent")
+        colnames(curptab) <- cn
 
         #Make column names syntactically correct
         if(fix_names) colnames(curptab) <- gsub("^_|_$", "", gsub("\\.+", "_", make.names(colnames(curptab))))
@@ -510,7 +573,7 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
         #Calculate Area_Percentages where none are present
         if(!any(colnames(curptab) %in% "Area_Percent")) {
           cat("\nCalculating peak area percentages of all peaks via standard Area Normalisation...")
-          curptab[,"Area_Percent"] <- curptab[,grep("^Area$", colnames(curptab))]/sum(curptab[,grep("Area", colnames(curptab))], na.rm = TRUE)*100
+          curptab[,"Area_Percent"] <- curptab[,grep("^Area$", colnames(curptab))]/sum(curptab[,grep("^Area$", colnames(curptab))], na.rm = TRUE)*100
         }
         peak_tab[[i]] <- curptab
       }
@@ -535,7 +598,12 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
     #Double check that the heading index+2 is not the chromatogram (an export may have no chromatogram)
     if(any(tags["chrom"] %in% x[simind+2]) | isTRUE(any(simind+2 == chrom_idx[1]))) nrows <- 1
 
-    sim_tab <- utf8_df(read.csv(file, skip = simind, sep = sep, dec = if(decsep == "auto") "." else decsep))
+    #(quotes as in the peak tables: a field is quoted only when one starts with a quote and the lines hold an even number)
+    nxt_sec <- headings[headings > simind[1]][1]
+    tl <- x[(simind[1] + 1):(if(is.na(nxt_sec)) length(x) else nxt_sec - 1)]
+    nq <- lengths(regmatches(tl, gregexpr("\"", tl, fixed = TRUE)))
+    qt <- if(any(startsWith(trimws(unlist(strsplit(tl, sep, fixed = TRUE))), "\"")) && all(nq %% 2 == 0)) "\"" else ""
+    sim_tab <- utf8_df(read.csv(file, skip = simind, sep = sep, dec = if(decsep == "auto") "." else decsep, quote = qt))
     #The sections after the table (read along to the end of the file) are not part of it: in a copy cut short, a
     #partial last line (e.g. "49" of an MS spectrum line) could otherwise pass as a table row
     nxt <- match(TRUE, grepl("^\\[", as.character(sim_tab[[1]]), useBytes = TRUE))
@@ -626,7 +694,8 @@ read_shim <- function(file, ptable = TRUE, simtable = TRUE, pnames = TRUE, pcas 
     meta_end <- headings[max(idx) + 1]
     meta <- x[(meta_start+1):(meta_end-1)]
     meta <- meta[meta!=""]
-    meta <- meta[!grepl("\\[", meta)] #(not meta[-grep(...)], which drops every line when no line has a '[')
+    #(section headings only: a value may contain brackets, e.g. 'Extract [batch 2]')
+    meta <- meta[!grepl("^\\[.*\\][[:space:]]*$", meta)]
     meta <- stringr::str_split_fixed(meta, pattern = sep, n = 2)
     if (exists("met")){
       meta <- rbind(meta, met)

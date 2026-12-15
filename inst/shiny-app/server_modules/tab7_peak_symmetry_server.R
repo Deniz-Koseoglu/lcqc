@@ -181,7 +181,7 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
     symmopt_choices <- reactive({
       setNames(c("nlp", "optim"),
                i18n_r()$t(c("Non-Linear Programming",
-                            "Nelder-Mead")))
+                            "Quasi-Newton (L-BFGS-B)")))
     })
 
     output$symmetry_optmet_ui <- renderUI({
@@ -358,50 +358,7 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
       )
     })
 
-    # Parser Function (Secure Implementation)
-    parse_peak_indices <- function(text, max_peaks) {
-      if (is.null(text) || trimws(text) == "") {
-        return(integer(0))
-      }
-
-      text <- tolower(gsub("\\s+", "", text)) # Remove whitespace and convert to lowercase
-
-      if (text == "all") {
-        return("all") # Return "all" string directly
-      }
-
-      parts <- unlist(strsplit(text, ","))
-
-      indices <- integer(0)
-      for (part in parts) {
-        if (grepl("^\\d+:\\d+$", part)) { # Range validation
-          range_parts <- as.integer(strsplit(part, ":")[[1]])
-          if (length(range_parts) == 2 && !anyNA(range_parts)) {
-            indices <- c(indices, seq(range_parts[1], range_parts[2]))
-          } else {
-            stop(i18n_r()$t("Invalid range format: "), part)
-          }
-        } else if (grepl("^\\d+$", part)) { # Single number
-          idx <- as.integer(part)
-          if (!is.na(idx)) indices <- c(indices, idx)
-        } else {
-          stop(i18n_r()$t("Invalid format: '"), part, i18n_r()$t("'. Use numbers and ranges (e.g., 1,2,5:7) or 'all'"))
-        }
-      }
-
-      indices <- sort(unique(indices))
-
-      # Bounds validation
-      if (any(indices < 1 | indices > max_peaks)) {
-        invalid <- indices[indices < 1 | indices > max_peaks]
-        stop(
-          i18n_r()$t("Peak indices out of range ("), paste(invalid, collapse = ", "),
-          i18n_r()$t("). Valid range: 1-"), max_peaks
-        )
-      }
-
-      indices
-    }
+    # (The peak box is read with parse_peak_indices() of utils/helper.R.)
 
     # Reactive value to store the results from chrom_asym
     symmetry_results <- reactiveVal(NULL)
@@ -490,7 +447,7 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
       max_peaks <- nrow(peak_data)
 
       selected_peaks <- tryCatch(
-        parse_peak_indices(input$symmetry_peaks_manual, max_peaks),
+        parse_peak_indices(input$symmetry_peaks_manual, max_peaks, tr = function(x) i18n_r()$t(x)),
         error = function(e) {
           showNotification(paste(i18n_r()$t("Peaks error:"), e$message), type = "error")
           req(FALSE)
@@ -549,6 +506,7 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
             }
             incProgress(0.8, detail = incProgress_styling(i18n_r()$t("Creating output")))
             Sys.sleep(1)
+            symmetry_used(selected_methods)
             symmetry_results(results)
             sync$symmetry$completed <- TRUE
           },
@@ -562,13 +520,15 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
       })
     }
 
-    #Add flag for each symmetry method
+    # Flags for the Report tab: is_<method> is TRUE for each method of the
+    # symmetry results shown now, NULL otherwise (set again by every
+    # calculation and removed with the results; 'all' gives the flags of
+    # all methods), not the methods selected in the box.
+    symmetry_used <- reactiveVal(character(0))
     observe({
-      for(symet in c("As", "Tf", "tpa", "all")) {
-        if(symet %in% input$symmetry_method & sync$symmetry$completed) {
-          sync$symmetry[[paste0("is_",symet)]] <- TRUE
-        }
-      }
+      used <- if (isTRUE(sync$symmetry$completed) && !is.null(symmetry_results())) symmetry_used() else character(0)
+      if ("all" %in% used) used <- c("As", "Tf", "tpa")
+      for (symet in c("As", "Tf", "tpa", "all")) sync$symmetry[[paste0("is_", symet)]] <- if (symet %in% used) TRUE else NULL
     })
 
     # Store results in the sync object
@@ -757,7 +717,7 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
         i18n_r()$t("USP Tailing Factor"),
         i18n_r()$t("Asymmetry Factor"),
         i18n_r()$t("Full Width at 85%"),
-        i18n_r()$t("Sigma (Width at 10%)"),
+        i18n_r()$t("Sigma (Gaussian Model)"),
         i18n_r()$t("TPA Residual Sum (Total)"),
         i18n_r()$t("TPA Residual Sum (Front)"),
         i18n_r()$t("TPA Residual Sum (Back)"),
@@ -801,13 +761,13 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
       dt <- DT::datatable(cleaned_results, extensions = "Buttons",
                           options = list(dom = "Bfrtip", scrollX = TRUE, language = tablang(),
                                          buttons = list(
-                                           list(extend = "copy", text = i18n_r()$t("Copy"), titleAttr = i18n_r()$t("Copy"),
+                                           list(extend = "copy", text = i18n_r()$t("Copy"), titleAttr = i18n_r()$t("Copy"), exportOptions = list(orthogonal = "export"),
                                                 action = copy_button_no_popup(
                                                   copy_label = i18n_r()$t("Copy"),
                                                   copied_label = i18n_r()$t("Copied!")
                                                 )),
-                                           list(extend = "csv", filename = generate_filename_with_timestamp("symmetry")),
-                                           list(extend = "excel", filename = generate_filename_with_timestamp("symmetry")),
+                                           list(extend = "csv", filename = generate_filename_with_timestamp("symmetry"), exportOptions = list(orthogonal = "export")),
+                                           list(extend = "excel", filename = generate_filename_with_timestamp("symmetry"), exportOptions = list(orthogonal = "export")),
                                            list(extend = "pdf", filename = generate_filename_with_timestamp("symmetry"))
                                          )),
                           colnames = new_colnames, rownames = FALSE
@@ -862,7 +822,7 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
       max_peaks <- if (is.null(peak_data)) 0 else nrow(peak_data)
 
       current_sel <- tryCatch(
-        parse_peak_indices(input$symmetry_peaks_manual, max_peaks),
+        parse_peak_indices(input$symmetry_peaks_manual, max_peaks, tr = function(x) i18n_r()$t(x)),
         error = function(e) integer(0)
       )
 

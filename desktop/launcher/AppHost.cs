@@ -24,8 +24,12 @@ namespace LcqcDesktop
         NotifyIcon tray;                   // browser mode, once the app is up
         MenuItem trayAutoItem;
         ChoiceDialog problemDialog;        // session error / page failure (never stacked)
+        bool problemIsUnresponsive;        // ... and it is the "not responding" one (closes itself when the page answers)
+        bool pageUnresponsive;             // the page stopped responding and has not answered since
         ChoiceDialog infoDialog;           // about / manual update result
         System.Windows.Forms.Timer updateTimer;
+        System.Windows.Forms.Timer askAgainTimer;      // "Wait" chosen: ask again if the page is still not responding
+        System.Windows.Forms.Timer connectionTimer;    // the last session closed: check the page soon after
         EventWaitHandle activateEvent;
         RegisteredWaitHandle activateWait;
         bool ready, exiting, fatal, manualCheckRunning;   // fatal: a final error message is being shown
@@ -48,6 +52,7 @@ namespace LcqcDesktop
 
             Launcher.SessionErrorHandler = delegate(string msg) { Post(delegate { OnSessionError(msg); }); };
             Launcher.RExitedHandler = delegate { Post(OnRExited); };
+            Launcher.SessionCountHandler = delegate(int n, bool opened) { Post(delegate { OnSessionCount(n, opened); }); };
             Thread t = new Thread(StartupWorker);
             t.IsBackground = true;
             t.Start();
@@ -68,6 +73,8 @@ namespace LcqcDesktop
                 w = new AppWindow(Launcher.Port, Path.Combine(Launcher.DataDir, "webview"), settings, false);
                 w.WebViewFailed += OnWebViewFailed;
                 w.PageFailed += OnPageFailed;
+                w.PageUnresponsive += OnPageUnresponsive;
+                w.PageResponsive += OnPageResponsive;
                 w.CloseRequested += OnWindowCloseRequested;
                 w.MenuCommand += OnMenuCommand;
                 w.UpdateDownload += delegate { Launcher.OpenExternal(barUrl); };
@@ -104,6 +111,7 @@ namespace LcqcDesktop
                 splash = null;
                 BeginQuit("start-up window closed by the user");
             };
+            s.SessionEnding += delegate { if (splash == s && !exiting) OnWindowCloseRequested(true); };
             splash = s;
             s.Show();
         }
@@ -169,11 +177,11 @@ namespace LcqcDesktop
         }
 
         // The last word before exiting (start-up failure, R crash). Shown over the app window when there is one, so
-        // it comes up in front of it. Meanwhile a new launch waits for us to exit (no activation, no port.txt).
+        // it comes up in front of it. Meanwhile a new launch brings this message to the front (the activation
+        // listener stays; OnActivateRequest) and then exits, instead of waiting for us.
         void ShowFatal(string msg)
         {
             fatal = true;
-            StopActivationListener();
             Launcher.DeletePortFile();
             CloseDialogs();
             if (splash != null) splash.Hide();
@@ -205,8 +213,47 @@ namespace LcqcDesktop
         void OnPageFailed(bool browserProcess)
         {
             if (Closing || !ready) return;
+            pageUnresponsive = false;
+            StopTimer(ref askAgainTimer);
+            if (problemIsUnresponsive) CloseProblemDialog();   // the page has gone now: say that instead
             ShowProblem(Tr.T("The LCQC window stopped working. Reload it to continue; your inputs on this page may need to be entered again."),
-                        null, browserProcess);
+                        null, browserProcess, false);
+        }
+
+        // ---------------------------------------------------------------- page not responding
+        // Usually the page is only busy (a plot of a long run can take a while to draw) and comes back by itself, with
+        // nothing lost. So "Wait" comes first and is the default; Reload and Quit would discard the analysis.
+        void OnPageUnresponsive()
+        {
+            if (Closing || !ready) return;
+            pageUnresponsive = true;
+            if (askAgainTimer != null) return;   // "Wait" was chosen: ask again when its time is up
+            AskAboutUnresponsivePage();
+        }
+
+        void AskAboutUnresponsivePage()
+        {
+            if (Closing || !pageUnresponsive) return;
+            ShowProblem(Tr.T("The LCQC window is not responding. It may still be busy, for example drawing a large plot. Click Wait to give it more time; nothing is lost. Reload and Quit discard the data on this page."),
+                        null, false, true);
+        }
+
+        void OnPageWait()
+        {
+            Launcher.Log("The user chose to wait for the page.");
+            StopTimer(ref askAgainTimer);
+            System.Windows.Forms.Timer t = new System.Windows.Forms.Timer();
+            t.Interval = 30000;
+            t.Tick += delegate { StopTimer(ref askAgainTimer); AskAboutUnresponsivePage(); };
+            askAgainTimer = t;
+            t.Start();
+        }
+
+        void OnPageResponsive()
+        {
+            pageUnresponsive = false;
+            StopTimer(ref askAgainTimer);
+            if (problemIsUnresponsive) CloseProblemDialog();
         }
 
         // ---------------------------------------------------------------- errors reported by R
@@ -214,24 +261,71 @@ namespace LcqcDesktop
         {
             if (Closing || !ready) return;
             ShowProblem(Tr.T("LCQC ran into an error and the page lost its connection to the calculation engine. Your inputs on this page may need to be entered again."),
-                        string.IsNullOrEmpty(msg) ? null : Tr.F("Details: {0}", msg), false);
+                        string.IsNullOrEmpty(msg) ? null : Tr.F("Details: {0}", msg), false, false);
         }
 
-        void ShowProblem(string message, string detail, bool recreateWebView)
+        // The app window's session ended without an app error (e.g. the connection broke): Shiny then only greys the
+        // page, with no message and no button. If no new session opens soon (a reload does that within a second or two)
+        // and the page shows the grey overlay, offer the usual Reload / Show log file / Quit.
+        void OnSessionCount(int open, bool opened)
+        {
+            if (opened || open > 0) { StopTimer(ref connectionTimer); return; }
+            if (Closing || !ready || window == null) return;
+            StopTimer(ref connectionTimer);
+            System.Windows.Forms.Timer t = new System.Windows.Forms.Timer();
+            t.Interval = 3000;
+            t.Tick += delegate { StopTimer(ref connectionTimer); CheckLostConnection(); };
+            connectionTimer = t;
+            t.Start();
+        }
+
+        async void CheckLostConnection()
+        {
+            AppWindow w = window;
+            if (Closing || w == null || Launcher.OpenSessions > 0) return;
+            bool? grey = await w.PageShowsDisconnected();
+            if (grey != true || Closing || window != w || Launcher.OpenSessions > 0) return;
+            if (problemDialog != null && !problemDialog.IsDisposed) return;   // e.g. the app error that closed the session
+            Launcher.Log("The page lost its connection to R without an app error; offering a reload.");
+            ShowProblem(Tr.T("The LCQC window lost its connection to the calculation engine. Reload it to continue; your inputs on this page may need to be entered again."),
+                        null, false, false);
+        }
+
+        static void StopTimer(ref System.Windows.Forms.Timer t)
+        {
+            if (t == null) return;
+            t.Stop();
+            t.Dispose();
+            t = null;
+        }
+
+        void ShowProblem(string message, string detail, bool recreateWebView, bool offerWait)
         {
             if (problemDialog != null && !problemDialog.IsDisposed) { problemDialog.BringUp(); return; }   // one at a time
             ChoiceDialog d = new ChoiceDialog(message, detail, SystemIcons.Warning);
+            if (offerWait) d.AddButton(Tr.T("Wait"), true, OnPageWait);   // the first button is the default one
             d.AddButton(Tr.T("Reload"), true, delegate { Reload(recreateWebView); });
             d.AddButton(Tr.T("Show log file"), false, Launcher.ShowLogFile);
             d.AddButton(Tr.T("Quit"), true, delegate { BeginQuit("Quit after an error"); });
-            d.FormClosed += delegate { if (problemDialog == d) problemDialog = null; };
+            d.FormClosed += delegate { if (problemDialog == d) { problemDialog = null; problemIsUnresponsive = false; } };
             problemDialog = d;
+            problemIsUnresponsive = offerWait;
             d.ShowNear(window);
+        }
+
+        void CloseProblemDialog()
+        {
+            ChoiceDialog d = problemDialog;
+            problemDialog = null;
+            problemIsUnresponsive = false;
+            if (d != null && !d.IsDisposed) d.Close();
         }
 
         void Reload(bool recreateWebView)
         {
             if (Closing) return;
+            pageUnresponsive = false;
+            StopTimer(ref askAgainTimer);
             Launcher.Log("Reloading the app page.");
             if (window != null) { if (recreateWebView) window.RecreateWebView(); else window.ReloadApp(); }
             else Launcher.OpenUi(Launcher.Port, Launcher.Token);
@@ -268,11 +362,13 @@ namespace LcqcDesktop
         {
             if (shutdown)
             {
-                // Windows is shutting down: no time for a graceful stop. We are inside the window's FormClosing, which
-                // goes on to close it, so closing and disposing everything (the window too) must wait until it returns.
+                // Windows is ending the session (WM_ENDSESSION, after every program agreed): no time for a graceful
+                // stop, and Windows ends this process soon after the window's WndProc returns, so stop R right here.
+                // (We are inside that WndProc: closing and disposing the window must wait until it returns.)
                 Launcher.SetQuitting();
-                Launcher.Log("Windows is shutting down; stopping R.");
+                Launcher.Log("Windows is ending the session; stopping R.");
                 Launcher.KillR();
+                Launcher.DeletePortFile();
                 Post(ExitAll);
                 return;
             }
@@ -324,7 +420,10 @@ namespace LcqcDesktop
             StopActivationListener();
             Launcher.SessionErrorHandler = null;
             Launcher.RExitedHandler = null;
-            if (updateTimer != null) { updateTimer.Stop(); updateTimer.Dispose(); updateTimer = null; }
+            Launcher.SessionCountHandler = null;
+            StopTimer(ref updateTimer);
+            StopTimer(ref askAgainTimer);
+            StopTimer(ref connectionTimer);
             CloseDialogs();
             if (tray != null) { tray.Visible = false; tray.Dispose(); tray = null; }
             CloseSplash();
@@ -359,6 +458,18 @@ namespace LcqcDesktop
 
         void OnActivateRequest()
         {
+            if (fatal && !exiting)
+            {
+                // The final error message is open (its own modal loop runs this): show it, so the user can read and close it.
+                Launcher.Log("Another LCQC launch asked for the window; showing the error message.");
+                IntPtr box = Native.MessageBoxOfThisThread();
+                if (box != IntPtr.Zero)
+                {
+                    Native.SetForegroundWindow(box);
+                    if (Native.GetForegroundWindow() != box) Native.Flash(box);
+                }
+                return;
+            }
             if (Closing) return;
             Launcher.Log("Another LCQC launch asked for the window.");
             if (window != null) window.BringToFrontFromOutside();

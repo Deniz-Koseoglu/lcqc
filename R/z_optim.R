@@ -8,8 +8,10 @@
 #' These parameters are returned alongside the start and end indices of corresponding detected peak regions.
 #'
 #' @param x Input numeric vector of equi-spaced signal values.
-#' @param lag_rng Sequence of lag values to test, as outlined in \code{\link{z_thres}}.
-#' @param thres_rng Sequence of threshold values to test, as outlined in \code{\link{z_thres}}.
+#' @param lag_rng Sequence of lag values to test, as fractions of the number of points in \code{x} (see \code{lag} in \code{\link{z_thres}}).
+#' Defaults to 1 to 5% of the points in steps of 0.5% (\code{seq(0.01, 0.05, 0.005)}).
+#' @param thres_rng Sequence of threshold values to test, as outlined in \code{\link{z_thres}}. Defaults to 1 to 6 in steps of 0.5
+#' (\code{seq(1, 6, 0.5)}): 99 runs in all with the default \code{lag_rng}, as with the default \code{zscore_pars} of \code{\link{chrom_detect}}.
 #' @param peak_thres Threshold value. Minimum number (or fraction) of consecutive points in \code{x} required to initially accept a peak.
 #' @param noise_thres Threshold value. Minimum number (or fraction) of consecutive points in \code{x} required to keep a peak in the final stage of optimization. Non-conforming peaks (which are too narrow) are removed as noise.
 #' @param influence The influence (between 0 and 1) of new data points on the moving average and standard deviation (see \code{\link{z_thres}}). Defaults to \code{0}.
@@ -31,7 +33,7 @@
 #' @seealso \code{\link{z_thres}}
 #'
 #' @importFrom utils head
-z_optim <- function(x, lag_rng = seq(0.01, 0.05, 0.005) , thres_rng = seq(1, 6, 0.5),
+z_optim <- function(x, lag_rng = seq(0.01, 0.05, 0.005), thres_rng = seq(1, 6, 0.5),
                     peak_thres = 0.02, noise_thres = 0.005, mode = "percent", influence = 0) {
   #Preliminary checks
   if(!is.atomic(x) | !is.numeric(x)) {

@@ -8,9 +8,11 @@
 #' @param x Input numeric vector of equi-spaced values.
 #' @param method Smoothing method. One of: \code{"rect"} (rectangular), \code{"tri"} (triangular), \code{"sg_quad"} (S-G quadratic), or \code{"sg_quart"} (S-G quartic, see \strong{Details}).
 #' @param pts Number of points to use for smoothing (defaults to \code{3}).
-#' @param passes Number of smoothing passes to apply (defaults to \code{3}).
+#' @param passes Number of smoothing passes to apply (defaults to \code{3}). Each pass leaves out \code{(pts-1)/2} points at either end, so the signal
+#' must have more than \code{(pts-1)*passes} points (the function stops with a message otherwise).
 #'
-#' @return The smoothed signal (as a numeric vector).
+#' @return The smoothed signal (as a numeric vector). With every method, the points at either end for which the smoothing
+#' window is incomplete (\code{(pts-1)/2} points per pass) are \code{NA}.
 #' @export
 #'
 #' @details
@@ -58,6 +60,11 @@ chrom_smooth <- function(x, method = "rect", pts = 3, passes = 3) {
 
   if(pts <= 1) stop("Smoothing window must be an odd integer greater than 1!")
 
+  #Each pass leaves out (pts-1)/2 points at either end: stop plainly when no point would be left
+  span <- if(any(!is.na(x))) diff(range(which(!is.na(x)))) + 1 else 0
+  if(span - (pts-1)*passes < 1) .detect_stop(paste0("The selected data have too few points for this smoothing (number of smoothing points and passes). ",
+                                                    "Use fewer points or passes, or widen the retention time range."))
+
   #Create vector of NA to store smoothed values
   ssig <- rep(NA, length(x))
 
@@ -86,6 +93,9 @@ chrom_smooth <- function(x, method = "rect", pts = 3, passes = 3) {
       out <- moorepen(outer(-pts:pts, 0:ford, FUN = "^"))
       out <- convolve(smooth_input, rev(out[(0 + 1), ]), type = "o")
       out <- out[(pts + 1):(length(out) - pts)]
+      #The first and last 'pts' points have an incomplete window (the convolution pads the data with zeros, which pulled
+      #them towards zero): they are left out (NA), as with the other methods
+      out[c(seq_len(min(pts, length(out))), rev(length(out) - seq_len(min(pts, length(out))) + 1))] <- NA
       ssig <- (-1)^0 * out
       ssig <- c(rep(NA, offset_min-1), ssig, rep(NA, length(x)-offset_max))
 
@@ -99,17 +109,17 @@ chrom_smooth <- function(x, method = "rect", pts = 3, passes = 3) {
       smooth_input <- if(i==1) x else ssig
       ssig[c(1:offset_min, offset_max:length(ssig))] <- NA
 
-      if(method=="rect") {
-
-        for(j in offset_min:offset_max) {
-          ssig[j] <- sum(sapply(pts_seq, function(y) smooth_input[j+y]), na.rm = TRUE)/(2*pts+1)
-        }
-
-      } else if(method=="tri") {
-
-        for(j in offset_min:offset_max) {
-          ssig[j] <- sum(sapply(seq_along(coeff_seq), function(y) coeff_seq[y]*smooth_input[j+pts_seq[y]]), na.rm = TRUE)/sum(coeff_seq, na.rm = TRUE)
-        }
+      #The windows of all points at once, in blocks (one row per point, one column per position in the window; missing
+      #values are left out of the sums). rowSums() adds the values of each row in the same order and with the same (long
+      #double) precision as sum() did point by point, so the results are the same; only much faster on long signals.
+      js <- offset_min:offset_max
+      den <- if(method=="rect") 2*pts+1 else sum(coeff_seq, na.rm = TRUE)
+      blk <- max(1, floor(2^22/length(pts_seq)))
+      for(b in seq(1, length(js), by = blk)) {
+        jb <- js[b:min(length(js), b+blk-1)]
+        win <- matrix(smooth_input[outer(jb, pts_seq, "+")], nrow = length(jb))
+        if(method=="tri") win <- win*rep(coeff_seq, each = length(jb))
+        ssig[jb] <- rowSums(win, na.rm = TRUE)/den
       }
     }
   }

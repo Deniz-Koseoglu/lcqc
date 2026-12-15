@@ -13,10 +13,12 @@ chrom_smooth(x, method = "rect", pts = 3, passes = 3)
 
 \item{pts}{Number of points to use for smoothing (defaults to \code{3}).}
 
-\item{passes}{Number of smoothing passes to apply (defaults to \code{3}).}
+\item{passes}{Number of smoothing passes to apply (defaults to \code{3}). Each pass leaves out \code{(pts-1)/2} points at either end, so the signal
+must have more than \code{(pts-1)*passes} points (the function stops with a message otherwise).}
 }
 \value{
-The smoothed signal (as a numeric vector).
+The smoothed signal (as a numeric vector). With every method, the points at either end for which the smoothing
+window is incomplete (\code{(pts-1)/2} points per pass) are \code{NA}.
 }
 \description{
 Smoothes an equi-spaced signal using various common approaches, including rectangular, triangular, and Savitzky-Golay (S-G) smoothing.

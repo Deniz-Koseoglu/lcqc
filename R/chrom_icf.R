@@ -31,8 +31,13 @@
 #' @param plotset A \code{character} string specifying whether data is visualized/shown via \code{\link{icf_plot}}.
 #' One of \code{"make"} (generates plots without printing; default), \code{"print"} (generates and prints plots), or \code{"none"}.
 #' @param asprat Aspect ratio of the plot (defaults to \code{0.71}).
+#' @param peaks Optional \code{numeric} vector of peak numbers (the \code{peak} column of the peak table) to deconvolve.
+#' Only the groups that contain at least one of these peaks are modelled (always as whole groups, because fused peaks are
+#' fitted together); the other groups are integrated as they are (\code{model_type} \code{"none"}) and listed in
+#' \code{not_selected}. \code{NULL} (default) models every group that can be modelled. The time a deconvolution takes grows
+#' with the number of modelled groups times the number of models and optimizers (\code{method}, \code{optmet}).
 #'
-#' @return A \code{list} of length 5 (4 when \code{plotset = "none"}) containing the following elements:
+#' @return A \code{list} of length 8 (7 when \code{plotset = "none"}) containing the following elements:
 #' \describe{
 #'  \item{main_data}{A \code{data.frame} containing comprehensive results of ICF. Columns include data indices (\code{"ind"}),
 #'  retention time (\code{"x"}), original signal (\code{"orig_y"}), that corrected for the \strong{global} baseline
@@ -46,6 +51,15 @@
 #'  (\code{"model_rmse"}; the mean absolute residual, see \strong{Details}), and the integrated peak area (\code{"pa"}).}
 #'  \item{information}{A \code{character} string of various statements about the results.}
 #'  \item{call}{The function call.}
+#'  \item{not_modelled}{A \code{data.frame} (\code{"group"}, \code{"peak"}) of the peaks of fused groups of more than 5 peaks,
+#'  which are not deconvolved (ICF is limited to 5 peaks per group) but integrated as they are (\code{model_type} \code{"none"});
+#'  zero rows when all groups could be modelled. Such groups are also named in the \code{information}.}
+#'  \item{not_fitted}{A \code{data.frame} (\code{"group"}, \code{"peak"}) of the peaks of groups for which no fitted model
+#'  was plausible (see \strong{Details}); these are integrated by Perpendicular Drop (\code{model_type} \code{"none"}) and
+#'  named in the \code{information}. Zero rows when every modelled group has a plausible fit.}
+#'  \item{not_selected}{A \code{data.frame} (\code{"group"}, \code{"peak"}) of the peaks of groups that could have been
+#'  modelled but contain none of the \code{peaks}; they are integrated as they are (\code{model_type} \code{"none"}) and named
+#'  in the \code{information}. Zero rows when \code{peaks} is \code{NULL}.}
 #'  \item{modplot}{An (optional) list of \code{ggplot} objects containing \code{\link{icf_plot}} visualization(s) of results
 #'  (\code{Modeled_Groups} and \code{Modeled_Peaks}); not included when \code{plotset = "none"}.}
 #' }
@@ -111,6 +125,14 @@
 #' respectively. This error metric is minimized via the \code{\link[stats]{optim}} function, and the model with the lowest error
 #' is selected among GS, EMG, EGH, and ETG for each peak or peak group.
 #'
+#' A low error alone does not make a fit usable: the curve of one peak may take over the signal of its neighbour, or shrink to
+#' nothing while the other curves fit the whole group. Every fit (each model with each optimizer) is therefore checked, and a fit
+#' is rejected when the maximum of any of its peak curves lies outside that peak's start and end (widened by the peak's
+#' starting \eqn{\sigma} on either side), or when any peak curve has less than 10% of the peak's Perpendicular Drop area (the
+#' baseline-corrected signal between its start and end). The fit with the lowest error among the remaining ones is used. When no
+#' fit of any model passes, the group is integrated by Perpendicular Drop (\code{model_type} \code{"none"}) and is listed in
+#' \code{not_fitted} and in the \code{information}.
+#'
 #' @references
 #' Caballero, R.D., Garcia-Alvarez-Coque, M.C., Baeza-Baeza, J.J. (2002), 'Parabolic-Lorentzian modified Gaussian model for describing and deconvolving chromatographic peaks', \emph{Journal of Chromatography A} \strong{954} (1), pp. 59-76, DOI: \url{https://doi.org/10.1016/S0021-9673(02)00194-2}.
 #'
@@ -148,7 +170,7 @@
 #'
 #' @importFrom stats optim
 chrom_icf <- function(input, method = "all", crit_w = "auto", optmet = "all", reprs = c(emg = "emg1"),
-                      modres = FALSE, plotset = "make", asprat = 0.71) {
+                      modres = FALSE, plotset = "make", asprat = 0.71, peaks = NULL) {
 
   #Preliminary checks
   input <- chkdt(input)
@@ -175,6 +197,8 @@ chrom_icf <- function(input, method = "all", crit_w = "auto", optmet = "all", re
     stop(paste0("Optimization method 'optmet' must be any of: ", paste0("'", optmetnms, "'", collapse = ", "), "!"))
   } else if(any(optmet %in% "all")) optmet <- optmetnms[!optmetnms %in% "all"]
 
+  if(!is.null(peaks) && (!is.numeric(peaks) || anyNA(peaks))) stop("'peaks' must be NULL or a numeric vector of peak numbers!")
+
   #Generate function call
   cl_rec <- match.call()
 
@@ -193,6 +217,9 @@ chrom_icf <- function(input, method = "all", crit_w = "auto", optmet = "all", re
   grp_inds <- acc[,"group"]
   grps <- unique(grp_inds)
   peak_inds <- acc[,"peak"]
+
+  #Groups chosen for modelling: those with at least one of 'peaks' (all groups when 'peaks' is NULL)
+  sel_grps <- if(is.null(peaks)) grps else unique(grp_inds[peak_inds %in% peaks])
 
   #Marker types
   str <- tdt[["starts"]]
@@ -218,6 +245,25 @@ chrom_icf <- function(input, method = "all", crit_w = "auto", optmet = "all", re
   #Create list to store individual peaks FITTED BY ICF
   gs_icf <- egh_icf <- emg_icf <- etg_icf <- none_icf <- list()
 
+  #Peaks of fused groups that are too large to be modelled (more than 5 peaks; integrated as they are)
+  not_modelled <- data.frame(group = numeric(0), peak = numeric(0))
+
+  #Peaks of groups without a plausible fit of any model (integrated by Perpendicular Drop)
+  not_fitted <- data.frame(group = numeric(0), peak = numeric(0))
+
+  #Peaks of groups that could be modelled but were not chosen ('peaks'; integrated as they are)
+  not_selected <- data.frame(group = numeric(0), peak = numeric(0))
+
+  #Best plausible fit of a model: the fits of the optimizers are tried in the order of their error, and the first one whose
+  #peak curves pass the checks of 'icf_plausible' is kept ('err' is NA and 'curves' NULL when none passes)
+  best_fit <- function(optlst, errvec, build, chk) {
+    for(j in order(errvec, na.last = NA)) {
+      curves <- try(build(optlst[[j]][["par"]]), silent = TRUE)
+      if(!inherits(curves, "try-error") && do.call(icf_plausible, c(list(curves = curves), chk))) return(list(err = errvec[j], curves = curves))
+    }
+    list(err = NA, curves = NULL)
+  }
+
   #Create dataframe to store various other signals to be added to the main output data.frame
 
   cat("\nProcessing peak groups and baseline-resolved peaks...")
@@ -237,14 +283,23 @@ chrom_icf <- function(input, method = "all", crit_w = "auto", optmet = "all", re
     #Condition denoting whether or not peak groups were modeled or not (TRUE by default)
     grpmod_cond <- TRUE
 
+    #Group not chosen for modelling ('peaks'), although it could be modelled
+    unsel <- !i %in% sel_grps && (grp_cond | modres) && length(pks)<=5
+
     #Optionally integrate baseline-resolved peaks via the Trapezoidal Rule
-    if((!grp_cond & !modres) | length(pks)>5) {
+    if((!grp_cond & !modres) | length(pks)>5 | unsel) {
 
       #Update the modeling condition
       grpmod_cond <- FALSE
 
-      if(length(pks)>5) cat("\nThere are ", length(pks), " peaks in group ", i, ". ICF is currently limited to groups of 5 peaks!", sep = "")
-      if(length(pks)<=5) cat("\nNo Iterative Curve Fitting necessary for peak group ", i, "! These will be integrated as-is...", sep = "")
+      if(length(pks)>5) {
+        cat("\nThere are ", length(pks), " peaks in group ", i, ". ICF is currently limited to groups of 5 peaks!", sep = "")
+        not_modelled <- rbind(not_modelled, data.frame(group = i, peak = pks))
+      }
+      if(unsel) {
+        cat("\nPeak group ", i, " was not selected for deconvolution and will be integrated as-is...", sep = "")
+        not_selected <- rbind(not_selected, data.frame(group = i, peak = pks))
+      } else if(length(pks)<=5) cat("\nNo Iterative Curve Fitting necessary for peak group ", i, "! These will be integrated as-is...", sep = "")
       none_icf[pks] <- lapply(pkspans, function(x) bln[bln[,"ind"] %in% x, "y"])
       rmses["none"] <- 0
 
@@ -266,10 +321,21 @@ chrom_icf <- function(input, method = "all", crit_w = "auto", optmet = "all", re
         for(j in sig_nas) {
           sigma_ind <- as.numeric(names(sigmas)) %in% j
           chk_sum <- which(pklst[[j]][,"y"] > maxs[j,"acc_y"]*0.606)
-          sigmas[sigma_ind] <- sum(pklst[[j]][chk_sum,"x"], na.rm = TRUE)/2
+          #(half the time span of the points above 60.6% of the apex, i.e. the inflection point half-width of a Gaussian;
+          #at least one data interval)
+          sigmas[sigma_ind] <- max(if(length(chk_sum)>0) diff(range(pklst[[j]][chk_sum,"x"], na.rm = TRUE))/2 else 0,
+                                   stats::median(diff(pklst[[j]][,"x"]), na.rm = TRUE), na.rm = TRUE)
         }
       }
       if(any(is.na(sigmas))) stop("Sigma values could not be estimated due to the absence of at least one inflection point(s)! Aborting...")
+
+      #Perpendicular Drop areas of the peaks (baseline-corrected signal between their start and end)
+      peaks_for_integ <- lapply(pkspans, function(x) bln[bln[,"ind"] %in% x, c("x","y")])
+      areas <- integ(peaks_for_integ, slnt = TRUE)
+
+      #What a plausible fit must satisfy (see 'icf_plausible'): each peak curve has its maximum within the start and end of
+      #its peak (widened by sigma) and at least 10% of the Perpendicular Drop area of the peak
+      chk <- list(t = mod_df[,"x"], lims = cbind(str[grp_inds==i,"x"], end[grp_inds==i,"x"]), sigmas = unname(sigmas), drop_areas = areas)
 
       #FITTING GAUSSIAN MODELS
       if(any(method %in% "gs")) {
@@ -301,23 +367,24 @@ chrom_icf <- function(input, method = "all", crit_w = "auto", optmet = "all", re
           errvec[j] <- if(errchk) NA else optres[["value"]]
         }
 
-        minerr <- which.min(errvec)
-        rmses["gs"] <- errvec[minerr]
-
-        optpars <- optlst[[minerr]][["par"]]
-
-        #If necessary, pad 'optpars' with the number of NA's required to complete the ICF parameter set for 5 peaks
-        reqlen <- 15
-        #(a group of exactly 5 peaks already has the full parameter set)
-        optpars <- if(length(optpars)<reqlen) append(optpars, rep(NA, reqlen-length(optpars))) else optpars
-
         #Build the optimized model
-        gs_icf[pks] <- icf_GS(H = optpars[1], center = optpars[2], sigma = optpars[3],
-                              H2 = optpars[4], center2 = optpars[5], sigma2 = optpars[6],
-                              H3 = optpars[7], center3 = optpars[8], sigma3 = optpars[9],
-                              H4 = optpars[10], center4 = optpars[11], sigma4 = optpars[12],
-                              H5 = optpars[13], center5 = optpars[14], sigma5 = optpars[15],
-                              t = mod_df[,"x"])
+        build <- function(optpars) {
+          #If necessary, pad 'optpars' with the number of NA's required to complete the ICF parameter set for 5 peaks
+          reqlen <- 15
+          #(a group of exactly 5 peaks already has the full parameter set)
+          optpars <- if(length(optpars)<reqlen) append(optpars, rep(NA, reqlen-length(optpars))) else optpars
+          icf_GS(H = optpars[1], center = optpars[2], sigma = optpars[3],
+                 H2 = optpars[4], center2 = optpars[5], sigma2 = optpars[6],
+                 H3 = optpars[7], center3 = optpars[8], sigma3 = optpars[9],
+                 H4 = optpars[10], center4 = optpars[11], sigma4 = optpars[12],
+                 H5 = optpars[13], center5 = optpars[14], sigma5 = optpars[15],
+                 t = mod_df[,"x"])
+        }
+
+        #Keep the best plausible fit
+        fit <- best_fit(optlst, errvec, build, chk)
+        rmses["gs"] <- fit[["err"]]
+        if(!is.null(fit[["curves"]])) gs_icf[pks] <- fit[["curves"]]
       }
 
       #FITTING EGH MODELS
@@ -366,31 +433,30 @@ chrom_icf <- function(input, method = "all", crit_w = "auto", optmet = "all", re
           errvec[j] <- if(errchk) NA else optres[["value"]]
         }
 
-        minerr <- which.min(errvec)
-        rmses["egh"] <- errvec[minerr]
-
-        optpars <- optlst[[minerr]][["par"]]
-
-        #If necessary, pad 'optpars' with the number of NA's required to complete the ICF parameter set for 5 peaks
-        reqlen <- 20
-        #(a group of exactly 5 peaks already has the full parameter set)
-        optpars <- if(length(optpars)<reqlen) append(optpars, rep(NA, reqlen-length(optpars))) else optpars
-
         #Build the optimized model
-        egh_icf[pks] <- icf_EGH(H = optpars[1], center = optpars[2], sigma = optpars[3], tau = optpars[4],
-                                H2 = optpars[5], center2 = optpars[6], sigma2 = optpars[7], tau2 = optpars[8],
-                                H3 = optpars[9], center3 = optpars[10], sigma3 = optpars[11], tau3 = optpars[12],
-                                H4 = optpars[13], center4 = optpars[14], sigma4 = optpars[15], tau4 = optpars[16],
-                                H5 = optpars[17], center5 = optpars[18], sigma5 = optpars[19], tau5 = optpars[20],
-                                t = mod_df[,"x"])
+        build <- function(optpars) {
+          #If necessary, pad 'optpars' with the number of NA's required to complete the ICF parameter set for 5 peaks
+          reqlen <- 20
+          #(a group of exactly 5 peaks already has the full parameter set)
+          optpars <- if(length(optpars)<reqlen) append(optpars, rep(NA, reqlen-length(optpars))) else optpars
+          icf_EGH(H = optpars[1], center = optpars[2], sigma = optpars[3], tau = optpars[4],
+                  H2 = optpars[5], center2 = optpars[6], sigma2 = optpars[7], tau2 = optpars[8],
+                  H3 = optpars[9], center3 = optpars[10], sigma3 = optpars[11], tau3 = optpars[12],
+                  H4 = optpars[13], center4 = optpars[14], sigma4 = optpars[15], tau4 = optpars[16],
+                  H5 = optpars[17], center5 = optpars[18], sigma5 = optpars[19], tau5 = optpars[20],
+                  t = mod_df[,"x"])
+        }
+
+        #Keep the best plausible fit
+        fit <- best_fit(optlst, errvec, build, chk)
+        rmses["egh"] <- fit[["err"]]
+        if(!is.null(fit[["curves"]])) egh_icf[pks] <- fit[["curves"]]
       }
 
       #FITTING EMG MODELS
       if(any(method %in% "emg")) {
         #Estimate parameters required by the EMG model
-        #Calculate peak areas
-        peaks_for_integ <- lapply(pkspans, function(x) bln[bln[,"ind"] %in% x, c("x","y")])
-        areas <- integ(peaks_for_integ, slnt = TRUE)
+        #(the start areas are the Perpendicular Drop areas of the peaks, 'areas')
 
         #Other parameters (besides sigma) are 'centers' and tau. The fit starts from a moderately tailing peak (tau = sigma);
         #it may make tau negative (a fronting peak)
@@ -424,23 +490,24 @@ chrom_icf <- function(input, method = "all", crit_w = "auto", optmet = "all", re
           errvec[j] <- if(errchk) NA else optres[["value"]]
         }
 
-        minerr <- which.min(errvec)
-        rmses["emg"] <- errvec[minerr]
-
-        optpars <- optlst[[minerr]][["par"]]
-
-        #If necessary, pad 'optpars' with the number of NA's required to complete the ICF parameter set for 5 peaks
-        reqlen <- 20
-        #(a group of exactly 5 peaks already has the full parameter set)
-        optpars <- if(length(optpars)<reqlen) append(optpars, rep(NA, reqlen-length(optpars))) else optpars
-
         #Build the optimized model
-        emg_icf[pks] <-icf_EMG(A = optpars[1], center = optpars[2], sigma = optpars[3], tau = optpars[4],
-                               A2 = optpars[5], center2 = optpars[6], sigma2 = optpars[7], tau2 = optpars[8],
-                               A3 = optpars[9], center3 = optpars[10], sigma3 = optpars[11], tau3 = optpars[12],
-                               A4 = optpars[13], center4 = optpars[14], sigma4 = optpars[15], tau4 = optpars[16],
-                               A5 = optpars[17], center5 = optpars[18], sigma5 = optpars[19], tau5 = optpars[20],
-                               t = mod_df[,"x"], variant = emg_repr)
+        build <- function(optpars) {
+          #If necessary, pad 'optpars' with the number of NA's required to complete the ICF parameter set for 5 peaks
+          reqlen <- 20
+          #(a group of exactly 5 peaks already has the full parameter set)
+          optpars <- if(length(optpars)<reqlen) append(optpars, rep(NA, reqlen-length(optpars))) else optpars
+          icf_EMG(A = optpars[1], center = optpars[2], sigma = optpars[3], tau = optpars[4],
+                  A2 = optpars[5], center2 = optpars[6], sigma2 = optpars[7], tau2 = optpars[8],
+                  A3 = optpars[9], center3 = optpars[10], sigma3 = optpars[11], tau3 = optpars[12],
+                  A4 = optpars[13], center4 = optpars[14], sigma4 = optpars[15], tau4 = optpars[16],
+                  A5 = optpars[17], center5 = optpars[18], sigma5 = optpars[19], tau5 = optpars[20],
+                  t = mod_df[,"x"], variant = emg_repr)
+        }
+
+        #Keep the best plausible fit
+        fit <- best_fit(optlst, errvec, build, chk)
+        rmses["emg"] <- fit[["err"]]
+        if(!is.null(fit[["curves"]])) emg_icf[pks] <- fit[["curves"]]
       }
 
       #FITTING ETG MODELS
@@ -482,30 +549,40 @@ chrom_icf <- function(input, method = "all", crit_w = "auto", optmet = "all", re
           errvec[j] <- if(errchk) NA else optres[["value"]]
         }
 
-        minerr <- which.min(errvec)
-        rmses["etg"] <- errvec[minerr]
-
-        optpars <- optlst[[minerr]][["par"]]
-
-        #If necessary, pad 'optpars' with the number of NA's required to complete the ICF parameter set for 5 peaks
-        reqlen <- 35
-        #(a group of exactly 5 peaks already has the full parameter set)
-        optpars <- if(length(optpars)<reqlen) append(optpars, rep(NA, reqlen-length(optpars))) else optpars
-
-        #Also pad inflection point times if needed
+        #Pad inflection point times if needed
         reqinf <- 10/2
         tl <- if(length(tl)<reqinf) append(tl, rep(NA, reqinf-length(tl))) else tl
         tt <- if(length(tt)<reqinf) append(tt, rep(NA, reqinf-length(tt))) else tt
 
         #Build the optimized model
-        etg_icf[pks] <- icf_ETG(H = optpars[1], kl = optpars[2], kt = optpars[3], laml = optpars[4], lamr = optpars[5], a = optpars[6], b = optpars[7],
-                                H2 = optpars[8], kl2 = optpars[9], kt2 = optpars[10], laml2 = optpars[11], lamr2 = optpars[12], a2 = optpars[13], b2 = optpars[14],
-                                H3 = optpars[15], kl3 = optpars[16], kt3 = optpars[17], laml3 = optpars[18], lamr3 = optpars[19], a3 = optpars[20], b3 = optpars[21],
-                                H4 = optpars[22], kl4 = optpars[23], kt4 = optpars[24], laml4 = optpars[25], lamr4 = optpars[26], a4 = optpars[27], b4 = optpars[28],
-                                H5 = optpars[29], kl5 = optpars[30], kt5 = optpars[31], laml5 = optpars[32], lamr5 = optpars[33], a5 = optpars[34], b5 = optpars[35],
-                                tl = tl[1], tt = tt[1], tl2 = tl[2], tt2 = tt[2], tl3 = tl[3], tt3 = tt[3],
-                                tl4 = tl[4], tt4 = tt[4], tl5 = tl[5], tt5 = tt[5],
-                                t = mod_df[,"x"])
+        build <- function(optpars) {
+          #If necessary, pad 'optpars' with the number of NA's required to complete the ICF parameter set for 5 peaks
+          reqlen <- 35
+          #(a group of exactly 5 peaks already has the full parameter set)
+          optpars <- if(length(optpars)<reqlen) append(optpars, rep(NA, reqlen-length(optpars))) else optpars
+          icf_ETG(H = optpars[1], kl = optpars[2], kt = optpars[3], laml = optpars[4], lamr = optpars[5], a = optpars[6], b = optpars[7],
+                  H2 = optpars[8], kl2 = optpars[9], kt2 = optpars[10], laml2 = optpars[11], lamr2 = optpars[12], a2 = optpars[13], b2 = optpars[14],
+                  H3 = optpars[15], kl3 = optpars[16], kt3 = optpars[17], laml3 = optpars[18], lamr3 = optpars[19], a3 = optpars[20], b3 = optpars[21],
+                  H4 = optpars[22], kl4 = optpars[23], kt4 = optpars[24], laml4 = optpars[25], lamr4 = optpars[26], a4 = optpars[27], b4 = optpars[28],
+                  H5 = optpars[29], kl5 = optpars[30], kt5 = optpars[31], laml5 = optpars[32], lamr5 = optpars[33], a5 = optpars[34], b5 = optpars[35],
+                  tl = tl[1], tt = tt[1], tl2 = tl[2], tt2 = tt[2], tl3 = tl[3], tt3 = tt[3],
+                  tl4 = tl[4], tt4 = tt[4], tl5 = tl[5], tt5 = tt[5],
+                  t = mod_df[,"x"])
+        }
+
+        #Keep the best plausible fit
+        fit <- best_fit(optlst, errvec, build, chk)
+        rmses["etg"] <- fit[["err"]]
+        if(!is.null(fit[["curves"]])) etg_icf[pks] <- fit[["curves"]]
+      }
+
+      #No plausible fit of any model: the group is integrated by Perpendicular Drop (as it is)
+      if(all(is.na(rmses[method]))) {
+        grpmod_cond <- FALSE
+        cat("\nNo plausible model could be fitted to peak group ", i, "! Its peaks will be integrated by Perpendicular Drop...", sep = "")
+        not_fitted <- rbind(not_fitted, data.frame(group = i, peak = pks))
+        none_icf[pks] <- lapply(pkspans, function(x) bln[bln[,"ind"] %in% x, "y"])
+        rmses["none"] <- 0
       }
     }
 
@@ -562,10 +639,31 @@ chrom_icf <- function(input, method = "all", crit_w = "auto", optmet = "all", re
                         "\nThe following Non-Linear Least-Squares Curve Fitting model(s) was/were applied: ", paste0(mod_nms[method], " ('", method, "')", collapse = ", "),".",
                         "\nBaseline-resolved peak modeling was ", ifelse(modres, "", "NOT "), "carried out.",
                         "\nA critical width equal to ", ifelse(is.numeric(crit_w), crit_w, " the smallest inflection point distance"), " was used for baseline adjustment in the peak regions.",
+                        if(nrow(not_modelled)>0) paste0("\n", length(unique(not_modelled[,"group"])), " group(s) of more than 5 fused peaks could not be deconvolved (the limit is 5 peaks per group) and were integrated without models: ",
+                                                        paste0(sapply(unique(not_modelled[,"group"]), function(g) {
+                                                          gp <- not_modelled[not_modelled[,"group"]==g,"peak"]
+                                                          paste0(length(gp), " peaks at retention times ", format(round(str[min(gp),"x"], 3), nsmall = 3), "-",
+                                                                 format(round(end[max(gp),"x"], 3), nsmall = 3))
+                                                        }), collapse = "; "), "."),
+                        if(nrow(not_fitted)>0) paste0("\n", length(unique(not_fitted[,"group"])), " peak group(s) had no plausible model fit (a modelled peak had its maximum outside the peak or less than a tenth of its area) and were integrated by Perpendicular Drop: ",
+                                                      paste0(sapply(unique(not_fitted[,"group"]), function(g) {
+                                                        gp <- not_fitted[not_fitted[,"group"]==g,"peak"]
+                                                        paste0(length(gp), if(length(gp)==1) " peak" else " peaks", " at retention times ", format(round(str[min(gp),"x"], 3), nsmall = 3), "-",
+                                                               format(round(end[max(gp),"x"], 3), nsmall = 3))
+                                                      }), collapse = "; "), "."),
+                        if(nrow(not_selected)>0) paste0("\n", length(unique(not_selected[,"group"])), " peak group(s) were not selected for deconvolution and were integrated without models: ",
+                                                        paste0(sapply(unique(not_selected[,"group"]), function(g) {
+                                                          gp <- not_selected[not_selected[,"group"]==g,"peak"]
+                                                          paste0(length(gp), if(length(gp)==1) " peak" else " peaks", " at retention times ", format(round(str[min(gp),"x"], 3), nsmall = 3), "-",
+                                                                 format(round(end[max(gp),"x"], 3), nsmall = 3))
+                                                        }), collapse = "; "), "."),
                         "\nPeaks were integrated using the Trapezoidal Rule.")
 
   #Combine results
-  finres <- list(main_data = outdf, integ_res = integ_res, information = information, call = cl_rec)
+  #('not_modelled' lists the peaks of groups that were too large to be modelled, 'not_fitted' those of groups without a
+  #plausible fit, 'not_selected' those of groups left out by 'peaks'; zero-row data.frames when there are none)
+  finres <- list(main_data = outdf, integ_res = integ_res, information = information, call = cl_rec, not_modelled = not_modelled,
+                 not_fitted = not_fitted, not_selected = not_selected)
 
   #Plot results
   if(plotset!="none") {

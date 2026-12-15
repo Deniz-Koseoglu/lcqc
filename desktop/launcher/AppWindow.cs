@@ -12,6 +12,7 @@ using System.IO;
 using System.Net;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using WebView2Control = Microsoft.Web.WebView2.WinForms.WebView2;
@@ -29,6 +30,9 @@ namespace LcqcDesktop
         WebView2Control web;
         bool coreReady, allowClose, initFailed;
         bool browserGone;     // the WebView2 browser process of `web` has exited: that control is dead, only a new one helps
+        bool closeCheck;      // the user asked to close: the unsaved-data check / question is under way
+        bool probing;         // waiting for an unresponsive page to answer again (see OnProcessFailed)
+        DateTime ownReloadUntil = DateTime.MinValue;   // a reload we started ourselves (ReloadApp) is not blocked
         int earlyRestarts;    // browser-process restarts before the app was requested (bounded: see OnProcessFailed)
         string pendingUrl, appUrl;
         string lastSaveDir;   // folder of the last download saved in this run (the Save As dialog starts there)
@@ -38,8 +42,10 @@ namespace LcqcDesktop
         FormWindowState lastState = FormWindowState.Normal;
 
         public event Action<string> WebViewFailed;    // initialisation failed: the owner falls back to the browser
-        public event Action<bool> PageFailed;         // the page's process died or hung (true = the whole WebView2 browser process)
-        public event Action<bool> CloseRequested;     // the user closed the window (true: Windows is shutting down): the owner quits LCQC
+        public event Action<bool> PageFailed;         // the page's process died (true = the whole WebView2 browser process)
+        public event Action PageUnresponsive;         // the page stopped responding (busy or hung; it may recover)
+        public event Action PageResponsive;           // ... and has answered again
+        public event Action<bool> CloseRequested;     // the user closed the window (true: Windows is ending the session): the owner quits LCQC
         public event Action<int> MenuCommand;         // one of the Cmd* system-menu items
         public event Action UpdateDownload, UpdateDismissed;
 
@@ -98,7 +104,25 @@ namespace LcqcDesktop
             WebView2Control w = new WebView2Control();
             w.Dock = DockStyle.Fill;
             w.DefaultBackgroundColor = Color.White;   // no dark flash before the first page paints
+            // The control raises KeyDown for the browser's shortcut keys; Handled = the browser does not act on it.
+            w.KeyDown += OnBrowserKeyDown;
             return w;
+        }
+
+        // F5, Ctrl+R (and Ctrl+F5, Shift+F5, Ctrl+Shift+R, the keyboard's Refresh key) would reload the page and start a
+        // new, empty session: everything loaded or calculated would be gone without a word. Only these keys are
+        // blocked, and only while the page is connected to R (as in IsUnwantedReload): a page that has already lost
+        // its session (e.g. after its problem dialog was closed) has nothing left to lose, and the key is the way back.
+        // Copy/paste, Ctrl+F (find), zoom and printing keep working.
+        void OnBrowserKeyDown(object sender, KeyEventArgs e)
+        {
+            Keys k = e.KeyCode;
+            if (k == Keys.F5 || k == Keys.BrowserRefresh || (k == Keys.R && e.Control && !e.Alt))
+            {
+                if (Launcher.OpenSessions <= 0) return;
+                e.Handled = true;
+                Launcher.Log("Ignored a reload key (" + e.KeyData + ").");
+            }
         }
 
         // ---------------------------------------------------------------- window placement
@@ -144,13 +168,74 @@ namespace LcqcDesktop
         {
             if (!allowClose)
             {
-                // Closing the window quits LCQC; the owner hides us and stops R (we are closed afterwards).
-                SaveWindowState();
-                bool shutdown = e.CloseReason == CloseReason.WindowsShutDown;
-                if (!shutdown) e.Cancel = true;
-                if (CloseRequested != null) CloseRequested(shutdown);
+                // Closing the window quits LCQC; the owner hides us and stops R (we are closed afterwards). Windows
+                // ending the session never comes here: see WndProc (WM_QUERYENDSESSION / WM_ENDSESSION).
+                e.Cancel = true;
+                if (!closeCheck) ConfirmClose();
             }
             base.OnFormClosing(e);
+        }
+
+        // Asks first when the page reports loaded data (the app sets window.lcqcHasData = true once a chromatogram
+        // is loaded), as quitting discards it.
+        async void ConfirmClose()
+        {
+            closeCheck = true;
+            try
+            {
+                if (await PageHasData())
+                {
+                    if (IsDisposed || allowClose) return;
+                    if (WindowState == FormWindowState.Minimized) Native.ShowWindow(Handle, Native.SW_RESTORE);
+                    DialogResult r = MessageBox.Show(this,
+                        Tr.T("Do you want to quit LCQC?\n\nThe chromatogram and results open in LCQC will be lost unless you have saved or exported them."),
+                        "LCQC", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+                    if (r != DialogResult.Yes) { Launcher.Log("Closing cancelled by the user (data loaded)."); return; }
+                }
+                if (IsDisposed || allowClose) return;
+                SaveWindowState();
+                if (CloseRequested != null) CloseRequested(false);
+            }
+            finally { closeCheck = false; }
+        }
+
+        // Whether the app page says it holds loaded data. Never waits long: a page that is busy, broken or does not
+        // say (an older app) counts as "no data", and closing then works as it always did.
+        const int CloseCheckTimeoutMs = 1500;
+
+        async Task<bool> PageHasData()
+        {
+            try
+            {
+                if (!coreReady || browserGone || initFailed || appUrl == null) return false;
+                CoreWebView2 core = web.CoreWebView2;
+                string src = core.Source;
+                if (src == null || !src.StartsWith(appOrigin, StringComparison.OrdinalIgnoreCase)) return false;
+                Task<string> t = core.ExecuteScriptAsync("window.lcqcHasData === true");
+                if (await Task.WhenAny(t, Task.Delay(CloseCheckTimeoutMs)) != t)
+                {
+                    Launcher.Log("The page did not answer the unsaved-data check within " + CloseCheckTimeoutMs + " ms; closing without asking.");
+                    return false;
+                }
+                return t.Result == "true";
+            }
+            catch (Exception ex) { Launcher.Log("Unsaved-data check: " + ex.Message); return false; }
+        }
+
+        // Whether the app page shows Shiny's grey "disconnected" overlay (lost its session). Null: no answer in time.
+        public async Task<bool?> PageShowsDisconnected()
+        {
+            try
+            {
+                if (!coreReady || browserGone || initFailed || appUrl == null) return null;
+                CoreWebView2 core = web.CoreWebView2;
+                string src = core.Source;
+                if (src == null || !src.StartsWith(appOrigin, StringComparison.OrdinalIgnoreCase)) return false;
+                Task<string> t = core.ExecuteScriptAsync("!!document.getElementById('shiny-disconnected-overlay')");
+                if (await Task.WhenAny(t, Task.Delay(3000)) != t) return null;
+                return t.Result == "true";
+            }
+            catch (Exception ex) { Launcher.Log("Connection check: " + ex.Message); return null; }
         }
 
         // Closes the window for good (the owner is exiting or switching to the browser).
@@ -220,6 +305,9 @@ namespace LcqcDesktop
                 core.NewWindowRequested += OnNewWindowRequested;
                 core.NavigationStarting += OnNavigationStarting;
                 core.ProcessFailed += OnProcessFailed;
+                // No "Reload" in the right-click menu (it would discard the analysis, see OnBrowserKeyDown).
+                try { core.ContextMenuRequested += OnContextMenuRequested; }
+                catch (Exception ex) { Launcher.Log("ContextMenuRequested not supported: " + ex.Message); }
                 // Old runtimes lack it too; downloads then simply go to the Downloads folder (WebView2's default).
                 try { core.DownloadStarting += OnDownloadStarting; }
                 catch (Exception ex) { Launcher.Log("Downloads use WebView2's default handling (" + ex.Message + ")."); }
@@ -254,6 +342,7 @@ namespace LcqcDesktop
             WebView2Control old = web;
             coreReady = false;
             browserGone = false;
+            probing = false;
             initFailed = false;   // a new attempt; anything still pending for the old control is ignored (w != web)
             web = NewWebView();
             Controls.Add(web);
@@ -279,7 +368,11 @@ namespace LcqcDesktop
             if (initFailed || browserGone) { RecreateWebView(); return; }
             if (!coreReady) return;
             string src = web.CoreWebView2.Source;
-            if (src != null && src.StartsWith(appOrigin, StringComparison.OrdinalIgnoreCase)) web.CoreWebView2.Reload();
+            if (src != null && src.StartsWith(appOrigin, StringComparison.OrdinalIgnoreCase))
+            {
+                ownReloadUntil = DateTime.UtcNow.AddSeconds(10);   // the user chose Reload in our dialog: let it through
+                web.CoreWebView2.Reload();
+            }
             else if (appUrl != null) web.CoreWebView2.Navigate(appUrl);
         }
 
@@ -304,15 +397,48 @@ namespace LcqcDesktop
             try
             {
                 Uri u;
-                if (Uri.TryCreate(e.Uri, UriKind.Absolute, out u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps) &&
-                    !IsLocalHost(u.Host))
+                if (Uri.TryCreate(e.Uri, UriKind.Absolute, out u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps))
                 {
                     e.Handled = true;
-                    Launcher.OpenExternal(u.AbsoluteUri);
+                    if (!IsLocalHost(u.Host)) { Launcher.OpenExternal(u.AbsoluteUri); return; }
+                    // The app itself (a middle-click or Ctrl+click on a tab heading, window.open(...)): a second window
+                    // would hold a second, empty copy of the app, left behind as a dead window when LCQC quits.
+                    // Open nothing; this window stays in front.
+                    Launcher.Log("Kept the app from opening a second window of itself.");
+                    BeginInvoke(new MethodInvoker(delegate { if (!IsDisposed && Visible) Activate(); }));
                 }
-                // Same-origin pop-ups (and anything else): WebView2's default handling.
+                // Anything else: WebView2's default handling.
             }
             catch (Exception ex) { Launcher.Log("NewWindowRequested: " + ex.Message); }
+        }
+
+        void OnContextMenuRequested(object sender, CoreWebView2ContextMenuRequestedEventArgs e)
+        {
+            try
+            {
+                System.Collections.Generic.IList<CoreWebView2ContextMenuItem> items = e.MenuItems;
+                for (int i = items.Count - 1; i >= 0; i--)
+                    if (items[i].Name == "reload") items.RemoveAt(i);
+            }
+            catch (Exception ex) { Launcher.Log("ContextMenuRequested: " + ex.Message); }
+        }
+
+        // A reload (F5, the context menu, location.reload(), ...) of the app page while it is connected to R would
+        // replace the analysis with a new, empty session: refused. Our own Reload button (ReloadApp) and a page that
+        // has already lost its session (nothing left to lose; a reload is the way back) are let through.
+        bool IsUnwantedReload(CoreWebView2NavigationStartingEventArgs e, string uri)
+        {
+            if (DateTime.UtcNow < ownReloadUntil) { ownReloadUntil = DateTime.MinValue; return false; }
+            if (Launcher.OpenSessions <= 0) return false;
+            bool reload;
+            try { reload = e.NavigationKind == CoreWebView2NavigationKind.Reload; }
+            catch   // runtimes before NavigationKind existed: the same address as the page shown counts as a reload
+            {
+                string src = null;
+                try { src = web.CoreWebView2.Source; } catch { }
+                reload = !e.IsRedirected && string.Equals(uri, src, StringComparison.OrdinalIgnoreCase);
+            }
+            return reload;
         }
 
         void OnNavigationStarting(object sender, CoreWebView2NavigationStartingEventArgs e)
@@ -320,7 +446,15 @@ namespace LcqcDesktop
             try
             {
                 string uri = e.Uri ?? "";
-                if (uri.StartsWith(appOrigin, StringComparison.OrdinalIgnoreCase)) return;
+                if (uri.StartsWith(appOrigin, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (IsUnwantedReload(e, uri))
+                    {
+                        e.Cancel = true;
+                        Launcher.Log("Kept the app page from being reloaded (it would discard the open analysis).");
+                    }
+                    return;
+                }
                 bool about = uri.StartsWith("about:", StringComparison.OrdinalIgnoreCase);
                 if (about || uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
                 {
@@ -383,12 +517,32 @@ namespace LcqcDesktop
                         BeginInvoke(new MethodInvoker(delegate { if (browserGone) RecreateWebView(); }));
                     }
                 }
+                // Unresponsive is not a crash: the page may only be busy (e.g. drawing a large plot) and come back.
+                if (k == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)
+                {
+                    if (PageUnresponsive != null) PageUnresponsive();
+                    WatchForResponse();
+                    return;
+                }
                 // GPU/utility/frame processes are restarted by WebView2 itself; only these break the page.
-                if ((browser || k == CoreWebView2ProcessFailedKind.RenderProcessExited ||
-                     k == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive) && PageFailed != null)
+                if ((browser || k == CoreWebView2ProcessFailedKind.RenderProcessExited) && PageFailed != null)
                     PageFailed(browser);
             }
             catch (Exception ex) { Launcher.Log("ProcessFailed: " + ex.Message); }
+        }
+
+        // A trivial script runs as soon as the page is free again: then PageResponsive.
+        async void WatchForResponse()
+        {
+            if (probing || !coreReady || browserGone) return;
+            probing = true;
+            WebView2Control w = web;
+            try { await w.CoreWebView2.ExecuteScriptAsync("1"); }
+            catch (Exception ex) { Launcher.Log("Responsiveness check: " + ex.Message); return; }   // the page has gone (ProcessFailed says so)
+            finally { if (w == web) probing = false; }
+            if (IsDisposed || w != web) return;
+            Launcher.Log("The app page is responding again.");
+            if (PageResponsive != null) PageResponsive();
         }
 
         // ---------------------------------------------------------------- downloads
@@ -495,6 +649,23 @@ namespace LcqcDesktop
 
         protected override void WndProc(ref Message m)
         {
+            // Windows asks whether it may end the session (shut down, restart, sign out). Say yes but change nothing
+            // yet: another program may still cancel it, and LCQC must then be as it was. Only WM_ENDSESSION says
+            // that the session really ends. (Not passed on: WinForms would raise FormClosing for it.)
+            if (m.Msg == Native.WM_QUERYENDSESSION)
+            {
+                Launcher.Log("Windows asked whether the session may end.");
+                SaveWindowState();
+                m.Result = (IntPtr)1;
+                return;
+            }
+            if (m.Msg == Native.WM_ENDSESSION)
+            {
+                if (m.WParam == IntPtr.Zero) Launcher.Log("Windows did not end the session after all; LCQC goes on.");
+                else if (!allowClose && CloseRequested != null) CloseRequested(true);
+                m.Result = IntPtr.Zero;
+                return;
+            }
             if (m.Msg == Native.WM_SYSCOMMAND)
             {
                 int id = (int)(m.WParam.ToInt64() & 0xFFF0);

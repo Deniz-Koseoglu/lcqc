@@ -29,6 +29,21 @@
       "en": "Processing data",
       "ru": "Обработка данных",
       "tr": "Veri işleniyor"
+    },
+    {
+      "en": "Cannot calculate the baseline: one or more parameters are out of range or empty.",
+      "ru": "Невозможно рассчитать базовую линию: один или несколько параметров вне допустимого диапазона или не заполнены.",
+      "tr": "Taban çizgisi hesaplanamıyor: bir veya daha fazla parametre aralık dışında ya da boş."
+    },
+    {
+      "en": "The baseline correction changed, so the results of smoothing, peak detection and the later steps were cleared. Run these steps again.",
+      "ru": "Коррекция базовой линии изменилась, поэтому результаты сглаживания, обнаружения пиков и последующих шагов удалены. Выполните эти шаги заново.",
+      "tr": "Taban çizgisi düzeltmesi değişti; bu nedenle yumuşatma, pik tespiti ve sonraki adımların sonuçları silindi. Bu adımları yeniden çalıştırın."
+    },
+    {
+      "en": "The baseline could not be calculated with these settings. Try other settings or another method. Details:",
+      "ru": "Не удалось рассчитать базовую линию с этими настройками. Попробуйте другие настройки или другой метод. Подробности:",
+      "tr": "Taban çizgisi bu ayarlarla hesaplanamadı. Başka ayarlar veya başka bir yöntem deneyin. Ayrıntılar:"
     }
   ]
 }

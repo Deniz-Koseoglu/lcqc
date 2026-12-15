@@ -12,6 +12,8 @@
 #' @param method Method used to calculate derivative-based peak detection thresholds. One of: \code{"vaz"} (Vaz et al., 2016), \code{"zscore"} (Z-score), or \code{"ncore"} (noise core, \strong{Details}).
 #' @param outs Outlier detection/removal method. One \strong{or more} of: \code{"none"}, \code{"all"}, \code{"iqr"} (inter-quartile range), \code{"quant"} (quantile), or \code{"sd"} (standard deviation, see \strong{Details}).
 #' @param sens A vector of two \code{numeric} sensitivity values for fine adjustment of peak detection thresholds. Unique for each \code{method} - see \strong{Details}.
+#' @param zeros A \code{logical}: are exact zeros part of the noise for method \code{"ncore"}? Defaults to \code{TRUE}. Set it to \code{FALSE}
+#' when the signal was clipped to zero (e.g. by 'Remove Negatives' after a baseline correction): the clipped stretches are not noise.
 #'
 #' @return A \code{list} with 3 elements: \code{$FD} and \code{$SD} each a containing a vector of length 2 with inferior and superior first and second derivative thresholds, respectively.
 #' Finally, element \code{$noise} contains a list of \code{fder} (\code{$FD_noise}) and \code{sder} (\code{$SD_noise}) values determined to be noise.
@@ -26,17 +28,25 @@
 #' }
 #' Inferior and superior (i.e. low and high) peak detection thresholds are then calculated from the remaining data using one of three methods.
 #' \strong{Method \code{"vaz"}} is based on the work of Vaz et al. (2016). Differences between the global median of derivative signal \eqn{M_D}
-#' and the derivative signal are calculated and a new median \eqn{M_{new}} calculated from these results. Finally, the inferior and superior thresholds \eqn{T} are calculated as follows:
+#' and the derivative signal are calculated and a new median \eqn{M_{new}} calculated from their absolute values (the median absolute deviation). Finally, the inferior and superior thresholds \eqn{T} are calculated as follows:
 #' \deqn{T=M_D\pm sens1\times M_{new}/sens2}
 #' Here, \eqn{sens1} (given in \code{sens[1]}) is an empirical factor with which the threshold range widens/increases.
 #' Conversely, \eqn{sens2} (given in \code{sens[2]}) is inversely related to the threshold range.
 #'
 #' \strong{Method \code{"zscore"}} is a slight variation reliant solely on the \code{median} of derivatives:
 #' \deqn{T=M_D+sens1\times M_D/sens2}
-#' Finally, \strong{method \code{"ncore"}} follows the widely-practised noise-core approach (e.g. Waters Corporation, 2016).
-#' The noise core is determined as the standard deviation \eqn{SD} distance from the mean \eqn{\overline{X}} of derivatives:
+#' Finally, \strong{method \code{"ncore"}} is lcqc's own noise-core estimate (Waters' ApexTrack instead converts the peak-to-peak
+#' noise of peak-free parts of the baseline to a curvature threshold; Waters Corporation, 2017, section 2.2.7). Exact zeros (e.g. baseline
+#' stretches clipped to zero after a baseline correction, when \code{zeros = FALSE}) are left out of the noise. The first derivative
+#' thresholds are centred on the mean \eqn{\overline{X}} of the noise (the slope of a drifting baseline), with its standard deviation \eqn{SD}:
 #' \deqn{T=\overline{X}\pm sens1\times SD/sens2}
-#' Many industry-standard approaches recommend a value of 4 for \eqn{sens1}, stating that \eqn{\pm 4SD} best defines chromatographic noise.
+#' The second derivative of a baseline, also of a drifting one, is centred on zero, so its thresholds always enclose the band of
+#' \eqn{\pm sens1\times SD/sens2} about zero as well:
+#' \deqn{T_I=\min(\overline{X},0)-sens1\times SD/sens2,\quad T_S=\max(\overline{X},0)+sens1\times SD/sens2}
+#' (centred on the mean of the noise alone, which is mostly the positive curvature of peak flanks when few baseline points are left,
+#' the lower threshold came close to or above zero and noise was detected as peaks). When \eqn{T_I} would reject the tallest apex of
+#' the data (short, crowded traces whose noise is all peak-flank curvature), \code{\link{chrom_detect}} raises it to just above the
+#' curvature of that apex, but not above \eqn{\overline{X}-sens1\times SD/sens2}.
 #'
 #' @export
 #'
@@ -59,12 +69,12 @@
 #' @references
 #' Vaz, F.A.S., Neves, L.N.O., Marques, R., Sato, R.T., Oliveira, M.A.L. (2016), 'Chromophoreasy, an Excel-Based Program for Detection and Integration of Peaks from Chromatographic and Electromigration Techniques', \emph{Journal of the Brazilian Chemical Society} \strong{27} (10), pp. 1899-1911.
 #'
-#' Waters Corporation (2016), 'ApexTrack Integration: Theory and Application', document number 72000494EN, available at: https://www.waters.com/waters/library.htm?cid=511436&lid=1546221&locale=en_GB (accessed 17.04.2024).
+#' Waters Corporation (2017), 'Empower Software Data Acquisition and Processing Theory Guide', document 715005481 (Rev. A), available at: \url{https://support.waters.com/KB_Inf/Empower_Breeze/WKB57375_Empower_3_-_How_to_acquire_and_process_data}.
 #'
 #' @seealso \code{\link{z_thres}}, \code{\link{chrom_deriv}}, \code{\link{noise_plot}}
 #'
 #' @importFrom stats median
-chrom_derlims <- function(x, y=NULL, fder, sder, method="ncore", outs = "iqr", sens = c(3,1)) {
+chrom_derlims <- function(x, y=NULL, fder, sder, method="ncore", outs = "iqr", sens = c(3,1), zeros = TRUE) {
   #Preliminary checks
   if(!is.numeric(fder) | !is.numeric(sder)) {
     stop("First and second derivative inputs must both be numeric vectors!")
@@ -145,10 +155,12 @@ chrom_derlims <- function(x, y=NULL, fder, sder, method="ncore", outs = "iqr", s
   if(method=="vaz") {
 
     #Calculate Medians from First and Second Derivatives
+    #(the median ABSOLUTE deviation: the plain median of the differences from the median is zero by definition,
+    #which gave a noise band of zero width)
     MFD <- median(dist_list[[1]], na.rm = TRUE)
-    MD_first <- median(dist_list[[1]]-MFD, na.rm = TRUE)
+    MD_first <- median(abs(dist_list[[1]]-MFD), na.rm = TRUE)
     MSD <- median(dist_list[[2]], na.rm = TRUE)
-    MD_second <- median(dist_list[[2]]-MSD, na.rm = TRUE)
+    MD_second <- median(abs(dist_list[[2]]-MSD), na.rm = TRUE)
 
     #Calculating Superior and Inferior Thresholds for Peak Start and End
     TS_first <- MFD+(sens[1]*MD_first/sens[2])
@@ -179,14 +191,22 @@ chrom_derlims <- function(x, y=NULL, fder, sder, method="ncore", outs = "iqr", s
       TI_second <- AbsMD_second-sens[1]*AbsMD_second/sens[2]
 
     } else if(method=="ncore") {
-      MN_first <- mean(dist_list[[1]], na.rm = TRUE)
-      MN_second <- mean(dist_list[[2]], na.rm = TRUE)
-      SD_first <- sd(dist_list[[1]], na.rm = TRUE)
-      SD_second <- sd(dist_list[[2]], na.rm = TRUE)
-      TS_first <- MN_first+sens[1]*SD_first/sens[2] #WATERS recommends 4xSD (e.g. sens == c(4,1)) in their Empower Software Data Acquisition and Processing Theory Guide
+      #Exact zeros are left out when 'zeros' is FALSE (stretches clipped to zero by 'Remove Negatives' after a baseline correction
+      #are not noise: with them, the thresholds collapsed to 0 and every wiggle became a peak)
+      nzero <- lapply(dist_list, function(z) z[!is.na(z) & (zeros | z!=0)])
+      MN_first <- mean(nzero[[1]])
+      SD_first <- sd(nzero[[1]])
+      TS_first <- MN_first+sens[1]*SD_first/sens[2]
       TI_first <- MN_first-sens[1]*SD_first/sens[2]
-      TS_second <- MN_second+sens[1]*SD_second/sens[2]
-      TI_second <- MN_second-sens[1]*SD_second/sens[2]
+      #The second derivative of a baseline (also a drifting one) is centred on zero, so its thresholds always enclose the band of
+      #+/- sens1 x SD/sens2 about zero. Centred on the mean of the 'noise' alone, which is mostly the (positive) curvature of peak
+      #flanks when few baseline points are left, the lower threshold came close to or above zero and noise wiggles became peaks
+      #(chrom_detect keeps the tallest apex of short, crowded traces whose 'noise' is all flank curvature; the root mean square
+      #of the negative values instead, measured, was too lax: they are few and small there)
+      MN_second <- mean(nzero[[2]])
+      SD_second <- sd(nzero[[2]])
+      TS_second <- max(MN_second, 0)+sens[1]*SD_second/sens[2]
+      TI_second <- min(MN_second, 0)-sens[1]*SD_second/sens[2]
     }
   }
   return(list(FD = c(TI_FD = TI_first, TS_FD = TS_first), SD = c(TI_SD = TI_second, TS_SD = TS_second), noise = dist_list))

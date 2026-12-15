@@ -56,6 +56,11 @@
       "ru": "Гаусс (простой)"
     },
     {
+      "en": "None (perpendicular drop)",
+      "ru": "Без модели (перпендикуляр)",
+      "tr": "Model yok (dik düşüş)"
+    },
+    {
       "en": "Exponentially-Modified Gaussian (EMG)",
       "tr": "Üstel Olarak Değiştirilmiş Gauss (EMG)",
       "ru": "Экспоненциально-модифицированный Гаусс (EMG)"
@@ -181,9 +186,9 @@
       "tr": "Dekonvolüsyon modelinde Üstel-Değiştirilmiş Gauss (EMG) piklerinin nasıl temsil edileceğini seçin."
     },
     {
-      "en": "%d of %d peaks were excluded prior to deconvolution (Peak IDs: %s).",
-      "ru": "%d из %d пиков были исключены перед деконволюцией (ID пиков: %s).",
-      "tr": "%d adet pik (toplam %d), dekonvolüsyondan önce hariç tutuldu (Pik ID'leri: %s)."
+      "en": "%d of %d peaks were excluded (Peak IDs: %s). They are left out of the results; all peaks were modelled together, so the other peaks keep the models found with all peaks.",
+      "ru": "%d из %d пиков были исключены (ID пиков: %s). Они не включаются в результаты; все пики моделировались вместе, поэтому остальные пики сохраняют модели, найденные по всем пикам.",
+      "tr": "%d adet pik (toplam %d) hariç tutuldu (Pik ID'leri: %s). Bu pikler sonuçlarda gösterilmez; tüm pikler birlikte modellendi, bu nedenle diğer pikler tüm piklerle bulunan modellerini korur."
     },
     {
       "en": "All remaining peaks are baseline-resolved. Enable 'Model baseline-resolved peaks' to proceed.",
@@ -234,6 +239,41 @@
       "en": "Use the smallest inflection-point width of the detected peaks as the critical width of the FastChrom baselines; untick to enter it manually.",
       "ru": "Использовать наименьшую ширину между точками перегиба среди обнаруженных пиков как критическую ширину базовых линий FastChrom; снимите флажок, чтобы задать её вручную.",
       "tr": "FastChrom taban çizgilerinin kritik genişliği olarak tespit edilen pikler arasındaki en küçük dönüm noktası genişliğini kullan; elle girmek için işareti kaldırın."
+    },
+    {
+      "en": "Peaks to deconvolve",
+      "ru": "Пики для деконволюции",
+      "tr": "Dekonvolüe edilecek pikler"
+    },
+    {
+      "en": "Peaks whose groups are deconvolved. Fused peaks are always modelled together with the rest of their group. Use Visual Select or Include all peaks to choose peaks.",
+      "ru": "Пики, группы которых подвергаются деконволюции. Слившиеся пики всегда моделируются вместе со всей своей группой. Пики выбираются кнопками «Визуальный выбор» и «Включить все пики».",
+      "tr": "Grupları dekonvolüe edilecek pikler. Birleşik pikler her zaman gruplarının geri kalanıyla birlikte modellenir. Pikleri seçmek için Detaylı Seçim veya Tüm pikleri dahil et düğmelerini kullanın."
+    },
+    {
+      "en": "Select Peaks for Deconvolution",
+      "ru": "Выбор пиков для деконволюции",
+      "tr": "Dekonvolüsyon için Pik Seçimi"
+    },
+    {
+      "en": "Cannot be deconvolved: a baseline-resolved peak while 'Model baseline-resolved peaks' is off, or a peak of a group of more than 5 fused peaks",
+      "ru": "Деконволюция невозможна: пик, разрешённый по базовой линии, при выключенном параметре «Моделировать пики, разрешённые по базовой линии», или пик группы из более чем 5 слившихся пиков",
+      "tr": "Dekonvolüe edilemez: 'Taban Çizgisi Ayrık Pikleri Modelle' kapalıyken taban çizgisinden ayrık bir pik ya da 5'ten fazla birleşik pikten oluşan bir grubun piki"
+    },
+    {
+      "en": "Estimated time: under 1 min",
+      "ru": "Оценка времени: менее 1 мин",
+      "tr": "Tahmini süre: 1 dakikadan az"
+    },
+    {
+      "en": "Estimated time: about %d min",
+      "ru": "Оценка времени: около %d мин",
+      "tr": "Tahmini süre: yaklaşık %d dk"
+    },
+    {
+      "en": "%d peak groups × %d models × %d optimization methods = %d model fits",
+      "ru": "Групп пиков: %d × моделей: %d × методов оптимизации: %d = подгонок моделей: %d",
+      "tr": "%d pik grubu × %d model × %d optimizasyon yöntemi = %d model uydurma"
     }
   ]
 }

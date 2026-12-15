@@ -12,7 +12,7 @@ Mevcut seçenekler aşağıda açıklanmıştır.
 İş akışı şu anda **4 popüler ICF modeli** uygular ve incelenen her pik veya en fazla **5 kaynaşık pikten** oluşan her
 grup için en uygun modeli otomatik olarak seçer. Bir veya daha fazla model seçilebilir; **Tüm yöntemler** (varsayılan)
 dört modelin hepsini uydurur. 5'ten fazla pik içeren gruplar modellenmez: pikleri olduğu gibi entegre edilir (model
-türü *none*). Mevcut modeller aşağıda açıklanmıştır.
+türü *none*) ve bu pikler bir mesajda listelenir. Mevcut modeller aşağıda açıklanmıştır.
 
 **Basit Gauss**
 : Aşağıdaki denkleme dayanan en basit model (Nikitas *et al.*, [2001](https://doi.org/10.1016/S0021-9673(01)00524-6)):
@@ -79,6 +79,13 @@ performansını değerlendirmek ve GS, EMG, EGH ve ETG arasından **en uygun mod
 için en düşük hatayı veren model ve optimizasyon yöntemi tutulur. Pik alanları daha sonra piklerin modellenen eğrileri
 yamuk kuralıyla entegre edilerek elde edilir.
 
+Bir uyum yalnızca makulse tutulur: her pikin modellenen eğrisinin maksimumu o pikin içinde (başlangıcından bitişine,
+her iki yanda yaklaşık bir dönüm noktası yarı genişliği payıyla) olmalı ve her eğrinin alanı pikin dik düşüş alanının
+en az %10'u olmalıdır. Bir pikin eğrisinin komşu piki üstlendiği veya alanının yalnızca küçük bir kısmını koruduğu bir uyum, hatası en
+düşük olsa bile reddedilir; kalan uyumların en iyisi kullanılır. Hiçbir modelin makul bir uyumu yoksa o grubun pikleri
+bunun yerine **dik düşüş** ile entegre edilir (model türü *none*); bir bildirim ve özet bilgilerdeki bir satır bu
+pikleri belirtir.
+
 #### Diğer temel seçenekler
 
 **Kritik genişliği otomatik olarak belirle**
@@ -86,12 +93,21 @@ yamuk kuralıyla entegre edilerek elde edilir.
 kullanır. Algoritma, arttıkça taban çizgisi düzeltme kurallarını gevşeten bir kritik genişlik parametresi kullanır. Kutu
 işaretliyse (varsayılan), tespit edilen pikler arasındaki en küçük dönüm noktası genişliği (veri noktası cinsinden)
 kullanılır; değilse **Kritik Genişlik** elle ayarlanır (1 ile veri noktası sayısının beşte biri arasında bir tam sayı;
-varsayılan **5**).
+varsayılan **5**). Değiştirmek için bir nedeniniz yoksa otomatik değeri kullanın: elle girilen küçük bir değer (örneğin 5, piklerin dönüm noktaları arasındaki nokta sayısından az) taban çizgisinin pikler arasındaki gürültü çukurlarını izlemesine yol açar ve küçük piklerin alanlarını büyütür.
 
 **Taban Çizgisi Ayrık Pikleri Modelle**
 : Varsayılan olarak, taban çizgisi ayrık pikler modellenmez, çünkü pik alanlarını doğru şekilde entegre etmek için
 bu gerekli değildir. Ancak bu onay kutusu etkinleştirilerek modellenebilirler. Kutu kapalıyken kalan tüm pikler taban
 çizgisi ayrıksa **Dekonvolüsyon Uygula** devre dışı kalır.
+
+**Dekonvolüe edilecek pikler**
+: Grupları dekonvolüe edilecek pikler. Kutu, dekonvolüe edilebilen tüm piklerle doldurulur: 2–5 pikli grupların kaynaşık
+pikleri ve **Taban Çizgisi Ayrık Pikleri Modelle** işaretliyse taban çizgisinden ayrık pikler (**Manuel Pik Filtreleme**
+ile hariç tutulan pikler hiçbir zaman). **Detaylı Seçim**, **7. Pik Simetrisi** sekmesindekiyle aynı pik seçiciyi her
+pikin grubuyla birlikte açar; dekonvolüe edilemeyen pikler gri gösterilir. **Tüm pikleri dahil et** kutuyu yeniden
+doldurur. Kaynaşık pikler birlikte uydurulur; bu nedenle bir grubun tek bir pikini seçmek tüm grubu modeller. Seçili piki
+olmayan gruplar olduğu gibi integre edilir (model türü **NONE**) ve özet bunları listeler. Daha az pik seçmek, uzun süren
+bir dekonvolüsyonu hızlandırmanın en basit yoludur.
 <br></br>
 #### Gelişmiş seçenekler
 **Gelişmiş** sekmesi ek seçenekler sunar:
@@ -111,16 +127,23 @@ tarafından yazılan biçimdir. Daha fazla ayrıntı için yukarıdaki EMG denkl
 
 #### Dekonvolüsyonun çalıştırılması
 **Dekonvolüsyon Uygula**, uydurmayı ayrı bir arka plan R sürecinde çalıştırır; böylece uygulama yanıt vermeye devam eder.
-Bir iletişim kutusu ilerlemeyi (**Model uydurma k / N** – pik grubu, model ve optimizasyon yöntemi başına bir uydurma) ve
-dekonvolüsyonu durduran bir **İptal** düğmesini gösterir. Varsayılan ayarlarla (dört modelin ve dört optimizasyon
-yönteminin tümü) her pik grubu 16 kez uydurulur; bu, 4–5 kaynaşık pikten oluşan gruplarda uzun sürebilir. Daha az model
-veya optimizasyon yöntemi seçmek hesaplamayı hızlandırır.
+Seçilen her pik grubu her model ve her optimizasyon yöntemi için bir kez uydurulur: varsayılan ayarlarla (dört modelin ve
+dört optimizasyon yönteminin tümü) bu, grup başına 16 uydurma demektir ve 4–5 kaynaşık pikten oluşan geniş bir grubun tek
+bir uydurması birkaç saniye sürebilir. Düğmenin altındaki **Tahmini süre**, uydurma sayısını ve bunların bu bilgisayarda
+yaklaşık ne kadar süreceğini gösterir (paketle gelen örneklerde ölçülmüş ve uygulama tahmine ilk ihtiyaç duyduğunda
+yapılan kısa bir hız testiyle ölçeklenmiştir). Tahmin 2 dakikayı aşarsa **Dekonvolüsyon Uygula** önce **Ayarları
+değiştir** (**Detaylı Seçim** ile daha az pik ya da daha az model veya optimizasyon yöntemi) veya **Yine de çalıştır**
+seçeneklerini sunar. Çalışırken bir iletişim kutusu ilerlemeyi (**Model uydurma k / N**) ve kalan süreyi gösterir;
+**İptal** düğmesi dekonvolüsyonu durdurur.
 
 Bir pik grubunun uydurması başarısız olursa, bir mesaj bunu bildirir (biliniyorsa o grubun pikleriyle birlikte) ve neyin
-denenebileceğini önerir: başka modeller veya optimizasyon yöntemleri, elle ayarlanmış bir kritik genişlik ya da
-**4. Pik Algılama** sekmesinde **Manuel Pik Filtreleme** ile bu piklerin bazılarının hariç tutulması. Hariç tutulan
-pikler değiştiğinde dekonvolüsyon sonuçları silinir ve yeni bir dekonvolüsyondan önce entegrasyonun yeniden uygulanması
-gerekir.
+denenebileceğini önerir: başka modeller veya optimizasyon yöntemleri ya da elle ayarlanmış bir kritik genişlik.
+
+**4. Pik Algılama** sekmesinde **Manuel Pik Filtreleme** ile hariç tutulan pikler sonuçlarda gösterilmez. Başka pikler
+de içeren bir grup yine tüm pikleriyle birlikte modellenir; böylece diğer pikler tüm piklerle bulunan modellerini korur
+(ayrılmamış bir pik grubunda komşu bir pikin hariç tutulması alanlarını değiştirmez); hariç tutulan pikler daha sonra
+tablodan ve tek tek modellerin grafiğinden çıkarılır. Tüm pikleri hariç tutulmuş bir grup modellenmez. Hariç tutulan pikler değiştiğinde dekonvolüsyon sonuçları silinir ve yeni bir dekonvolüsyondan
+önce entegrasyonun yeniden uygulanması gerekir.
 
 ---
 

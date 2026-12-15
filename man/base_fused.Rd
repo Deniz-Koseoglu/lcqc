@@ -14,7 +14,8 @@ base_fused(
   fder,
   sder,
   liftoff,
-  touchdown
+  touchdown,
+  thr = NULL
 )
 }
 \arguments{
@@ -31,6 +32,11 @@ base_fused(
 \item{fder, sder}{Both \code{numeric} vectors of first (\code{fder}) and second (\code{sder}) derivatives of \code{sig}.}
 
 \item{liftoff, touchdown}{Single \code{numeric} parameters of ApexTrack expansion (see \code{\link{apexbnds}}).}
+
+\item{thr}{Optional two-column \code{matrix} of the slope-difference thresholds of the peaks (element \code{thr} of the \code{\link{base_raw}} result).
+When given, a group of fused peaks is tested and expanded with the start threshold of its first and the end threshold of its last peak,
+i.e. Liftoff \% and Touchdown \% of the slope differences at their inflection points; otherwise \code{liftoff} and \code{touchdown} are applied
+to the slopes at the group's preliminary start and end.}
 }
 \value{
 A \code{list} with 2 elements containing the final start (element \code{starts}) and end (element \code{ends})

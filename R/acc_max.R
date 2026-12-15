@@ -1,9 +1,10 @@
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #FUNCTION: Calculate accurate peak retention times and apices from 'chrom_detect' approximation
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-#' @title Obtain accurate peak apex data via quadratic fitting
+#' @title Obtain accurate peak apex data via spline interpolation of the peak top
 #'
-#' @description Evaluates the shape of peak tops and, if appropriate, quadratically fits a parabola to derive accurate retention time (and signal) data.
+#' @description Evaluates the shape of peak tops and, if appropriate, interpolates a cubic spline through the highest points of the peak
+#' to derive accurate retention time (and signal) data.
 #'
 #' @param inds Optional \code{numeric} vector of data indices (by default, the sequence along retention time data is used, i.e. \code{seq_along(xvals)}).
 #' @param xvals Retention time (x-axis) data as a \code{numeric} vector.
@@ -14,15 +15,20 @@
 #' shoulder (\code{"S"}), and round (\code{"R"}) peaks.
 #'
 #' @return A 3-column \code{data.frame} containing the accurate xy-coordinates and the utilized method for each peak (one of \code{"5_point"},
-#' \code{"3_point"}, or \code{"no_fit"}).
+#' \code{"3_point"}, \code{"3_point_gauss"}, or \code{"no_fit"}).
 #' @export
 #'
 #' @details
 #' The function tests various conditions to pick the appropriate method of estimating accurate peak retention time (and signal) among a
-#' 5-point quadratic fit or a 3-point quadratic fit. No fit is carried out for shoulder and round peaks, or those where at least one
-#' inflection point is above the maximum in terms of signal. For others, provided the inflection point width is >5 points, a 5-point
-#' quadratic fit is attempted. Else, or if the estimated retention time is outside that of the 5 points used for the fit, a 3-point fit is
-#' instead attempted. If the estimated retention time is again outside that of the 3 points used for the fit, no fit is carried out.
+#' 5-point or a 3-point fit. Each fit is an interpolating cubic spline (\code{\link[stats]{spline}}, method \code{"fmm"}, 100 points)
+#' through the highest points of the peak, whose maximum is taken as the apex. No fit is carried out for shoulder and round peaks, or
+#' those where at least one inflection point is above the maximum in terms of signal. For others, provided the inflection points are at
+#' least 5 points apart, a spline through the 5 highest points is used. If the maximum of that spline lies outside the retention times of
+#' those 5 points, a spline through the 3 highest of them is tried instead; if its maximum again lies outside them, no fit is carried out.
+#' Narrow peaks, whose inflection points are fewer than 5 points apart, get a 3-point Gaussian fit (\code{"3_point_gauss"}; Empower
+#' also uses a 3-point fit there): a parabola through the logarithms of the highest point between the inflection points and its two
+#' neighbours, which is exact on a Gaussian top. It is used when the three values are positive and the middle one is the highest, and
+#' when the fitted apex is at most 10 percent above it; otherwise the detected apex is kept.
 #' Only the points of the peak itself (between its inflection points) are used for the fit. A peak whose apex or inflection point
 #' index is missing (\code{NA}) or not found in \code{inds} is not fitted.
 #' The fit is also not used (\code{"no_fit"}, i.e. the detected apex is kept) when the fitted apex lies more than 5 percent above
@@ -84,7 +90,7 @@ acc_max <- function(inds = seq_along(xvals), xvals, yvals, maxes, linfs, rinfs, 
 
     } else if(!any(c(cond1,cond2))) {
 
-      #Else, apply either a 5-point or 3-point parabolic spline fit to the top 5 (or 3) points by signal/height
+      #Else, interpolate a cubic spline through the top 5 (or 3) points by signal/height
       #Check that the inflection point width is >=5 points
       cond3 <- abs(linfs[i] - rinfs[i]) >= 5
 
@@ -171,8 +177,31 @@ acc_max <- function(inds = seq_along(xvals), xvals, yvals, maxes, linfs, rinfs, 
         }
 
       } else {
+        #Narrow peak (inflection points fewer than 5 points apart): a Gaussian through the highest point of the peak and its two
+        #neighbours (a parabola through the logarithms of the three signal values), which is exact on a Gaussian top. It is used when
+        #all three values are positive, the middle one is the highest and the fitted apex is at most 10% above it (within half a
+        #sampling interval of it by construction); otherwise the detected apex is kept
         acc_out[i,c("acc_x", "acc_y")] <- c(xvals[maxes[i]], yvals[maxes[i]])
         acc_out[i,"maxfit"] <- "no_fit"
+        pk_inds <- sort(linfs[i]:rinfs[i])
+        m <- pk_inds[which.max(yvals[pk_inds])]
+        if(length(m) == 1 && m > 1 && m < length(yvals)) {
+          x3 <- xvals[(m - 1):(m + 1)]; y3 <- yvals[(m - 1):(m + 1)]
+          if(all(is.finite(c(x3, y3))) && all(y3 > 0) && y3[2] >= max(y3[c(1, 3)]) && all(diff(x3) > 0) && all(diff(inds[(m - 1):(m + 1)]) == 1)) {
+            l3 <- log(y3)
+            dnm <- (x3[1] - x3[2])*(x3[1] - x3[3])*(x3[2] - x3[3])
+            qa <- (x3[3]*(l3[2] - l3[1]) + x3[2]*(l3[1] - l3[3]) + x3[1]*(l3[3] - l3[2]))/dnm
+            qb <- (x3[3]^2*(l3[1] - l3[2]) + x3[2]^2*(l3[3] - l3[1]) + x3[1]^2*(l3[2] - l3[3]))/dnm
+            qc <- (x3[2]*x3[3]*(x3[2] - x3[3])*l3[1] + x3[3]*x3[1]*(x3[3] - x3[1])*l3[2] + x3[1]*x3[2]*(x3[1] - x3[2])*l3[3])/dnm
+            if(is.finite(qa) && qa < 0) {
+              xv <- -qb/(2*qa); yv <- exp(qc - qb^2/(4*qa))
+              if(is.finite(yv) && xv >= x3[1] && xv <= x3[3] && yv <= 1.1*y3[2]) {
+                acc_out[i,c("acc_x", "acc_y")] <- c(xv, yv)
+                acc_out[i,"maxfit"] <- "3_point_gauss"
+              }
+            }
+          }
+        }
       }
     }
   }

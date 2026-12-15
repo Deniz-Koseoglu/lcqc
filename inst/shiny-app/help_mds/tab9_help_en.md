@@ -18,21 +18,31 @@ deconvolution has been run).
 pop-up window under **Visual Select**; the box itself cannot be typed into. Peaks excluded with Manual Peak Filtering are left out.
 
 **Enter Peak Names**
-: Facilitates entry of comma-separated peak names (**optional**), in the order of the selected peaks. Also available in **Visual Select**.
+: Facilitates entry of peak names (**optional**), separated by **semicolons** (;), in the order of the selected peaks. Commas may be used instead when no name contains a comma (a name such as *1,2-Dichlorobenzene* needs semicolons). Also available in **Visual Select**, which rewrites the names and concentrations for the peaks chosen there.
 If their number differs from the number of selected peaks, the names are ignored (with a warning) and the peaks are labelled "Peak 1", "Peak 2" etc.
+A peak whose name is left empty (e.g. *Uracil;;Anisole*) is labelled "Peak" and its number.
 
 **Enter Peak Concentrations**
 : Facilitates entry of comma-separated peak concentrations (**optional**), in the order of the selected peaks. Also available in
-**Visual Select**. If their number differs from the number of selected peaks, they are ignored (with a warning).
+**Visual Select**. If their number differs from the number of selected peaks, they are ignored (with a warning). A peak whose
+concentration is left empty (e.g. *250,,500*) is listed in the test mix without a concentration.
 
 **Concentration units**
 : Used to specify a text string to use as the concentration unit (e.g. **ppm**).
 <br></br>
 #### Theoretical Plates
 The user may select which theoretical plate metrics to include in the report in this section, and enter a **Specification** for each
-(e.g. **>5000**; the field is enabled when the metric is ticked). Metrics from 4 different methods are available:
-**European Pharmacopoeia (EP)**, **Area-Height (AH)**, **5-Sigma (S5)**, and/or **Exponentially-Modified Gaussian (EMG)**;
-at most **two** of them can be included at a time. Data are taken from module **8. Performance Metrics**.
+(e.g. **>5000**; the field is enabled when the metric is ticked): one value for all peaks, or one value per selected peak separated
+by commas (e.g. **>5000, >8000**); a comma inside a number, as in **>10,000**, is read as a thousands separator.
+Metrics from 5 different methods are available:
+**USP Tangent Width (USP)**, **European Pharmacopoeia (EP)**, **Area-Height (AH)**, **5-Sigma (S5)**, and/or **Exponentially-Modified Gaussian (EMG)**.
+Only **USP** is ticked by default: one plate number is usually enough for a column report. Any number of them can be ticked;
+all five are calculated by default in module **8. Performance Metrics**, from which the data are taken, so another one can be
+added here without going back to that module. A specification is printed only when one is entered. When the observed values and
+their specifications do not fit side by side at a readable size (many metrics with a specification), the specification is printed
+below the observed values, in the same columns: as a last row **Specification** when it is the same for every peak, otherwise as a
+table of its own. A ticked metric without results for the selected peaks is left out; if none of the ticked metrics has results,
+a message says so and no report is made.
 <br></br>
 #### Asymmetry Metrics
 Similarly to the previous section, asymmetry metrics to be included are chosen here, together with their specifications
@@ -44,20 +54,26 @@ The report grows with the number of peaks: the results table continues on the fo
 test mix is printed as wrapped text.
 <br></br>
 #### Column-Specific Metrics
-The checkbox allows optional inclusion of column-specific additional metrics from module **8. Performance Metrics** (if available).
+The checkbox allows optional inclusion of column-specific additional metrics from module **8. Performance Metrics**. It is available
+once any of them has been calculated there; the metrics that were calculated are included.
 <br></br>
 #### Report Content
 This section allows the user to select static information to display in the report, such as the column serial number, mobile phase,
-document number, name of the quality control operator etc. Example placeholders are provided.
+document number, name of the quality control operator etc. The boxes start empty; the grey example text in them is not printed.
+A box left empty is shown as a dash in the report, and an empty operator, shipment phase or document number is left out of the page
+header and footer. Long texts are wrapped, or printed smaller in the header and footer.
 <br></br>
 #### Output Settings
 **Chromatogram Aspect Ratio** (height/width, 0.1-1, default 0.4) and **TPA Plot Aspect Ratio** (default 0.55; shown when
 **Include TPA Plots** is ticked) set the shape of the plots, and **Report Font Size** (8-36 pt, default 10) the size of the body text.
 A custom company logo (in **.PNG** or **.JPG** format) may be uploaded to be displayed in the document header. If no logo is uploaded,
-the LCQC logo is shown. The footer shows the shipment phase and the document number; reports with more than one page are numbered
+the LCQC logo is shown. A large picture (e.g. a photo) is scaled down so that the report file stays small; a logo file that cannot be
+read is left out, with a warning. The footer shows the shipment phase and the document number; reports with more than one page are numbered
 **Page n of N**, and a small note "Generated with LCQC &lt;version&gt;" at the bottom of each page names the LCQC version that made the report.
 <br></br>
 #### Report Generation
 The **Export Directory** defaults to your home folder (on Windows, *Documents*). Another folder can be chosen with **Browse** or
 pasted into the field, and **Reset** returns to the home folder. A folder that does not exist yet is created; it must be writable.
+A folder typed without a drive letter (e.g. *My reports*) is placed in the home folder, never in the program folder; the field then
+shows its full path, and the message after the report is made shows where the file was saved.
 Finally, click **Generate Report**.

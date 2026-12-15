@@ -89,9 +89,8 @@ peak_detect_ui <- function(id, config,i18n) {
               ),
               column(
                 6,
-                # Task 17: range bounds reactive on apex-signal lookup
-                # (sync$peak_detection$outputs$results$Chromatogram at
-                # apex indices from Peak_Extents$ind_finmax).
+                # Task 17: range bounds reactive on peak table pk_ht col
+                # (the heights the Minimum Height filter uses).
                 uiOutput(ns("rej_ht_ui"))
               ),
               column(

@@ -4,27 +4,47 @@
 \alias{noise_calc}
 \title{Get noise value from chromatographic signal}
 \usage{
-noise_calc(sig, sder, sig_thres, sd_thres)
+noise_calc(sig, starts, ends, inf_wd, nwd = 5, min_pts = 10)
 }
 \arguments{
-\item{sig}{Signal \code{numeric} vector.}
+\item{sig}{Signal \code{numeric} vector (unsmoothed).}
 
-\item{sder}{Second derivatives corresponding to \code{sig}, e.g. obtained via \code{\link{chrom_deriv}}.}
+\item{starts, ends}{Indices of the start and end of every peak.}
 
-\item{sig_thres}{A single \code{numeric} value of the signal amplitude limit (from \code{\link{chrom_amplim}}).}
+\item{inf_wd}{Inflection point widths (in points; \code{NA} where unknown) of the peaks that give the typical peak width
+(\code{\link{peakfind}} passes those of the tallest quarter of the peaks, so that small noise peaks do not shorten the stretches).}
 
-\item{sd_thres}{A \code{numeric} vector of length 2 containing \strong{second derivative} peak detection thresholds (from \code{\link{chrom_derlims}}).}
+\item{nwd}{Stretch length in peak widths at half height. Defaults to 5 (the current European Pharmacopoeia asks for at least 5).}
+
+\item{min_pts}{Minimum stretch length in points. Defaults to 10.}
 }
 \value{
-A single \code{numeric} noise value for \code{sig}.
+A single \code{numeric} noise value \code{h} for \code{sig}, with attributes \code{window} (stretch length in points),
+\code{nwin} (number of stretches) and \code{stat} (\code{"median"}, or \code{"step"} when most stretches are flat). \code{NA} when the noise cannot be estimated: no stretch of \code{min_pts} points
+outside the peaks, or a signal without any noise there (e.g. exactly constant).
 }
 \description{
 \strong{This function is not exported}. Part of the \code{\link{chrom_detect}} workflow, not intended for standalone use.
 
-Calculates the noise component of the S/N ratio, e.g. for use in \code{\link{rej_filter}}.
+Calculates the noise component of the S/N ratio as in the European Pharmacopoeia and the USP (S/N = 2H/h): the peak-to-peak
+noise \code{h} of the signal outside the peaks.
+
+Every part of the signal outside all peaks (outside every start-end range) of at least \code{min_pts} points is taken around the
+straight line fitted to it (so that a drift does not count as noise), in pieces of at most 5 times the typical peak width at half
+height (1.18 times the median inflection point width; from the peak extents when no inflection points are known). The pieces are
+joined and cut into stretches of that length, and the median peak-to-peak range over these stretches is taken (the current
+European Pharmacopoeia asks for stretches of at least 5 widths at half height). Joining the pieces lets the short parts between
+the peaks of a crowded chromatogram count too: the few long parts there often hold a small peak that was not detected, which used
+to double \code{h}. The same median is taken once more with a margin of one typical width at half height left out next to each
+peak (the tail of a peak runs on past its end and, in the short parts, raised \code{h} several-fold); \code{h} is the smaller of
+the two, since peak tails and missed peaks can only raise it. When no part of the signal outside the peaks is 5 widths long, the longest part (at least \code{min_pts}
+points) gives the stretch length. A signal recorded in steps coarser than its noise (most neighbouring points outside the peaks are
+equal, and the changes are whole multiples of the smallest one) is flat over most stretches: \code{h} is then one recording step (the smallest change between neighbouring points outside
+the peaks), the smallest noise such a signal can show (the mean over the stretches, used before, gave an arbitrary value). A
+stretch length does not depend on the sampling rate in time,
+so neither does the noise. The value should be computed from the unsmoothed signal (smoothing removes noise).
 }
 \seealso{
-\code{\link{chrom_detect}}, \code{\link{peakfind}}, \code{\link{rej_filter}}, \code{\link{chrom_derlims}},
-\code{\link{chrom_deriv}}
+\code{\link{chrom_detect}}, \code{\link{peakfind}}, \code{\link{rej_filter}}
 }
 \keyword{internal}

@@ -207,6 +207,13 @@ test_that("App starts and displays main UI elements", {
     grepl("File Data Import|Baseline Correction|main_tabs", html, ignore.case = TRUE),
     info = "App should display tab navigation"
   )
+
+  # Page title; no chromatogram loaded yet (the desktop window reads this flag before it closes);
+  # help icons do not pile up click handlers (one delegated handler opens the help)
+  expect_equal(app$get_js("document.title"), "LCQC")
+  expect_false(app$get_js("window.lcqcHasData"))
+  expect_true(app$get_js(paste0("$('.shinyhelper-icon').toArray().every(function(i) {",
+                                "var e = $._data(i, 'events'); return !(e && e.click && e.click.length > 1); })")))
 })
 
 test_that("Tab navigation works correctly", {

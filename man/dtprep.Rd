@@ -10,7 +10,9 @@ dtprep(input, vars = "auto", crit_w = "auto")
 \item{input}{The output of function \code{\link{chrom_detect}}.}
 
 \item{vars}{Either \code{"auto"} (default) or a \code{character} vector of length 3 specifying the column names of
-retention time, signal, and second derivative data in \code{input} (in that order).}
+retention time, signal, and second derivative data in \code{input} (in that order). With \code{"auto"}, the columns are
+chosen by name: the retention time (first column), the baseline-corrected signal (e.g. \code{Signal_none}) and the
+smoothed second derivative (\code{SDs_smooth}).}
 
 \item{crit_w}{Critical width parameter to use for baseline construction via \code{\link{fastchrom_bline}}.}
 }

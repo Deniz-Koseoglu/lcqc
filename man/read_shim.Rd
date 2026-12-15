@@ -45,7 +45,9 @@ Only valid when \code{mode = "gcms"}. \code{TRUE} by default.}
 \item{sep, decsep}{A single \code{character} indicating the \strong{column} and \strong{decimal} (\code{"decsep"}) separator
 of input ASCII files. The default value \code{"auto"} attempts to determine this automatically: the decimal separator
 is a comma when one of the first five data lines of the chromatogram contains one (possible only when columns are not
-separated by commas), and a point otherwise.}
+separated by commas), and a point otherwise. \code{"\\t"} or \code{"tab"} stand for a tab. A separator that does not
+fit the file (e.g. \code{sep = ","} for a tab-separated export, or \code{decsep = ","} for numbers with a decimal
+point) stops with an error of class \code{lcqc_read_settings} that says which setting to change.}
 
 \item{fix_names}{A \code{logical} specifying whether column names should be made syntactically correct (\code{TRUE} by default).}
 
@@ -63,7 +65,8 @@ universal column names to assign for all function output and corresponding to th
 peak number, retention time, start time, end time, area, height, area/height ratio, and compound name.}
 
 \item{trange}{Either \code{NA} (default) or a \code{numeric} vector of length \strong{1} or \strong{2} specifying
-the \strong{lower} and/or \strong{upper} retention time limit(s) used to truncate the chromatogram and peak table.}
+the \strong{lower} and/or \strong{upper} retention time limit(s) used to truncate the chromatogram and peak table
+(and the peak names). A missing limit (e.g. \code{c(NA, 5)}) leaves that side open.}
 
 \item{...}{Further arguments passed to \code{\link{read_shim_bin}} when \code{file} is a Shimadzu binary file
 (e.g. \code{wavelengths}, \code{bw}, or \code{mz}). For ASCII files these arguments are ignored with a warning;
@@ -87,9 +90,21 @@ and MS similarity search table. Modified and extended from function
 Native Shimadzu binary files (\code{.lcd}, \code{.gcd}, \code{.qgd}) are recognised automatically and
 decoded by \code{\link{read_shim_bin}}; \code{mode} is then determined from the file contents. ASCII exports saved as
 UTF-16 (Unicode) text are converted to UTF-8 before parsing. Exports re-saved by a spreadsheet program, whose lines
-are padded with column separators, are read with the padding removed. Peak and similarity table text that is not
-valid UTF-8 (an export with non-ASCII characters, such as MS library compound names, saved in the ANSI code page of
-the instrument computer) is decoded from the ANSI code page of this computer.
+are padded with column separators, are read with the padding removed. An export that is not valid UTF-8 (one with
+non-ASCII characters, such as sample, operator or compound names, saved in the ANSI code page of the instrument
+computer) is decoded from the ANSI code page of this computer, metadata and table text included; on a computer with
+the Western European, Turkish or Cyrillic code page, text that looks Turkish or Cyrillic is decoded from the Turkish
+(CP1254) or Cyrillic (CP1251) code page instead. Fields are not
+taken as quoted unless they start with a quote (so a name such as \verb{6"-malonyl} keeps its quote), and a
+chromatogram may hold repeated retention times. A metadata value may contain square brackets; only lines that are
+a section heading as a whole (e.g. \code{[Sample Information]}) are left out. When an LC section header names more
+than one wavelength (e.g. excitation and emission of a fluorescence detector), the first one names the
+chromatogram.
+
+Peak table columns whose export name ends in \code{\%} (e.g. GC-MS \code{"Area\%"}, LC \code{"Conc. \%"}) are
+named \code{<name>_Percent} (\code{Area_Percent}, \code{Conc_Percent}); \code{Area_Percent} is calculated from the
+areas when the export has no such column (an LC \code{"Area Ratio"} column, kept with \code{fil_cols = FALSE}, is
+\code{AreaRatio}).
 
 Each chromatogram section gives exactly the number of data points stated in its \code{"# of Points"} line. An
 export that was cut short (for example by an interrupted copy), so that it ends in its header sections, inside the

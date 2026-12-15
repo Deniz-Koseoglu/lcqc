@@ -16,7 +16,9 @@ under **Assets**:
 Ignore everything else in the list, including *Source code (zip)*, *Source code (tar.gz)* and the
 `sources` file. Those are for programmers and will not start the app.
 
-**You need:** Windows 10 or 11 (64-bit) and about 500 MB of free disk space.
+**You need:** Windows 11, or Windows 10 version 1903 (May 2019 Update) or later, 64-bit, and about 500 MB of
+free disk space. On older Windows 10 versions LCQC may show or read some characters wrongly (for example in
+file names, or Russian and Turkish text).
 
 ## Install
 
@@ -57,6 +59,9 @@ the folder.
 * **Run the self-test.** It checks every part of the app and reports what passed and what failed. If you
   chose the Start menu shortcut during setup, open the Start menu and pick *LCQC self-test*
   (*LCQC sistem testi* in Turkish, *LCQC — самодиагностика* in Russian).
+* **"The LCQC window is not responding."** A large plot (for example of a long GC run) can keep the window
+  busy for a while. Click **Wait**: nothing is lost, and the message closes by itself when the window is
+  ready again.
 * **The app opens in your web browser instead of its own window.** This is normal on some Windows 10 PCs
   that lack a Microsoft component the app window needs. LCQC works the same way, with two differences:
   files you download from the app go to your browser's Downloads folder instead of asking where to save,

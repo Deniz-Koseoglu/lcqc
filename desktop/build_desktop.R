@@ -40,7 +40,8 @@
 #   stage/LCQC/                    the app folder (LCQC.exe + WebView2 DLLs + R/ + app/)
 #   LCQC-<ver>-win64-setup.exe     per-user installer (no admin rights needed)   [needs Inno Setup 6]
 #   LCQC-<ver>-win64-portable.zip  unzip anywhere and double-click LCQC.exe
-#   LCQC-<ver>-packages.csv        manifest of the bundled R packages (also app\packages.csv)
+#   LCQC-<ver>-packages.csv        manifest of the bundled R packages (also app\packages.csv), without this PC's
+#                                  folders (the full one stays in cache\LCQC-<ver>-packages-full.csv)
 #   library-<ver>/                 only with --freeze
 #
 # Memory: this script is mostly file copying. The two tests each start ONE R session that loads the app
@@ -552,16 +553,19 @@ exit 0)---", sign_ps1)
   manifest$RemoteSha[manifest$Package == "lcqc"] <- commit
   mf_file <- file.path(out_dir, sprintf("LCQC-%s-packages.csv", version))
   mf_prev <- setdiff(list.files(out_dir, "^LCQC-.*-packages\\.csv$", full.names = TRUE), mf_file)
-  utils::write.csv(manifest, mf_file, row.names = FALSE, fileEncoding = "UTF-8")
-  # The shipped copy names only the KIND of library each package came from: full paths would publish the build
-  # PC's user name and folder layout.
+  # The full table, with the library folders of this PC, stays in cache\ (never published; --freeze copies it).
+  mf_full <- file.path(cache, sprintf("LCQC-%s-packages-full.csv", version))
+  utils::write.csv(manifest, mf_full, row.names = FALSE, fileEncoding = "UTF-8")
+  # The published copies (<out>\LCQC-<ver>-packages.csv, a release file, and app\packages.csv) name only the KIND
+  # of library each package came from: full paths would publish the build PC's user name and folder layout.
   shipped <- manifest
   shipped$LibPath <- vapply(mf_lib, function(l) {
     if (tolower(l) == tolower(np(.Library))) "R home" else if (!is.null(lib_dir) && tolower(l) == tolower(lib_dir)) "--library"
     else if (startsWith(l, "(")) l else "user/site library"
   }, "", USE.NAMES = FALSE)
+  utils::write.csv(shipped, mf_file, row.names = FALSE, fileEncoding = "UTF-8")
   utils::write.csv(shipped, file.path(stage, "app", "packages.csv"), row.names = FALSE, fileEncoding = "UTF-8")
-  info(nrow(manifest), " packages listed in ", mf_file, " (and app\\packages.csv)")
+  info(nrow(manifest), " packages listed in ", mf_file, " and app\\packages.csv (with this PC's library paths: ", mf_full, ")")
   if (length(mf_prev)) {
     pf <- mf_prev[which.max(file.info(mf_prev)$mtime)]
     old <- tryCatch(utils::read.csv(pf, colClasses = "character", na.strings = character(), fileEncoding = "UTF-8"),
@@ -620,6 +624,9 @@ exit 0)---", sign_ps1)
   writeLines(c(
     sprintf("LCQC %s for Windows", version),
     sprintf("Version %s, build %s (source commit %s)", version, format(Sys.Date()), commit),
+    "",
+    "Needs Windows 11, or Windows 10 version 1903 (May 2019 Update) or later (64-bit).",
+    "(On older Windows 10 versions LCQC may show or read some characters wrongly, e.g. in file names.)",
     "",
     "Start: double-click LCQC.exe (or the Start-menu / desktop shortcut).",
     "The first start after installation can take a few minutes while Windows scans the new files; later starts are much faster.",
@@ -856,7 +863,7 @@ exit 0)---", sign_ps1)
       src <- np(find.package(p, lib.loc = ip[p, "LibPath"]))
       robocopy(src, file.path(freeze_dir, p), exclude_dirs = file.path(src, prune))
     }
-    file.copy(mf_file, file.path(freeze_dir, "packages.csv"), overwrite = TRUE)
+    file.copy(mf_full, file.path(freeze_dir, "packages.csv"), overwrite = TRUE)
     info(sprintf("%d packages (%.0f MB) + packages.csv. To bundle exactly these again later:", length(fz), dir_mb(freeze_dir)))
     info("    Rscript desktop/build_desktop.R --library=", freeze_dir)
   }

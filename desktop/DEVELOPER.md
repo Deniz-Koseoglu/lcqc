@@ -47,7 +47,7 @@ Output goes to `<drive>:\LCQC-desktop-build\` (`--out=` to change it; keep the p
 |---|---|
 | `LCQC-<ver>-win64-setup.exe` | the installer to publish |
 | `LCQC-<ver>-win64-portable.zip` | no-install version: unzip, double-click `LCQC.exe` |
-| `LCQC-<ver>-packages.csv` | manifest of every bundled R package (version, build, source); also in the app as `app\packages.csv` |
+| `LCQC-<ver>-packages.csv` | manifest of every bundled R package (version, build, source); also in the app as `app\packages.csv`. It names only the kind of library each package came from; the copy with this PC's folders stays in `cache\LCQC-<ver>-packages-full.csv` (not for publishing) |
 | `stage\LCQC\` | the unpacked app folder |
 | `library-<ver>\` | only with `--freeze`: the bundled packages, for rebuilding this release |
 | `sources\` | only with `--sources`: source code of R, every bundled package and lcqc |
@@ -85,9 +85,10 @@ dependency, which the build reports.
   * `LCQC.exe --selftest` runs `app/selftest.R`: the bundled library only, Shimadzu `.lcd`/`.gcd`/`.qgd`
     and ANDI `.cdf` import, the processing pipeline (detection, integration, plates, symmetry,
     resolution), a PDF report with the built-in engine, the app loading and every module initialising in
-    a mock session, and that none of this wrote anything into the installed package folder. Errors that
+    a mock session, and that none of this wrote anything into the installed package folder. An error that
+    closes the mock session (a module failing at start-up) fails the check, with its message. Warnings that
     only appear in the mock session are reported as `[WARN]`: a mock session lacks the browser's input
-    values.
+    values. If R cannot start at all, the dialog says why (the error or R's exit code and last log lines).
 
 If a test fails, the build stops and prints the log path. Users can run the same self-test from the Start
 menu (*LCQC self-test*, created with the Start menu shortcut) or as `LCQC.exe --selftest`, which helps with
@@ -149,13 +150,35 @@ Keep the `AppId` in `LCQC.iss` unchanged forever. It is how an update finds the 
    app, even though it listens on a local port. It does not shield the app from programs running as the
    same Windows user: they could read the key from `%LOCALAPPDATA%\LCQC\desktop\port.txt` (and can read the
    user's files anyway).
-5. **Quitting.** Closing the window stops R at once, through `/__lcqc/quit`. In window mode R's own idle
-   stop is only a safety net, for a launcher that was killed: it fires 10 minutes after the page lost its
-   connection (`LCQC_IDLE_GRACE=600`). In browser mode, R stops 20 s after the last tab closes, so a reload
-   does not kill it. If the app hits an unexpected error, that session ends, but R stays up for 10 minutes
-   so the user can reload. R also stops if no window connects within 15 minutes. Starting LCQC again while
-   it runs brings the existing window to the front.
-6. **Update check.** At most once a day, the launcher asks `api.github.com` whether a newer LCQC release
+5. **Quitting.** Closing the window stops R at once, through `/__lcqc/quit`. If the page reports loaded
+   data (the app sets `window.lcqcHasData = true` once a chromatogram is loaded), the window first asks
+   whether to quit; a page that does not answer within 1.5 s (busy, or an older app) is closed without
+   asking. R runs in a Windows job object held by the launcher (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`), so R
+   and everything it starts (the tab 6 deconvolution worker) end with `LCQC.exe` however it ends: Task
+   Manager, a crash, sign-out. Nothing is left running to lock the program folder. When Windows asks
+   whether it may shut down (`WM_QUERYENDSESSION`) LCQC agrees but changes nothing; R is stopped only when
+   the session really ends (`WM_ENDSESSION`), so a cancelled shutdown leaves the work as it was (the app
+   window, the browser-mode start-up window and the self-test window all handle it this way). In window
+   mode R's own idle stop is only a safety net: it fires 10 minutes after the page lost its connection
+   (`LCQC_IDLE_GRACE=600`). In browser mode, R stops 20 s after the last tab closes, so a reload does not
+   kill it. If the app hits an unexpected error, that session ends, but R stays up for 10 minutes so the
+   user can reload. R also stops if no window connects within 15 minutes. Starting LCQC again while it runs
+   brings the existing window to the front (or its final error message, if it is showing one).
+6. **Keeping the work.** A reload would start a new, empty session. While the page is connected to R, the
+   window ignores the reload keys (F5, Ctrl+R, Ctrl+F5, Shift+F5, Ctrl+Shift+R; copy/paste, find, zoom and
+   printing still work) and refuses any reload of the app page; it has no *Reload* in its right-click menu.
+   Then only the launcher's own *Reload* button (offered after a problem) reloads. A page that has lost its
+   session (e.g. its problem dialog was closed with the title-bar X) reloads with the keys again. A page that stops responding
+   (usually busy, e.g. drawing a plot of a long GC run) gets a dialog with **Wait** as the default, next to
+   Reload / Show log file / Quit; it closes by itself when the page answers again and asks again after
+   30 s if not. A page that loses its connection without an app error (Shiny would only grey it) gets the
+   Reload / Show log file / Quit dialog after 3 s. New windows of the app itself (middle-click on a tab
+   heading, `window.open`) are not opened; links to other sites open in the default browser.
+7. **Temporary folder.** R refuses a temporary folder whose path contains a space unless the folder has a
+   short (8.3) name without one. On PCs without short names (e.g. a user name with a space) the launcher
+   points `TMPDIR` to `%LOCALAPPDATA%\LCQC\desktop\tmp`, or, if that path has a space too, to
+   `C:\ProgramData\LCQC\tmp\<user SID>` (created readable by that user only).
+8. **Update check.** At most once a day, the launcher asks `api.github.com` whether a newer LCQC release
    exists. The request carries only the app version (in the User-Agent); like any web request it shows
    GitHub the PC's IP address. A newer version shows a notice with a download link. Nothing is downloaded
    or installed automatically. Switch it off in the window menu or with `LCQC_NO_UPDATE_CHECK=1`; builds
@@ -165,7 +188,15 @@ Logs: `%LOCALAPPDATA%\LCQC\desktop\logs`. The app writes nothing into its own fo
 this): the merged translation file goes to R's temp folder, and reports, exports and method files go where
 the user chooses (the home/Documents folder by default).
 
+For debugging, set `LCQC_DEV=true` before starting the app to switch on Shiny's reactive log (reactlog; it
+costs a few MB of memory per analysed file, so it is off in releases).
+
 ## Installing
+
+Supported: Windows 10 version 1903 (May 2019 Update) or later and Windows 11, 64-bit. R uses UTF-8 only from
+Windows 10 version 1903 on; on older builds (e.g. Windows 10 LTSC 2019, version 1809) it runs in the ANSI
+code page, so file names and text outside that code page can come out wrong. The installer warns about this
+and lets the user go on (silent installs only log it); the launcher logs the Windows build.
 
 The installer installs per user by default: no admin rights, no UAC prompt.
 

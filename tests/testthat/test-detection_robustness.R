@@ -262,14 +262,16 @@ test_that("Noisy ramps give peaks or a plain message (A18: inf_refine got a logi
   }
 })
 
-test_that("A window whose signal lies entirely below zero stops with a plain message (A18: grp_pks on no peaks)", {
+test_that("A window whose signal lies entirely below zero gives its peaks, as on a zero baseline (A18: grp_pks on no peaks)", {
+  #(this window used to stop with a plain message, because peaks whose top lies below zero were removed: a real peak is now kept
+  #whatever the signal level, as detection should not depend on a signal offset; only peaks within the noise are removed there)
   set.seed(7)
   t <- seq(0, 10, by = 0.01)
   y <- fix3_gauss(t, 3, 0.08, 1000) + fix3_gauss(t, 5, 0.1, 600) + fix3_gauss(t, 7.5, 0.12, 300) + rnorm(length(t), 0, 2) - 5000
   ch <- data.frame(Time = t, Signal = y)
   for(r in list(fix3_run(chrom_detect(ch, plotset = "none")), fix3_run(fix3_app(ch)))) {
-    expect_s3_class(r, "lcqc_detect_error")
-    expect_match(fix3_msg(r), "below zero", fixed = TRUE)
+    expect_false(inherits(r, "error"))
+    if(!inherits(r, "error")) expect_true(all(sapply(c(3, 5, 7.5), function(a) any(abs(r$results$Peak_Extents$rt_finmax - a) < 0.05))))
   }
   #The same trace on a zero baseline gives the three peaks
   r0 <- fix3_run(chrom_detect(data.frame(Time = t, Signal = y + 5000), plotset = "none"))
@@ -522,8 +524,8 @@ test_that("Short windows with the app's z-score settings give peaks or a plain m
 fix4p_partial <- function(keep) {
   real <- lcqc::chrom_derlims
   calls <- list()
-  wrap <- function(x, y = NULL, fder, sder, method = "ncore", outs = "iqr", sens = c(3, 1)) {
-    r <- real(x = x, y = y, fder = fder, sder = sder, method = method, outs = outs, sens = sens)
+  wrap <- function(x, y = NULL, fder, sder, method = "ncore", outs = "iqr", sens = c(3, 1), zeros = TRUE) {
+    r <- real(x = x, y = y, fder = fder, sder = sder, method = method, outs = outs, sens = sens, zeros = zeros)
     if(NROW(x) > 0) {
       drop <- setdiff(c("FD", "SD"), keep)
       r[[keep]] <- r[[keep]] / 10
@@ -589,14 +591,15 @@ test_that("Max Plot of a LabSolutions sample file: the fallback no longer adds b
 })
 
 #--- A20 ---------------------------------------------------------------------------------------------------------
-test_that("The width/area filter message names a negative baseline when peaks with a top below zero were dropped (A20)", {
+test_that("The width/area filter message after real peaks with a top below zero (A20)", {
   t <- seq(0, 10, by = 0.01)
   set.seed(2)
   neg <- data.frame(Time = t, Signal = -1000 + fix4p_gauss(t, 2, 0.08, 400) + fix4p_gauss(t, 4, 0.08, 500) +
                       fix4p_gauss(t, 6, 0.1, 3000) + rnorm(length(t), 0, 2))
-  newmsg <- paste0("The peak filters (height, S/N, width and area) removed the peaks that were left after the peaks whose tops lie below zero ",
-                   "signal were dropped. If the baseline is below zero, apply a baseline correction; otherwise lower the filter ",
-                   "thresholds (or switch them off). Then run peak detection again.")
+  #(the two peaks whose top lies below zero are 100 times the noise: they are now kept, as detection does not depend on a signal offset,
+  #and removed by the width filter like the others, so the message is the plain filter message; the message naming a negative
+  #baseline is left for peaks below zero that do not rise above the noise)
+  newmsg <- "The peak filters (height, S/N, width and area) removed all peaks. Lower these thresholds (or switch them off) and run peak detection again."
   for(r in list(fix4p_run(chrom_detect(neg, rej = c(wd = 1e6, pa = NA, sn = NA, ht = NA), plotset = "none")),
                 fix4p_run(fix4p_app(neg, rej = c(wd = 1e6, pa = NA, sn = NA, ht = NA))))) {
     expect_s3_class(r, "lcqc_detect_error")
@@ -615,14 +618,40 @@ test_that("The width/area filter message names a negative baseline when peaks wi
 # --- a kept peak takes over the boundary of a rejected shoulder -----------------------------------------------
 
 test_that("a peak whose front shoulder is rejected by the width filter starts at the shoulder's start, not on its own flank", {
-  d <- lcqc::exlc1
+  #(a synthetic peak with a narrow fused front peak, removed by a width filter (in data points) between the two widths: the bundled example used
+  #before no longer has a front shoulder that the automatic width filter rejects)
+  set.seed(3); t <- seq(0, 10, by = 1/600)
+  d <- data.frame(Time = t, Signal = fix4p_gauss(t, 5, 0.05, 1000) + fix4p_gauss(t, 4.85, 0.012, 200) + fix4p_gauss(t, 2, 0.05, 300) +
+                    fix4p_gauss(t, 8, 0.05, 400) + rnorm(length(t)))
   q <- function(expr) suppressWarnings(suppressMessages({ out <- NULL; invisible(utils::capture.output(out <- expr)); out }))
-  det <- q(chrom_detect(d, vars = colnames(d)[1:2], plotset = "none"))          #default: automatic width filter
+  det <- q(chrom_detect(d, vars = colnames(d)[1:2], plotset = "none", rej = c(wd = 30, pa = NA, sn = NA, ht = NA)))
   all <- q(chrom_detect(d, vars = colnames(d)[1:2], plotset = "none", rej = c(wd = NA, pa = NA, sn = NA, ht = NA)))
   pe <- det$results$Peak_Extents; pa <- all$results$Peak_Extents
-  k <- which.min(abs(pe$rt_finmax - 16.72)); ka <- which.min(abs(pa$rt_finmax - 16.72))
-  skip_if(nrow(pa) <= nrow(pe) || pa$ptype[ka - 1] != "S", "the example no longer has a rejected front shoulder")
+  k <- which.min(abs(pe$rt_finmax - 5)); ka <- which.min(abs(pa$rt_finmax - 5))
+  expect_equal(nrow(pa), nrow(pe) + 1)
+  expect_true(pa$ptype[ka - 1] %in% c("S", "F"))
   expect_equal(pe$rt_starts[k], pa$rt_starts[ka - 1])                            #the shoulder's start
   expect_lt(d[[2]][pe$ind_starts[k]], 0.05 * d[[2]][pe$ind_finmax[k]])            #on the baseline, not on the flank
   expect_equal(pe$rt_ends[k], pa$rt_ends[ka])                                    #the other boundary is unchanged
+})
+
+# --- a shoulder on the tail of the last peak group is kept as a shoulder --------------------------------------
+
+test_that("a 45 % tail shoulder of the last peak group is typed S like the same shoulder in the earlier groups, not merged", {
+  #(its neighbour's ApexTrack end fell on the shoulder's inflection point: the shoulder, without a top of its own, was typed B and
+  #then merged into its neighbour as no real peak, while the same shoulder in the earlier groups was listed as S)
+  #(2.3 sigma apart: at the start of this fix the last group's shoulder was lost on 4 of 4 seeds, the others were S)
+  set.seed(1)
+  t <- seq(0, 11, by = 1/600)
+  mu <- c(2, 2.069, 5, 5.069, 8, 8.069)
+  y <- rowSums(sapply(seq_along(mu), function(i) fix4p_gauss(t, mu[i], 0.03, c(1000, 450)[(i - 1) %% 2 + 1])))
+  res <- fix4p_run(fix4p_app(data.frame(Time = t, Signal = y + rnorm(length(t)))))
+  expect_false(inherits(res, "error"))
+  pe <- res$results$Peak_Extents
+  for(m in mu[c(2, 4, 6)]) {
+    k <- which.min(abs(pe$rt_finmax - m))
+    expect_lt(abs(pe$rt_finmax[k] - m), 0.02)
+    expect_identical(pe$ptype[k], "S")
+    expect_identical(pe$ind_starts[k], pe$ind_ends[k - 1])
+  }
 })

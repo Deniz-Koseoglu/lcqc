@@ -39,6 +39,16 @@
       "en": "Export",
       "tr": "Dışa Aktar",
       "ru": "Экспорт"
+    },
+    {
+      "en": "The results are saved in a new folder named with the date and time: the numbers in the tab-separated text file LCQC_Results.tab (with a point '.' as the decimal separator), the plots as PNG or PDF files.",
+      "tr": "Sonuçlar, tarih ve saatle adlandırılan yeni bir klasöre kaydedilir: sayılar sekmeyle ayrılmış LCQC_Results.tab metin dosyasına (ondalık ayırıcı olarak nokta '.' ile), grafikler PNG veya PDF dosyaları olarak.",
+      "ru": "Результаты сохраняются в новую папку, названную по дате и времени: числа — в текстовый файл LCQC_Results.tab с разделителем табуляцией (десятичный разделитель — точка '.'), графики — в файлы PNG или PDF."
+    },
+    {
+      "en": "To open LCQC_Results.tab in Excel: File > Open, show 'All Files', choose the file, then in the Text Import Wizard choose 'Delimited' and 'Tab'; under 'Advanced...' set the decimal separator to '.' so that numbers are not read as dates or text.",
+      "tr": "LCQC_Results.tab dosyasını Excel'de açmak için: Dosya > Aç, 'Tüm Dosyalar'ı gösterin, dosyayı seçin, ardından Metin Alma Sihirbazı'nda 'Sınırlandırılmış' ve 'Sekme'yi seçin; 'Gelişmiş...' altında ondalık ayırıcıyı '.' olarak ayarlayın; böylece sayılar tarih veya metin olarak okunmaz.",
+      "ru": "Чтобы открыть LCQC_Results.tab в Excel: Файл > Открыть, выберите «Все файлы», выберите файл, затем в мастере импорта текста выберите «с разделителями» и «знак табуляции»; в разделе «Подробнее...» укажите десятичный разделитель «.», чтобы числа не читались как даты или текст."
     }
   ]
 }

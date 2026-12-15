@@ -17,73 +17,96 @@ library(fs)
 library(shinyhelper)
 library(waiter)
 
+# The app's R files are saved in UTF-8 (labels with degree and micro signs, Russian and Turkish words). Where R does
+# not run in UTF-8 (Windows 10 before version 1903), source() reads them in the Windows code page: these labels come
+# out garbled, so their translations are no longer found, and a character the code page lacks stops the app. They
+# are therefore read as UTF-8, as Shiny reads app.R itself. (source(encoding = "UTF-8") is not enough: it converts
+# the text to the code page.) A helper file that a module file sources itself is read the same way, but only when
+# that source() call stands on its own at the top level of the module file (test-shiny-syntax.R checks this).
+# Line numbers are kept for debugging when R keeps them (option keep.source, as in an interactive session).
+source_utf8 <- function(file) {
+  lines <- readLines(file, encoding = "UTF-8", warn = FALSE)
+  keep <- isTRUE(getOption("keep.source"))
+  exprs <- parse(text = lines, srcfile = if (keep) srcfilecopy(file, lines) else file, keep.source = keep, encoding = "UTF-8")
+  for (e in exprs) {
+    if (is.call(e) && (identical(e[[1]], as.name("source")) || identical(e[[1]], quote(base::source)))) {
+      source_utf8(eval(match.call(base::source, e)$file, globalenv()))
+    } else {
+      eval(e, globalenv())
+    }
+  }
+  invisible(NULL)
+}
+
 # Source server and UI module files
-source(system.file("shiny-app", "server_modules", "tab1_infile_read_server.R", package = "lcqc"))
-source(system.file("shiny-app", "server_modules", "tab2_baseline_correction_server.R", package = "lcqc"))
-source(system.file("shiny-app", "server_modules", "tab3_smoothing_server.R", package = "lcqc"))
-source(system.file("shiny-app", "server_modules", "tab4_peak_detect_server.R", package = "lcqc"))
-source(system.file("shiny-app", "server_modules", "tab5_integration_server.R", package = "lcqc"))
-source(system.file("shiny-app", "server_modules", "tab6_deconvolution_server.R", package = "lcqc"))
-source(system.file("shiny-app", "server_modules", "tab7_peak_symmetry_server.R", package = "lcqc"))
-source(system.file("shiny-app", "server_modules", "tab8_performance_metrics_server.R", package = "lcqc"))
-source(system.file("shiny-app", "server_modules", "tab9_report_server.R", package = "lcqc"))
-source(system.file("shiny-app", "server_modules", "export_server.R", package = "lcqc"))
-source(system.file("shiny-app", "ui_modules", "status_bar_ui.R", package = "lcqc"))
-source(system.file("shiny-app", "ui_modules", "settings_modal_ui.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "server_modules", "tab1_infile_read_server.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "server_modules", "tab2_baseline_correction_server.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "server_modules", "tab3_smoothing_server.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "server_modules", "tab4_peak_detect_server.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "server_modules", "tab5_integration_server.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "server_modules", "tab6_deconvolution_server.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "server_modules", "tab7_peak_symmetry_server.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "server_modules", "tab8_performance_metrics_server.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "server_modules", "tab9_report_server.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "server_modules", "export_server.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "ui_modules", "status_bar_ui.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "ui_modules", "settings_modal_ui.R", package = "lcqc"))
 
 
-source(system.file("shiny-app", "ui_modules", "tab1_infile_read_ui.R", package = "lcqc"))
-source(system.file("shiny-app", "ui_modules", "tab2_baseline_correction_ui.R", package = "lcqc"))
-source(system.file("shiny-app", "ui_modules", "tab3_smoothing_ui.R", package = "lcqc"))
-source(system.file("shiny-app", "ui_modules", "tab4_peak_detect_ui.R", package = "lcqc"))
-source(system.file("shiny-app", "ui_modules", "tab5_integration_ui.R", package = "lcqc"))
-source(system.file("shiny-app", "ui_modules", "tab6_deconvolution_ui.R", package = "lcqc"))
-source(system.file("shiny-app", "ui_modules", "tab7_peak_symmetry_ui.R", package = "lcqc"))
-source(system.file("shiny-app", "ui_modules", "tab8_performance_metrics_ui.R", package = "lcqc"))
-source(system.file("shiny-app", "ui_modules", "tab9_report_ui.R", package = "lcqc"))
-source(system.file("shiny-app", "ui_modules", "export_modal_ui.R", package = "lcqc"))
-source(system.file("shiny-app", "server_modules", "status_bar_server.R", package = "lcqc"))
-source(system.file("shiny-app", "server_modules", "settings_server.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "ui_modules", "tab1_infile_read_ui.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "ui_modules", "tab2_baseline_correction_ui.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "ui_modules", "tab3_smoothing_ui.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "ui_modules", "tab4_peak_detect_ui.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "ui_modules", "tab5_integration_ui.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "ui_modules", "tab6_deconvolution_ui.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "ui_modules", "tab7_peak_symmetry_ui.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "ui_modules", "tab8_performance_metrics_ui.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "ui_modules", "tab9_report_ui.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "ui_modules", "export_modal_ui.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "server_modules", "status_bar_server.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "server_modules", "settings_server.R", package = "lcqc"))
 
 
-source(system.file("shiny-app", "utils", "data_loading.R", package = "lcqc"))
-source(system.file("shiny-app", "utils", "helper.R", package = "lcqc"))
-source(system.file("shiny-app", "utils", "info_translator.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "utils", "data_loading.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "utils", "helper.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "utils", "info_translator.R", package = "lcqc"))
 # Shared tag utilities (flatten_tag_text, safe_tag_text, %||%). Used by
 # input_help.R, range_badges.R, peak_indices_badge.R, and other utilities
 # that need to convert i18n-wrapped tags to plain text.
-source(system.file("shiny-app", "utils", "tag_utils.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "utils", "tag_utils.R", package = "lcqc"))
 # Shared live range-check helper (task 7 onward — used by smoothing tab,
 # peak detection tab, integration tab, performance metrics tab, reporting
 # tab). Provides range_badge_input() and register_range_check().
-source(system.file("shiny-app", "utils", "range_badges.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "utils", "range_badges.R", package = "lcqc"))
 # Shared peak-picker modal helper. Used by Peak Symmetry (tab 7),
 # Performance Metrics (tab 8), and Reporting (tab 9). Consolidates 5
 # near-identical modal implementations into one parameterized function.
-source(system.file("shiny-app", "utils", "peak_picker_modal.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "utils", "peak_picker_modal.R", package = "lcqc"))
 # Shared peak-indices badge helper. Provides peak_indices_input() and
 # register_peak_indices_badge() — wraps the "1–N (X left)" countdown
 # badge first developed for the Reporting tab and now reused across
 # Peak Symmetry (tab 7) and Performance Metrics (tab 8) for any
 # comma-separated peak-index textInput.
-source(system.file("shiny-app", "utils", "peak_indices_badge.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "utils", "peak_indices_badge.R", package = "lcqc"))
+# Run-time estimate of a deconvolution (tab 6).
+source_utf8(system.file("shiny-app", "utils", "decon_time.R", package = "lcqc"))
 
 # Shared empty-state placeholder for output panels (the "Output data
 # will appear here" component shown before any data has been
 # generated for that tab). Pattern adapted from supeRcrit.
-source(system.file("shiny-app", "utils", "empty_state.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "utils", "empty_state.R", package = "lcqc"))
 
 # Per-field blue help icons (task 3): a tiny SVG `?` circle that, on
 # click, opens a Bootstrap modal whose body is read live from the
 # icon's hidden i18n payload spans. The modal trigger handler is
 # defined in app.R's tags$head JS block ("lcqc-input-help-handler").
-source(system.file("shiny-app", "utils", "input_help.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "utils", "input_help.R", package = "lcqc"))
 # Consolidated helper for registering help button outputs across server modules.
-source(system.file("shiny-app", "utils", "help_buttons.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "utils", "help_buttons.R", package = "lcqc"))
 
-source(system.file("shiny-app", "intro", "general_intro.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "intro", "general_intro.R", package = "lcqc"))
 sapply(paste0("tab", 1:9, "_intro.R"), function(file) {
-  source(system.file("shiny-app", "intro", file, package = "lcqc"))
+  source_utf8(system.file("shiny-app", "intro", file, package = "lcqc"))
 })
 
 
@@ -128,12 +151,16 @@ if (!is.null(config)) {
   config$rpr$expath <- normalizePath("~")
 }
 
-options(shiny.reactlog = TRUE)
+# Shiny's reactive log (reactlog) records every reactive event of a session in memory: a few MB more for each
+# analysed file, never freed. It is only for developing the app, so it is on only when the environment variable
+# LCQC_DEV is set to true.
+if (tolower(Sys.getenv("LCQC_DEV")) %in% c("true", "1", "yes")) options(shiny.reactlog = TRUE)
 # Shiny rejects uploads larger than 5 MB by default, which blocks nearly every
 # GC-MS .qgd and long PDA .lcd file (tens to hundreds of MB). Allow up to 1 GB,
 # unless the user or a launcher has already chosen a limit.
 if (is.null(getOption("shiny.maxRequestSize"))) options(shiny.maxRequestSize = 1024 * 1024^2)
 ui <- fluidPage(
+  title = "LCQC", # browser tab / window title
   class = "lcqc-app-container", # Add a class for styling
   usei18n(i18n),
   # shiny.i18n's language input passes the jQuery 'change' event to Shiny as
@@ -188,7 +215,8 @@ ui <- fluidPage(
     ))
   },
   tags$head(
-    tags$link(rel = "stylesheet", type = "text/css", href = "www/style.css"),
+    # (Shiny serves the www folder at the root of the page: no "www/" in these addresses)
+    tags$link(rel = "stylesheet", type = "text/css", href = .asset_v("style.css")),
     # Universal question-mark cursor on any element with a non-empty
     # title attribute (range badges, help icons, anything else with a
     # tooltip). Interactive controls keep their pointer cursor.
@@ -224,10 +252,10 @@ ui <- fluidPage(
          visible so the user still sees the tab structure of the
          output area.
 
-         Inlined here (in app.R's tags$style) rather than in
-         www/style.css because that file's <link href='www/style.css'>
-         path was being silently mis-resolved by the browser and the
-         rule never made it into the document.
+         Kept here (in app.R's tags$style) with the other app styles;
+         www/style.css only holds the reveal-on-load rules. (Its old
+         <link href='www/style.css'> pointed to a wrong address, so for
+         a long time nothing in that file reached the page.)
 
          The CSS class can land on either the <div class='tabbable'>
          wrapper or directly on the <ul class='nav nav-tabs'>,
@@ -260,8 +288,7 @@ ui <- fluidPage(
          Per-field help icon. EXACT match to supeRcrit's
          .input-help-icon CSS rule — same display:inline-flex, same
          vertical centring, same hover behaviour. Lives here inline
-         rather than in www/css/input_helper.css because lcqc's
-         www/ static path has historically had loading quirks.
+         with the other app styles.
          ============================================================ */
       .input-help-icon {
         cursor: pointer;
@@ -317,12 +344,13 @@ ui <- fluidPage(
       }
     ")),
     # LCQC Core JavaScript - externalized for maintainability
-    # Handles: tooltip sync, placeholder sync, Shiny message handlers, input help sync
-    tags$script(src = "www/js/lcqc-core.js"),
+    # Handles: tooltip sync, placeholder sync, Shiny message handlers, input help sync,
+    # reveal-on-load, and the question before a reload or close discards loaded data
+    tags$script(src = .asset_v("js/lcqc-core.js")),
     # Replaces shinyhelper's stacking per-icon click rebinding (observe_helpers re-binds on
     # every render, with no .off(), across every tab module) with one delegated handler so
     # help "?" icons open instantly instead of degrading as handlers pile up.
-    tags$script(src = "www/js/help_perf.js"),
+    tags$script(src = .asset_v("js/help_perf.js")),
     # --- KaTeX math rendering for help modals (ported from supeRcrit) -----------------------
     # The help .md files contain LaTeX (e.g. $$ ... $$). shinyhelper's observe_helpers(withMathJax
     # = TRUE) rendered this by injecting shiny::withMathJax(), whose MathJax.Hub.Queue typeset walks
@@ -355,7 +383,6 @@ ui <- fluidPage(
       });
     ")),
   ),
-  tags$head(tags$link(rel = "stylesheet", type = "text/css", href = "shared/introjs/introjs.min.css")),
   fluidRow(
     id = "navbuts",
     style = "margin: 0; display: flex; align-items: center; padding: 4px 0 0 0;",
@@ -549,8 +576,9 @@ server <- function(input, output, session) {
           tags$strong(i18n$t("Contact:")), " ",
           tags$a(href = "mailto:denizcan@altraflora.com", "denizcan@altraflora.com")),
         tags$hr(),
+        # (the copyright notice of the LICENSE file: LCQC is MIT-licensed)
         tags$p(style = "font-size: 12px; color: #888; margin-top: 10px;",
-          paste0("\u00a9 ", format(Sys.Date(), "%Y"), " AltraFlora Natural Extracts Inc. ", i18n$t("All rights reserved.")))
+          "\u00a9 2024 Deniz Can K\u00f6seo\u011flu. ", i18n$t("Open-source software, released under the MIT License."))
       ),
       footer = modalButton(i18n$t("Close")),
       easyClose = TRUE,
@@ -617,6 +645,12 @@ server <- function(input, output, session) {
   # Disable export button initially
   shinyjs::disable("export_button")
 
+  # Tell the page whether a chromatogram is loaded (window.lcqcHasData). A web browser then asks before a reload
+  # or closing the tab discards it with all results; the desktop window reads the same flag and asks before it
+  # closes. (www/js/lcqc-core.js)
+  observe({
+    session$sendCustomMessage("lcqc_has_data", list(has = isTRUE(sync$infile$completed)))
+  })
 
   # A tab is enabled while the step it needs is done for the chromatogram
   # tab 1 passes on now. Tab 1 marks the later steps as not done (and clears

@@ -12,7 +12,8 @@ rej_filter(
   rinfs = NA,
   crit = c(ht = NA, wd = NA, pa = NA, sn = NA),
   noise = NA,
-  logic = "OR"
+  logic = "OR",
+  pa_vals = NULL
 )
 }
 \arguments{
@@ -30,6 +31,12 @@ inflection point area (\code{pa}), and/or S/N ratio (\code{sn}).}
 \item{noise}{The noise component of the S/N ratio, calculated by the \code{\link{noise_calc}} function.}
 
 \item{logic}{The logic used to combine different criteria. One of: \code{"OR"} or \code{"AND"}.}
+
+\item{pa_vals}{An \strong{optional} \code{numeric} vector of peak areas (one per apex) to test against \code{crit["pa"]}, e.g. the areas
+above the peaks' baselines (\code{top_pa} of \code{\link{peakfind}}). When \code{NULL} (default), the area between the
+inflection points is integrated down to zero signal. As for all criteria, an \code{NA} value counts as failing; \code{\link{peakfind}}
+passes \code{Inf} for an area that could not be measured (not above the baseline it is measured from), so that such a peak passes.
+(In \code{\link{peakfind}}, the height and S/N criteria are tested there, from the baseline of the peak's group, not by this function.)}
 }
 \value{
 A list of length 2:

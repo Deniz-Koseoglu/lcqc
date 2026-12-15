@@ -12,7 +12,7 @@ chrom_retf(input, t0_mode = "peak", t0, peaks = "all", crit_w = "auto")
 \item{t0_mode}{The mode to use for calculation of dead time. One of: \code{"peak"} or \code{"manual"}, where \emph{t0} is taken
 directly as the time of specified peak maximum or given manually in minutes, respectively.}
 
-\item{t0}{Dead time of the column, i.e. breakthrough time. Either given in \strong{minutes} if \code{t0_mode} is \code{"manual"},
+\item{t0}{Dead time of the column, i.e. breakthrough time (greater than zero). Either given in \strong{minutes} if \code{t0_mode} is \code{"manual"},
 or given as the index of a peak in \code{input} if \code{t0_mode} is \code{"peak"} (default).}
 
 \item{peaks}{Either \code{"all"} (default) or a \code{numeric} vector of peak indices to calculate retention factors for.

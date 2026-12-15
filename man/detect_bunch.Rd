@@ -4,14 +4,18 @@
 \alias{detect_bunch}
 \title{Detect and mitigate bunching within second derivative minima}
 \usage{
-detect_bunch(sdmin, sigmax, max_w = NA)
+detect_bunch(sdmin, sigmax, max_w = NA, sig = NULL)
 }
 \arguments{
 \item{sdmin}{A \code{numeric} vector containing data indices of second derivative minima.}
 
 \item{sigmax}{A \code{numeric} vector containing data indices of signal maxima.}
 
-\item{max_w}{The maximum smooth width (in point indices); 1/4th of this value is used as the similarity threshold for bunching (see \strong{Details}).}
+\item{max_w}{The average peak width (in point indices, e.g. the width at 5\% height estimated by \code{\link{chrom_width}});
+1/4th of this value (at least 10 points) is used as the distance limit for bunching (see \strong{Details}). When \code{NA} (default), the limit is 10 points.}
+
+\item{sig}{An \strong{optional} \code{numeric} vector of the (smoothed) signal, used to recognise real valleys between
+bunched peaks and to keep the tallest candidate. Defaults to \code{NULL} (no signal: the former rules are used).}
 }
 \value{
 A numeric vector of filtered \code{sdmin} values.
@@ -22,10 +26,14 @@ A numeric vector of filtered \code{sdmin} values.
 Removes bunched second derivative minima prior to attempting peak detection.
 }
 \details{
-The function detects groups of 2 or more second derivative (SD) minima (\code{sdmin}) which are less than \code{0.25*max_w} apart.
-Each SD minimum within these groups is tested for proximal signal maxima. If only one peak has a single proximal maximum,
-all others within the group are removed as erroneous. If either none or more than one corresponding \code{sigmax} are present, the peak index closest
-to the median of all those within a group is taken as the final value, and all other are removed as erroneous.
+The function detects groups of 2 or more second derivative (SD) minima (\code{sdmin}) which are less than the
+distance limit apart. Each SD minimum within these groups is tested for a proximal signal maximum (within 3 points).
+Candidates that each have their own signal maximum, with a real valley between the two maxima, are real neighbouring
+peaks and are kept apart: the valley must be deeper than 5 times the noise of \code{sig} (the median absolute deviation
+of \code{sig} from its running median) and than 5\% of the lower maximum's height above the median signal.
+Of the candidates that remain bunched together, only the tallest (the highest signal at its own maximum or, without one,
+at the SD minimum) is kept. Without \code{sig}, a candidate with the only proximal maximum of its group is kept,
+otherwise the one closest to the median of the group.
 }
 \seealso{
 \code{\link{chrom_detect}}, \code{\link{peakfind}}

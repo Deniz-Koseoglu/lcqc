@@ -17,13 +17,15 @@ chrom_tplate(
   visc = NA,
   t0 = NA,
   t0_mode = "peak",
-  imped_met = "all"
+  imped_met = "all",
+  ph = NA,
+  prt = NA
 )
 }
 \arguments{
 \item{input}{The output of function \code{\link{chrom_detect}}.}
 
-\item{method}{The method(s) to use for the calculation of \emph{N}. One or more of: full-width (\code{"FW"}), 5-sigma (\code{"S5"}),
+\item{method}{The method(s) to use for the calculation of \emph{N}. One or more of: USP tangent width (\code{"USP"}), full-width (\code{"FW"}), 5-sigma (\code{"S5"}),
 European Pharmacopoeia (\code{"EP"}), inflection point width (\code{"inf"}), Area-Height (\code{"AH"}),
 Exponentially-Modified Gaussian (\code{"EMG"}), or \code{"all"} (default).}
 
@@ -42,7 +44,8 @@ calculations are included in the results (\code{TRUE} by default).}
 Defaults to \code{"auto"} or can be set manually as a \code{numeric} (usually equal to the minimum peak width at half height).}
 
 \item{which_peaks}{Selects specific peaks from \code{input} to process. Either \code{"all"} (default) or a \code{numeric} vector
-of peak indices included in \code{input}.}
+of peak indices included in \code{input}. All peaks are used for the peak baselines; only the chosen peaks are reported (and must elute after \code{t0}).
+The areas in \code{pa} are given for all peaks (\code{NA} for peaks that are not chosen).}
 
 \item{deltap}{\strong{Optional} back pressure observed for the column with a specific mobile phase (in \strong{bar}). Required for calculation of
 separation impedance \emph{E} (see \strong{Details}).}
@@ -50,7 +53,7 @@ separation impedance \emph{E} (see \strong{Details}).}
 \item{visc}{\strong{Optional} dynamic viscosity of the mobile phase (in \strong{mPas}). May be calculated by \code{\link{chrom_visc}}.
 Required for calculation of separation impedance \emph{E} (see \strong{Details}).}
 
-\item{t0}{\strong{Optional} dead time of the column, i.e. breakthrough time. Either given in \strong{minutes} if \code{t0_mode} is \code{"manual"},
+\item{t0}{\strong{Optional} dead time of the column, i.e. breakthrough time (greater than zero). Either given in \strong{minutes} if \code{t0_mode} is \code{"manual"},
 or given as the index of a peak in \code{input} if \code{t0_mode} is \code{"peak"} (default). Required for calculation of separation
 impedance \emph{E} (see \strong{Details}).}
 
@@ -62,27 +65,43 @@ equal to the raw apex time of a peak may lie slightly after that peak's accurate
 
 \item{imped_met}{A \code{character} vector specifying which method(s) to use for calculation of Separation Impedance \emph{E}.
 One \strong{or more} of: \code{"all"} (default), \code{"indiv"} and/or \code{"univ"}. See \strong{Details}.}
+
+\item{ph, prt}{\strong{Optional} \code{numeric} vectors of peak heights and retention times for the AH method, given like \code{pa}
+(e.g. columns \code{"pk_ht"} and \code{"acc_apex_rt"} of the \code{integ_res} output of \code{\link{chrom_skim}}, which for a skimmed
+child peak are measured above its skim, like its area). Missing values (\code{NA}, the default) use the height and retention time
+above the group baseline. A peak whose height is zero or negative gets \code{NA} for the AH values.}
 }
 \value{
 A named \code{list} of length 3 containing the \code{data.frame} of results for each examined peak (\code{results}),
 a \code{character} string of various information about the results (\code{information}), and the function call (\code{call}).
 The results hold the group and peak numbers, the peak widths (\code{W044}, \code{W10}, \code{W13}, \code{W50}, \code{W60}, at
-4.4, 10, 13.4, 50 and 60.7\% of peak height) and leading/trailing half-widths (\code{A...}, \code{B...}) when \code{show_widths}
+4.4, 10, 13.4, 50 and 60.7\% of peak height, and the USP tangent width \code{Wtan}) and leading/trailing half-widths (\code{A...}, \code{B...}) when \code{show_widths}
 is \code{TRUE}, the plate numbers \code{N_<method>}, and, when the required inputs are given, \code{HETP_<method>} (in the units
 of \code{len}), \code{h_<method>}, \code{E_<method>} (\code{"indiv"}) and \code{E} (\code{"univ"}). A degenerate peak (zero height
-or width, or no usable area for \code{"AH"}) gets \code{NA} instead of a plate number.
+or width, or no usable area for \code{"AH"}) gets \code{NA} instead of a plate number, as does a peak without a tangent width
+for \code{"USP"} (the \code{information} names these peaks and the reason).
 }
 \description{
 Calculates the theoretical plate number \emph{N}, Height Equivalent to a Theoretical Plate (HETP),
-reduced plate height \emph{h}, and separation impedance \emph{E} using various methods such as 5-sigma (S5),
+reduced plate height \emph{h}, and separation impedance \emph{E} using various methods such as the USP tangent width (USP), 5-sigma (S5),
 European/British Pharmacopoeia (EP), Area-Height (AH), and Exponentially-Modified Gaussian (EMG). See \strong{Details} for further
 information.
 }
 \details{
 The number of theoretical plates \eqn{N} is a widely-used column performance index where a higher number of theoretical plates
-represents better column efficiency. Several methods of calculation are implemented in \pkg{lcqc}. The full-width method
-uses the 'base width' \eqn{W_b} of a Gaussian peak, defined by the baseline intercepts of the tangents drawn through its inflection
-points (\eqn{W_b = 4\sigma}); a Gaussian peak has this width at \strong{13.4\% peak height}, where \eqn{W_b} is measured.
+represents better column efficiency. Several methods of calculation are implemented in \pkg{lcqc}. The \strong{USP} method
+uses the tangent width \eqn{W_{tan}} (United States Pharmacopeia <621>; the 'USP plate count' of chromatography data systems):
+the distance between the points where the tangents drawn through the two inflection points of the peak meet its baseline.
+Each inflection point is found on the baseline-corrected signal as the steepest point of its side of the peak (between the apex
+and 5\% of peak height, or the end of a fused peak), and the tangent's position and slope come from a local cubic fit there; the
+baseline is the one under the peak (the straight start-end line of a baseline-resolved peak, the common baseline of a group of
+fused peaks). A peak without an inflection point on a side (e.g. a shoulder riding on the flank of another peak), or whose
+tangents do not slope down to the baseline, gets \code{NA} (method \code{"USP"}).
+\deqn{N_{USP} = 16(t_R/W_{tan})^2}
+The \strong{full-width} (FW) method uses the same equation with the width \eqn{W_b} at \strong{13.4\% peak height}, where a
+Gaussian peak is \eqn{4\sigma} wide, as wide as its tangent width. This holds only for Gaussian peaks: a tailing peak is wider
+at 13.4\% height than its tangent width, so \eqn{N_{FW}} is lower than \eqn{N_{USP}} (for an exponentially-modified Gaussian
+peak by about 10\% when the exponential time constant equals \eqn{\sigma}, and by about 27\% when it is \eqn{2\sigma}).
 \deqn{N_{FW} = 16(t_R/W_b)^2}
 The \strong{5-sigma} method utilises the fact that a perfectly Gaussian peak is exactly 5-sigma (i.e. 5 standard deviations)
 wide at a 4.4\% height (Bidlingmeyer & Warren Jr., 1984; Villalon, 2023) and uses the 5-sigma measure to determine width.
@@ -96,6 +115,8 @@ An alternative equation uses the theoretical Gaussian inflection point width (\e
 \deqn{N_{inf} = 4(t_R/w_{60.7})^2}
 True to its name, the Area-Height (AH) method utilizes peak area \eqn{A} and height \eqn{H} to calculate \eqn{N}.
 \deqn{N_{AH} = 2\pi(t_RH/A)^2}
+\eqn{A}, \eqn{H} and \eqn{t_R} should come from the same baseline: for a child peak skimmed off its parent by \code{\link{chrom_skim}},
+pass the heights and retention times measured above the skim in \code{ph} and \code{prt} together with its areas in \code{pa}.
 All of the above methods are based on a true Gaussian peak shape, which is almost never encountered in practical chromatography.
 Tailing and (less prevalent) fronting phenomena distort the peak shape and cause errors in calculation. A simple equation that
 results in "approximately accurate" (Meyer, 2010) values of \eqn{N} and based on the Exponentially-Modified Gaussian (EMG) model
@@ -130,16 +151,19 @@ Here \eqn{\Delta p} is in bar, \eqn{t_0} in seconds and \eqn{\eta} in mPas; the 
 #Get main data and peak areas
 dt <- lcqc:::wf_detpeaks
 pas <- lcqc:::wf_ints$integ_res$pa
+phs <- lcqc:::wf_ints$integ_res$pk_ht
+prts <- lcqc:::wf_ints$integ_res$acc_apex_rt
 
 #Theoretical plates only
 res <- chrom_tplate(dt, method = c("S5","EP", "EMG"))
 
-#With AH method, HETP, and h
-res2 <- chrom_tplate(dt, method = "AH", pa = pas, len = 150, dp = 5)
+#With AH method (heights and apex times as integrated), HETP, and h
+res2 <- chrom_tplate(dt, method = "AH", pa = pas, ph = phs, prt = prts, len = 150, dp = 5)
 
 #With Separation Impedance E
-res3 <- chrom_tplate(dt, method = "AH", pa = pas, len = 150, dp = 5, visc = 0.5264825,
-t0 = 0.25, t0_mode = "manual", deltap = 85, imped_met = "all")
+res3 <- chrom_tplate(dt, method = "AH", pa = pas, ph = phs, prt = prts,
+                     len = 150, dp = 5, visc = 0.5264825, t0 = 0.25,
+                     t0_mode = "manual", deltap = 85, imped_met = "all")
 }
 
 }

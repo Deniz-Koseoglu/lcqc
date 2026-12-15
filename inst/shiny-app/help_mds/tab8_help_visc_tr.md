@@ -351,7 +351,7 @@ Yoğunluk hesaplaması için aşağıdaki denklem kullanılır:
 
 $$\rho\text{ }(kg\text{ }m^{-3}) = A/B^{1+(1-T_K/C)^D}$$
 
-**Hareketli faz bileşenlerinde** bir bileşen karışımı sağlandığında, uygun alanlarda verilen mol, kütle veya hacimsel (varsayılan) oranlarla (**Kesir Türü**) birlikte verilmelidir. Oranların toplamı 1 olmalıdır (bkz. **Toplam Fraksiyon**; **Eşitle** düğmesi tüm oranları eşit değerlere ayarlar). Tamamen organik karışımlarda, hangi oran türü seçilirse seçilsin diğerleri hesaplanır ve çıktıya dahil edilir. Örneğin, $F_{vol}$'den $F_{mass}$ ve $F_{mol}$'e dönüşüm, her bileşen için yoğunluk $\rho$ ve bağıl moleküler kütle ($RMM$, g/mol) kullanılarak aşağıdaki gibi yapılır; ardından oranlar toplamları 1 olacak şekilde normalize edilir.
+**Hareketli faz bileşenlerinde** bir bileşen karışımı sağlandığında, uygun alanlarda verilen mol, kütle veya hacimsel (varsayılan) oranlarla (**Kesir Türü**) birlikte verilmelidir. Oranların toplamı 1 olmalıdır (bkz. **Toplam Fraksiyon**: toplam 1 olana kadar bir mesajla kırmızı gösterilir ve **Viskoziteyi Hesapla** düğmesi kapalı kalır; **Eşitle** düğmesi tüm oranları eşit değerlere ayarlar). Tamamen organik karışımlarda, hangi oran türü seçilirse seçilsin diğerleri hesaplanır ve çıktıya dahil edilir. Örneğin, $F_{vol}$'den $F_{mass}$ ve $F_{mol}$'e dönüşüm, her bileşen için yoğunluk $\rho$ ve bağıl moleküler kütle ($RMM$, g/mol) kullanılarak aşağıdaki gibi yapılır; ardından oranlar toplamları 1 olacak şekilde normalize edilir.
 
 $$F_{mass} = F_{vol}\times\rho$$
 $$F_{mol} = F_{mass}/RMM$$

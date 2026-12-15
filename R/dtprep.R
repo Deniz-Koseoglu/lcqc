@@ -8,7 +8,9 @@
 #'
 #' @param input The output of function \code{\link{chrom_detect}}.
 #' @param vars Either \code{"auto"} (default) or a \code{character} vector of length 3 specifying the column names of
-#' retention time, signal, and second derivative data in \code{input} (in that order).
+#' retention time, signal, and second derivative data in \code{input} (in that order). With \code{"auto"}, the columns are
+#' chosen by name: the retention time (first column), the baseline-corrected signal (e.g. \code{Signal_none}) and the
+#' smoothed second derivative (\code{SDs_smooth}).
 #' @param crit_w Critical width parameter to use for baseline construction via \code{\link{fastchrom_bline}}.
 #'
 #' @return A \code{list} of length 5 containing the following elements:
@@ -51,14 +53,19 @@ dtprep <- function(input, vars = "auto", crit_w = "auto") {
   for(cache_entry in .dtprep_cache$entries) if(identical(cache_entry$key, cache_key)) return(cache_entry$value)
 
   #Extract elements from input data
-  chrom_df <- input[["Chromatogram"]][1:8] #Isolate RT and signals (raw, baseline-corrected, smoothed only)
+  chrom_df <- input[["Chromatogram"]]
   peak_list <- input[["Peaks"]]
   peak_idres <- input[["Peak_Extents"]]
   amplim <- input[["Amplitude_Limit"]]
 
-  #Retrieve RT and signal data by variable names
+  #Columns are selected by name (their positions depend on the smoothing settings): retention time and signal come first,
+  #the baseline-corrected signal is named after the signal and the baseline method, and the (smoothed) second derivative
+  #is 'SDs_smooth' ('SDs' in results without it)
+  cn <- colnames(chrom_df)
+  bl_col <- intersect(paste0(cn[2], "_", c("none", "als", "chang", "poly", "isrea")), cn)
+  bl_col <- if(length(bl_col)>0) bl_col[1] else cn[3]
   if(any(vars %in% "auto")) {
-    vars <- colnames(chrom_df)[c(1,3,8)]
+    vars <- c(cn[1], bl_col, if("SDs_smooth" %in% cn) "SDs_smooth" else "SDs")
   }
 
   #Retrieve group spans
@@ -164,7 +171,7 @@ dtprep <- function(input, vars = "auto", crit_w = "auto") {
 
   if(any(colnames(peak_idres) %in% "Compound")) acc_tops <- cbind.data.frame(Compound = peak_idres[,"Compound"], acc_tops)
 
-  dtprep_res <- list(main_df = setNames(cbind.data.frame(seq(nrow(chrom_df)), chrom_df[,1:3]), c("ind","x","orig_y","y")),
+  dtprep_res <- list(main_df = setNames(cbind.data.frame(seq(nrow(chrom_df)), chrom_df[,c(cn[1:2], bl_col)]), c("ind","x","orig_y","y")),
                      type_df = exlist, grp_df = dtlist, grp_blines = blines, acc_tops = acc_tops, peak_list = pklst)
   .dtprep_cache$entries <- c(list(list(key = cache_key, value = dtprep_res)), utils::head(.dtprep_cache$entries, 3))
   return(dtprep_res)

@@ -40,7 +40,8 @@ When set to \code{"default"}, the set of parameters are \code{c(w = 10, h = 12, 
 }
 \value{
 A timestamped folder is created inside \code{expath} containing the compiled results in a
-\strong{LCQC_Results.csv} file, and .png/.pdf visualizations contained in a separate \strong{Plots} directory.
+tab-separated text file \strong{LCQC_Results.tab} (open it in a spreadsheet program as tab-delimited text), and .png/.pdf
+visualizations contained in a separate \strong{Plots} directory.
 }
 \description{
 Compiles all key data and visualizations obtainable via various \pkg{lcqc} functions and exports to disk.

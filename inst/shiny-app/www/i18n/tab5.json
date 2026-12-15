@@ -154,6 +154,11 @@
       "en": "Manual value for the critical width of the FastChrom baselines used during integration (whole number of data points). When it is determined automatically, the smallest inflection-point width of the detected peaks is used.",
       "ru": "Ручное значение критической ширины базовых линий FastChrom, используемых при интеграции (целое число точек данных). При автоматическом определении используется наименьшая ширина между точками перегиба среди обнаруженных пиков.",
       "tr": "Entegrasyonda kullanılan FastChrom taban çizgilerinin kritik genişliği için manuel değer (tam sayı, veri noktası cinsinden). Otomatik belirlendiğinde, tespit edilen pikler arasındaki en küçük dönüm noktası genişliği kullanılır."
+    },
+    {
+      "en": "%d of %d peaks were excluded (Peak IDs: %s). They are left out of the results; the other peaks keep the boundaries found with all peaks.",
+      "tr": "%d adet pik (toplam %d) hariç tutuldu (Pik ID'leri: %s). Bu pikler sonuçlarda gösterilmez; diğer pikler tüm piklerle bulunan sınırlarını korur.",
+      "ru": "%d из %d пиков были исключены (ID пиков: %s). Они не включаются в результаты; остальные пики сохраняют границы, найденные по всем пикам."
     }
   ]
 }

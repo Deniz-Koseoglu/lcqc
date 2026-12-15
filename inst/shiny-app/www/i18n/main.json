@@ -791,9 +791,9 @@
       "tr": "İletişim:"
     },
     {
-      "en": "All rights reserved.",
-      "ru": "Все права защищены.",
-      "tr": "Tüm hakları saklıdır."
+      "en": "Open-source software, released under the MIT License.",
+      "ru": "Программа с открытым исходным кодом, распространяется по лицензии MIT.",
+      "tr": "MIT Lisansı ile dağıtılan açık kaynaklı yazılım."
     },
     {
       "en": "Close",
@@ -1119,6 +1119,21 @@
       "en": "Peak indices for which to compute Retention Factor (k'). Use Visual Select or Include all peaks buttons to choose peaks.",
       "ru": "Индексы пиков для расчёта фактора удерживания (k'). Используйте кнопки «Визуальный выбор» или «Включить все пики» для выбора пиков.",
       "tr": "Tutma Faktörü (k') hesaplanacak pik indeksleri. Pikleri seçmek için Görsel Seç veya Tüm Pikleri Dahil Et düğmelerini kullanın."
+    },
+    {
+      "en": "Range of the detected peaks (a guide only):",
+      "ru": "Диапазон обнаруженных пиков (только для ориентира):",
+      "tr": "Tespit edilen piklerin aralığı (yalnızca yol gösterici):"
+    },
+    {
+      "en": "Enter a value.",
+      "ru": "Введите значение.",
+      "tr": "Bir değer girin."
+    },
+    {
+      "en": "USP — USP plate count. N = 16 × (tR / Wtan)², using the tangent width Wtan: the distance between the points where the tangents at the inflection points meet the baseline.",
+      "ru": "USP — число теоретических тарелок по USP. N = 16 × (tR / Wtan)², где Wtan — ширина по касательным: расстояние между точками, в которых касательные в точках перегиба пересекают базовую линию.",
+      "tr": "USP — USP teorik tabaka sayısı. N = 16 × (tR / Wtan)², Wtan teğet genişliği kullanılarak: dönüm noktalarındaki teğetlerin taban çizgisini kestiği noktalar arasındaki uzaklık."
     }
   ]
 }

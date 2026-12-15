@@ -17,14 +17,41 @@
 #' @param sig_thres Signal amplitude limit (threshold) for peak detection (see \code{chrom_amplim}).
 #' @param fd_thres,sd_thres Both are \code{numeric} vectors of length 2 containing the first and second derivative peak detection thresholds
 #' (see \code{\link{chrom_derlims}}).
-#' @param min_ht Minimum peak height (\code{numeric}), measured from the peak's own baseline (the straight line between its start and end). Peaks of lower height are removed. Defaults to \code{NA} (no filter applied).
-#' @param w_rej Inflection point width peak \strong{post}-filtering criterion (\code{numeric}). Defaults to \code{NA}.
-#' @param pa_rej Peak \strong{post}-filtering criterion for inflection point peak area (\code{numeric}). Defaults to \code{NA}.
-#' @param sn_rej Minimum signal-to-noise ratio (S/N); the signal is the peak height above the peak's own baseline. Defaults to \code{NA}.
+#' @param min_ht Minimum peak height (\code{numeric}; column \code{pk_ht} of the results). Peaks of lower height are removed. Defaults to \code{NA} (no filter applied).
+#' Heights are measured as in Empower and the pharmacopoeias: from the baseline of the peak's group (cluster) of fused peaks, whatever the
+#' peak type (a baseline-resolved peak is a group of its own), not from zero signal and not from the valley next to a fused peak. That baseline
+#' is the straight line from the group's start to its end, drawn under the (smoothed) signal \code{sig}: where the signal dips below that line,
+#' e.g. on a drifting signal, it runs through those lowest points instead. The height is the value of \code{ht_sig} (unsmoothed) at the top
+#' minus that baseline. A shoulder or round peak whose top does not rise above it gets an \code{NA} height (and S/N ratio) and is never removed
+#' by the height or S/N filter. A baseline-resolved or fused candidate whose top does not rise above the straight line between its own start
+#' and end is no real peak (a bump without a dent between it and its neighbour: a candidate without a top of its own that shows such a dent is typed a shoulder, "S", instead; noise on the flank of a peak; a sag on a drifting signal): it is always merged into
+#' the neighbouring peak it shares a boundary with, or else removed, also when no filter is set (the \code{information} says how many). Peaks whose top lies below zero signal and whose height is not above the
+#' noise h (S/N not above 2) are removed too (the \code{information} lists them); a real peak is kept whatever the signal level. The filters use the values (and the peak types and groups) found before the later clean-up of the detection
+#' (the take-over of a removed neighbour's boundary and the removal of peaks whose start or end could not be found); the heights, S/N ratios
+#' and areas in the results are measured again once the boundaries and groups are final.
+#' @param w_rej Inflection point width peak \strong{post}-filtering criterion (\code{numeric}). Defaults to \code{NA}. As for \code{pa_rej},
+#' a peak without both inflection points fails it, unless it is a round peak.
+#' @param pa_rej Peak \strong{post}-filtering criterion for inflection point peak area (\code{numeric}; column \code{top_pa}: the area between
+#' the inflection points only, above the group baseline (see \code{min_ht}), in units of \code{ht_sig} times \code{rtime}). Defaults to \code{NA}. An area that is not above that baseline (e.g.
+#' inflection points far out on a drifting signal) is \code{NA} and never removes the peak; a peak whose two inflection points could not both
+#' be found (also \code{NA}) counts as failing the filter, unless it is a round peak (type R, before the filters): round peaks mostly have
+#' no inflection points, so their width and area cannot be measured, and the width and area filters never remove them.
+#' @param sn_rej Minimum signal-to-noise ratio (S/N, column \code{sn_ratio}), calculated as in the European Pharmacopoeia and the USP:
+#' S/N = 2H/h, with H the peak height above the baseline of its group (see \code{min_ht}) and h the peak-to-peak noise of \code{noise_sig} outside the peaks
+#' (see \code{\link{noise_calc}}). Defaults to \code{NA}. When the noise cannot be estimated, the S/N ratios are \code{NA} and this
+#' filter is not applied (the \code{information} says so).
 #' @param rej_logic Logic (a vector of length 2: for \code{min_ht} and \code{sn_rej}, and for \code{w_rej} and \code{pa_rej}) to use for peak filtering via \code{w_rej}, \code{pa_rej}, \code{min_ht}, and/or \code{sn_rej}. One of \code{"OR"} or \code{"AND"}. See \code{\link{rej_filter}} for more information.
 #' @param bnch A \code{logical} indicating whether peak bunching should be detected and mitigated (see \code{\link{detect_bunch}}).
 #' @param fchrom Either \code{NA} (default) or a \code{numeric} value of critical width to use for FastChrom baseline correction.
 #' Applies to resolved peaks only. See \code{\link{fastchrom_bline}} for details.
+#' @param noise_sig The \strong{unsmoothed} signal from which the noise of the S/N ratio is estimated (\code{numeric}, of equal
+#' length to \code{sig}; defaults to \code{sig}). \code{\link{chrom_detect}} passes the signal before baseline correction and smoothing:
+#' baseline correction can set the signal under the baseline to zero, which would cut the noise.
+#' @param fd_noise Noise level of \code{fder} (its median absolute deviation over the trace): the lowest ApexTrack Liftoff/Touchdown
+#' slope-difference threshold, at most 1 % of a peak's own slope difference at the inflection point (see \code{\link{apexbnds}}).
+#' Defaults to 0 (no floor).
+#' @param ht_sig The \strong{unsmoothed} signal after baseline correction from which peak heights and areas are measured (\code{numeric},
+#' of equal length to \code{sig}; defaults to \code{sig}). Smoothing lowers the tops of narrow peaks.
 #' @param refine_infs A \code{logical} indicating whether detected inflection points should be refined to be as close as possible to their Gaussian theoretical values
 #' (see \code{\link{inf_refine}}).
 #'
@@ -35,7 +62,8 @@
 #' signal maxima (\code{_sigmax}), final maxima (\code{_finmax}), start and end boundaries (\code{_starts} and \code{_ends}),
 #' inflection points (\code{_linf} and \code{_rinf}), and upslope points (\code{_lups} and \code{_rups}).
 #' Various peak metrics used for filtering (e.g. via \code{\link{rej_filter}}) are also included, such as the peak area (\code{"top_pa"}),
-#' inflection point width (\code{"inf_wd"}), and S/N ratio (\code{"sn_ratio"}).}
+#' peak height (\code{"pk_ht"}), inflection point width (\code{"inf_wd"}), and S/N ratio (\code{"sn_ratio"}), measured once the peak boundaries are final
+#' (see \code{min_ht} and \code{pa_rej}; \code{NA} where a value could not be measured).}
 #' \item{information}{A \code{character} string summarising information about the number and type(s) of detected peaks.}
 #' }
 #' @seealso \code{\link{chrom_detect}}, \code{\link{markmerge}}, \code{\link{sdmin_infchk}}, \code{\link{detect_bunch}}, \code{\link{noise_calc}},
@@ -45,8 +73,8 @@
 #' @keywords internal
 #'
 #' @importFrom stats na.omit
-peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = NA, liftoff = 0, touchdown = 0.5, sig_thres, fd_thres, sd_thres,
-                     min_ht = NA, w_rej = NA, pa_rej = NA, sn_rej = NA, rej_logic = rep("OR",2), bnch = TRUE, refine_infs = TRUE, fchrom = NA) { #fder and sder denote SMOOTHED first and second derivatives
+peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = NA, liftoff = 0, touchdown = 0.1, sig_thres, fd_thres, sd_thres,
+                     min_ht = NA, w_rej = NA, pa_rej = NA, sn_rej = NA, rej_logic = rep("OR",2), bnch = TRUE, refine_infs = TRUE, fchrom = NA, noise_sig = sig, fd_noise = 0, ht_sig = sig) { #fder and sder denote SMOOTHED first and second derivatives
 
   #Preliminary checks
   if(length(fchrom) != 1 || is.na(fchrom)) fchrom <- 0
@@ -86,21 +114,22 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   #Detect matching points that reinforce a specific conclusion
   #Carry out starting checks on SD minima (peak markers)
   #Reject sdmin which don't have at least one inflection point as their top 1 closest peak marker on either side AND don't have a corresponding sigmax (sometimes occurs with round peaks)
-  sdmin <- sdmin_infchk(sdmin, sigmax, fin) #, minsim = 3
+  sdmin <- sdmin_infchk(sdmin, sigmax, fin, sig = sig)
+  if(!is.null(attr(sdmin, "dropped"))) {
+    information <- paste0(information, "\n", attr(sdmin, "dropped"), " peak marker(s) without inflection points of their own were dropped: each lies on another peak or does not rise clearly above the noise.")
+    attr(sdmin, "dropped") <- NULL
+  }
 
-  #Detect sdmin 'bunching' and leave either only the closest rounded mean value (to an integer) or the one with a corresponding sigmax
-  #Function 'max_w' used to identify bunching
-  if(bnch) sdmin <- detect_bunch(sdmin, sigmax, max_w)
+  #Detect sdmin 'bunching': candidates closer than a limit ('max_w'-based, at least 10 points) are merged into the tallest
+  #one, unless they each have their own signal maximum with a real valley between them
+  if(bnch) sdmin <- detect_bunch(sdmin, sigmax, max_w, sig = sig)
 
   #No candidate peak apices at all: say so plainly (the filters below would otherwise blame the height/S/N criteria)
   if(length(sdmin)==0) .detect_stop(paste0("No peaks were found above the detection thresholds in the selected data. ",
                                             "Try a wider retention time range or lower peak detection sensitivity values."))
 
-  #Prepare for calculation of SN ratio for all peaks (calculate the NOISE component)
-  snoise <- noise_calc(sig, sder, sig_thres, sd_thres)
-
-  #(The height and S/N filters are applied further below, once the peak boundaries are known: both are measured from
-  #the peak's own baseline, not from zero signal, so that a signal offset does not inflate them)
+  #(The noise of the S/N ratio is estimated, and the height and S/N filters are applied, further below, once the peak boundaries are known: both are measured from
+  #the baseline of the peak's group, not from zero signal, so that a signal offset does not inflate them)
 
   #Retrieve inflection points of the remaining peaks
   pinfs <- det_infs(sig, sdmin, sdcross, sdupcross, sdcross_nc, sdupcross_nc)
@@ -116,39 +145,65 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   pinfs[["left"]] <- linfs
   pinfs[["right"]] <- rinfs
 
-  #Derive raw first estimates of baseline-resolved peak boundary locations (via ApexTrack)
-  apex_raw <- base_raw(rtime, sig, fder, sder, pinfs, sdmin, sigmax, fdcross, fdcross_nc)
-  #return(apex_raw)
-  if(length(sdmin)>1) {
-    #Find fused boundaries by detecting intersecting ApexTrack baselines
-    fused_res <- find_fused(apex_raw, rtime, sdmax, sigmin)
+  #Derive raw first estimates of baseline-resolved peak boundary locations (via ApexTrack). Markers with a top and both inflection
+  #points of their own get them (base_raw); a shoulder or round marker merged into its neighbour below may become one of them,
+  #and ApexTrack is then run again (at most twice), so that it is not left without a start or an end
+  bf_set <- function() sdmin[!is.na(linfs) & !is.na(rinfs) & !is.na(.own_max(sdmin, sigmax, linfs, rinfs, sig))]
+  for(pass in 1:3) {
+    #Every peak's start and end come from the Liftoff % and Touchdown % set by the user (ApexTrack preliminary baselines)
+    apex_raw <- base_raw(rtime, sig, fder, sder, pinfs, sdmin, sigmax, fdcross, fdcross_nc, liftoff = liftoff, touchdown = touchdown,
+                        noise = fd_noise)
+    if(length(sdmin)>1) {
+      #Find fused boundaries by detecting intersecting ApexTrack baselines
+      fused_res <- find_fused(apex_raw, rtime, sdmax, sigmin)
 
-    if(!any(is.na(fused_res[["bounds"]]))) {
-      fused_bnds <- fused_res[["bounds"]]
-      fused_inds <- fused_res[["peak_inds"]]
-      #Fuse the crossing lines and expand via ApexTrack
-      bline_bnds <- base_fused(fused_bnds, fused_inds, apex_raw[["starts"]], apex_raw[["ends"]], rtime, sig, fder, sder, liftoff, touchdown)
-      base_str <- bline_bnds[["starts"]]
-      base_end <- bline_bnds[["ends"]]
+      if(!any(is.na(fused_res[["bounds"]]))) {
+        fused_bnds <- fused_res[["bounds"]]
+        fused_inds <- fused_res[["peak_inds"]]
+        #Fuse the crossing lines and expand via ApexTrack (group thresholds from the inflection points of its first and last peak)
+        bline_bnds <- base_fused(fused_bnds, fused_inds, apex_raw[["starts"]], apex_raw[["ends"]], rtime, sig, fder, sder, liftoff, touchdown,
+                                 thr = apex_raw[["thr"]])
+        base_str <- bline_bnds[["starts"]]
+        base_end <- bline_bnds[["ends"]]
+        #Valley drop lines at the lowest point above the final group baseline (not where the preliminary baselines cross)
+        fused_bnds <- .valley_drop(fused_bnds, apex_raw[["initial"]][fused_inds, "str_r"], apex_raw[["initial"]][fused_inds, "end_r"], base_str, base_end, sig)
+      } else {
+        fused_bnds <- NA
+        base_str <- apex_raw[["starts"]]
+        base_end <- apex_raw[["ends"]]
+        names(base_str) <- names(base_end) <- rep("B", length(base_str))
+      }
+
+      #A shoulder or round peak is only split off its neighbour when the signal between them shows a real dent (.weak_shld):
+      #markers without one (e.g. derivative wiggles on the front of a large fronting peak) are merged into their neighbour, which
+      #then spans the inflection points of both (so that its top is found between them)
+      bf_old <- bf_set()
+      repeat {
+        mrg <- .weak_shld(na.omit(c(base_str, base_end, fused_bnds)), sdmin, sder, sig, .own_max(sdmin, sigmax, linfs, rinfs, sig))
+        if(length(mrg) == 0) break
+        drop <- mrg[1]; keep <- mrg[2]
+        linfs[keep] <- suppressWarnings(min(linfs[c(drop, keep)], na.rm = TRUE)); rinfs[keep] <- suppressWarnings(max(rinfs[c(drop, keep)], na.rm = TRUE))
+        linfs[!is.finite(linfs)] <- NA; rinfs[!is.finite(rinfs)] <- NA
+        sdmin <- sdmin[-drop]; linfs <- linfs[-drop]; rinfs <- rinfs[-drop]
+      }
+
+      #A merged marker that now has a top and inflection points of its own was not given ApexTrack boundaries above: run it again
+      if(pass < 3 && !identical(bf_set(), bf_old)) { pinfs <- list(left = linfs, right = rinfs); next }
+
+      #Detect shoulder and round boundaries
+      sr_bnds <- find_shld(na.omit(c(base_str,base_end, fused_bnds)), c(linfs, rinfs), sdmin, sdmax, fder, sder, fd_thres, sd_thres)
     } else {
-      fused_bnds <- NA
+      cat("\nNo fused or shoulder/round peak detection was attempted since only one peak is present!")
       base_str <- apex_raw[["starts"]]
       base_end <- apex_raw[["ends"]]
       names(base_str) <- names(base_end) <- rep("B", length(base_str))
+      fused_bnds <- sr_bnds <- NA
     }
-
-    #Detect shoulder and round boundaries
-    sr_bnds <- find_shld(na.omit(c(base_str,base_end, fused_bnds)), c(linfs, rinfs), sdmin, sdmax, fder, sder, fd_thres, sd_thres)
-  } else {
-    cat("\nNo fused or shoulder/round peak detection was attempted since only one peak is present!")
-    base_str <- apex_raw[["starts"]]
-    base_end <- apex_raw[["ends"]]
-    names(base_str) <- names(base_end) <- rep("B", length(base_str))
-    fused_bnds <- sr_bnds <- NA
+    break
   }
 
   #Optionally carry out additional baseline correction using FastChrom to adjust baseline-resolved peak boundaries.
-  #'auto': the narrowest inflection-point width of the detected peaks (as in dtprep()), at least 1 point
+  # 'auto': the narrowest inflection-point width of the detected peaks (as in dtprep()), at least 1 point
   if(identical(fchrom, "auto")) {
     infw <- rinfs - linfs
     infw <- infw[is.finite(infw) & infw > 0]
@@ -196,18 +251,80 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   #Combine all peaks boundaries into one vector
   all_bnds <- c(base_str, base_end, fused_bnds, sr_bnds)
   all_bnds <- sort(all_bnds[!is.na(all_bnds) & !duplicated(all_bnds)])
+  #Signal maximum (top) of each peak: the tallest one between its inflection points (NA for shoulder and round peaks)
+  sig_pind <- .own_max(sdmin, sigmax, linfs, rinfs, sig)
+  #A first (last) peak that lies before the first (after the last) boundary, e.g. one cut off by the start or end of the data, or
+  #one without a top or an inflection point of its own (for which ApexTrack is not run), starts (ends) where the signal before (after)
+  #it stops falling (or, where it rises towards the start (end) of the data, at the first (last) data point): such peaks used to be
+  #removed. When it is the only peak there, its end (start) is found in the same way, if it lies before (after) the next boundary:
+  #it then does not share that boundary with the neighbouring peak, which would otherwise be extended over the baseline between
+  #them (.base_sep)
+  okp <- which(!is.na(sig))
+  foot <- function(j, dir, stop_at) {
+    while(j + dir >= okp[1] && j + dir <= okp[length(okp)] && j + dir != stop_at && !is.na(sig[j + dir]) && sig[j + dir] <= sig[j]) j <- j + dir
+    j
+  }
+  n_sd <- length(sdmin)
+  if(n_sd && length(all_bnds) && sdmin[1] < min(all_bnds)) {
+    lim <- min(c(sdmin[1], linfs[1], sig_pind[1]), na.rm = TRUE)
+    nb <- foot(lim, -1, 0); if(nb >= lim) nb <- okp[1]
+    nb_r <- foot(max(c(sdmin[1], rinfs[1], sig_pind[1]), na.rm = TRUE), 1, min(all_bnds))
+    if(nb < lim) all_bnds <- c(setNames(nb, "B"), if((n_sd == 1 || sdmin[2] > min(all_bnds)) && nb_r < min(all_bnds)) setNames(nb_r, "B"), all_bnds)
+  }
+  if(n_sd && length(all_bnds) && sdmin[n_sd] > max(all_bnds)) {
+    lim <- max(c(sdmin[n_sd], rinfs[n_sd], sig_pind[n_sd]), na.rm = TRUE)
+    nb <- foot(lim, 1, length(sig) + 1); if(nb <= lim) nb <- okp[length(okp)]
+    nb_l <- foot(min(c(sdmin[n_sd], linfs[n_sd], sig_pind[n_sd]), na.rm = TRUE), -1, max(all_bnds))
+    if(nb > lim) all_bnds <- c(all_bnds, if((n_sd == 1 || sdmin[n_sd - 1] < max(all_bnds)) && nb_l > max(all_bnds)) setNames(nb_l, "B"), setNames(nb, "B"))
+  }
 
   #Classify peak apices
-  type_peak <- ptype_class(all_bnds, c(linfs, rinfs), sdmin, sigmax, fdcross, fdcross_nc)
+  type_peak <- ptype_class(all_bnds, c(linfs, rinfs), sdmin, sigmax, fdcross, fdcross_nc, own_max = sig_pind)
 
   #Create and populate results data.frame
   #Derive information for data.frame
-  sig_pind <- corresp(sdmin, sigmax, minsim = 3) #Signal maximum
   true_pind <- sapply(seq_along(sdmin), function(x) if(is.na(sig_pind[x])) sdmin[x] else sig_pind[x]) #Final maximum
   bds_l <- sapply(sdmin, function(x) sort(all_bnds[which(all_bnds < x)], decreasing = TRUE)[1]) #Left boundaries
   bds_r <- sapply(sdmin, function(x) sort(all_bnds[which(all_bnds > x)], decreasing = FALSE)[1]) #Right boundaries
   type_lb <- names(bds_l) #Left boundary types
   type_rb <- names(bds_r) #Right boundary types
+  #A top of its own that lies beyond the boundaries of its peak (a fused boundary between the peak's marker and that top) is not
+  #used: the maximum is then the highest point between the boundaries (.base_sep would otherwise end the peak before its start)
+  for(x in which(!is.na(bds_l) & !is.na(bds_r) & (true_pind < bds_l | true_pind > bds_r))) true_pind[x] <- bds_l[x] + which.max(sig[bds_l[x]:bds_r[x]]) - 1
+  #Neighbouring peaks that share a boundary are baseline-resolved ("B") when the signal between them comes back to the baseline
+  #(.base_sep), whatever the shape of the derivatives there: the first peak ends where its signal comes back to the baseline, the next
+  #one starts where the signal leaves it, and each peak gets its own boundary. (ApexTrack expands a peak up to its neighbour, so on GC data almost no peak used to be typed "B")
+  #(the baseline level includes the peak-to-peak noise h of the signal outside the peaks, see noise_calc)
+  bsep <- .base_sep(sig, true_pind, bds_l, bds_r, noise_sig, h = noise_calc(noise_sig, bds_l, bds_r, rinfs - linfs), linf = linfs, rinf = rinfs)
+  if(any(bsep[["sep"]])) {
+    k <- which(bsep[["sep"]])
+    bds_l <- bsep[["bds_l"]]; bds_r <- bsep[["bds_r"]]
+    type_rb[k] <- "B"; type_lb[k+1] <- "B"
+    type_peak[type_lb %in% "B" & type_rb %in% "B"] <- "B"
+  }
+  #Height of each candidate's top above the straight line between its own start and end (on the smoothed signal), see 'no_pk' below
+  own_ht_f <- function() vapply(seq_along(sdmin), function(x) {
+    s <- bds_l[x]; e <- bds_r[x]; a <- true_pind[x]
+    if(any(is.na(c(s, e, a))) || e <= s) NA_real_ else sig[a] - (sig[s] + (sig[e] - sig[s])*(a - s)/(e - s))
+  }, numeric(1))
+  own_ht <- own_ht_f()
+  #A baseline-resolved or fused candidate without a top of its own whose top does not rise above that line, but which shares a boundary
+  #with its neighbour (e.g. a shoulder on the tail of the last peak of a run, or on the front of the first one: the neighbour's
+  #ApexTrack boundary then falls on the shoulder's inflection point), is a shoulder when the signal between the two second derivative
+  #minima shows a real dent (.weak_shld: 1% of the height of the pair). It is typed "S" and the boundary between the two is placed as
+  #for other shoulders (find_shld), so that it is listed like them instead of being merged into its neighbour
+  for(x in which(type_peak %in% c("B", "F") & is.na(sig_pind) & !is.na(own_ht) & own_ht <= 0)) {
+    nb <- if(x > 1 && isTRUE(bds_r[x-1] == bds_l[x])) x - 1 else if(x < length(sdmin) && isTRUE(bds_l[x+1] == bds_r[x])) x + 1 else next
+    p <- min(x, nb); q <- max(x, nb)
+    if(anyNA(c(bds_l[p], bds_r[q])) || length(.weak_shld(c(bds_l[p], bds_r[q]), sdmin[c(p, q)], sder, sig, c(NA, NA))) ||
+       sdmin[q] - sdmin[p] < 2) next
+    ii <- c(linfs, rinfs); ii <- ii[!is.na(ii) & ii > sdmin[p] & ii < sdmin[q]]
+    if(length(ii) > 1) bds_r[p] <- bds_l[q] <- round(mean(range(ii)))
+    type_rb[p] <- type_lb[q] <- "S"
+    type_peak[x] <- "S"
+    if(type_peak[nb] %in% "B") type_peak[nb] <- "F"
+  }
+  own_ht <- own_ht_f()
   #NA_real_ (not NA): when no peak has an inflection point on a side, the result must still be numeric for 'inf_refine'
   inf_l <- sapply(seq_along(sdmin), function(x) {
     res <- linfs[which(linfs < sdmin[x] & linfs > bds_l[x])]
@@ -235,60 +352,111 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
 
   #Continue deriving values for the data.frame
   inf_width <- abs(inf_r - inf_l)
-  top_pa <-  sapply(seq_along(sdmin), function(x) {
-    str <- inf_l[x]
-    end <- inf_r[x]
-    res <- if(!any(is.na(c(str,end)))) integ(cbind.data.frame(x = rtime[str:end], y = sig[str:end]), slnt = TRUE) else NA
-  })
-  #Peak height above the peak's own baseline (the straight line between its start and end), and the S/N ratio from it
-  pk_ht <- vapply(seq_along(sdmin), function(x) {
-    s <- bds_l[x]; e <- bds_r[x]; a <- true_pind[x]
-    if(any(is.na(c(s, e, a))) || e <= s) NA_real_ else sig[a] - (sig[s] + (sig[e] - sig[s])*(a - s)/(e - s))
-  }, numeric(1))
-  sn_ratio <- pk_ht/snoise
+  #Peak heights, S/N ratios and areas are measured from the baseline of the peak's group (cluster) of fused peaks, whatever the
+  #peak type, as Empower and the pharmacopoeias do (the height of a fused peak reaches down to the baseline under its cluster, not
+  #to its valley; a baseline-resolved peak is a group of its own), not from zero signal, so that a signal offset does not inflate
+  #them. That baseline is the straight line from the group's start to its end drawn under the (smoothed) signal (.grp_base). The
+  #height is the unsmoothed signal 'ht_sig' (after baseline correction) at the top minus that baseline (smoothing lowers the tops of
+  #narrow peaks), and the area between the inflection points is measured on the same signal
+  pk_meas <- function(grp, bl, br, il, ir, apex) {
+    gb <- list(); ht <- pa <- rep(NA_real_, length(apex))
+    for(x in seq_along(apex)) {
+      if(anyNA(c(bl[x], br[x], apex[x])) || br[x] <= bl[x]) next
+      ing <- if(is.na(grp[x])) x else which(grp == grp[x])
+      gs <- min(bl[ing], na.rm = TRUE); ge <- max(br[ing], na.rm = TRUE)
+      key <- paste(gs, ge)
+      if(is.null(gb[[key]])) gb[[key]] <- .grp_base(sig, gs, ge)
+      ht[x] <- ht_sig[apex[x]] - gb[[key]](apex[x])
+      if(!anyNA(c(il[x], ir[x]))) pa[x] <- integ(cbind.data.frame(x = rtime[il[x]:ir[x]], y = ht_sig[il[x]:ir[x]] - gb[[key]](il[x]:ir[x])), slnt = TRUE)
+    }
+    list(ht = ht, pa = pa)
+  }
+  pkm <- pk_meas(grp_vec, bds_l, bds_r, inf_l, inf_r, true_pind)
+  pk_ht <- pkm[["ht"]]; top_pa <- pkm[["pa"]]
+  #A baseline-resolved or fused candidate whose top does not rise above the straight line between its own start and end (on the
+  #smoothed signal, 'own_ht' above) is no real peak (a bump without a dent between it and its neighbour; a noise blip on the flank of
+  #a peak; a sag on a drifting signal): it is always removed, whether or not a filter is set
+  no_pk <- type_peak %in% c("B", "F") & !is.na(own_ht) & own_ht <= 0
+  #A height or area that is not above the baseline it is measured from is a measurement artefact, not a property of the peak
+  #(the top of a shoulder or round peak on the lowest points of its group; an area between inflection points that lie far out on
+  #a drifting signal): it is reported as NA, and the peak is never removed by the height, S/N or area filters for it.
+  #(A group baseline that cannot be built, e.g. on a signal of missing values, leaves the height NA: also exempt.)
+  #The peak type is the one found here, before the filters
+  ht_free <- type_peak %in% c("S", "R") & (is.na(pk_ht) | pk_ht <= 0)
+  pa_free <- !is.na(top_pa) & top_pa <= 0
+  pk_ht[ht_free] <- NA_real_
+  top_pa[pa_free] <- NA_real_
+  #S/N = 2H/h (European Pharmacopoeia, USP): h is the peak-to-peak noise of the unsmoothed signal outside the peaks (noise_calc).
+  #When it cannot be estimated, the S/N ratios are NA and the S/N filter is not applied
+  #(the typical peak width is taken from the tallest quarter of the peaks, so that small noise peaks do not shorten the stretches)
+  tall <- !is.na(pk_ht) & pk_ht >= suppressWarnings(quantile(pk_ht, 0.75, na.rm = TRUE, names = FALSE))
+  snoise <- noise_calc(noise_sig, bds_l, bds_r, if(any(tall & !is.na(inf_width))) inf_width[tall] else inf_width)
+  sn_ratio <- 2*pk_ht/as.numeric(snoise)
+  information <- paste0(information, if(is.na(snoise)) paste0("\nThe noise of the chromatogram could not be estimated (no stretch of at least 10 points without peaks, ",
+                                                               "or no noise there), so the S/N ratios are left empty (NA) and the S/N filter is not applied.") else
+    paste0("\nS/N ratios were calculated as 2H/h (H: peak height; h: noise). The noise h of ", .info_num(snoise),
+           if(identical(attr(snoise, "stat"), "step")) " is one recording step of the unsmoothed signal, which is flat over most stretches of " else
+             " is the median peak-to-peak range of the unsmoothed signal around a straight line, over stretches of ",
+           attr(snoise, "window"), " points without peaks (number of stretches: ", attr(snoise, "nwin"), ").",
+           if(attr(snoise, "nwin") <= 2) paste0("\nThe noise h rests on only ", attr(snoise, "nwin"), " stretch(es) of signal without peaks, so the S/N ratios are uncertain.")))
+  #Round peaks mostly have no inflection points: their width and area cannot be measured, and the width and area filters never
+  #remove them (other peaks without both inflection points still fail these filters)
+  inf_free <- type_peak %in% "R" & (is.na(inf_l) | is.na(inf_r))
 
   #Create and populate data.frame
   peak_idres <- data.frame("group" = grp_vec, "peak" = seq_along(sdmin),
-                           "inf_wd" = inf_width, "top_pa" = top_pa, "sn_ratio" = sn_ratio,
+                           "inf_wd" = inf_width, "top_pa" = top_pa, "pk_ht" = pk_ht, "sn_ratio" = sn_ratio,
                            "ptype" = type_peak,"lb_type" = type_lb, "rb_type" = type_rb,
                            "ind_dermax" = sdmin, "ind_sigmax" = sig_pind, "ind_finmax" = true_pind,
                            "ind_starts" = bds_l, "ind_ends" = bds_r,
                            "ind_lups" = ups_l, "ind_rups" = ups_r,
-                           "ind_linf" = inf_l, "ind_rinf" = inf_r, row.names = NULL)
-
-  #Filter out peaks whose top lies below zero signal, regardless of 'sn_rej'
-  sn_neg <- which(sig[true_pind]<0)
-  if(length(sn_neg)>0) {
-    peak_idres <- peak_idres[-sn_neg,]
-    cat("\n", length(sn_neg), " peaks were removed because their top lies below zero signal.")
-    if(nrow(peak_idres)==0) .detect_stop(paste0("The tops of all peaks found lie below zero signal (the signal in the selected range is negative), ",
-                                                "so no peak could be kept. Apply a baseline correction to bring the baseline to zero, then run peak detection again."))
-  }
+                           "ind_linf" = inf_l, "ind_rinf" = inf_r, ".inf_free" = inf_free, row.names = NULL)
+  #Peaks whose top lies below zero signal and whose height above their group baseline is not above the noise h (S/N not above 2)
+  #are removed, regardless of 'sn_rej' (on such a baseline, apply a baseline correction); the information says how many, and where.
+  #A real peak is kept whatever the signal level (detection does not depend on a signal offset: a peak whose top lies below zero
+  #used to be removed, e.g. every peak on a signal that drifts below zero)
+  sn_neg <- sig[true_pind] < 0 & !is.na(sig[true_pind]) & !(!is.na(pk_ht) & !is.na(snoise) & pk_ht > snoise)
 
   #Filter out peaks (ROUND 2 of 2) based on peak area ('pa') and width ('wd')
   cat("\nPost-filtering peaks based on peak inflection point area and width...")
-  rej_vec2 <- rej_filter(rtime, sig, sdmin, inf_l, inf_r, crit = c(ht = NA, wd = w_rej, pa = pa_rej, sn = NA), noise = NA, logic = rej_logic[2])
+  #(an area that could not be measured ('pa_free') passes the area filter: Inf is never below the limit)
+  #(when no peak has inflection points, e.g. only round peaks are left, every peak is exempt and the filter is not run)
+  rej_vec2 <- if(all(is.na(c(inf_l, inf_r)))) list(results = rep(FALSE, length(sdmin))) else
+    rej_filter(rtime, sig, sdmin, inf_l, inf_r, crit = c(ht = NA, wd = w_rej, pa = pa_rej, sn = NA), noise = NA, logic = rej_logic[2],
+               pa_vals = replace(top_pa, pa_free, Inf))
+  rej_vec2[["results"]][inf_free] <- FALSE
   #information <- append(information, rej_vec2[["info"]])
   # 'rej_vec2' holds one flag per candidate peak ('sdmin'): drop the flags of the peaks removed above, so the flags match the rows
-  #Height and S/N filters (combined with the first logic), measured from the peak's own baseline
-  hs_chk <- list(ht = if(!is.na(min_ht)) pk_ht < as.numeric(min_ht), sn = if(!is.na(sn_rej)) sn_ratio < as.numeric(sn_rej))
+  #Height and S/N filters (combined with the first logic), measured from the baseline of the peak's group; a height that could not be
+  #measured ('ht_free') passes both
+  hs_chk <- list(ht = if(!is.na(min_ht)) pk_ht < as.numeric(min_ht), sn = if(!is.na(sn_rej) && !is.na(snoise)) sn_ratio < as.numeric(sn_rej))
   hs_chk <- Filter(Negate(is.null), hs_chk)
   rej_hs <- if(length(hs_chk)) {
     cat("\nFiltering peaks based on height and S/N ratio (measured from the peak baseline)...")
-    Reduce(if(rej_logic[1] == "AND") `&` else `|`, lapply(hs_chk, function(x) { x[is.na(x)] <- TRUE; x }))
+    Reduce(if(rej_logic[1] == "AND") `&` else `|`, lapply(hs_chk, function(x) { x[is.na(x)] <- TRUE; x[ht_free] <- FALSE; x }))
   } else rep(FALSE, length(sdmin))
-  rej_keep <- !(rej_vec2[["results"]] | rej_hs)
-  if(length(sn_neg)>0) rej_keep <- rej_keep[-sn_neg]
+  if(any(!is.na(c(min_ht, sn_rej, pa_rej)))) {
+    information <- paste0(information, "\nPeak heights, S/N ratios and areas used by the filters were measured from the baseline of the peak's group ",
+                          "of fused peaks (for a baseline-resolved peak, its own baseline).")
+  }
+  if(any(no_pk)) information <- paste0(information, "\n", sum(no_pk), " peak candidates whose top does not rise above the straight line between their own ",
+                                       "start and end (no real peaks: e.g. a bump without a dent between it and its neighbouring peak, or noise on the flank of a ",
+                                       "peak) were merged into their neighbouring peak or removed.")
+  if(any(sn_neg)) information <- paste0(information, "\nPeaks removed because their top lies below zero signal and their height is not above the noise: ", sum(sn_neg), " (at retention times ",
+                                        paste(.info_num(rtime[true_pind[sn_neg]]), collapse = ", "), "). If the baseline lies below zero, apply a baseline correction.")
+  rej_keep <- !(rej_vec2[["results"]] | rej_hs | no_pk | sn_neg)
   #A kept peak takes over the outer boundary of a rejected shoulder or fused peak that shared a boundary with it, when
   #that boundary lies lower on the signal: the kept peak then does not start (or end) on its own flank.
   #Only a minor neighbour is taken over: its top is lower than the kept peak's top and it is not wider than the kept
   #peak, and it was rejected by the filters themselves (not merely because an inflection point is missing), so a
-  #small peak never swallows a large region
+  #small peak never swallows a large region. A fused candidate that is no real peak ('no_pk': its top does not rise above the line
+  #between its own start and end, e.g. a bump without a dent between it and its neighbour) is always merged into its neighbour in
+  #this way, so that no part of the signal is lost (Empower combines two peaks when the boundary between them is dropped)
   if(any(!rej_keep) && any(rej_keep)) {
-    todo <- which(!rej_keep & peak_idres[,"ptype"] %in% c("S", "F") & !is.na(peak_idres[,"ind_starts"]) & !is.na(peak_idres[,"ind_ends"]) &
-                    !is.na(peak_idres[,"ind_linf"]) & !is.na(peak_idres[,"ind_rinf"]))
+    todo <- which(!rej_keep & (peak_idres[,"ptype"] %in% c("S", "F") | no_pk) & !is.na(peak_idres[,"ind_starts"]) & !is.na(peak_idres[,"ind_ends"]) &
+                    ((!is.na(peak_idres[,"ind_linf"]) & !is.na(peak_idres[,"ind_rinf"])) | no_pk))
     minor <- function(r, k) {
-      isTRUE(sig[peak_idres[r,"ind_finmax"]] < sig[peak_idres[k,"ind_finmax"]]) &&
+      no_pk[r] || isTRUE(sig[peak_idres[r,"ind_finmax"]] < sig[peak_idres[k,"ind_finmax"]]) &&
         isTRUE(peak_idres[r,"ind_ends"] - peak_idres[r,"ind_starts"] <= peak_idres[k,"ind_ends"] - peak_idres[k,"ind_starts"])
     }
     repeat {
@@ -308,23 +476,25 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
     }
   }
   peak_idres <- peak_idres[rej_keep,]
-  #(when peaks with a top below zero were dropped above, a baseline below zero is the likely cause)
-  if(nrow(peak_idres)==0) .detect_stop(if(length(sn_neg)>0) paste0("The peak filters (height, S/N, width and area) removed the peaks that were left after the peaks whose tops lie below zero ",
-                                                                   "signal were dropped. If the baseline is below zero, apply a baseline correction; otherwise lower the filter ",
-                                                                   "thresholds (or switch them off). Then run peak detection again.") else
+  if(nrow(peak_idres)==0) .detect_stop(if(all(sn_neg)) paste0("The tops of all peaks found lie below zero signal (the signal in the selected range is negative), ",
+                                                         "so no peak could be kept. Apply a baseline correction to bring the baseline to zero, then run peak detection again.") else
+                                         if(!any(rej_vec2[["results"]] | rej_hs)) paste0("No peak was found whose top rises above the straight line between its ",
+                                                                                        "own start and end. Try a different smoothing setting or lower peak detection sensitivity values.") else
+                                         if(any(sn_neg)) paste0("The peak filters (height, S/N, width and area) removed the peaks that were left after the peaks whose tops lie below zero ",
+                                                                "signal were dropped. If the baseline is below zero, apply a baseline correction; otherwise lower the filter ",
+                                                                "thresholds (or switch them off). Then run peak detection again.") else
                                          "The peak filters (height, S/N, width and area) removed all peaks. Lower these thresholds (or switch them off) and run peak detection again.")
 
-  #Remove peaks which do not have either the left or right boundary (NA) or whose peak type could not be identified (not sure about this second one)
-  if(any(is.na(peak_idres[,c("ind_starts", "ind_ends", "ptype")]))) {
-    peak_idres <- peak_idres[!with(peak_idres,is.na(ind_starts)|is.na(ind_ends)|is.na(ptype)),]
-    cat("\nA total of ", length(sdmin)-nrow(peak_idres), " peaks were removed due to unidentified peak type and/or absence of peak starts/ends!")
+  #Remove peaks without a start or an end (every peak has a type, see ptype_class), and say which in the information
+  no_bnd <- is.na(peak_idres[,"ind_starts"]) | is.na(peak_idres[,"ind_ends"])
+  if(any(no_bnd)) {
+    information <- paste0(information, "\nPeaks removed because their start or end could not be found: ", sum(no_bnd), " (at retention times ",
+                          paste(.info_num(rtime[peak_idres[no_bnd,"ind_finmax"]]), collapse = ", "), ").")
+    peak_idres <- peak_idres[!no_bnd,]
   }
   if(nrow(peak_idres)==0) {
-    #(when peaks with a top below zero were dropped above, a baseline below zero is the likely cause)
-    .detect_stop(if(length(sn_neg)>0) paste0("No peak with a complete start and end could be found in the selected data, and the peaks whose tops lie below zero ",
-                                             "signal were not kept. If the baseline is below zero, apply a baseline correction, then run peak detection again.") else
-                   paste0("No peak with a complete start and end could be found in the selected data. ",
-                          "Try a wider retention time range, a different smoothing setting, or lower peak detection sensitivity values."))
+    .detect_stop(paste0("No peak with a complete start and end could be found in the selected data. ",
+                        "Try a wider retention time range, a different smoothing setting, or lower peak detection sensitivity values."))
   }
 
   #Add retention times to the output data.frame
@@ -344,6 +514,22 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   peak_idres[,"group"] <- regrp[["group"]]
   peak_idres[,c("ptype","lb_type", "rb_type")] <- regrp[["pclass"]]
   peak_idres[,"peak"] <- seq(nrow(peak_idres))
+
+  #Heights, S/N ratios and areas of the final peaks, measured again now that their boundaries and groups are final (a peak may have
+  #taken over the boundary of a removed neighbour, or its group may have changed); the filters above used the values before this
+  #clean-up. A value that is not above the group baseline is NA (see above), and the information says how many
+  pkm <- pk_meas(peak_idres[,"group"], peak_idres[,"ind_starts"], peak_idres[,"ind_ends"], peak_idres[,"ind_linf"], peak_idres[,"ind_rinf"],
+                 peak_idres[,"ind_finmax"])
+  n_free <- c(ht = sum(is.na(pkm[["ht"]]) | pkm[["ht"]] <= 0), pa = sum(!is.na(pkm[["pa"]]) & pkm[["pa"]] <= 0))
+  pkm <- lapply(pkm, function(v) replace(v, !is.na(v) & v <= 0, NA_real_))
+  peak_idres[,"pk_ht"] <- pkm[["ht"]]; peak_idres[,"top_pa"] <- pkm[["pa"]]; peak_idres[,"sn_ratio"] <- 2*pkm[["ht"]]/as.numeric(snoise)
+  n_inf <- sum(peak_idres[,".inf_free"])
+  if(any(n_free > 0)) information <- paste0(information, "\nThe height (and S/N ratio) of ", n_free["ht"], " peaks and the area of ", n_free["pa"],
+                                            " peaks are not above the baseline they are measured from, so they could not be measured and are left empty (NA); ",
+                                            "the height, S/N and area filters never remove a peak for such a value.")
+  if(n_inf > 0) information <- paste0(information, "\nThe inflection points of ", n_inf, " round peaks were not found, so their width and area could not be measured ",
+                                     "and are left empty (NA); the width and area filters never remove such a peak.")
+  peak_idres <- peak_idres[, !colnames(peak_idres) %in% c(".ht_free", ".pa_free", ".inf_free")]
 
   #Add information about the total number of peaks finally detected
   ptype_tbl <- table(peak_idres[,"ptype"])

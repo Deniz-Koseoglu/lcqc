@@ -27,7 +27,8 @@
 #' @param expfun A \code{logical} specifying whether function calls should be exported. Defaults to \code{FALSE}.
 #'
 #' @return A timestamped folder is created inside \code{expath} containing the compiled results in a
-#' \strong{LCQC_Results.csv} file, and .png/.pdf visualizations contained in a separate \strong{Plots} directory.
+#' tab-separated text file \strong{LCQC_Results.tab} (open it in a spreadsheet program as tab-delimited text), and .png/.pdf
+#' visualizations contained in a separate \strong{Plots} directory.
 #'
 #' @export
 #'
@@ -66,18 +67,19 @@ chrom_export <- function(input_list, expath = getwd(), plotpars = "default", plo
   if(!all(names(input_list) %in% defnms)) stop(paste0("The following 'input_list' names were not recognized: ", paste0(names(input_list)[-which(names(input_list) %in% defnms)], collapse = ", "), "! Accepted names are: ", paste0(defnms, collapse = ", "), "."))
 
   checknms <- c()
-  names_to_check <- names(input_list)[-which(names(input_list)=="pks")]
+  names_to_check <- setdiff(names(input_list), "pks")
   for(i in names_to_check) {
     if(i=="pks") {
       input_list[[i]] <- chkdt(input_list[["pks"]])
       checknms[i] <- FALSE
     } else {
-      curnms <- if(i=="int") c("orig_data", "indiv_bln", "grp_bln", "integ_res", "max_marks", "information", "call", "plot")
-      else if(i=="acctops") c("main_df", "type_df", "grp_df", "grp_blines", "acc_tops", "peak_list")
-      else if(i=="icf") c("main_data", "integ_res", "modplot", "information", "call")
-      else if(i=="asym") c("results", "call", "plots", "information")
-      else c("results", "t0", "information", "call")
-      checknms[i] <- !all(names(input_list[[i]]) %in% curnms)
+      #(the elements that are exported must be present; any further elements, e.g. the original peak IDs that the app adds
+      #after a calculation with excluded peaks, are ignored)
+      curnms <- if(i=="int") c("integ_res", "max_marks", "information")
+      else if(i=="acctops") c("acc_tops")
+      else if(i=="icf") c("integ_res", "information")
+      else c("results", "information")
+      checknms[i] <- !is.list(input_list[[i]]) || !all(curnms %in% names(input_list[[i]]))
     }
   }
   if(any(checknms)) stop(paste0("The following input data have incorrect structure: ", paste0("'", names_to_check[checknms], "'", collapse = ", "), "."))
@@ -166,7 +168,7 @@ chrom_export <- function(input_list, expath = getwd(), plotpars = "default", plo
                 tp = "NUMBER OF THEORETICAL PLATES (FUNCTION 'chrom_tplate')",
                 asym = "SYMMETRY METRICS (FUNCTION 'chrom_asym')",
                 rf = "RETENTION FACTORS (FUNCTION 'chrom_retf')",
-                sf = "SEPARATION FACTORS (FUNCTION 'chrom_retf')",
+                sf = "SEPARATION FACTORS (FUNCTION 'chrom_sepf')",
                 res = "RESOLUTION (FUNCTION 'chrom_res')",
                 cperf = "COLUMN-SPECIFIC PERFORMANCE METRICS (FUNCTION 'chrom_addmets')")
   #funcnames <- gsub("^.*\\(FUNCTION '(.*)\\')", "\\1", headings)
@@ -190,7 +192,7 @@ chrom_export <- function(input_list, expath = getwd(), plotpars = "default", plo
       fwrite(input_list[[i]][["integ_res"]], file = fpath, sep = fwsep, row.names = FALSE, col.names = TRUE, append = TRUE)
       replicate(2, cat("\n", file = fpath, append = TRUE))
       cat("Accurate and baseline-corrected peak maxima\n", file = fpath, append = TRUE)
-      fwrite(input_list[[i]][["integ_res"]], file = fpath, sep = fwsep, row.names = FALSE, col.names = TRUE, append = TRUE)
+      fwrite(input_list[[i]][["max_marks"]], file = fpath, sep = fwsep, row.names = FALSE, col.names = TRUE, append = TRUE)
       replicate(2, cat("\n", file = fpath, append = TRUE))
     } else if(i=="icf") {
       cat("Peak List with Areas and Model Types (Iterative Curve Fitting)\n", file = fpath, append = TRUE)

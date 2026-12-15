@@ -252,6 +252,27 @@ report_server <- function(id, sync, config, i18n) {
       sum(nzchar(parts))
     }
 
+    # Peak names box -> one name per peak. Names are separated by semicolons,
+    # because chemical names often contain commas ("1,2-Dichlorobenzene");
+    # a box without any semicolon is split at its commas (names typed as in
+    # earlier versions), unless only one peak is selected (n = 1). Empty
+    # entries are kept, also at the end ("Uracil;Toluene;"): such a peak is
+    # labelled "Peak n" in the report. When the number of peaks n is known,
+    # empty entries at the end beyond n are dropped (a separator typed after
+    # the last name: "Uracil;Toluene;" for 2 peaks; for one peak, also commas:
+    # "Uracil,"). NULL when the box is empty.
+    split_peak_names <- function(txt, n = NA) {
+      if (is.null(txt) || !nzchar(trimws(txt))) return(NULL)
+      if (!grepl(";", txt, fixed = TRUE) && identical(as.integer(n), 1L)) return(trimws(sub("[,[:space:]]+$", "", txt)))
+      sep <- if (grepl(";", txt, fixed = TRUE)) ";" else ","
+      parts <- strsplit(paste0(txt, sep, "x"), sep, fixed = TRUE)[[1]]
+      out <- trimws(parts[-length(parts)])
+      if (length(n) == 1 && !is.na(n)) {
+        while (length(out) > n && !nzchar(out[length(out)])) out <- out[-length(out)]
+      }
+      out
+    }
+
     render_tracker_badge <- function(provided, expected, suffix = "", tooltip_str = "") {
       if (is.na(expected)) {
         return(tags$span(
@@ -288,10 +309,10 @@ report_server <- function(id, sync, config, i18n) {
         i18n_r()$t("Detect peaks and set Peak Indices to enable tracking.")
       } else {
         sprintf(i18n_r()$t(
-          "Provide a comma-separated name for each of the %d selected peaks. Badge shows provided / expected count."),
+          "Provide a name for each of the %d selected peaks, separated by semicolons (;). Badge shows provided / expected count."),
           as.integer(exp))
       }
-      render_tracker_badge(count_tokens(input$pnms), exp,
+      render_tracker_badge(sum(nzchar(split_peak_names(input$pnms, exp))), exp,
                            suffix = i18n_r()$t("names entered"),
                            tooltip_str = tip)
     })
@@ -333,6 +354,7 @@ report_server <- function(id, sync, config, i18n) {
     #       value is restored (rather than the empty value the UI
     #       had rendered).
     spec_stash <- reactiveValues(
+      metric_USP = config$rpr$spec_USP,
       metric_EP  = config$rpr$spec_EP,
       metric_AH  = config$rpr$spec_AH,
       metric_S5  = config$rpr$spec_S5,
@@ -340,9 +362,20 @@ report_server <- function(id, sync, config, i18n) {
       metric_As  = config$rpr$spec_As,
       metric_Tf  = config$rpr$spec_Tf
     )
+    # Loading a settings file or the defaults (update_rpr_inputs() in
+    # settings_server.R) replaces the stash with the loaded specifications,
+    # so that a value typed earlier in the session is not restored over them.
+    # 'vals': named by metric (USP, EP, ...).
+    session$userData$rpr_set_spec_stash <- function(vals) {
+      for (m in names(vals)) {
+        v <- as.character(unlist(vals[[m]]))
+        spec_stash[[paste0("metric_", m)]] <- if (length(v) && !is.na(v[1])) v[1] else ""
+      }
+    }
 
     local({
       pairs <- list(
+        c(metric = "metric_USP", spec = "spec_USP"),
         c(metric = "metric_EP",  spec = "spec_EP"),
         c(metric = "metric_AH",  spec = "spec_AH"),
         c(metric = "metric_S5",  spec = "spec_S5"),
@@ -368,8 +401,10 @@ report_server <- function(id, sync, config, i18n) {
                 "(function(){var el=document.getElementById('%s');if(el){el.disabled=false;el.classList.remove('shinyjs-disabled');el.style.backgroundColor='';el.style.pointerEvents='';el.style.opacity='';el.style.cursor='';}})();",
                 session$ns(sid)
               ))
+              # (only into an empty field: a value that arrives with the
+              # tick, e.g. from a loaded settings file, is kept)
               stashed <- spec_stash[[mid]]
-              if (!is.null(stashed) && nzchar(stashed)) {
+              if (!is.null(stashed) && nzchar(stashed) && !nzchar(cur_val)) {
                 updateTextInput(session, sid, value = stashed)
               }
             } else {
@@ -391,46 +426,9 @@ report_server <- function(id, sync, config, i18n) {
       }
     })
 
-    # Enforce maximum of 2 Theoretical Plates metrics selected at once.
-    # The tplate_metrics vector lists the 4 checkbox input IDs.
-    # When a checkbox is ticked that would bring the total above 2,
-    # we immediately uncheck it and show a warning notification.
-    tplate_metrics <- c("metric_EP", "metric_AH", "metric_S5", "metric_EMG")
-
-    # Flag to prevent recursive triggering when we programmatically uncheck
-    tplate_updating <- reactiveVal(FALSE)
-
-    # Create observers for each Theoretical Plates metric checkbox
-    local({
-      for (mid in tplate_metrics) {
-        local({
-          metric_id <- mid
-          observeEvent(input[[metric_id]], {
-            # Skip if we're in the middle of a programmatic update
-            if (tplate_updating()) return()
-
-            # Only check when the checkbox is being turned ON
-            if (!isTRUE(input[[metric_id]])) return()
-
-            # Count currently selected Theoretical Plates metrics
-            selected_count <- sum(sapply(tplate_metrics, function(m) isTRUE(input[[m]])))
-
-            if (selected_count > 2) {
-              # Too many selected - uncheck this one and warn
-              tplate_updating(TRUE)
-              updateCheckboxInput(session, metric_id, value = FALSE)
-              showNotification(
-                i18n$t("Maximum of 2 Theoretical Plates metrics can be selected for the report."),
-                type = "warning",
-                duration = 4
-              )
-              # Reset flag after a short delay to allow the update to complete
-              shinyjs::delay(100, tplate_updating(FALSE))
-            }
-          }, ignoreInit = TRUE)
-        })
-      }
-    })
+    # (any number of the plate metrics can be ticked: the report puts the
+    # specification below the observed values when the columns do not fit
+    # side by side at a readable size)
 
     # Aggregate validity → Generate Report button.
     # The button is enabled only when:
@@ -549,8 +547,8 @@ report_server <- function(id, sync, config, i18n) {
       val <- if (!is.null(current)) current else config$rpr$pnms
       tracker_input_server("pnms", i18n_r()$t("Enter Peak Names"),
         value = val,
-        placeholder = "Naphthalene,Anthracene,Caffeine,Benzene",
-        help_text = i18n_r()$t("Comma-separated names of the peaks to display in the report. Order must match the peak indices selected above."))
+        placeholder = "Naphthalene; 1,2-Dichlorobenzene; Caffeine",
+        help_text = i18n_r()$t("Names of the peaks to display in the report, separated by semicolons (;), in the order of the peak indices selected above. Commas may be used instead when no name contains a comma. A peak whose name is left empty (e.g. 'Uracil;;Anisole') is shown as 'Peak' and its number."))
     })
 
     output$pconcs_ui <- renderUI({
@@ -588,6 +586,14 @@ report_server <- function(id, sync, config, i18n) {
         div(style = "width: 60px; flex-shrink: 0;", tags$strong(i18n_r()$t("Metric"))),
         div(style = "flex: 1;", tags$strong(i18n_r()$t("Specification")))
       )
+    })
+
+    output$metric_USP_ui <- renderUI({
+      current <- isolate(input$metric_USP)
+      # (on by default, also when the settings hold no value for it)
+      val <- if (!is.null(current)) current else !isFALSE(config$rpr$metric_USP)
+      metric_checkbox_server("metric_USP", "USP", val,
+        i18n_r()$t("USP — USP plate count. N = 16 × (tR / Wtan)², using the tangent width Wtan: the distance between the points where the tangents at the inflection points meet the baseline."))
     })
 
     output$metric_EP_ui <- renderUI({
@@ -696,13 +702,14 @@ report_server <- function(id, sync, config, i18n) {
         value = val)
     })
 
-    #Add "Peak Deconvolution" if respective data processing is completed
-    observeEvent(sync$deconvolution$completed, {
-      if (sync$deconvolution$completed) {
-        current_choices <- i18n_r()$t(c("Peak Integration", "Peak Deconvolution"))
-        updateSelectInput(session, "which_chart", choices = current_choices)
-      }
+    # Example text (placeholder) of the Operator box, in the language of the app;
+    # the report boxes start empty, so nothing is printed that was not entered
+    observe({
+      updateTextAreaInput(session, "tpars_oper", placeholder = i18n_r()$t("Name and surname"))
     })
+
+    # ("Peak Deconvolution" is offered once a deconvolution is done: which_chart_ui
+    # follows chart_names(), whose values stay English in every language)
 
     #Add real-time conditional panel for TPA plot aspect ratio
     #Start hidden if checkbox is FALSE
@@ -741,6 +748,7 @@ report_server <- function(id, sync, config, i18n) {
     outputOptions(output, "tpars_unitc_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "metric_header_row_tplate_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "metric_header_row_asym_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_USP_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "metric_EP_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "metric_AH_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "metric_S5_ui", suspendWhenHidden = FALSE)
@@ -800,7 +808,7 @@ report_server <- function(id, sync, config, i18n) {
         manual_indices <- tryCatch(
           {
             # Use helper.R parse_peak_indices function with TOTAL peak count
-            parsed_indices <- parse_peak_indices(indices_str, np_total)
+            parsed_indices <- parse_peak_indices(indices_str, np_total, tr = function(x) i18n_r()$t(x))
             if (length(parsed_indices) == 0 && nzchar(indices_str)) {
               stop(i18n_r()$t("Invalid format for peak indices. Please use comma-separated numbers or ranges (e.g., '1,3:5,8') or 'all'."))
             }
@@ -851,15 +859,9 @@ report_server <- function(id, sync, config, i18n) {
     })
 
     # Reactive for peak names
+    # (semicolon-separated, empty names kept; see split_peak_names)
     selected_peak_names <- reactive({
-      pnms_str <- input$pnms
-      if (nzchar(pnms_str)) {
-        # Split by comma and trim whitespace
-        names_vec <- sapply(strsplit(pnms_str, ",", fixed = TRUE)[[1]], trimws)
-        names_vec
-      } else {
-        NULL # Return NULL if input is empty
-      }
+      split_peak_names(input$pnms)
     })
 
     # Reactive for peak concentrations
@@ -886,11 +888,12 @@ report_server <- function(id, sync, config, i18n) {
 
     # Reactive for selected theoretical plate and asymmetry metrics (`mets`)
     selected_metrics <- reactive({
-      c("EP", "AH", "S5", "EMG", "As", "Tf")[
-        c(
-          input$metric_EP, input$metric_AH, input$metric_S5,
+      # (one flag per metric, FALSE for a box not drawn yet, so the flags stay in step with the names)
+      c("USP", "EP", "AH", "S5", "EMG", "As", "Tf")[
+        vapply(list(
+          input$metric_USP, input$metric_EP, input$metric_AH, input$metric_S5,
           input$metric_EMG, input$metric_As, input$metric_Tf
-        )
+        ), isTRUE, logical(1))
       ]
     })
 
@@ -902,14 +905,18 @@ report_server <- function(id, sync, config, i18n) {
       # Populate the list with specifications for selected metrics
       # Only include if the metric is selected and the specification text input is not empty
       process_metric_input <- function(input_value) {
-        if (nzchar(input_value)) {
-          parsed_values <- as.numeric(unlist(strsplit(input_value, ",")))
+        if (isTRUE(nzchar(trimws(input_value)))) {
+          # One value, or one value per peak separated by commas; a comma
+          # between digits that is followed by exactly three digits is a
+          # thousands separator (">10,000") and does not split. Spaces around
+          # each value are dropped. The values are kept as character for 'spec'.
+          parsed_values <- trimws(unlist(strsplit(input_value, "(?<![0-9]),|,(?![0-9]{3}(?![0-9]))", perl = TRUE)))
           n_peaks <- length(selected_peak_indices()) # Get the number of selected peaks
           if (length(parsed_values) == 1 && n_peaks > 1) {
-            return(rep(input_value, n_peaks)) # Keep as character for 'spec' argument
+            return(rep(parsed_values, n_peaks))
           } else if (length(parsed_values) == n_peaks) {
             # If the number of values matches the number of peaks
-            return(unlist(strsplit(input_value, ","))) # Keep as character for 'spec' argument
+            return(parsed_values)
           } else {
             # Mismatch, return NULL and show a warning
             showNotification(
@@ -928,6 +935,7 @@ report_server <- function(id, sync, config, i18n) {
         }
       }
 
+      if ("USP" %in% mets) specs$USP <- process_metric_input(input$spec_USP)
       if ("EP" %in% mets) specs$EP <- process_metric_input(input$spec_EP)
       if ("AH" %in% mets) specs$AH <- process_metric_input(input$spec_AH)
       if ("S5" %in% mets) specs$S5 <- process_metric_input(input$spec_S5)
@@ -995,12 +1003,22 @@ report_server <- function(id, sync, config, i18n) {
     observeEvent(input$generate_report, {
       showNotification(i18n_r()$t("Calculation start"), type = "warning", duration = 10)
 
-      chrom_plot <- if(input$which_chart == "Peak Integration") sync$integration$outputs$plot else if(input$which_chart == "Peak Deconvolution") sync$deconvolution$outputs$modplot$Modeled_Peaks
+      chrom_plot <- if(identical(input$which_chart, "Peak Deconvolution")) sync$deconvolution$outputs$modplot$Modeled_Peaks else sync$integration$outputs$plot
       # Reset coordinate limits to show the full chromatogram (not zoomed to selected peaks)
       if (!is.null(chrom_plot)) {
         chrom_plot <- chrom_plot + ggplot2::coord_cartesian(xlim = NULL, ylim = NULL)
       }
       if (is.null(chrom_plot)) {
+        # (the deconvolution chart needs the results of the Peak Deconvolution tab)
+        if (identical(input$which_chart, "Peak Deconvolution")) {
+          msg <- if (is.null(sync$deconvolution$outputs)) {
+            i18n_r()$t("Deconvolution results are missing. Please carry out peak deconvolution first, or choose the Peak Integration chart.")
+          } else {
+            i18n_r()$t("The deconvolution chart is not available for these results. Please choose the Peak Integration chart.")
+          }
+          showNotification(msg, type = "error", duration = 15)
+          return()
+        }
         showNotification(i18n_r()$t("Integration data is missing. Please carry out integration first!"), type = "error", duration = 15)
         message(i18n_r()$t("DEBUG: ERROR - The chromatogram plotting data (chrom_plot) is NULL."))
         return()
@@ -1019,11 +1037,19 @@ report_server <- function(id, sync, config, i18n) {
         return()
       }
 
-      current_expath <- input$expath
+      current_expath <- trimws(input$expath %||% "")
       if (!nzchar(current_expath)) {
         showNotification(i18n_r()$t("Please specify an export directory."), type = "error")
         return()
       }
+      # A folder typed without a drive letter ("My reports") is taken from the
+      # home folder: the app runs in the program folder, where a report would be
+      # deleted by the next update or uninstall. The full path is shown in the box.
+      if (!grepl("^([A-Za-z]:|[/\\\\~])", current_expath)) {
+        current_expath <- file.path(normalizePath("~", winslash = "/"), current_expath)
+      }
+      current_expath <- normalizePath(current_expath, winslash = "/", mustWork = FALSE)
+      if (!identical(current_expath, input$expath)) updateTextInput(session, "expath", value = current_expath)
 
       # Check if export directory exists and is writable
       if (!dir.exists(current_expath)) {
@@ -1089,9 +1115,11 @@ report_server <- function(id, sync, config, i18n) {
       }
 
       # ---- Add peak names / concentrations ---------------------------------------
-      pnames <- selected_peak_names()
-      pconcs <- selected_peak_concs()
       n_peaks <- length(render_args$which_pks)
+      pnames <- split_peak_names(input$pnms, n_peaks)
+      pconcs <- selected_peak_concs()
+      # (a comma typed after the last concentration adds no peak)
+      while (length(pconcs) > n_peaks && is.na(pconcs[length(pconcs)])) pconcs <- pconcs[-length(pconcs)]
 
       ## ---- names -----------------------------------------------------------------
       if (!is.null(pnames) && length(pnames) != n_peaks) {
@@ -1099,7 +1127,8 @@ report_server <- function(id, sync, config, i18n) {
           paste0(
             i18n_r()$t("Warning: Number of peak names ("), length(pnames),
             i18n_r()$t(") does not match the number of selected peaks ("), n_peaks,
-            i18n_r()$t("). Peak names will be ignored.")
+            i18n_r()$t("). Peak names will be ignored."), " ",
+            i18n_r()$t("Separate the names with semicolons (;) when a name contains a comma.")
           ),
           type = "warning"
         )
@@ -1195,21 +1224,32 @@ report_server <- function(id, sync, config, i18n) {
                 showNotification(i18n_r()$t("No Total Peak Analysis (TPA) plots are available for the selected peaks, so the report was made without them. Run the Total Peak Analysis in the Peak Symmetry tab first."),
                                  type = "warning", duration = 15)
                 invokeRestart("muffleWarning")
+              },
+              lcqc_report_bad_logo = function(w) {
+                showNotification(i18n_r()$t("The logo file could not be read (it may be damaged or not a real PNG/JPG picture), so the report was made without a logo."),
+                                 type = "warning", duration = 15)
+                invokeRestart("muffleWarning")
               })
 
             incProgress(0.8, detail = "Finalizing...")
             Sys.sleep(1) # Simulate finalization time
 
+            # (the full path of the report, so that it can be found)
+            report_file_path <- normalizePath(report_file_path, winslash = "/", mustWork = FALSE)
             output$render_log <- renderUI({
-              HTML(paste0("<p>", i18n_r()$t("Report successfully generated at: "), render_args$expath, "</p>"))
+              HTML(paste0("<p>", i18n_r()$t("Report successfully generated at: "), htmltools::htmlEscape(report_file_path), "</p>"))
             })
             showNotification(paste0(i18n_r()$t("Report generated successfully in "), current_expath), type = "message")
           },
           error = function(e) {
+            # (no ticked metric has results: a plain message instead of the technical one)
+            msg <- if (inherits(e, "lcqc_report_no_metrics")) {
+              i18n_r()$t("None of the ticked metrics has results for the selected peaks. Tick a metric that was calculated in the Performance Metrics (plate numbers) or Peak Symmetry tab, or calculate it there first.")
+            } else conditionMessage(e)
             output$render_log <- renderUI({
-              HTML(paste0("<p style='color:red;'>", i18n_r()$t("Error generating report: "), e$message, "</p>"))
+              HTML(paste0("<p style='color:red;'>", i18n_r()$t("Error generating report: "), htmltools::htmlEscape(msg), "</p>"))
             })
-            showNotification(paste0(i18n_r()$t("Report generation failed: "), e$message), type = "error", duration = NULL)
+            showNotification(paste0(i18n_r()$t("Report generation failed: "), msg), type = "error", duration = NULL)
           }
         )
       })
@@ -1218,6 +1258,11 @@ report_server <- function(id, sync, config, i18n) {
 # --- Visual Select Peaks Modal Logic ---
 
     # Modal Observer (3-column layout, inspired by Tab 7)
+    # TRUE when the concentrations box could not be read at the last Visual
+    # Select; Apply then keeps that text unless concentrations are entered in
+    # the picker, so the user can correct it (kept here, not in the observer,
+    # because the Apply handlers of every picker opened so far all run).
+    pconcs_unread <- FALSE
     observeEvent(input$visual_select_peaks, {
       req(sync$peak_detection$outputs$results$Peak_Extents)
       peak_data <- sync$peak_detection$outputs$results$Peak_Extents
@@ -1226,11 +1271,17 @@ report_server <- function(id, sync, config, i18n) {
       # Parse current selections from the main-page inputs.
       current_indices <- tryCatch(parse_peak_indices(input$peak_indices, max_peaks),
                                    error = function(e) integer(0))
-      current_names <- if (nzchar(input$pnms)) {
-        trimws(strsplit(input$pnms, ",", fixed = TRUE)[[1]])
-      } else character(0)
-      current_concs <- if (nzchar(input$pconcs)) {
-        scan(text = input$pconcs, what = numeric(), sep = ",", quiet = TRUE)
+      current_names <- split_peak_names(input$pnms, if (is.numeric(current_indices)) length(current_indices) else NA) %||% character(0)
+      # (text that is not comma-separated numbers, e.g. "250 ppm" or "0,5; 0,25",
+      # gives a message and no concentrations; the app stays connected)
+      pconcs_unread <<- FALSE
+      current_concs <- if (isTRUE(nzchar(input$pconcs))) {
+        tryCatch(scan(text = input$pconcs, what = numeric(), sep = ",", quiet = TRUE, na.strings = ""),
+                 error = function(e) {
+                   showNotification(i18n_r()$t("Error parsing peak concentrations. Please use comma-separated numbers."), type = "error")
+                   pconcs_unread <<- TRUE
+                   numeric(0)
+                 })
       } else numeric(0)
 
       # Get excluded peak row indices
@@ -1259,15 +1310,16 @@ report_server <- function(id, sync, config, i18n) {
           # Always update the peak indices.
           updateTextInput(session, "peak_indices",
                           value = paste(selection, collapse = ","))
-          # Only push names if at least one is non-empty.
-          if (any(nzchar(names))) {
-            updateTextInput(session, "pnms", value = paste(names, collapse = ","))
-          }
-          # Only push concs if at least one is non-NA.
-          if (any(!is.na(concs))) {
-            concs_text <- paste(ifelse(is.na(concs), "", concs), collapse = ",")
-            updateTextInput(session, "pconcs", value = concs_text)
-          }
+          # Always rewrite both boxes, so that names and concentrations of an
+          # earlier selection are never left on the newly selected peaks
+          # (empty when none was given). Names are separated by semicolons,
+          # as they may contain commas; an empty entry keeps its place.
+          # (Unreadable concentration text is kept, see pconcs_unread.)
+          updateTextInput(session, "pnms",
+                          value = if (any(nzchar(names))) paste(names, collapse = "; ") else "")
+          if (!(pconcs_unread && all(is.na(concs))))
+            updateTextInput(session, "pconcs",
+                            value = if (any(!is.na(concs))) paste(ifelse(is.na(concs), "", concs), collapse = ",") else "")
           showNotification(
             i18n_r()$t("Peak selection with names and concentrations applied successfully"),
             type = "message"
@@ -1321,9 +1373,13 @@ report_server <- function(id, sync, config, i18n) {
     # (the flag of the metric, or 'all', AND the results themselves: 'is_all'
     # is shared by the plate numbers and the column metrics, and results are
     # cleared when another chromatogram is loaded)
+    # (the column-specific metrics share one checkbox: it is enabled whenever
+    # column-metric results exist, whichever of them were calculated)
     observe({
-      metlst <- c(metrics = "EP", metrics = "AH", metrics = "S5", metrics = "EMG",
-                  metrics = "linvel", metrics = "porosity", metrics = "flowres", metrics = "pabil", metrics = "spabil",
+      if (is.null(sync$metrics$addmets_outputs)) shinyjs::disable("add_addmets") else shinyjs::enable("add_addmets")
+    })
+    observe({
+      metlst <- c(metrics = "USP", metrics = "EP", metrics = "AH", metrics = "S5", metrics = "EMG",
                   symmetry = "As", symmetry = "Tf", symmetry = "tpa")
 
       for(curind in seq_along(metlst)) {

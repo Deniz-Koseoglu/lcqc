@@ -4,7 +4,7 @@
 \alias{sdmin_infchk}
 \title{Reject those SD minima without proximal inflection points}
 \usage{
-sdmin_infchk(sdmin, sigmax, input)
+sdmin_infchk(sdmin, sigmax, input, sig = NULL)
 }
 \arguments{
 \item{sdmin}{A \code{numeric} vector of SD minima indices.}
@@ -12,9 +12,15 @@ sdmin_infchk(sdmin, sigmax, input)
 \item{sigmax}{A \code{numeric} vector of signal maxima indices.}
 
 \item{input}{The output of \code{\link{markmerge}} containing all peak markers.}
+
+\item{sig}{An \strong{optional} \code{numeric} vector of the (smoothed) signal. When given, a marker that fails the check is kept
+when it is the nearest marker of a signal maximum that no kept marker covers (a kept marker covers it when no valley deeper than
+10 times the noise of \code{sig} lies between them) and that rises more than 10 times the noise above the lowest signal towards
+the nearest kept marker on either side, so that no clear apex is lost. Defaults to \code{NULL}.}
 }
 \value{
-A numeric vector of filtered \code{sdmin} values.
+A numeric vector of filtered \code{sdmin} values. When markers were removed, their number is given in its attribute
+\code{"dropped"}.
 }
 \description{
 \strong{This function is not exported}. Part of the \code{\link{chrom_detect}} workflow, not intended for standalone use.

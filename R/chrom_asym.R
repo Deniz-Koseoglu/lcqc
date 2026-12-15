@@ -22,7 +22,7 @@
 #' relation to Gaussian standard deviation for TPA. Defaults to \code{0.85}. See \strong{Details}.
 #' @param optmet A \code{character} string specifying which method to use for iterative adjustment of the Gaussian model.
 #' One of \code{"optim"} (\code{\link[stats]{optim}}, method L-BFGS-B, without the constraint described in \strong{Details}) or
-#' \code{"nlp"} (default; constrained optimization via \code{\link[nloptr]{nloptr}}).
+#' \code{"nlp"} (default; constrained optimization via \code{\link[nloptr]{nloptr}}, algorithm ISRES with a fixed seed, so repeated runs give the same result).
 #' @param plotset A \code{character} string specifying whether results of TPA are visualized/shown via \code{\link{chrom_tpa}}.
 #' One of \code{"make"} (generates plots without printing; default), \code{"print"} (generates and prints plots), or \code{"none"}.
 #'
@@ -66,8 +66,18 @@
 #' and tailing. Currently, the TPA procedure is limited by \pkg{lcqc} to only assess baseline-resolved peaks. Each peak is also assessed for
 #' its suitability for TPA based on residual sums to the left and right of the peak apex. The Gaussian model is supposed to be completely enclosed
 #' by the original chromatographic peak, but this is seldom the case, resulting in negative residuals where the model lies above the peak.
-#' If, on either side of the apex, \strong{>50%} of the residuals are negative and their sum is negative, the peak is considered to be
-#' unsuitable for TPA.
+#' If, on either side of the apex, \strong{>50%} of the residuals are negative, their sum is negative, and the model lies above the peak by
+#' more than \strong{8%} of the model's own area on that side (the sum of the negative residuals exceeds 8% of the sum of the model values
+#' on that side), the peak is considered to be unsuitable for TPA. The 8% tolerance keeps rounding errors and noise from making
+#' well-shaped peaks unsuitable: for a peak that matches the model, the residuals are tiny and about half of them are negative by chance.
+#' With it, Gaussian peaks and peaks with mild tailing or fronting (\eqn{A_s} of about 0.67-1.5) are suitable. Peaks that are clearly
+#' steeper than the model on one side (stronger tailing or fronting; both sides are treated alike), flat-topped peaks and peaks with
+#' two maxima of similar height are unsuitable. A model that misses the apex can make a peak unsuitable too: noise on the peak top shifts
+#' the apex the model is centred on, so peaks near the limit (\eqn{A_s} of about 1.3-1.5, or about
+#' 0.67-0.77) can come out unsuitable even at ordinary noise levels (S/N of several hundred), and so can noisier peaks and peaks with very
+#' few data points across them.
+#' Co-eluting shoulders (up to about 20% of the peak height) usually leave the model inside the peak and do not make it unsuitable;
+#' they show up in the fronting and tailing residuals instead.
 #'
 #' @references
 #' Meyer, V.R. (2010), \emph{Practical High-Performance Liquid Chromatography}, John Wiley & Sons, Chichester, United Kingdom.
@@ -120,7 +130,7 @@ chrom_asym <- function(input, method = "all", which_peaks = "all", show_widths =
   for(i in seq_along(pklst)) {
 
     #Optionally retrieve peak name (where present)
-    tpa_suffix <- if(any(colnames(acc) %in% "Compound")) paste0(i, " (", acc[i,"Compound"], ")") else acc[i,"peak"]
+    tpa_suffix <- if(any(colnames(acc) %in% "Compound")) paste0(acc[i,"peak"], " (", acc[i,"Compound"], ")") else acc[i,"peak"]
     trmax <- acc[i,"rt_max"]
     sigmax <- acc[i,"sig_max"]
     fracs <- if(any(method %in% "tpa")) c(0.05, 0.10, tpa_thres) else c(0.05, 0.10)
@@ -221,16 +231,23 @@ chrom_asym <- function(input, method = "all", which_peaks = "all", show_widths =
 #' @param vars A \code{character} vector of length 2 containing the column names of retention time and signal, in that order.
 #' @param width Either \code{"auto"} (default) or a single \code{numeric} value of the peak width (in retention time units).
 #' @param accmax Either \code{"auto"} (default) or a \code{numeric} vector of length 2 containing the retention time and signal
-#' (in that order) of the peak for which TPA is to be carried out.
+#' (in that order) of the apex of the peak for which TPA is to be carried out. \code{"auto"} uses the highest data point: when the
+#' true apex lies between two data points (few points per peak), the model is then off-centre and even a well-shaped peak can be found
+#' unsuitable, so pass the accurate apex where it is known (e.g. columns \code{rt_max} and \code{sig_max} of element \code{acc_tops}
+#' of the \code{\link{chrom_detect}} results, as \code{\link{chrom_asym}} does).
 #' @param thres The \code{numeric} threshold between 0 and 0.99 to use for calculation of peak width and its relation to
 #' Gaussian standard deviation for TPA. Defaults to \code{0.85}.
 #' @param pknum A \code{character} string to append to the plot title. Usually contains information like the peak number and/or compound name.
 #' @param opt A \code{character} string specifying which method to use for iterative adjustment of the Gaussian model.
-#' One of \code{"optim"} or \code{"nlp"} (default).
+#' One of \code{"optim"} (\code{\link[stats]{optim}}, method L-BFGS-B, unconstrained) or \code{"nlp"} (default; constrained
+#' optimization via \code{\link[nloptr]{nloptr}}, algorithm ISRES with a fixed seed, so repeated runs give the same result;
+#' see \code{\link{chrom_asym}}). The model is adjusted to the data points between 80 and 90% of the peak height; when there are
+#' none (few points per peak), the standard deviation is calculated from the peak width at 60% of the height instead and used as it is.
 #' @param asprat Aspect ratio of the plot (defaults to \code{0.71}).
 #' @param print_plot A \code{logical} switch. Should the generated plot be printed? \code{TRUE} by default.
-#' @param plot_info A \code{logical} switch. Should extra information about the suitability of the peak for TPA be included in the plot?
-#' \code{FALSE} by default.
+#' @param plot_info A \code{logical} switch. Should extra information about the suitability of the peak for TPA (per side: residual sum,
+#' share of negative residuals and the part of the model above the peak as a percentage of the model's area on that side) be included
+#' in the plot? \code{FALSE} by default.
 #'
 #' @return A named \code{list} containing the following elements:
 #' \describe{
@@ -238,7 +255,9 @@ chrom_asym <- function(input, method = "all", which_peaks = "all", show_widths =
 #' deviation (\code{"sigma"}), the \strong{absolute} residual sum (\code{"resid_sum"}), its front- and back-of-peak components
 #' (\code{"resid_front"} and \code{"resid_back"}), corresponding percentage contributions to fronting and tailing
 #' (\code{"percent_fronting"} and \code{"percent_tailing"}), and a binary measure of the suitability of the peak
-#' for TPA (\code{"tpa_suitability"}; 1 = suitable, 0 = unsuitable) determined from the residuals. See \code{\link{chrom_asym}}.}
+#' for TPA (\code{"tpa_suitability"}; 1 = suitable, 0 = unsuitable) determined from the residuals: 0 when, on either side of the apex,
+#' more than 50% of the residuals are negative, their sum is negative and the model lies above the peak by more than 8% of the model's
+#' area on that side. See \code{\link{chrom_asym}}.}
 #' \item{Peak_Data}{A \code{data.frame} containing the retention time (\code{"rt"}), normalized peak signal (\code{"normpeak"}),
 #' its Gaussian model (\code{"gausspeak"}), residuals between the normalized peak and the Gaussian model (\code{"resids"}),
 #' and their absolute counterparts (\code{"aresids"}).}
@@ -304,19 +323,27 @@ chrom_tpa <- function(input, vars = c("x","y"), width = "auto", accmax = "auto",
   llim <- center - hws[,"A"]
   rlim <- center + hws[,"B"]
 
+  #Data points between 80 and 90% of the peak height (used to refine the model)
+  ptop <- which(opt_dt[,"y"] >= max(opt_dt[,"y"], na.rm = TRUE)*0.80 & opt_dt[,"y"] <= max(opt_dt[,"y"], na.rm = TRUE)*0.90)
+
   #Define error minimization (objective) function (sum of squared differences between peaks)
   gsimerr <- function(x){
     #Fit Gaussian
     gcurve <- fit_1G(apex = papx, loc = center, sigma = x, data = opt_dt[,"x"])
     #Calculate sum of squared differences in retention times for the top 15% of the peak
-    ptop <- which(opt_dt[,"y"] >= max(opt_dt[,"y"], na.rm = TRUE)*0.80 & opt_dt[,"y"] <= max(opt_dt[,"y"], na.rm = TRUE)*0.90)
     err <- sum((gcurve[ptop]-opt_dt[ptop,"y"])^2, na.rm = TRUE)
     return(err)
   }
   if(!all(is.finite(c(sigma, llim, rlim)))) {
     stop("the peak has no measurable width at ", thres*100, "% or 60% of its height, so no Gaussian model can be fitted", call. = FALSE)
   }
-  if(opt=="nlp") {
+  if(length(ptop)==0) {
+    #No data point lies between 80 and 90% of the peak height (few points per peak): there is nothing to refine the model with
+    #(any sigma would do, and the optimizer would return an arbitrary one). The sigma is then taken from the width at 60% height,
+    #close to the inflection points, where few points measure the width best (the width at 85% height is underestimated there),
+    #and divided by sqrt(2), the form used by fit_1G
+    fsigma <- sum(hws[,c("A","B")])/(2*sqrt(2*log(1/0.60)))/sqrt(2)
+  } else if(opt=="nlp") {
     #Define constraint function
     gconst <- function(x) {
       constr <- c(llim - center + x,
@@ -325,18 +352,23 @@ chrom_tpa <- function(input, vars = c("x","y"), width = "auto", accmax = "auto",
     }
 
     #Define initial sigma value and algorithm options
+    #(ISRES is stochastic: a fixed seed for its own random number generator makes the result repeatable from run to run;
+    #R's random number generator is not used or changed)
     x0 <- sigma
     local_opts <- list("algorithm" = "NLOPT_LD_MMA", "xtol_rel" = 1.0e-10)
     opts <- list("algorithm" = "NLOPT_GN_ISRES", #"NLOPT_LN_COBYLA"
                  "xtol_rel" = 1.0e-10,
                  "local_opts" = local_opts,
-                 "maxeval" = 50000) #"local_opts" = local_opts,
+                 "maxeval" = 50000,
+                 "ranseed" = 1) #"local_opts" = local_opts,
 
     #Run optimizer
+    #(upper bound: 5 time units, or more for peaks that are wider than that, e.g. on a time axis in seconds;
+    #the constraint above keeps the result within the half-widths at 60% height in any case)
     optres <- nloptr::nloptr(x0 = x0,
                              eval_f = gsimerr,
                              lb = 0,
-                             ub = 5,
+                             ub = max(5, 2*x0, rlim - llim),
                              eval_g_ineq = gconst,
                              opts = opts)
     fsigma <- optres[["solution"]]
@@ -364,16 +396,25 @@ chrom_tpa <- function(input, vars = c("x","y"), width = "auto", accmax = "auto",
   front_resid <- sum(resids[1:maxsig], na.rm = TRUE)
   back_resid <- sum(resids[maxsig:length(resids)], na.rm = TRUE)
 
+  #Tolerance: the part of the model that lies above the peak (the negative residuals) must exceed 8% of the model's own area on
+  #that side. For a peak that matches the model the residuals are rounding errors or noise, about half of them negative by chance.
+  #8% lets Gaussian peaks and mild tailing or fronting (As about 0.67-1.5) pass, while stronger fronting or tailing, flat tops
+  #and fits that miss the apex still fail.
+  tpa_tol <- 0.08
+  front_above <- -sum(pmin(resids[1:maxsig], 0), na.rm = TRUE)/sum(gauss_peak[1:maxsig], na.rm = TRUE)
+  back_above <- -sum(pmin(resids[maxsig:length(resids)], 0), na.rm = TRUE)/sum(gauss_peak[maxsig:length(gauss_peak)], na.rm = TRUE)
 
   #Fraction of negative residuals on the front and back half of peak
   front_negs <- length(which(resids[1:maxsig]<0))/length(1:maxsig)
   back_negs <- length(which(resids[maxsig:length(resids)]<0))/length(maxsig:length(resids))
-  front_versuf <- if(front_resid<0 & front_negs>0.50) "Unsuitable" else if(front_resid>0 & front_negs > 0.50) "Likely unsuitable" else "Suitable"
-  back_versuf <- if(back_resid<0 & back_negs>0.50) "Unsuitable" else if(back_resid>0 & back_negs > 0.50) "Likely unsuitable " else "Suitable"
+  front_versuf <- if(front_resid<0 & front_negs>0.50 & isTRUE(front_above>tpa_tol)) "Unsuitable" else if(front_resid>0 & front_negs > 0.50) "Likely unsuitable" else "Suitable"
+  back_versuf <- if(back_resid<0 & back_negs>0.50 & isTRUE(back_above>tpa_tol)) "Unsuitable" else if(back_resid>0 & back_negs > 0.50) "Likely unsuitable" else "Suitable"
 
   if(plot_info) {
-    front_verdict <- paste0("Front of peak residual sum: ", round(front_resid, 2), " (", round(front_negs*100, 0), "% of values -ve). ", front_versuf, " for TPA.")
-    back_verdict <- paste0("Back of peak residual sum: ", round(back_resid, 2), " (", round(back_negs*100, 0), "% of values -ve). ", back_versuf, " for TPA.")
+    front_verdict <- paste0("Front residual sum: ", round(front_resid, 2), " (", round(front_negs*100, 0), "% -ve, model above: ",
+                            round(front_above*100, 1), "%). ", front_versuf, " for TPA.")
+    back_verdict <- paste0("Back residual sum: ", round(back_resid, 2), " (", round(back_negs*100, 0), "% -ve, model above: ",
+                           round(back_above*100, 1), "%). ", back_versuf, " for TPA.")
   } else front_verdict <- back_verdict <- ""
 
   #Create output vector

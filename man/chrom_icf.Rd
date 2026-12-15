@@ -12,7 +12,8 @@ chrom_icf(
   reprs = c(emg = "emg1"),
   modres = FALSE,
   plotset = "make",
-  asprat = 0.71
+  asprat = 0.71,
+  peaks = NULL
 )
 }
 \arguments{
@@ -41,9 +42,15 @@ Peaks that are not modeled (and groups of more than 5 fused peaks) are integrate
 One of \code{"make"} (generates plots without printing; default), \code{"print"} (generates and prints plots), or \code{"none"}.}
 
 \item{asprat}{Aspect ratio of the plot (defaults to \code{0.71}).}
+
+\item{peaks}{Optional \code{numeric} vector of peak numbers (the \code{peak} column of the peak table) to deconvolve.
+Only the groups that contain at least one of these peaks are modelled (always as whole groups, because fused peaks are
+fitted together); the other groups are integrated as they are (\code{model_type} \code{"none"}) and listed in
+\code{not_selected}. \code{NULL} (default) models every group that can be modelled. The time a deconvolution takes grows
+with the number of modelled groups times the number of models and optimizers (\code{method}, \code{optmet}).}
 }
 \value{
-A \code{list} of length 5 (4 when \code{plotset = "none"}) containing the following elements:
+A \code{list} of length 8 (7 when \code{plotset = "none"}) containing the following elements:
 \describe{
 \item{main_data}{A \code{data.frame} containing comprehensive results of ICF. Columns include data indices (\code{"ind"}),
 retention time (\code{"x"}), original signal (\code{"orig_y"}), that corrected for the \strong{global} baseline
@@ -57,6 +64,15 @@ start, apex and end retention times, the type of model used (\code{"model_type"}
 (\code{"model_rmse"}; the mean absolute residual, see \strong{Details}), and the integrated peak area (\code{"pa"}).}
 \item{information}{A \code{character} string of various statements about the results.}
 \item{call}{The function call.}
+\item{not_modelled}{A \code{data.frame} (\code{"group"}, \code{"peak"}) of the peaks of fused groups of more than 5 peaks,
+which are not deconvolved (ICF is limited to 5 peaks per group) but integrated as they are (\code{model_type} \code{"none"});
+zero rows when all groups could be modelled. Such groups are also named in the \code{information}.}
+\item{not_fitted}{A \code{data.frame} (\code{"group"}, \code{"peak"}) of the peaks of groups for which no fitted model
+was plausible (see \strong{Details}); these are integrated by Perpendicular Drop (\code{model_type} \code{"none"}) and
+named in the \code{information}. Zero rows when every modelled group has a plausible fit.}
+\item{not_selected}{A \code{data.frame} (\code{"group"}, \code{"peak"}) of the peaks of groups that could have been
+modelled but contain none of the \code{peaks}; they are integrated as they are (\code{model_type} \code{"none"}) and named
+in the \code{information}. Zero rows when \code{peaks} is \code{NULL}.}
 \item{modplot}{An (optional) list of \code{ggplot} objects containing \code{\link{icf_plot}} visualization(s) of results
 (\code{Modeled_Groups} and \code{Modeled_Peaks}); not included when \code{plotset = "none"}.}
 }
@@ -126,6 +142,14 @@ All of the above functions are submitted for iterative optimization via a penalt
 Where \eqn{y_i}, \eqn{\hat{y}_i}, and \eqn{n} are the original signal, modeled curve, and sample size (number of points in the original data),
 respectively. This error metric is minimized via the \code{\link[stats]{optim}} function, and the model with the lowest error
 is selected among GS, EMG, EGH, and ETG for each peak or peak group.
+
+A low error alone does not make a fit usable: the curve of one peak may take over the signal of its neighbour, or shrink to
+nothing while the other curves fit the whole group. Every fit (each model with each optimizer) is therefore checked, and a fit
+is rejected when the maximum of any of its peak curves lies outside that peak's start and end (widened by the peak's
+starting \eqn{\sigma} on either side), or when any peak curve has less than 10\% of the peak's Perpendicular Drop area (the
+baseline-corrected signal between its start and end). The fit with the lowest error among the remaining ones is used. When no
+fit of any model passes, the group is integrated by Perpendicular Drop (\code{model_type} \code{"none"}) and is listed in
+\code{not_fitted} and in the \code{information}.
 }
 \examples{
 \dontrun{

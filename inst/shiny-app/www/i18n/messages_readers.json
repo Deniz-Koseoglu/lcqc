@@ -229,6 +229,16 @@
       "en": "Peak table not found!",
       "ru": "Таблица пиков не найдена.",
       "tr": "Pik tablosu bulunamadı."
+    },
+    {
+      "en": "Detector channel '%s' in '%s' is damaged: only its first %s data points could be read.",
+      "ru": "Канал детектора «%s» в файле «%s» повреждён: удалось прочитать только первые %s точек данных.",
+      "tr": "'%s' dedektör kanalı ('%s' dosyası) hasarlı: yalnızca ilk %s veri noktası okunabildi."
+    },
+    {
+      "en": "The directory of data streams of '%s' is damaged: the chromatograms were read, but data such as a detector channel or the peak table may be missing. Please copy the original file again.",
+      "ru": "Каталог потоков данных файла «%s» повреждён: хроматограммы прочитаны, но некоторые данные (например, канал детектора или таблица пиков) могут отсутствовать. Скопируйте исходный файл заново.",
+      "tr": "'%s' dosyasının veri akışı dizini hasarlı: kromatogramlar okundu, ancak bir dedektör kanalı veya pik tablosu gibi bazı veriler eksik olabilir. Lütfen orijinal dosyayı yeniden kopyalayın."
     }
   ]
 }

@@ -28,6 +28,9 @@ Baseline correction can also be skipped entirely by selecting **None** (the defa
 Click **Calculate Baseline** (or **Skip** when **None** is selected) to run the step; the button is available in both
 tabs. The plot then shows the **Original Signal**, the **Baseline** and the **Corrected Signal** (original minus
 baseline), and the **Smoothing** tab (tab 3) is unlocked. Change the settings and click the button again to recalculate.
+Peak detection (tab 4) uses the baseline correction calculated here, with the settings it was calculated with (including
+**Remove Negatives**); a setting changed afterwards takes effect only once the baseline is calculated again. Calculating
+a different baseline clears the results of smoothing, peak detection and the later tabs, which then have to be run again.
 <br></br>
 #### Advanced options
 
@@ -36,7 +39,7 @@ with various method-specific options (default values in brackets):
 
 1. **ALS** options include the smoothing strength (**Lambda**, 6), entered as an exponent: the second derivative
 penalty used is 10<sup>Lambda</sup>, so higher values give a stiffer, smoother baseline (range 0-12). Further options are the
-weight of positive residuals (**p**, 0.001; range 0.001-0.999; use values near 0.999 for negative peaks), the error
+weight of positive residuals (**p**, 0.001; range 0.001-0.999; LCQC does not detect negative peaks, see the Peak Detection help), the error
 tolerance required to reach convergence (**Precision**, 1e-8; range 1e-12 to 1), and the maximum number of iterations
 (**Max Iterations**, 50; range 1-10000).
 
@@ -61,8 +64,8 @@ All methods also include the option to remove negative values from the corrected
 default): wherever the calculated baseline lies above the original signal, it is lowered to the signal, so that the
 baseline never exceeds the original signal and the corrected signal is never negative.
 
-Each value is checked as you type: a value outside its range is marked and **Calculate Baseline** stays disabled until
-it is corrected.
+Each value is checked as you type: a value outside its range, or an empty box, is marked and **Calculate Baseline**
+stays disabled until it is corrected.
 
 ---
 

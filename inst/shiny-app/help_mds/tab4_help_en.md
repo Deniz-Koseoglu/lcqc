@@ -5,7 +5,8 @@ chromatographic peaks using 1-dimensional data (only retention time and signal).
 upslope points, as well as start and end points are determined using a combination of custom and industry-standard
 algorithms. Each new peak detection clears the results of the later tabs (integration, deconvolution, peak symmetry
 and the peak-based performance metrics), which then have to be calculated again; column-specific metrics and the
-viscosity are kept.
+viscosity are kept. Peaks are detected with the baseline correction and smoothing applied in tabs 2 and 3. On long
+chromatograms (e.g. a GC run of more than 100,000 data points) peak detection can take a minute or more.
 
 The **Basic** tab includes the following options:
 <br></br>
@@ -31,14 +32,18 @@ locates the earliest (lowest) quantile where a percentage (**Amplitude Fraction*
 is exceeded, and uses this quantile as the amplitude limit.
 
 The **Amplitude Fraction** (default **5**%) is used by both **Simple Quantiles** and **Relative Differences**.
+Without a baseline correction, the selected method(s) also give a second limit above the local baseline (a running median
+over about three peak widths): a peak apex is accepted when it exceeds either limit, so that small peaks on the low part of
+a falling (e.g. gradient) baseline are not lost. The amplitude limit drawn in the plots is the first one.
 Alternatively, **Use Manual Amplitude Threshold** replaces the methods above with a fixed amplitude threshold
-(**Manual Amplitude Threshold**, between 0 and the maximum signal of the chromatogram).
+(**Manual Amplitude Threshold**, between 0 and the maximum signal of the chromatogram). At least one method must be
+selected, or the manual threshold used and filled in; otherwise **Apply Peak Detection** stays disabled.
 <br></br>
 
 #### Detect and Mitigate Peak Bunching
 Detects and removes bunched peak apices using a custom algorithm (enabled by default): when several candidate apices
-(second-derivative minima) lie closer together than a minimum distance (a quarter of the estimated peak width, but at
-least 10 data points), only one of them is kept – the one with a matching signal maximum or, failing that, the middle one.
+(second-derivative minima) lie closer together than a minimum distance (the larger of 10 data points and a quarter of the estimated peak span, about 2.4 standard deviations of a typical peak, when the smoothing is estimated automatically), only the tallest of them is
+kept. Candidates that each have their own signal maximum, with a real valley between them, are kept as separate peaks.
 <br></br>
 
 #### Derivative-based peak detection method
@@ -47,16 +52,26 @@ for peak detection (default: **Noise core estimator**). The thresholds are estim
 the derivative values outside the peak regions found by the z-score algorithm. Available methods are:
 
 **Noise core estimator**
-: follows the widely-practised noise-core approach (e.g. Waters Corporation, [2017](https://www.waters.com/content/dam/waters/en/library/white-papers/2007/720000494en.pdf)). 
-The noise core is determined as the standard deviation $SD$ distance from the mean $\overline{X}$ of derivatives:
+: lcqc's own noise-core estimate. (Waters' ApexTrack does not use it: there, the detection threshold is the peak-to-peak noise
+of peak-free parts of the baseline, converted to a curvature; Waters Corporation, 2017.) The first-derivative thresholds lie
+on either side of the mean $\overline{X}$ of the noise (the slope of a drifting baseline), at a distance set by its standard deviation $SD$:
 
 $$ T=\overline{X}\pm sens1\times SD/sens2 $$
 
-Many industry-standard approaches recommend a value of 4 for $sens1$ (with $sens2 = 1$), stating that $\pm 4SD$ best defines chromatographic noise.
+The second derivative of a baseline, also of a drifting one, is centred on zero, so its thresholds always enclose the same
+band about zero as well (otherwise, when few baseline points are left and the 'noise' is mostly the curvature of peak flanks,
+the lower threshold came close to zero and noise wiggles were detected as peaks):
+
+$$ T_I=\min(\overline{X},0)-sens1\times SD/sens2,\quad T_S=\max(\overline{X},0)+sens1\times SD/sens2 $$
+
+When this lower threshold would reject the tallest apex of the data (short, crowded traces whose "noise" is all peak-flank
+curvature), it is raised to just above the curvature of that apex, but not above the threshold centred on the mean.
+
+After a baseline correction with **Remove Negatives**, exact zeros are left out of the noise (the parts clipped to zero are not noise).
 
 **Vaz *et al.* ([2016](https://doi.org/10.5935/0103-5053.20160076)) method**
 : Differences between the global median of derivative signal $M_D$ and the derivative signal are calculated and a new
-median $M_{new}$ calculated from these results. Finally, the inferior and superior thresholds $T$ are calculated as follows:
+median $M_{new}$ calculated from their absolute values. Finally, the inferior and superior thresholds $T$ are calculated as follows:
 
 $$T=M_D\pm sens1\times M_{new}/sens2$$
 
@@ -90,6 +105,11 @@ $Q_3$, and $IQR$ are the first quartile, third quartile, and inter-quartile rang
 : All values outside $\overline{X}\pm 2.24\times SD$ are removed (where $\overline{X}$ and 
 $SD$ are the mean and standard deviation of the derivatives, respectively).
 <br></br>
+#### Not Supported
+Negative peaks (dips below the baseline) are not detected, and neither are crossover (X) boundaries, where the signal
+of a peak crosses the baseline into a negative peak: LCQC finds only peaks that rise above the baseline. Timed
+integration events, manually added or edited peaks and skims limited to a time window are not available either.
+<br></br>
 #### Peak Rejection Filters
 Four different filters are available for filtering out peaks after initial detection based on the **signal/noise (S/N) ratio**,
 peak **height**, inflection point **width**, and peak **area**. All four filters are applied once the peak boundaries
@@ -97,19 +117,59 @@ and peak types are known. They form two groups, each with its own logic list: **
 S/N filters, and **Width/Area Logic** combines the width and area filters (**OR** logic is used by default: a peak is
 rejected by a group if any filter of the group rejects it; with **AND**, only if both do). A peak rejected by either group
 is removed. A filter whose box is left empty (or set to 0) is not applied (*Not filtered*); **Reset Filters** empties all four boxes and sets both logic lists back to **OR**.
+Any value of 0 or more can be entered. The grey range next to each box is only a guide: it shows the range of that
+quantity among the peaks of the last detection run without filters with the same other settings (if there is none, among
+the peaks shown), so that a useful limit is easy to pick.
 
-- **Signal/Noise**: the peak height (see **Minimum Height**) divided by the noise, estimated as the mean difference
-  between neighbouring local maxima and minima of the signal outside the peaks. The **S/N** column of the peak table
+- **Signal/Noise**: S/N = 2H/h, as in the European Pharmacopoeia and the USP. H is the peak height (see **Minimum
+  Height**) and h the peak-to-peak noise of the signal outside the peaks, measured on the signal before baseline
+  correction and smoothing. Every part of the signal outside the peaks (of at least 10 points) is taken around a straight
+  line through it (so that a drift does not count as noise), in pieces no longer than 5 times the typical peak width at
+  half height; the pieces are joined and cut into stretches of that length (shorter if no part without peaks is that
+  long), so that the short parts between the peaks of a crowded chromatogram count too, and h is the median range of the
+  signal over these stretches (taken once more without one typical width at half height next to each peak, where its tail still runs; the smaller value is kept). A signal recorded in steps coarser than its noise is flat over most stretches: h is then
+  one recording step, the smallest noise such a signal can show. The **Information** tab gives h, the stretch length and
+  the number of stretches, and warns when h rests on only one or two stretches. The **S/N** column of the peak table
   shows the same value.
-- **Minimum Height**: the height of the peak apex above the peak's own baseline (the straight line between the start
-  and end of the peak), in the units of the chromatogram. As the height is not measured from zero signal, a signal
-  offset (e.g. a peak sitting on a plateau, as in a Max Plot, or a chromatogram without baseline correction) does not
-  inflate the height or the S/N ratio.
+- **Minimum Height**: the height of the peak apex above the baseline, in the units of the chromatogram (the **Peak
+  height** column of the peak table), measured on the signal after baseline correction but before smoothing (smoothing
+  lowers the tops of narrow peaks). For every peak type, the baseline is that of the peak's group (cluster) of fused
+  peaks, as in Empower and the pharmacopoeias: the straight line from the start to the end of the group, drawn under the
+  signal (where the signal dips below that line, e.g. on a drifting signal without baseline correction, the baseline
+  runs through those lowest points instead). A baseline-resolved peak is a group of its own. The height of a fused,
+  shoulder or round peak therefore reaches down to the baseline under its group, not to the valley next to it. As the
+  height is not measured from zero signal, a signal offset (e.g. a peak sitting on a plateau, as in a Max Plot, or a
+  chromatogram without baseline correction) does not inflate the height or the S/N ratio.
 - **Peak Width**: the distance between the inflection points on the two sides of a peak, in data points.
-- **Peak Area**: the area of the peak between its two inflection points.
+- **Peak Area**: the area of the peak between its two inflection points only (not the whole peak: for a Gaussian peak
+  about two thirds of its area), above the group baseline, in signal units times the time unit of the file (e.g. mAU x
+  min) (the **Area of peak top** column of the peak table).
 
-When a **Peak Width** or **Peak Area** filter is set, a peak whose two inflection points could not both be found counts as
-failing that filter. When the filters remove a shoulder or fused peak, the kept peak that shared a boundary
+A **dash** (-) in the **Peak height**, **Signal-to-Noise Ratio** or **Area of peak top** column means that the value
+could not be measured: it is not above the baseline it is measured from (e.g. the top of a shoulder lies on the lowest
+points of its group, or the inflection points lie far out on a drifting signal). Such a value is a measurement
+artefact, not a property of the peak, so the filter for it never removes the peak; the **Information** tab says how many
+peaks this concerns. A baseline-resolved or fused peak candidate whose top does not rise above the straight line between
+its own start and end is no real peak (a bump without a dent between it and its neighbour - a candidate without a top of its own that shows such a dent is listed as a shoulder, S, instead -, noise on the flank of a peak, or a
+sag on a drifting signal): also when no filter is set, it is always merged into the neighbouring peak it shares a boundary with (so that no part of the signal is lost), or else removed, and the **Information** tab says how many.
+Peaks whose top lies below zero signal and whose height is not above the noise h (S/N not above 2) are removed too (the **Information** tab lists them; a real peak is kept whatever the signal level): if the baseline lies below
+zero, apply a baseline correction. A dash in the **Signal-to-Noise Ratio** column alone (with a height shown) means that
+the noise of the chromatogram could not be estimated (no part of the signal outside the peaks is at least 10 points long,
+or the signal there has no noise at all); the **Signal/Noise** filter is then not applied, and the **Information** tab
+says so.
+
+The filters use the heights, S/N ratios and areas measured before the final clean-up of peak detection. The values in the
+peak table are measured again once the peak boundaries are final: a kept peak may take over the boundary of a removed
+neighbour, and a peak group becomes narrower when a peak at its edge is removed (by a filter, or by the clean-up that
+drops peaks whose start or end could not be found, so also when no filter is set). A value in the table can then differ
+from the one the filter used. A shoulder or round peak only has the part of the signal between its inflection points that
+rises above its group baseline, so its area is often small next to the areas of baseline-resolved peaks: when you set a
+**Peak Area** filter, check that it keeps the shoulders you need.
+
+When a **Peak Width** or **Peak Area** filter is set, a peak whose two inflection points could not both be found (a
+dash in the **Inflection width** column too) counts as failing that filter, except a round peak: round peaks mostly have
+no inflection points, so their width and area cannot be measured, and these filters never remove them (the
+**Information** tab says how many). When the filters remove a shoulder or fused peak, the kept peak that shared a boundary
 with it takes over the outer boundary of the removed peak (if that boundary lies lower on the signal), so that the kept peak
 does not start or end on its own flank. This is done only when the removed peak is **minor**: its top is lower than that
 of the kept peak, it is not wider than the kept peak, and it was rejected by the filters themselves (not merely because
@@ -117,7 +177,7 @@ an inflection point is missing).
 <br></br>
 #### Data checks
 Data points with a missing (or infinite) time or signal value are removed before peak detection; the **Information**
-tab says how many. The retention times must increase from one data point to the next. Peaks whose top lies below zero
+tab says how many. The retention times must increase from one data point to the next. Small peaks (S/N not above 2) whose top lies below zero
 signal are not kept: if the baseline of a chromatogram lies below zero (as in some GC-FID exports), apply a baseline
 correction in tab **2. Baseline Correction** before peak detection. When peak detection cannot be carried out, a
 message explains why and what to change.
@@ -155,7 +215,7 @@ the peak apex). The **critical width** is the minimum number of consecutive poin
 baseline that makes the baseline be fitted again. By default it is **determined automatically** as the narrowest
 inflection-point width of the detected peaks (as Johnsen *et al.* suggest, about the width of the narrowest peak), so
 that single noisy points do not trigger a correction. Untick **Determine critical width automatically** to enter the
-**FastChrom critical width** manually (0 switches the correction off).
+**FastChrom critical width** manually (0 switches the correction off). Keep the automatic value unless you have a reason to change it: a small manual value (such as 5, fewer points than lie between the inflection points of the peaks) lets the baseline follow the dips of the noise between peaks, which raises the areas of small peaks.
 
 **Boundary Verification Parameters**
 : Specify the number of points to survey on either side to confirm (or reject) detected signal and derivative 
@@ -163,11 +223,19 @@ extremes (i.e. maxima and minima; range 1–20, default **3** each).
 
 **ApexTrack Baseline Expansion Parameters**
 : Here, the user can specify the **liftoff** and **touchdown** parameters of the ApexTrack algorithm as developed
-and described by the Waters Corporation ([2017](https://www.waters.com/content/dam/waters/en/library/white-papers/2007/720000494en.pdf)).
+and described by the Waters Corporation ([2007](https://www.waters.com/content/dam/waters/en/library/white-papers/2007/720000494en.pdf)).
 Starting at the inflection points, the baseline of a peak is expanded outwards until the slope at the expanding boundary
 differs from the baseline slope by less than **Liftoff** (left side) or **Touchdown** (right side) percent of the
 difference between the inflection-point slope and the initial baseline slope (range 0–50%, defaults **0**% and **0.1**%).
-Larger values stop the expansion earlier (narrower peaks).
+Larger values stop the expansion earlier (narrower peaks); at 0% the end of a tailing peak can lie far out in its tail.
+The values apply to every peak. The slope difference is the only stop criterion, so the boundary search itself does not
+depend on a steady drift of the signal (the automatic smoothing can still change with it). The thresholds are never lower
+than the noise level of the slope (its median absolute deviation over the chromatogram), except that for a small peak they are at most 1% of its own slope difference at the inflection point, so that it keeps its tail: at 0% the expansion ends where the slope difference
+merges with the baseline noise. On a curved baseline that was not corrected (e.g. a broad hump), the boundaries can still lie
+further out than on a flat one; use a baseline correction there. Where the baselines of neighbouring peaks found in this way overlap, the peaks are fused: their common
+baseline runs from the start of the first to the end of the last peak and is expanded further with the Liftoff of the first and
+the Touchdown of the last peak (percentages of their own inflection-point slope differences), and the valley drop line between
+two fused peaks is placed at the lowest point of the signal above that common baseline.
 
 **Zero Crossing Parameters**
 : Specify the number of points to survey on either side to confirm (or reject) detected zero crossings 
@@ -182,7 +250,21 @@ All detected peaks listed in the **Peak Table** are classified into **one of fou
 4. **R**: Round peaks. Occur when peaks of nearly equal height fuse at very low (but not zero) resolution.
 
 A boundary shared by two neighbouring peaks is never a baseline (**B**) boundary, as the signal does not return to the
-baseline there: peaks with such a boundary are fused (**F**), or keep their **S** or **R** type.
+baseline there: peaks with such a boundary are fused (**F**), or keep their **S** or **R** type. When the signal between
+two neighbouring peaks does come back to the baseline (to within 5% of the lower of the two peaks, within 3 noise
+standard deviations, or within a peak-to-peak noise *h* estimated as for the S/N ratio), both are baseline-resolved, whatever
+the shape of the derivatives there: the first one ends where its signal comes back to the baseline and the next one starts
+where the signal leaves it again (never inside their inflection points), so that a stretch of baseline between them
+belongs to neither peak.
+
+A shoulder (or round) peak is only split off its neighbour when the signal between the two shows a real dent: it must
+sink below the straight line between them by at least 1% of the height of their peak group. Smaller wiggles, e.g. on the
+front of a large, fronting (overloaded) GC peak, are not reported as shoulders.
+
+Every peak found gets a type. A first or last peak that lies outside all peak boundaries (e.g. one cut off by the start or
+end of the data) starts or ends where the signal before or after it stops falling (or at the first or last data point, where the signal rises towards it). A peak whose start or
+end still cannot be found is removed; a notice and the **Information**
+tab say how many, at which retention times.
 
 #### Manual Peak Filtering
 After peak detection, the **Manual Peak Filtering** button opens the list of detected peaks, in which peaks can be
@@ -199,5 +281,7 @@ integration is applied again in tab **5. Integration**; column-specific metrics 
 Johnsen, L.G., Skov, T., Houlberg, U., Bro, R. (2013). 'An automated method for baseline correction, peak finding and peak grouping in chromatographic data', *Analyst* **138** (12), pp. 3502-3511. DOI: <https://doi.org/10.1039/C3AN36276K>.
 
 Vaz, F.A.S., Neves, L.N.O., Marques, R., Sato, R.T., Oliveira, M.A.L. (2016). 'Chromophoreasy, an Excel-Based Program for Detection and Integration of Peaks from Chromatographic and Electromigration Techniques', *Journal of the Brazilian Chemical Society* **27** (10), pp. 1899-1911. DOI: <https://doi.org/10.5935/0103-5053.20160076>.
+
+Waters Corporation (2007). *ApexTrack Integration: Theory and Application*, white paper 720000494EN. Available at: <https://www.waters.com/content/dam/waters/en/library/white-papers/2007/720000494en.pdf>.
 
 Waters Corporation (2017). *Empower Software Data Acquisition and Processing Theory Guide*, document 715005481 (Rev. A). Available at: <https://support.waters.com/KB_Inf/Empower_Breeze/WKB57375_Empower_3_-_How_to_acquire_and_process_data>.

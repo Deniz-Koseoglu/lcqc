@@ -972,3 +972,49 @@ test_that("LCsolution rows of the same wavelength are named from channel 0, as t
   txt <- paste(sub("^#'\\s*", "", rox), collapse = " ")
   expect_match(txt, "the first row is channel 0, so two rows of the same wavelength with different settings are named e.g. \"250 (PDA-Ch0)\" and \"250 (PDA-Ch1)\"", fixed = TRUE)
 })
+
+#--- Damage inside data streams (review of 1.0.2: M14, R1-R4, R6, R7) ----------------------------------------------
+
+test_that("Damage inside a data stream, or an empty or zero-filled file, stops with the damaged-file error (M14, R1-R4)", {
+  ext <- function(f) system.file("extdata", f, package = "lcqc")
+  #a copy of 'src' with its streams changed by edit()
+  edited <- function(src, edit) {
+    cfb <- lcqc:::.cfb_open(src)
+    st <- stats::setNames(lapply(cfb$streams$path, cfb$read), cfb$streams$path)
+    out <- tempfile(fileext = paste0(".", tools::file_ext(src)))
+    cfb_write(out, edit(st))
+    out
+  }
+  damaged <- function(f) expect_error(suppressWarnings(utils::capture.output(read_shim_bin(f))), class = "lcqc_damaged_file")
+  gch <- "LSS Raw Data/Chromatogram Ch1"; p3 <- "PDA 3D Raw Data/3D Raw Data"
+  utils::capture.output(ok <- read_shim_bin(edited(ext("synthetic_fid.gcd"), identity)))
+  expect_equal(nrow(ok$chromatogram[[1]]), 1800)
+  #a GC stream shorter than the count in its header, and a value that is not a number
+  damaged(edited(ext("synthetic_fid.gcd"), function(s) { s[[gch]] <- utils::head(s[[gch]], -800); s }))
+  damaged(edited(ext("synthetic_fid.gcd"), function(s) { s[[gch]][24 + 8 * 500 + 1:8] <- as.raw(0xFF); s }))
+  #a PDA spectrum whose block header is damaged (the spectra after it would be lost), and a wavelength count
+  #that the table cannot hold (it asked for gigabytes)
+  damaged(edited(ext("synthetic_pda.lcd"), function(s) {
+    o <- sum(as.numeric(s[[p3]][13:16]) * 256^(0:3)); s[[p3]][o + 2] <- as.raw(0); s }))
+  damaged(edited(ext("synthetic_pda.lcd"), function(s) { s[["PDA 3D Raw Data/Wavelength Table"]][1:4] <- as.raw(c(0, 0, 0, 0x10)); s }))
+  #a .qgd file whose retention times are missing or shorter than the TIC
+  damaged(edited(ext("synthetic_ms.qgd"), function(s) { s[["GCMS Raw Data/Retention Time"]] <- NULL; s }))
+  damaged(edited(ext("synthetic_ms.qgd"), function(s) { s[["GCMS Raw Data/Retention Time"]] <- utils::head(s[["GCMS Raw Data/Retention Time"]], 400); s }))
+  #empty and zero-filled files named like Shimadzu files
+  z <- tempfile(fileext = ".lcd"); file.create(z); damaged(z)
+  z <- tempfile(fileext = ".gcd"); writeBin(raw(4096), z); damaged(z)
+})
+
+test_that("A missing trange limit leaves that side open, and a 2D detector + PDA file describes the PDA time axis too (R6, R7)", {
+  gcd <- system.file("extdata", "synthetic_fid.gcd", package = "lcqc")
+  utils::capture.output(r <- read_shim_bin(gcd, trange = c(NA, 1.5)), w <- read_shim_bin(gcd))
+  ch <- r$chromatogram[[1]]
+  expect_false(anyNA(ch))
+  expect_equal(ch, w$chromatogram[[1]][w$chromatogram[[1]][[1]] <= 1.5, ], ignore_attr = TRUE)
+  f <- tempfile(fileext = ".lcd")
+  m <- make_sz_lcd(f)
+  utils::capture.output(md <- suppressWarnings(read_shim_bin(f))$metadata)
+  expect_equal(md[["Interval(msec) (PDA)"]], as.character(m$interval))
+  expect_equal(md[["# of Points (PDA)"]], as.character(length(m$rt)))
+  expect_equal(md[["Intensity Units (PDA)"]], "uAU")
+})

@@ -77,8 +77,14 @@ tskim <- function(child, cmax, skim_type) {
   if(length(tanlim) > 0) {
 
     #Check that <40% of skim_bline values are either equal or within 1% of the corresponding signal values
-    skimtest <- if(skim_type=="front") skimres[[which.min(tanlim)]] else if(skim_type=="tail") skimres[[which.max(tanlim)]]
-    skimchk <- length(which(skimtest == child[,"y"] | abs(1-skimtest/child[,"y"]) <= 0.01)) / length(skimtest) < 0.40
+    #(only over the skim line itself, between the valley and the tangent point, which lie on the signal by construction; beyond the
+    #tangent point the skim follows the signal, e.g. along a long parent tail after the last child of a group)
+    tanpt <- if(skim_type=="front") min(tanlim) else if(skim_type=="tail") max(tanlim)
+    skimtest <- skimres[[as.character(tanpt)]]
+    tanspan <- sort(tanpt:vlind)
+    tanspan <- tanspan[-c(1, length(tanspan))]
+    skimchk <- length(tanspan) > 0 &&
+      length(which(skimtest[tanspan] == y[tanspan] | abs(1-skimtest[tanspan]/y[tanspan]) <= 0.01)) / length(tanspan) < 0.40
 
   } else skimchk <- FALSE
 
@@ -120,8 +126,8 @@ tskim <- function(child, cmax, skim_type) {
 #' @param B Growth/decay constant of the exponential curve.
 #' @param input A \code{numeric} vector containing retention time (x-axis) for which to derive an exponential curve.
 #' @param x0,y0 Retention time (x-axis) and baseline-corrected signal (y-axis) values at the valley (or other boundary) between parent and child peaks.
-#' @param A Slope of the baseline of the parent peak.
-#' @param C Offset of the baseline of the parent peak.
+#' @param A Slope of the baseline of the parent peak (\code{0} in \code{\link{exskim}}, whose signal is already baseline-corrected).
+#' @param C Offset of the baseline of the parent peak (\code{0} in \code{\link{exskim}}).
 #'
 #' @return A \code{numeric} vector of the exponential curve equal in length to \code{input}.
 #'
@@ -132,25 +138,25 @@ expfit <- function(B, input, y0, x0, A, C) {
   y0 * exp(B*(input-x0)) + A*input+C
 }
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-#FUNCTION B: Calculates the sum of Euclidean Distances between a signal and a fit exponential curve
-#Define the sum of this Euclidean Distance as the maximum error (i.e. 1 or 100%)
+#FUNCTION B: Calculates the sum of absolute differences between a signal and a fit exponential curve
+#(or, with opt_method 2, the distance of the curve end point from zero)
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #' @title Error minimization function for exponential skim
 #'
 #' @description \strong{This function is not exported}. Part of the \code{\link{chrom_skim}} workflow, not intended for standalone use.
 #'
 #' Calculates two different measures of error for the exponential curve. Intended to use with \code{\link{exskim}} for error minimization via
-#' \code{\link[stats]{optim}}. See \code{\link{chrom_skim}} for further details.
+#' \code{\link[stats]{optimize}}. See \code{\link{chrom_skim}} for further details.
 #'
-#' @param B_opt Exponential growth/decay constant to be optimized. Starting value is set to 0 (no growth or decay).
+#' @param B_opt Exponential growth/decay constant to be optimized.
 #' @param extra_pars A \strong{named} \code{numeric} vector of length 4 containing values for constant A (slope of the parent peak baseline, \code{"fin_A"}),
-#' constant C (y-offset of the baseline of the parent peak, \code{"fin_C"}), and the x- and y-data at the valley or other boundary between the peaks
+#' constant C (y-offset of the baseline of the parent peak, \code{"fin_C"}; both \code{0} in \code{\link{exskim}}), and the x- and y-data at the valley or other boundary between the peaks
 #' (\code{"x0"} and \code{"y0"}).
 #' @param marks A \strong{named} \code{numeric} vector of length 3 containing data indices of the starting (\code{"infind"}) and ending (\code{"fitend"})
 #' points of the exponential curve, as well as the location of the valley (or other boundary) between the parent and child peaks (\code{"vlind"}).
 #' @param opt_data A \code{data.frame} containing the output of \code{\link{dtprep}}\code{$grp_blines} for the \strong{parent and child} peaks only.
 #' @param opt_method One of \code{1} or \code{2}. Determines the type of error measure calculated for exponential curve.
-#' When \code{1}, Euclidean distance between the exponential curve and original data in the \strong{parent peak region} is calculated.
+#' When \code{1}, the sum of absolute differences between the exponential curve and original data in the \strong{parent peak region} is calculated (used by \code{\link{exskim}}).
 #' When \code{2}, the difference of exponential curve \strong{endpoint} from zero is calculated.
 #'
 #' @return The single \code{numeric} error measure.
@@ -203,7 +209,7 @@ experr <- function(B_opt, extra_pars, marks, opt_data, opt_method = 1) { #1 or 2
 #'
 #' @keywords internal
 #'
-#' @importFrom stats optim
+#' @importFrom stats optim optimize
 exskim <- function(peaks, maxs, lin, rin, skim_type, h2 = "auto") {
 
   #Preliminary checks
@@ -243,50 +249,35 @@ exskim <- function(peaks, maxs, lin, rin, skim_type, h2 = "auto") {
     fitend <- totreg[nrow(totreg),"ind"]
   }
 
-  #Fit the initial exponential curve with a growth/decay constant of 0
-  #Retrieve common baseline for the current group
-  bline <- totreg[totreg[,"ind"] %in% totreg[1,"ind"]:vlind,]
-
-  #Define initial exponential function constants
-  fin_A <- slope(bline[,"x"], bline[,"bline"])
-  init_B <- init_C <- 0
+  #The signal is already corrected for the group baseline, so the curve has no baseline slope or offset (constants A and C are 0)
+  fin_A <- fin_C <- 0
 
   #Define the starting value of the curve fit
   str_x <- totreg[totreg[,"ind"]==vlind,"x"]
   str_y <- totreg[totreg[,"ind"]==vlind,"y"]
 
-  #Derive region for initial exponential curve fit
+  #Derive region for the exponential curve fit
+  #(the error is measured ONLY BETWEEN THE CLOSEST INFLECTION POINT OF THE PARENT PEAK AND THE VALLEY/SHOULDER BOUNDARY BETWEEN THE TWO PEAKS)
   fitreg <- totreg[which(totreg[,"ind"] %in% sort(infind:fitend)),]
   rownames(fitreg) <- NULL
-
-  #Carry out the initial exponential curve fit
-  #USE ONLY THE REGION BETWEEN THE CLOSEST INFLECTION POINT OF THE PARENT PEAK AND THE VALLEY/SHOULDER BOUNDARY BETWEEN THE TWO PEAKS
-  exp_init <- expfit(input = fitreg[,"x"], A = fin_A, B = init_B, C = init_C, x0 = str_x, y0 = str_y)
-
-  #Correct the initial exponential curve using constant C and derive the Euclidean Distance between it and the original signal
-  #Determine the final value of constant C (y-axis offset)
-  fit_C <- exp_init[which(fitreg[,"ind"] == vlind)]
-  sig_C <- fitreg[which(fitreg[,"ind"] == vlind), "y"]
-  fin_C <- sig_C - fit_C
-
-  #Run an optimization function to optimize the value of the growth/decay constant B
-  #Define constraint for growth/decay function based on Skim Type
-  B_lims <- if(skim_type=="front") c(0, Inf) else if(skim_type=="tail") c(-Inf, 0)
 
   #Compile extra parameters for exponential skim optimization function
   expars <- c(fin_A = fin_A, fin_C = fin_C, y0 = str_y, x0 = str_x)
   pmarks <- c(infind = infind, vlind = vlind, fitend = fitend)
 
-  #Carry out the optimization (begin with Euclidean as the optimization metric)
-  #Switch to distance minimum difference of skimline endpoint from zero as the optimization metric if this fails with an "ERROR" in [["message"]] element
-  optres <- optim(par = init_B, fn = experr, opt_data = fitreg, opt_method = 1, extra_pars = expars, marks = pmarks,
-                  lower = min(B_lims), upper = max(B_lims), method = "L-BFGS-B")
-  if(grepl("ERROR", optres[["message"]])) {
-    optres <- optim(par = init_B, fn = experr, opt_data = fitreg, opt_method = 2, extra_pars = expars, marks = pmarks,
-                    lower = min(B_lims), upper = max(B_lims), method = "L-BFGS-B")
-    #if(grepl("ERROR", optres[["message"]])) stop("Both exponential skim optimization methods failed! Aborting...")
-  }
-  fin_B <- optres[["par"]]
+  #Fit the growth/decay constant B (a single parameter; positive for front and negative for tail skims) for the smallest sum of
+  #absolute differences from the signal: search a grid of B values scaled by the length of the fit region, then refine the best one
+  #with optimize() between its grid neighbours. The fit is judged only by this error, so tiny changes of the input give tiny changes of B.
+  fitlen <- abs(str_x - fitreg[fitreg[,"ind"]==infind,"x"])
+  if(!isTRUE(fitlen > 0)) fitlen <- abs(diff(range(fitreg[,"x"])))
+  B_grid <- (if(skim_type=="front") 1 else -1) * c(0, exp(seq(log(0.01), log(100), length.out = 61))) / fitlen
+  B_err <- sapply(B_grid, experr, opt_data = fitreg, opt_method = 1, extra_pars = expars, marks = pmarks)
+  B_err[!is.finite(B_err)] <- Inf
+  if(!any(is.finite(B_err))) stop("The exponential curve could not be fitted to the parent peak.")
+  bestB <- which.min(B_err)
+  optres <- optimize(experr, interval = range(B_grid[max(1, bestB-1):min(length(B_grid), bestB+1)]),
+                     opt_data = fitreg, opt_method = 1, extra_pars = expars, marks = pmarks)
+  fin_B <- if(isTRUE(optres[["objective"]] <= B_err[bestB])) optres[["minimum"]] else B_grid[bestB]
 
   #Subset the final fit region to range from the valley separating the peak pair to the start/end of the child peak
   finreg <- fitreg[which(fitreg[,"ind"] %in% sort(vlind:fitend)),]
@@ -357,7 +348,7 @@ fit_1G <- function(apex, loc, sigma, data) {
 #'
 #' @description \strong{This function is not exported}. Part of the \code{\link{chrom_skim}} workflow, not intended for standalone use.
 #'
-#' Calculates the Euclidean Distance between the Gaussian model and chromatographic data as error measure for
+#' Calculates the sum of absolute differences between the Gaussian model and chromatographic data as error measure for
 #' iterative optimization of the Gaussian skim (\code{\link{gskim}}). For further details, see \code{\link{chrom_skim}}.
 #'
 #' @param pars A \code{numeric} vector of parameters including, in that order, the retention time at parent peak apex,
@@ -365,7 +356,7 @@ fit_1G <- function(apex, loc, sigma, data) {
 #' @param input A \code{data.frame} containing the output of \code{\link{dtprep}}\code{$grp_blines} for the region spanning
 #' from the maximum of the \strong{parent} peak to the valley (or other boundary) between the parent and child peaks.
 #'
-#' @return A single \code{numeric} error measure (Euclidean Distance) between the Gaussian model and baseline-corrected chromatogram.
+#' @return A single \code{numeric} error measure (sum of absolute differences) between the Gaussian model and baseline-corrected chromatogram.
 #'
 #' @seealso \code{\link{chrom_skim}}, \code{\link{fit_1G}}, \code{\link{gskim}}
 #'
@@ -411,13 +402,13 @@ gskim <- function(peaks, maxs, lin, rin, skim_type, h2 = "auto") {
   vlind <- totreg[duplicated(totreg[,"ind"]),"ind"]
   totreg <- totreg[!duplicated(totreg),]
 
-  #Define the pivot maximum, inflection point, and ending index of the fit region
+  #Define the pivot maximum (apex of the parent peak for both skim types), inflection point, and ending index of the fit region
   if(skim_type=="front") {
     pivmax <- maxs[h1, "ind"]
     infind <- lin[h1,"ind"]
     fitend <- totreg[1,"ind"]
   } else if(skim_type=="tail") {
-    pivmax <- maxs[h2, "ind"]
+    pivmax <- maxs[h1, "ind"]
     infind <- rin[h1,"ind"]
     fitend <- totreg[nrow(totreg),"ind"]
   }
@@ -435,21 +426,34 @@ gskim <- function(peaks, maxs, lin, rin, skim_type, h2 = "auto") {
     cbind.data.frame(acc_x = maxs[h1,"x"], acc_y = mean(c(parinf[,"y"]/0.607, maxs[h1,"acc_y"]), na.rm = TRUE))
   }
 
-  #Estimate sigma (standard deviation) of the initial Gaussian model from inflection point times
-  gsigma <- abs(parinf[,"acc_x"]-apex[,"acc_x"])
+  #Estimate sigma of the initial Gaussian model from inflection point times
+  #(the inflection point lies one standard deviation from the apex; fit_1G uses (2*sigma)^2 = 4*sigma^2 where a Gaussian has 2*SD^2, i.e. sigma = SD/sqrt(2))
+  gsigma <- abs(parinf[,"acc_x"]-apex[,"acc_x"])/sqrt(2)
 
   #Retrieve input data (rtime) spanning from the parent peak maximum to the valley/shoulder boundary between parent and child peaks
   fitreg <- totreg[which(totreg[,"ind"] %in% sort(pivmax:fitend)),]
   optreg <- fitreg[fitreg[,"ind"] %in% sort(vlind:pivmax),]
 
-  #Optimize Gaussian model using a data range from the closest parent peak apex to the start/end of the child peak
-  #Minimize the Euclidean Distance between the model and the signal
+  #Fit the model only to the part of the parent that the child does not reach (see child_free()), and always from the parent apex
+  #to its inflection point on the side of the child: the child's leading edge would otherwise widen the model.
+  #On the slow side of an asymmetric (tailing or fronting) parent, whose half height lies more than 1.1 times as far from the apex
+  #on the side of the child as on the other side, the whole region up to the valley is used instead: a Gaussian fitted to the top
+  #of such a parent falls off too fast under the child
+  keep <- child_free(optreg, chd = maxs[h2,], chdinf = if(skim_type=="front") lin[h2,] else rin[h2,], from = pivmax)
+  to_inf <- abs(optreg[,"ind"]-pivmax) <= abs(parinf[,"ind"]-pivmax)
+  fitdat <- optreg[keep | (to_inf %in% TRUE),]
+  hw_near <- half_dist(par, pivmax, if(skim_type=="front") -1 else 1)
+  hw_far <- half_dist(par, pivmax, if(skim_type=="front") 1 else -1)
+  if(nrow(fitdat) < 4 | isTRUE(hw_near > 1.1*hw_far)) fitdat <- optreg
+
+  #Optimize the Gaussian model on that data range
+  #Minimize the sum of absolute differences between the model and the signal
   #Run optimization using 3 different algorithms and select parameters corresponding to the best results (lowest error)
 
   optres <- lapply(c("L-BFGS-B", "Nelder-Mead", "CG"), function(x) {
     optlims <- if(x=="L-BFGS-B") {list(c(apex[,"acc_x"]*0.90, 0, apex[,"acc_y"]*0.90), c(apex[,"acc_x"]*1.10, Inf, apex[,"acc_y"]*1.10))
     } else {list(-Inf,Inf)}
-    optim(par = c(apex[,"acc_x"], gsigma, apex[,"acc_y"]), fn = gskimerr, input = optreg,
+    optim(par = c(apex[,"acc_x"], gsigma, apex[,"acc_y"]), fn = gskimerr, input = fitdat,
           lower = optlims[[1]], upper = optlims[[2]], method = x, control = list(maxit = 10000))
   })
   bestpars <- which.min(lapply(optres, function(x) x[["value"]]))
@@ -475,29 +479,26 @@ gskim <- function(peaks, maxs, lin, rin, skim_type, h2 = "auto") {
     crosses <- which(g_fin[g_fin[,"ind"] %in% optreg[,"ind"],"y"] > optreg[,"y"])
 
     if(length(crosses)>0 & !any(is.na(crosses))) {
-      #Select earliest or latest crossing point and subset Gaussian skim according to Skim Type
+      #Select the crossing point closest to the child peak (earliest for "front", latest for "tail")
       rel_cross <- if(skim_type=="front") min(crosses, na.rm = TRUE) else if(skim_type=="tail") max(crosses, na.rm = TRUE)
       abs_cross <- optreg[rel_cross, "ind"]
+
+      #If the crossing point lies beyond the closest inflection point of the parent peak (towards its apex),
+      #end the Gaussian baseline at the inflection point instead
+      infchk <- if(skim_type=="front") abs_cross > parinf[,"ind"] else if(skim_type=="tail") abs_cross < parinf[,"ind"]
+      if(isTRUE(infchk) & parinf[,"ind"] %in% optreg[,"ind"]) abs_cross <- parinf[,"ind"]
+
+      #Keep the Gaussian baseline from the outer boundary of the child peak up to the truncation point
       g_fin <- if(skim_type=="front") g_fin[!g_fin[,"ind"] > abs_cross,] else if(skim_type=="tail") g_fin[!g_fin[,"ind"] < abs_cross,]
-
-      #Check if the detected crossing point is above the inflection point
-      infchk <- if(skim_type=="front") abs_cross >= parinf[,"ind"] else if(skim_type=="tail") abs_cross <= parinf[,"ind"]
-
-      #If it is, truncate the Gaussian baseline at the inflection point.
-      if(infchk) {
-        g_fin <- if(skim_type=="front") g_fin[!g_fin[,"ind"] < parinf,] else if(skim_type=="tail") g_fin[!g_fin[,"ind"] > parinf,]
-      }
-
-      #Change the value at the truncation point to be equal to the signal.
-      g_fin[g_fin[,"ind"] == abs_cross,"y"] <- optreg[optreg[,"ind"] == abs_cross,"y"]
-
-      #Change any other values that are above signal to corresponding signal values
-      which_higher <- which(g_fin[,"y"] > fitreg[fitreg[,"ind"] %in% g_fin[,"ind"],"y"])
-      g_fin[which_higher,"y"] <- fitreg[which_higher,"y"]
-
-      #Check for any sub-zero values and change them to zero
-      #g_fin[g_fin[,"y"] < 0, "y"] <- 0
     }
+
+    #Change the value at the truncation point (the end of the baseline under the parent peak) to be equal to the signal,
+    #and any other values that are above the signal to the corresponding signal values
+    #(rows are matched by data index; the areas of parent and child then add up to the area under the signal)
+    sig_fin <- fitreg[match(g_fin[,"ind"], fitreg[,"ind"]),"y"]
+    endpt <- if(skim_type=="front") which.max(g_fin[,"ind"]) else if(skim_type=="tail") which.min(g_fin[,"ind"])
+    g_fin[endpt,"y"] <- sig_fin[endpt]
+    g_fin[,"y"] <- pmin(g_fin[,"y"], sig_fin)
 
     #Prepare the Gaussian curve baseline data.frame
     skimline <- g_fin
@@ -515,6 +516,42 @@ gskim <- function(peaks, maxs, lin, rin, skim_type, h2 = "auto") {
                                peak1 = markers["pthis"], peak2 = markers["pnext"], type = bnd_text)
   skimline[,"combo_id"] <- paste0(unique(skimline[,c("peak1","peak2", "type")]), collapse = "_")
   return(skimline)
+}
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#FUNCTION: Data points of a parent peak that its child peak does not reach (for fitting the Gaussian skim)
+#Returns a logical vector over the rows of 'dat' (ind, x, y): TRUE from index 'from' towards the child up to the first point where
+#a Gaussian estimate of the child (its height 'chd' acc_y at acc_x, and the distance to its outer inflection point 'chdinf' as
+#standard deviation) exceeds 1% of the signal. Without a usable child width, all points are TRUE.
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+child_free <- function(dat, chd, chdinf, from) {
+  hw <- abs(chdinf[,"acc_x"]-chd[,"acc_x"])
+  if(!isTRUE(is.finite(hw) && hw > 0 && is.finite(chd[,"acc_y"]))) return(rep(TRUE, nrow(dat)))
+  gc <- chd[,"acc_y"]*exp(-(dat[,"x"]-chd[,"acc_x"])^2/(2*hw^2))
+  ok <- !is.na(dat[,"y"]) & gc <= 0.01*dat[,"y"]
+  ord <- order(abs(dat[,"ind"]-from))
+  first_bad <- which(!ok[ord])[1]
+  keep <- rep(FALSE, nrow(dat))
+  keep[ord[seq_len(if(is.na(first_bad)) nrow(dat) else first_bad-1)]] <- TRUE
+  keep
+}
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#FUNCTION: Distance (in retention time) from the apex of a peak to its half height on one side (for the Gaussian skim)
+#The peak 'dat' holds (ind, x, y), 'from' is the data index of its apex and 'dir' the side (-1 earlier, 1 later); the half-height
+#point is interpolated linearly. NA if the signal does not fall to half of the apex signal within 'dat'.
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+half_dist <- function(dat, from, dir) {
+  dat <- dat[!is.na(dat[,"y"]),]
+  a <- match(from, dat[,"ind"])
+  if(is.na(a)) return(NA)
+  idx <- if(dir < 0) a:1 else a:nrow(dat)
+  hh <- dat[a,"y"]/2
+  b <- which(dat[idx,"y"] <= hh)[1]
+  if(is.na(b) || b < 2) return(NA)
+  i1 <- idx[b-1]
+  i2 <- idx[b]
+  abs(dat[i1,"x"] + (hh-dat[i1,"y"])*(dat[i2,"x"]-dat[i1,"x"])/(dat[i2,"y"]-dat[i1,"y"]) - dat[a,"x"])
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -625,6 +662,11 @@ skimcomp <- function(input, integ_data) {
 
       #Add the remaining baseline values (belonging to the child peak)
       par <- rbind.data.frame(par, skln[!skln[,"ind"] %in% overlap, colnames(par)])
+
+      #Chained skims: if the child already holds the data point next to the outer end of this skim (taken over from an earlier skim
+      #of which it was the parent), the parent gets that point with a zero height, so that the areas of the group still add up
+      edge <- if(skim_type=="F") min(skln[,"ind"])-1 else max(skln[,"ind"])+1
+      if(edge %in% chd[,"ind"] & !edge %in% par[,"ind"]) par <- rbind.data.frame(par, data.frame(ind = edge, x = chd[chd[,"ind"]==edge,"x"], y = 0))
       par <- par[order(par[,"ind"]),]
 
       #Append modified (or not) peaks back to their slot in integ_list

@@ -48,6 +48,7 @@ bilin_interp <- function(x, y, z, xout, yout) {
 #FUNCTION: Show data ranges available for viscosity calculations
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #' @rdname chrom_visc
+#' @export
 browse_visc <- function() {
   return(list(dippr105_density = visc_dippr105, vogel_viscosity = visc_vogel))
 }
@@ -175,7 +176,8 @@ chrom_visc <- function(ids, fracs, frac_type = "vol", temp = 25) {
     int_bfracs <- aqmix_df[,int_bfracs]
     int_viscs <- aqmix_df[,"visc_mPas"]
 
-    known_frac <- fracs[c(which("meoh" %in% ids), which("mecn" %in% ids))]
+    #Fraction of the organic component, wherever it is in 'ids'
+    known_frac <- fracs[ids %in% c("meoh", "mecn")]
 
     res_visc <- bilin_interp(x = int_temps, y = int_bfracs, z = int_viscs, xout = temp, yout = known_frac)[["z"]]
     output <- list(c(res_visc, temp, fracs))
@@ -199,8 +201,8 @@ chrom_visc <- function(ids, fracs, frac_type = "vol", temp = 25) {
     #Create output vectors for fractions of components
     fracs_vol <- fracs_mass <- fracs_mol <- c()
 
-    #Retrieve RMM values
-    rmms <- visc_vogel[which(id_list %in% ids),"RMM"]
+    #Retrieve RMM values (in the order of 'ids')
+    rmms <- visc_vogel[match(ids, id_list),"RMM"]
     names(rmms) <- ids
 
     #Calculate pure substance densities using the DIPPR105 equation

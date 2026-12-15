@@ -232,11 +232,6 @@
       "tr": "Kromatogram RT eşikleri arasında kırpıldı: %s, %s."
     },
     {
-      "en": "An average inflection point width of %s points was calculated and later used for width-based peak filtering.",
-      "ru": "Средняя ширина точки перегиба в %s точках была рассчитана и использована для фильтрации пиков по ширине.",
-      "tr": "%s nokta genişliğinde ortalama bükülme noktası genişliği hesaplandı ve genişlik tabanlı pik filtreleme için kullanıldı."
-    },
-    {
       "en": "Initial background correction was done via method: %s.",
       "ru": "Начальная коррекция фона была выполнена методом: %s.",
       "tr": "Başlangıç arka plan düzeltmesi şu yöntemle yapıldı: %s."
@@ -307,6 +302,41 @@
       "tr": "Pik seçimi ve kaldırma işlemlerinin ardından toplam %s pik tespit edildi:"
     },
     {
+      "en": "Peak heights, S/N ratios and areas used by the filters were measured from the baseline of the peak's group of fused peaks (for a baseline-resolved peak, its own baseline).",
+      "ru": "Высоты пиков, отношения сигнал/шум и площади, используемые фильтрами, измерены от базовой линии группы слитых пиков, к которой относится пик (для разрешённого пика — от его собственной базовой линии).",
+      "tr": "Filtrelerin kullandığı pik yükseklikleri, S/N oranları ve alanlar, pikin ait olduğu kaynaşık pik grubunun taban çizgisinden ölçüldü (taban çizgisinden ayrık bir pik için kendi taban çizgisinden)."
+    },
+    {
+      "en": "The height (and S/N ratio) of %s peaks and the area of %s peaks are not above the baseline they are measured from, so they could not be measured and are left empty (NA); the height, S/N and area filters never remove a peak for such a value.",
+      "ru": "Высота (и отношение сигнал/шум) %s пиков и площадь %s пиков не лежат выше базовой линии, от которой они измеряются, поэтому их нельзя измерить, и они оставлены пустыми (NA); фильтры по высоте, сигнал/шум и площади никогда не удаляют пик из-за такого значения.",
+      "tr": "%s pikin yüksekliği (ve S/N oranı) ile %s pikin alanı ölçüldükleri taban çizgisinin üzerinde değildir; bu nedenle ölçülemediler ve boş (NA) bırakıldılar. Yükseklik, S/N ve alan filtreleri böyle bir değer nedeniyle bir piki asla kaldırmaz."
+    },
+    {
+      "en": "S/N ratios were calculated as 2H/h (H: peak height; h: noise). The noise h of %s is the median peak-to-peak range of the unsmoothed signal around a straight line, over stretches of %s points without peaks (number of stretches: %s).",
+      "ru": "Отношения сигнал/шум рассчитаны как 2H/h (H — высота пика, h — шум). Шум h, равный %s, — это медиана размаха (от пика до пика) несглаженного сигнала относительно прямой на участках без пиков длиной %s точек (число участков: %s).",
+      "tr": "S/N oranları 2H/h olarak hesaplandı (H: pik yüksekliği; h: gürültü). %s değerindeki gürültü h, yumuşatılmamış sinyalin bir doğru etrafındaki tepeden tepeye aralığının, piksiz %s noktalık parçalar üzerindeki medyanıdır (parça sayısı: %s)."
+    },
+    {
+      "en": "S/N ratios were calculated as 2H/h (H: peak height; h: noise). The noise h of %s is one recording step of the unsmoothed signal, which is flat over most stretches of %s points without peaks (number of stretches: %s).",
+      "ru": "Отношения сигнал/шум рассчитаны как 2H/h (H — высота пика, h — шум). Шум h, равный %s, — это одна ступень записи несглаженного сигнала, который плоский на большинстве отрезков длиной %s точек без пиков (число отрезков: %s).",
+      "tr": "S/N oranları 2H/h olarak hesaplandı (H: pik yüksekliği; h: gürültü). %s değerindeki gürültü h, yumuşatılmamış sinyalin bir kayıt basamağıdır; sinyal, piksiz %s noktalık dilimlerin çoğunda düzdür (dilim sayısı: %s)."
+    },
+    {
+      "en": "The noise of the chromatogram could not be estimated (no stretch of at least 10 points without peaks, or no noise there), so the S/N ratios are left empty (NA) and the S/N filter is not applied.",
+      "ru": "Шум хроматограммы не удалось оценить (нет участка без пиков длиной хотя бы 10 точек или там нет шума), поэтому отношения сигнал/шум оставлены пустыми (NA), а фильтр по сигнал/шум не применяется.",
+      "tr": "Kromatogramın gürültüsü tahmin edilemedi (en az 10 noktalık piksiz bir bölüm yok veya orada gürültü yok); bu nedenle S/N oranları boş (NA) bırakıldı ve S/N filtresi uygulanmadı."
+    },
+    {
+      "en": "The inflection points of %s round peaks were not found, so their width and area could not be measured and are left empty (NA); the width and area filters never remove such a peak.",
+      "ru": "Точки перегиба %s круглых пиков не найдены, поэтому их ширину и площадь нельзя измерить, и они оставлены пустыми (NA); фильтры по ширине и площади никогда не удаляют такой пик.",
+      "tr": "%s yuvarlak pikin dönüm noktaları bulunamadı; bu nedenle genişlikleri ve alanları ölçülemedi ve boş (NA) bırakıldı. Genişlik ve alan filtreleri böyle bir piki asla kaldırmaz."
+    },
+    {
+      "en": "Peaks removed because their start or end could not be found: %s (at retention times %s).",
+      "ru": "Удалено пиков, у которых не удалось найти начало или конец: %s (времена удерживания: %s).",
+      "tr": "Başlangıcı veya bitişi bulunamadığı için kaldırılan pikler: %s (alıkonma süreleri: %s)."
+    },
+    {
       "en": "%s baseline-resolved peaks.",
       "ru": "%s пиков с разрешенной базовой линией.",
       "tr": "%s taban çizgisi çözünürlüklü pik."
@@ -323,7 +353,7 @@
     },
     {
       "en": "%s round peaks.",
-      "ru": "%s округлых пиков.",
+      "ru": "%s круглых пиков.",
       "tr": "%s yuvarlak pik."
     },
     {
@@ -630,6 +660,11 @@
       "en": "Simple Gaussian",
       "ru": "Простой гауссов",
       "tr": "Basit Gauss"
+    },
+    {
+      "en": "None (perpendicular drop)",
+      "ru": "Без модели (перпендикуляр)",
+      "tr": "Model yok (dik düşüş)"
     },
     {
       "en": "Gaussian",
@@ -1025,6 +1060,11 @@
       "en": "Choose whether to retrieve and list the peak names stored in the file's peak table (available for GC and LC data).",
       "ru": "Выберите, нужно ли извлекать и отображать названия пиков, сохранённые в таблице пиков файла (доступно для данных ГХ и ЖХ).",
       "tr": "Dosyanın pik tablosunda kayıtlı pik adlarının alınıp listelenmesini seçin (GC ve LC verileri için kullanılabilir)."
+    },
+    {
+      "en": "Choose the unit of the times in the time column. LCQC works in minutes: times in seconds are divided by 60. When the column name gives the unit (e.g. 'Time (s)'), it is chosen for you.",
+      "ru": "Выберите единицу времени в столбце времени. LCQC работает в минутах: время в секундах делится на 60. Если название столбца указывает единицу (например, «Time (s)»), она выбирается автоматически.",
+      "tr": "Zaman sütunundaki sürelerin birimini seçin. LCQC dakika cinsinden çalışır: saniye cinsinden süreler 60'a bölünür. Sütun adı birimi belirtiyorsa (örn. 'Time (s)'), birim sizin için seçilir."
     },
     {
       "en": "Adjust the 'Alpha' parameter, which is a high-pass filter parameter controlling the smoothness of the baseline.",
@@ -2402,9 +2442,9 @@
       "tr": "İletişim:"
     },
     {
-      "en": "All rights reserved.",
-      "ru": "Все права защищены.",
-      "tr": "Tüm hakları saklıdır."
+      "en": "Open-source software, released under the MIT License.",
+      "ru": "Программа с открытым исходным кодом, распространяется по лицензии MIT.",
+      "tr": "MIT Lisansı ile dağıtılan açık kaynaklı yazılım."
     },
     {
       "en": "Close",
@@ -3322,14 +3362,14 @@
       "tr": "Uyarı: Grafik 2 için ggplot nesnesi bekleniyordu, ancak 'modplot' öğesi bir ggplot nesnesi değil."
     },
     {
-      "en": "Deconvolution failed for the peak group with peaks %s. Try other models or optimization methods, set the critical width manually, or exclude some of these peaks with Manual Peak Filtering in the Peak Detection tab.",
-      "ru": "Деконволюция не удалась для группы с пиками %s. Попробуйте другие модели или методы оптимизации, задайте критическую ширину вручную или исключите некоторые из этих пиков с помощью «Ручной отбор пиков» на вкладке «Обнаружение пиков».",
-      "tr": "%s numaralı pikleri içeren pik grubunun dekonvolüsyonu başarısız oldu. Başka modeller veya optimizasyon yöntemleri deneyin, kritik genişliği manuel olarak ayarlayın ya da Pik Algılama sekmesindeki Manuel Pik Filtreleme ile bu piklerin bazılarını hariç tutun."
+      "en": "Deconvolution failed for the peak group with peaks %s. Try other models or optimization methods, or set the critical width manually.",
+      "ru": "Деконволюция не удалась для группы с пиками %s. Попробуйте другие модели или методы оптимизации либо задайте критическую ширину вручную.",
+      "tr": "%s numaralı pikleri içeren pik grubunun dekonvolüsyonu başarısız oldu. Başka modeller veya optimizasyon yöntemleri deneyin ya da kritik genişliği manuel olarak ayarlayın."
     },
     {
-      "en": "Deconvolution could not be completed. Try other models or optimization methods, set the critical width manually, or exclude problem peaks with Manual Peak Filtering in the Peak Detection tab.",
-      "ru": "Деконволюцию не удалось завершить. Попробуйте другие модели или методы оптимизации, задайте критическую ширину вручную или исключите проблемные пики с помощью «Ручной отбор пиков» на вкладке «Обнаружение пиков».",
-      "tr": "Dekonvolüsyon tamamlanamadı. Başka modeller veya optimizasyon yöntemleri deneyin, kritik genişliği manuel olarak ayarlayın ya da Pik Algılama sekmesindeki Manuel Pik Filtreleme ile sorunlu pikleri hariç tutun."
+      "en": "Deconvolution could not be completed. Try other models or optimization methods, or set the critical width manually.",
+      "ru": "Деконволюцию не удалось завершить. Попробуйте другие модели или методы оптимизации либо задайте критическую ширину вручную.",
+      "tr": "Dekonvolüsyon tamamlanamadı. Başka modeller veya optimizasyon yöntemleri deneyin ya da kritik genişliği manuel olarak ayarlayın."
     },
     {
       "en": "Total Peak Analysis (TPA) was not possible for these peaks (no Gaussian model could be fitted):",
@@ -5347,19 +5387,19 @@
       "tr": "Türev sıfır geçiş noktaları — türev sıfır geçişlerini doğrulamak veya reddetmek için her iki tarafta incelenen nokta sayısı"
     },
     {
-      "en": "Signal-to-noise threshold below which peaks are discarded. The signal is the peak height above the peak's own baseline (the straight line between its start and end), so a signal offset does not inflate it; the S/N column of the peak table shows the same value. Like all four filters, it is applied once the peak boundaries and types are known. Leave blank or at 0 to disable. Typical chromatographic cutoffs are around 3-10. Combined with the Minimum Height filter using the Height/S-N Logic dropdown.",
-      "ru": "Порог отношения сигнал/шум, ниже которого пики отбрасываются. Сигналом служит высота пика над его собственной базовой линией (прямой между началом и концом пика), поэтому смещение сигнала её не завышает; то же значение показано в столбце S/N таблицы пиков. Как и все четыре фильтра, применяется после того, как определены границы и типы пиков. Оставьте пустым или 0, чтобы отключить. Типичные хроматографические значения: 3-10. Сочетается с фильтром минимальной высоты через выпадающий список «Логика: высота/S/N».",
-      "tr": "Piklerin atıldığı sinyal/gürültü eşiği. Sinyal, pikin kendi taban çizgisi (başlangıcı ile bitişi arasındaki düz çizgi) üzerindeki pik yüksekliğidir; bu nedenle sinyaldeki bir kayma onu büyütmez. Pik tablosundaki S/N sütunu aynı değeri gösterir. Dört filtrenin tümü gibi, pik sınırları ve tipleri belirlendikten sonra uygulanır. Devre dışı bırakmak için boş veya 0 bırakın. Tipik kromatografik kesim değerleri 3-10 civarındadır. 'Yükseklik/S-N Mantığı' açılır menüsü kullanılarak Minimum Yükseklik filtresi ile birleştirilir."
+      "en": "Signal-to-noise threshold below which peaks are discarded. S/N = 2H/h as in the European Pharmacopoeia and the USP: H is the peak height above the peak's baseline (see Minimum Height), so a signal offset does not inflate it, and h the peak-to-peak noise of the signal outside the peaks (see the help); the S/N column of the peak table shows the same value. A dash in that column means that the S/N ratio could not be measured: if the Peak height column shows a dash too, the top of the peak is not above its baseline, and this filter never removes the peak; otherwise the noise of the chromatogram could not be estimated, and this filter is not applied. Like all four filters, it is applied once the peak boundaries and types are known. Leave blank or at 0 to disable. Typical chromatographic cutoffs are around 3-10. Combined with the Minimum Height filter using the Height/S-N Logic dropdown.",
+      "ru": "Порог отношения сигнал/шум, ниже которого пики отбрасываются. S/N = 2H/h, как в Европейской фармакопее и USP: H — высота пика над его базовой линией (см. «Мин. высота»), поэтому смещение сигнала её не завышает, а h — размах шума (от пика до пика) сигнала вне пиков (см. справку); то же значение показано в столбце S/N таблицы пиков. Прочерк в этом столбце означает, что отношение S/N не удалось измерить: если прочерк стоит и в столбце «Высота пика», вершина пика не лежит выше его базовой линии, и этот фильтр никогда не удаляет такой пик; иначе не удалось оценить шум хроматограммы, и этот фильтр не применяется. Как и все четыре фильтра, применяется после того, как определены границы и типы пиков. Оставьте пустым или 0, чтобы отключить. Типичные хроматографические значения: 3-10. Сочетается с фильтром минимальной высоты через выпадающий список «Логика: высота/S/N».",
+      "tr": "Piklerin atıldığı sinyal/gürültü eşiği. Avrupa Farmakopesi ve USP'deki gibi S/N = 2H/h: H, pikin taban çizgisi üzerindeki pik yüksekliğidir (bkz. Minimum Yükseklik), bu nedenle sinyaldeki bir kayma onu büyütmez; h ise piklerin dışındaki sinyalin tepeden tepeye gürültüsüdür (bkz. yardım). Pik tablosundaki S/N sütunu aynı değeri gösterir. Bu sütundaki bir tire, S/N oranının ölçülemediği anlamına gelir: Pik yüksekliği sütununda da bir tire varsa pikin tepesi taban çizgisinin üzerinde değildir ve bu filtre böyle bir piki asla kaldırmaz; aksi halde kromatogramın gürültüsü tahmin edilemedi ve bu filtre uygulanmaz. Dört filtrenin tümü gibi, pik sınırları ve tipleri belirlendikten sonra uygulanır. Devre dışı bırakmak için boş veya 0 bırakın. Tipik kromatografik kesim değerleri 3-10 civarındadır. 'Yükseklik/S-N Mantığı' açılır menüsü kullanılarak Minimum Yükseklik filtresi ile birleştirilir."
     },
     {
-      "en": "Minimum peak height below which peaks are discarded, in the same units as the chromatogram's intensity. The height is measured from the peak's own baseline (the straight line between its start and end), not from zero signal, so a signal offset (e.g. a peak sitting on a plateau, or no baseline correction) does not inflate it. Like all four filters, it is applied once the peak boundaries and types are known. Leave blank or at 0 to disable. Combined with the S/N filter using the Height/S-N Logic dropdown.",
-      "ru": "Минимальная высота пика, ниже которой пики отбрасываются, в тех же единицах, что и интенсивность хроматограммы. Высота измеряется от собственной базовой линии пика (прямой между его началом и концом), а не от нулевого сигнала, поэтому смещение сигнала (например, пик на плато или отсутствие коррекции базовой линии) её не завышает. Как и все четыре фильтра, применяется после того, как определены границы и типы пиков. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром S/N через выпадающий список «Логика: высота/S/N».",
-      "tr": "Piklerin atıldığı, kromatogramın yoğunluğuyla aynı birimde minimum pik yüksekliği. Yükseklik sıfır sinyalden değil, pikin kendi taban çizgisinden (başlangıcı ile bitişi arasındaki düz çizgi) ölçülür; bu nedenle sinyaldeki bir kayma (ör. bir plato üzerinde duran bir pik veya taban çizgisi düzeltmesinin yapılmamış olması) onu büyütmez. Dört filtrenin tümü gibi, pik sınırları ve tipleri belirlendikten sonra uygulanır. Devre dışı bırakmak için boş veya 0 bırakın. 'Yükseklik/S-N Mantığı' açılır menüsü kullanılarak S/N filtresi ile birleştirilir."
+      "en": "Minimum peak height below which peaks are discarded, in the same units as the chromatogram's intensity. The height is measured from the peak's baseline, not from zero signal, so a signal offset (e.g. a peak sitting on a plateau, or no baseline correction) does not inflate it. For baseline-resolved and fused peaks, the baseline is the straight line between the start and end of the peak; shoulder and round peaks sit on the flank of a neighbouring peak, so their baseline is that of their group of fused peaks (the straight line from the start to the end of the group, drawn under the signal). The Peak height column of the peak table shows the same value; a dash means that the height could not be measured, and such a peak is never removed by this filter. Like all four filters, it is applied once the peak boundaries and types are known. Leave blank or at 0 to disable. Combined with the S/N filter using the Height/S-N Logic dropdown.",
+      "ru": "Минимальная высота пика, ниже которой пики отбрасываются, в тех же единицах, что и интенсивность хроматограммы. Высота измеряется от базовой линии пика, а не от нулевого сигнала, поэтому смещение сигнала (например, пик на плато или отсутствие коррекции базовой линии) её не завышает. Для разрешённых и слитых пиков базовая линия — прямая между началом и концом пика; плечевые и круглые пики лежат на склоне соседнего пика, поэтому их базовая линия — базовая линия их группы слитых пиков (прямая от начала до конца группы, проведённая под сигналом). То же значение показано в столбце «Высота пика» таблицы пиков; прочерк означает, что высоту не удалось измерить, и такой пик этот фильтр никогда не удаляет. Как и все четыре фильтра, применяется после того, как определены границы и типы пиков. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром S/N через выпадающий список «Логика: высота/S/N».",
+      "tr": "Piklerin atıldığı, kromatogramın yoğunluğuyla aynı birimde minimum pik yüksekliği. Yükseklik sıfır sinyalden değil, pikin taban çizgisinden ölçülür; bu nedenle sinyaldeki bir kayma (ör. bir plato üzerinde duran bir pik veya taban çizgisi düzeltmesinin yapılmamış olması) onu büyütmez. Taban çizgisinden ayrık ve kaynaşık piklerde taban çizgisi, pikin başlangıcı ile bitişi arasındaki düz çizgidir; omuz ve yuvarlak pikler komşu bir pikin yamacında durduğundan taban çizgileri, kaynaşık pik gruplarının taban çizgisidir (grubun başlangıcından bitişine, sinyalin altından çizilen düz çizgi). Pik tablosundaki Pik yüksekliği sütunu aynı değeri gösterir; bir tire yüksekliğin ölçülemediği anlamına gelir ve böyle bir pik bu filtre tarafından asla kaldırılmaz. Dört filtrenin tümü gibi, pik sınırları ve tipleri belirlendikten sonra uygulanır. Devre dışı bırakmak için boş veya 0 bırakın. 'Yükseklik/S-N Mantığı' açılır menüsü kullanılarak S/N filtresi ile birleştirilir."
     },
     {
-      "en": "Minimum peak width — measured between the inflection points on the leading and trailing slopes — below which peaks are discarded. Like all four filters, it is applied once the peak boundaries and types (baseline-resolved, fused, shoulder, round) are known; a peak whose two inflection points could not both be found counts as failing it. Leave blank or at 0 to disable. Combined with the Peak Area filter using the Width/Area Logic dropdown.",
-      "ru": "Минимальная ширина пика, измеренная между точками перегиба переднего и заднего склонов, ниже которой пики отбрасываются. Как и все четыре фильтра, применяется после того, как определены границы и типы пиков (разрешённые, слитые, плечевые, круглые); пик, у которого не удалось найти обе точки перегиба, считается не прошедшим этот фильтр. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром площади пика через выпадающий список «Логика: ширина/площадь».",
-      "tr": "Piklerin atıldığı, ön ve arka eğimlerdeki dönüm noktaları arasında ölçülen minimum pik genişliği. Dört filtrenin tümü gibi, pik sınırları ve tipleri (taban çizgisi ayrık, kaynaşık, omuz, yuvarlak) belirlendikten sonra uygulanır; iki dönüm noktası birden bulunamayan bir pik bu filtreyi geçememiş sayılır. Devre dışı bırakmak için boş veya 0 bırakın. 'Genişlik/Alan Mantığı' açılır menüsü kullanılarak Pik Alanı filtresi ile birleştirilir."
+      "en": "Minimum peak width — measured between the inflection points on the leading and trailing slopes — below which peaks are discarded. Like all four filters, it is applied once the peak boundaries and types (baseline-resolved, fused, shoulder, round) are known; a peak whose two inflection points could not both be found counts as failing it, except a round peak (round peaks mostly have no inflection points; this filter never removes them). Leave blank or at 0 to disable. Combined with the Peak Area filter using the Width/Area Logic dropdown.",
+      "ru": "Минимальная ширина пика, измеренная между точками перегиба переднего и заднего склонов, ниже которой пики отбрасываются. Как и все четыре фильтра, применяется после того, как определены границы и типы пиков (разрешённые, слитые, плечевые, круглые); пик, у которого не удалось найти обе точки перегиба, считается не прошедшим этот фильтр, кроме круглого пика (у круглых пиков точек перегиба чаще всего нет; этот фильтр их никогда не удаляет). Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром площади пика через выпадающий список «Логика: ширина/площадь».",
+      "tr": "Piklerin atıldığı, ön ve arka eğimlerdeki dönüm noktaları arasında ölçülen minimum pik genişliği. Dört filtrenin tümü gibi, pik sınırları ve tipleri (taban çizgisi ayrık, kaynaşık, omuz, yuvarlak) belirlendikten sonra uygulanır; iki dönüm noktası birden bulunamayan bir pik bu filtreyi geçememiş sayılır; yuvarlak pikler hariç (yuvarlak piklerin çoğunlukla dönüm noktası yoktur; bu filtre onları asla kaldırmaz). Devre dışı bırakmak için boş veya 0 bırakın. 'Genişlik/Alan Mantığı' açılır menüsü kullanılarak Pik Alanı filtresi ile birleştirilir."
     },
     {
       "en": "Sensitivity of the amplitude threshold when the Z-Scores method is chosen. Larger values lower the threshold, so weaker peaks make it through (more sensitive). Smaller values raise the threshold, so only stronger peaks are admitted (more conservative). Only used when 'Z-Scores' is among the selected Amplitude Threshold Methods. Valid range: 1-10.",
@@ -5417,9 +5457,9 @@
       "tr": "FastChrom taban çizgisi düzeltmesini etkinleştirir veya devre dışı bırakır: taban çizgisinden ayrık her pikin (pik grubunun) başlangıç ile bitiş arasındaki düz taban çizgisi, altında kalan sinyal noktalarından geçmeye zorlanır ve pik, sinyalinin bu taban çizgisinin üzerine çıktığı yerde başlar ve biter."
     },
     {
-      "en": "Logic combining the Minimum Height and S/N filters, both measured from the peak's own baseline once the peak boundaries and types are known (Or = peak rejected if either filter triggers; And = peak rejected only if both trigger). A peak rejected by this group or by the Width/Area group is removed.",
-      "ru": "Логика объединения фильтров минимальной высоты и S/N; оба измеряются от собственной базовой линии пика после того, как определены границы и типы пиков (Или = пик отбрасывается, если срабатывает любой из фильтров; И = пик отбрасывается, только если срабатывают оба). Удаляется пик, отброшенный этой группой или группой ширины/площади.",
-      "tr": "Minimum Yükseklik ve S/N filtrelerini birleştiren mantık; her ikisi de pik sınırları ve tipleri belirlendikten sonra pikin kendi taban çizgisinden ölçülür (Veya = filtrelerden biri tetiklenirse pik reddedilir; Ve = yalnızca ikisi de tetiklenirse pik reddedilir). Bu grup veya Genişlik/Alan grubu tarafından reddedilen pik kaldırılır."
+      "en": "Logic combining the Minimum Height and S/N filters, both measured from the peak's baseline once the peak boundaries and types are known (Or = peak rejected if either filter triggers; And = peak rejected only if both trigger). A peak rejected by this group or by the Width/Area group is removed.",
+      "ru": "Логика объединения фильтров минимальной высоты и S/N; оба измеряются от базовой линии пика после того, как определены границы и типы пиков (Или = пик отбрасывается, если срабатывает любой из фильтров; И = пик отбрасывается, только если срабатывают оба). Удаляется пик, отброшенный этой группой или группой ширины/площади.",
+      "tr": "Minimum Yükseklik ve S/N filtrelerini birleştiren mantık; her ikisi de pik sınırları ve tipleri belirlendikten sonra pikin taban çizgisinden ölçülür (Veya = filtrelerden biri tetiklenirse pik reddedilir; Ve = yalnızca ikisi de tetiklenirse pik reddedilir). Bu grup veya Genişlik/Alan grubu tarafından reddedilen pik kaldırılır."
     },
     {
       "en": "Logic combining the Peak Width and Peak Area filters, applied together with the height and S/N filters once the peak boundaries and types are known (Or = peak rejected if either filter triggers; And = peak rejected only if both trigger). A peak rejected by this group or by the Height/S-N group is removed.",
@@ -5772,9 +5812,9 @@
       "tr": "S/N oranı eşiği — bu değerin altındaki pikler atılır"
     },
     {
-      "en": "Minimum peak height above the peak's own baseline — lower peaks are discarded",
-      "ru": "Минимальная высота пика над его собственной базовой линией — более низкие пики отбрасываются",
-      "tr": "Pikin kendi taban çizgisi üzerindeki minimum pik yüksekliği — daha alçak pikler atılır"
+      "en": "Minimum peak height above the peak's baseline — lower peaks are discarded",
+      "ru": "Минимальная высота пика над его базовой линией — более низкие пики отбрасываются",
+      "tr": "Pikin taban çizgisi üzerindeki minimum pik yüksekliği — daha alçak pikler atılır"
     },
     {
       "en": "Minimum peak width — peaks narrower than this are discarded",
@@ -5842,9 +5882,9 @@
       "tr": "Minimum pik alanı (dönüm noktaları arasında) — daha küçük alanlı pikler atılır"
     },
     {
-      "en": "Minimum peak area, measured between the two inflection points of the peak, below which peaks are discarded. Like all four filters, it is applied once the peak boundaries and types are known; a peak whose two inflection points could not both be found counts as failing it. Useful for catching low-area artefacts that slip through the height and S/N filters. Leave blank or at 0 to disable. Combined with the Peak Width filter using the Width/Area Logic dropdown.",
-      "ru": "Минимальная площадь пика, измеренная между двумя его точками перегиба, ниже которой пики отбрасываются. Как и все четыре фильтра, применяется после того, как определены границы и типы пиков; пик, у которого не удалось найти обе точки перегиба, считается не прошедшим этот фильтр. Полезно для отсева артефактов с малой площадью, прошедших фильтры высоты и S/N. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром ширины пика через выпадающий список «Логика: ширина/площадь».",
-      "tr": "Pikin iki dönüm noktası arasında ölçülen ve altındaki piklerin atıldığı minimum pik alanı. Dört filtrenin tümü gibi, pik sınırları ve tipleri belirlendikten sonra uygulanır; iki dönüm noktası birden bulunamayan bir pik bu filtreyi geçememiş sayılır. Yükseklik ve S/N filtrelerinden geçen düşük alanlı yapay pikleri yakalamak için yararlıdır. Devre dışı bırakmak için boş veya 0 bırakın. 'Genişlik/Alan Mantığı' açılır menüsü kullanılarak Pik Genişliği filtresi ile birleştirilir."
+      "en": "Minimum peak area, measured between the two inflection points of the peak above its baseline (see Minimum Height), below which peaks are discarded. Like all four filters, it is applied once the peak boundaries and types are known; a peak whose two inflection points could not both be found counts as failing it, except a round peak (round peaks mostly have no inflection points; this filter never removes them). An area that is not above the baseline cannot be measured (a dash in the Area of peak top column of the peak table while the width is shown); such a peak is never removed by this filter. Useful for catching low-area artefacts that slip through the height and S/N filters. Leave blank or at 0 to disable. Combined with the Peak Width filter using the Width/Area Logic dropdown.",
+      "ru": "Минимальная площадь пика, измеренная между двумя его точками перегиба над базовой линией пика (см. «Мин. высота»), ниже которой пики отбрасываются. Как и все четыре фильтра, применяется после того, как определены границы и типы пиков; пик, у которого не удалось найти обе точки перегиба, считается не прошедшим этот фильтр, кроме круглого пика (у круглых пиков точек перегиба чаще всего нет; этот фильтр их никогда не удаляет). Площадь, которая не лежит выше базовой линии, измерить нельзя (прочерк в столбце «Площадь верхушки пика» таблицы пиков при указанной ширине); такой пик этот фильтр никогда не удаляет. Полезно для отсева артефактов с малой площадью, прошедших фильтры высоты и S/N. Оставьте пустым или 0, чтобы отключить. Сочетается с фильтром ширины пика через выпадающий список «Логика: ширина/площадь».",
+      "tr": "Pikin taban çizgisi üzerinde, iki dönüm noktası arasında ölçülen (bkz. Minimum Yükseklik) ve altındaki piklerin atıldığı minimum pik alanı. Dört filtrenin tümü gibi, pik sınırları ve tipleri belirlendikten sonra uygulanır; iki dönüm noktası birden bulunamayan bir pik bu filtreyi geçememiş sayılır; yuvarlak pikler hariç (yuvarlak piklerin çoğunlukla dönüm noktası yoktur; bu filtre onları asla kaldırmaz). Taban çizgisinin üzerinde olmayan bir alan ölçülemez (genişlik gösterilirken pik tablosunun 'Pik tepesinin alanı' sütununda bir tire); böyle bir pik bu filtre tarafından asla kaldırılmaz. Yükseklik ve S/N filtrelerinden geçen düşük alanlı yapay pikleri yakalamak için yararlıdır. Devre dışı bırakmak için boş veya 0 bırakın. 'Genişlik/Alan Mantığı' açılır menüsü kullanılarak Pik Genişliği filtresi ile birleştirilir."
     },
     {
       "en": "Amplitude Fraction — quantile probability (Simple Quantiles) or percentage of the largest quantile jump (Relative Differences), in %",
@@ -5857,9 +5897,9 @@
       "tr": "Liftoff — ön sınırın genişletilmesini sonlandıran eğim kriteri (dönüm noktası eğim farkının %'si olarak)"
     },
     {
-      "en": "ApexTrack liftoff (%): starting at the left inflection point, the peak start is moved outwards until the slope at the boundary differs from the baseline slope by less than this percentage of the difference between the inflection-point slope and the initial baseline slope. Higher values stop the expansion earlier — narrower peaks, more conservative. At 0% the boundary is expanded as long as the signal keeps falling away from the peak. Used alongside Touchdown to control how far ApexTrack expands the peak boundaries.",
-      "ru": "ApexTrack liftoff (%): начиная от левой точки перегиба, начало пика сдвигается наружу, пока наклон на границе не будет отличаться от наклона базовой линии меньше чем на этот процент от разности между наклоном в точке перегиба и исходным наклоном базовой линии. Большие значения раньше останавливают расширение — пики уже, более консервативно. При 0% граница расширяется, пока сигнал продолжает спадать в сторону от пика. Используется вместе с Touchdown для управления тем, насколько далеко ApexTrack расширяет границы пика.",
-      "tr": "ApexTrack liftoff (%): sol dönüm noktasından başlayarak pik başlangıcı, sınırdaki eğim taban çizgisi eğiminden, dönüm noktasındaki eğim ile başlangıçtaki taban çizgisi eğimi arasındaki farkın bu yüzdesinden daha az farklı olana kadar dışarı doğru kaydırılır. Daha yüksek değerler genişletmeyi daha erken durdurur — daha dar pikler, daha muhafazakar. %0'da sınır, sinyal pikten uzaklaştıkça düşmeye devam ettiği sürece genişletilir. ApexTrack'in pik sınırlarını ne kadar genişleteceğini kontrol etmek için Touchdown ile birlikte kullanılır."
+      "en": "ApexTrack liftoff (%): starting at the left inflection point, the peak start is moved outwards until the slope at the boundary differs from the baseline slope by less than this percentage of the difference between the inflection-point slope and the initial baseline slope. Higher values stop the expansion earlier — narrower peaks, more conservative. At 0% the boundary is expanded until the slope difference merges with the baseline noise: the criterion is never below the noise level of the slope, except that it is at most 1% of the peak's own slope difference, so values below about 1% often change nothing. It applies to every peak (for a group of fused peaks, to the start of its first peak); a steady drift of the signal does not affect this search. Used alongside Touchdown to control how far ApexTrack expands the peak boundaries.",
+      "ru": "ApexTrack liftoff (%): начиная от левой точки перегиба, начало пика сдвигается наружу, пока наклон на границе не будет отличаться от наклона базовой линии меньше чем на этот процент от разности между наклоном в точке перегиба и исходным наклоном базовой линии. Большие значения раньше останавливают расширение — пики уже, более консервативно. При 0% граница расширяется, пока разность наклонов не сольётся с шумом базовой линии: критерий никогда не ниже уровня шума наклона, но не больше 1% собственной разности наклонов пика, поэтому значения ниже примерно 1% часто ничего не меняют. Применяется к каждому пику (для группы слившихся пиков — к началу её первого пика); равномерный дрейф сигнала не влияет на этот поиск. Используется вместе с Touchdown для управления тем, насколько далеко ApexTrack расширяет границы пика.",
+      "tr": "ApexTrack liftoff (%): sol dönüm noktasından başlayarak pik başlangıcı, sınırdaki eğim taban çizgisi eğiminden, dönüm noktasındaki eğim ile başlangıçtaki taban çizgisi eğimi arasındaki farkın bu yüzdesinden daha az farklı olana kadar dışarı doğru kaydırılır. Daha yüksek değerler genişletmeyi daha erken durdurur — daha dar pikler, daha muhafazakar. %0'da sınır, eğim farkı taban çizgisi gürültüsüne karışana kadar genişletilir: ölçüt hiçbir zaman eğimin gürültü düzeyinin altında değildir, ancak pikin kendi eğim farkının en fazla %1'idir; bu nedenle yaklaşık %1'in altındaki değerler çoğu zaman hiçbir şeyi değiştirmez. Her pike uygulanır (birleşik pik grubunda ilk pikin başlangıcına); sinyalin düzgün kayması bu aramayı etkilemez. ApexTrack'in pik sınırlarını ne kadar genişleteceğini kontrol etmek için Touchdown ile birlikte kullanılır."
     },
     {
       "en": "Touchdown — slope criterion (in % of the inflection-point slope difference) that ends the expansion of the trailing boundary",
@@ -5867,9 +5907,9 @@
       "tr": "Touchdown — arka sınırın genişletilmesini sonlandıran eğim kriteri (dönüm noktası eğim farkının %'si olarak)"
     },
     {
-      "en": "ApexTrack touchdown (%): starting at the right inflection point, the peak end is moved outwards until the slope at the boundary differs from the baseline slope by less than this percentage of the difference between the inflection-point slope and the initial baseline slope. Higher values stop the expansion earlier — narrower peaks, more conservative. At 0% the boundary is expanded as long as the signal keeps falling away from the peak. Used alongside Liftoff to control how far ApexTrack expands the peak boundaries.",
-      "ru": "ApexTrack touchdown (%): начиная от правой точки перегиба, конец пика сдвигается наружу, пока наклон на границе не будет отличаться от наклона базовой линии меньше чем на этот процент от разности между наклоном в точке перегиба и исходным наклоном базовой линии. Большие значения раньше останавливают расширение — пики уже, более консервативно. При 0% граница расширяется, пока сигнал продолжает спадать в сторону от пика. Используется вместе с Liftoff для управления тем, насколько далеко ApexTrack расширяет границы пика.",
-      "tr": "ApexTrack touchdown (%): sağ dönüm noktasından başlayarak pik sonu, sınırdaki eğim taban çizgisi eğiminden, dönüm noktasındaki eğim ile başlangıçtaki taban çizgisi eğimi arasındaki farkın bu yüzdesinden daha az farklı olana kadar dışarı doğru kaydırılır. Daha yüksek değerler genişletmeyi daha erken durdurur — daha dar pikler, daha muhafazakar. %0'da sınır, sinyal pikten uzaklaştıkça düşmeye devam ettiği sürece genişletilir. ApexTrack'in pik sınırlarını ne kadar genişleteceğini kontrol etmek için Liftoff ile birlikte kullanılır."
+      "en": "ApexTrack touchdown (%): starting at the right inflection point, the peak end is moved outwards until the slope at the boundary differs from the baseline slope by less than this percentage of the difference between the inflection-point slope and the initial baseline slope. Higher values stop the expansion earlier — narrower peaks, more conservative. At 0% the boundary is expanded until the slope difference merges with the baseline noise: the criterion is never below the noise level of the slope, except that it is at most 1% of the peak's own slope difference, so values below about 1% often change nothing. It applies to every peak (for a group of fused peaks, to the end of its last peak); a steady drift of the signal does not affect this search. Used alongside Liftoff to control how far ApexTrack expands the peak boundaries.",
+      "ru": "ApexTrack touchdown (%): начиная от правой точки перегиба, конец пика сдвигается наружу, пока наклон на границе не будет отличаться от наклона базовой линии меньше чем на этот процент от разности между наклоном в точке перегиба и исходным наклоном базовой линии. Большие значения раньше останавливают расширение — пики уже, более консервативно. При 0% граница расширяется, пока разность наклонов не сольётся с шумом базовой линии: критерий никогда не ниже уровня шума наклона, но не больше 1% собственной разности наклонов пика, поэтому значения ниже примерно 1% часто ничего не меняют. Применяется к каждому пику (для группы слившихся пиков — к концу её последнего пика); равномерный дрейф сигнала не влияет на этот поиск. Используется вместе с Liftoff для управления тем, насколько далеко ApexTrack расширяет границы пика.",
+      "tr": "ApexTrack touchdown (%): sağ dönüm noktasından başlayarak pik sonu, sınırdaki eğim taban çizgisi eğiminden, dönüm noktasındaki eğim ile başlangıçtaki taban çizgisi eğimi arasındaki farkın bu yüzdesinden daha az farklı olana kadar dışarı doğru kaydırılır. Daha yüksek değerler genişletmeyi daha erken durdurur — daha dar pikler, daha muhafazakar. %0'da sınır, eğim farkı taban çizgisi gürültüsüne karışana kadar genişletilir: ölçüt hiçbir zaman eğimin gürültü düzeyinin altında değildir, ancak pikin kendi eğim farkının en fazla %1'idir; bu nedenle yaklaşık %1'in altındaki değerler çoğu zaman hiçbir şeyi değiştirmez. Her pike uygulanır (birleşik pik grubunda son pikin sonuna); sinyalin düzgün kayması bu aramayı etkilemez. ApexTrack'in pik sınırlarını ne kadar genişleteceğini kontrol etmek için Liftoff ile birlikte kullanılır."
     },
     {
       "en": "Chromatogram with integration baselines",
@@ -6132,9 +6172,9 @@
       "tr": "Dekonvolüsyon modelinde Üstel-Değiştirilmiş Gauss (EMG) piklerinin nasıl temsil edileceğini seçin."
     },
     {
-      "en": "%d of %d peaks were excluded prior to deconvolution (Peak IDs: %s).",
-      "ru": "%d из %d пиков были исключены перед деконволюцией (ID пиков: %s).",
-      "tr": "%d adet pik (toplam %d), dekonvolüsyondan önce hariç tutuldu (Pik ID'leri: %s)."
+      "en": "%d of %d peaks were excluded (Peak IDs: %s). They are left out of the results; all peaks were modelled together, so the other peaks keep the models found with all peaks.",
+      "ru": "%d из %d пиков были исключены (ID пиков: %s). Они не включаются в результаты; все пики моделировались вместе, поэтому остальные пики сохраняют модели, найденные по всем пикам.",
+      "tr": "%d adet pik (toplam %d) hariç tutuldu (Pik ID'leri: %s). Bu pikler sonuçlarda gösterilmez; tüm pikler birlikte modellendi, bu nedenle diğer pikler tüm piklerle bulunan modellerini korur."
     },
     {
       "en": "All remaining peaks are baseline-resolved. Enable 'Model baseline-resolved peaks' to proceed.",
@@ -6737,19 +6777,9 @@
       "tr": "Ayırma Faktörü için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
     },
     {
-      "en": "Select the method(s) for calculating theoretical plates: full peak width, half-width variants, or EMG-based.",
-      "ru": "Выберите метод(ы) расчёта теоретических тарелок: полная ширина пика, варианты полуширины или метод EMG.",
-      "tr": "Teorik plakaları hesaplamak için yöntem(ler)i seçin: tam pik genişliği, yarı genişlik varyantları veya EMG tabanlı."
-    },
-    {
       "en": "Select the column impedance calculation method: individual, universal, or all.",
       "ru": "Выберите метод расчёта импеданса колонки: индивидуальный, универсальный или все.",
       "tr": "Kolon empedans hesaplama yöntemini seçin: bireysel, evrensel veya tümü."
-    },
-    {
-      "en": "Select the method(s) for calculating resolution: full width, half-width variants, or the fundamental resolution equation.",
-      "ru": "Выберите метод(ы) расчёта разрешения: полная ширина, варианты полуширины или фундаментальное уравнение разрешения.",
-      "tr": "Çözünürlüğü hesaplamak için yöntem(ler)i seçin: tam genişlik, yarı genişlik varyantları veya temel çözünürlük denklemi."
     },
     {
       "en": "Select which column-specific metrics to calculate: linear velocity, packing porosity, flow resistance, permeability, or specific permeability.",
@@ -7097,11 +7127,6 @@
       "tr": "PDF raporun yazılacağı dizin. Etkileşimli seçim için Gözat düğmesini kullanın veya bir yolu manuel olarak yapıştırın."
     },
     {
-      "en": "Maximum of 2 Theoretical Plates metrics can be selected for the report.",
-      "ru": "Для отчёта можно выбрать не более 2 метрик теоретических тарелок.",
-      "tr": "Rapor için en fazla 2 teorik plaka metriği seçilebilir."
-    },
-    {
       "en": "Reset to home folder",
       "ru": "Сбросить в домашнюю папку",
       "tr": "Ana klasöre sıfırla"
@@ -7310,6 +7335,11 @@
       "en": "Area of peak top",
       "tr": "Pik tepesinin alanı",
       "ru": "Площадь верхушки пика"
+    },
+    {
+      "en": "Peak height",
+      "tr": "Pik yüksekliği",
+      "ru": "Высота пика"
     },
     {
       "en": "Signal-to-Noise Ratio",
@@ -7522,9 +7552,9 @@
       "ru": "Полная ширина при 85%"
     },
     {
-      "en": "Sigma (Width at 10%)",
-      "tr": "Sigma (%10'da tam genişlik)",
-      "ru": "Сигма (ширина при 10%)"
+      "en": "Sigma (Gaussian Model)",
+      "tr": "Sigma (Gauss Modeli)",
+      "ru": "Сигма (гауссова модель)"
     },
     {
       "en": "TPA Residual Sum (Total)",
@@ -7632,19 +7662,19 @@
       "ru": "Фактор удерж. (k)"
     },
     {
-      "en": "W (44%)",
-      "ru": "W (44%)",
-      "tr": "W (44%)"
+      "en": "W (4.4%)",
+      "tr": "W (4,4%)",
+      "ru": "W (4,4%)"
     },
     {
-      "en": "A (44%)",
-      "ru": "A (44%)",
-      "tr": "A (44%)"
+      "en": "A (4.4%)",
+      "tr": "A (4,4%)",
+      "ru": "A (4,4%)"
     },
     {
-      "en": "B (44%)",
-      "ru": "B (44%)",
-      "tr": "B (44%)"
+      "en": "B (4.4%)",
+      "tr": "B (4,4%)",
+      "ru": "B (4,4%)"
     },
     {
       "en": "W (10%)",
@@ -7825,6 +7855,481 @@
       "en": "E (EMG)",
       "ru": "E (EMG)",
       "tr": "E (EMG)"
+    },
+    {
+      "en": "The selected data have too few points for this smoothing (number of smoothing points and passes). Use fewer points or passes, or widen the retention time range.",
+      "ru": "В выбранных данных слишком мало точек для такого сглаживания (число точек и проходов сглаживания). Уменьшите число точек или проходов либо расширьте диапазон времени удерживания.",
+      "tr": "Seçilen verilerde bu yumuşatma için yeterli nokta yok (yumuşatma noktası ve geçiş sayısı). Daha az nokta veya geçiş kullanın ya da alıkonma süresi aralığını genişletin."
+    },
+    {
+      "en": "Range of the detected peaks (a guide only):",
+      "ru": "Диапазон обнаруженных пиков (только для ориентира):",
+      "tr": "Tespit edilen piklerin aralığı (yalnızca yol gösterici):"
+    },
+    {
+      "en": "Enter a value.",
+      "ru": "Введите значение.",
+      "tr": "Bir değer girin."
+    },
+    {
+      "en": "Select at least one amplitude threshold method, or use a manual amplitude threshold.",
+      "ru": "Выберите хотя бы один метод порога амплитуды или используйте ручной порог амплитуды.",
+      "tr": "En az bir genlik eşiği yöntemi seçin veya manuel genlik eşiği kullanın."
+    },
+    {
+      "en": "Detecting peaks in %s data points. This long chromatogram can take a minute or more; please wait.",
+      "ru": "Обнаружение пиков в %s точках данных. Для такой длинной хроматограммы это может занять минуту и более; пожалуйста, подождите.",
+      "tr": "%s veri noktasında pikler tespit ediliyor. Bu uzun kromatogramda işlem bir dakika veya daha uzun sürebilir; lütfen bekleyin."
+    },
+    {
+      "en": "Peaks removed because their start or end could not be found: %s. Their retention times are listed in the peak detection information.",
+      "ru": "Удалено пиков, у которых не удалось найти начало или конец: %s. Их времена удерживания приведены в информации об обнаружении пиков.",
+      "tr": "Başlangıcı veya bitişi bulunamadığı için kaldırılan pikler: %s. Alıkonma süreleri pik tespiti bilgilerinde listelenmiştir."
+    },
+    {
+      "en": "Cannot calculate the baseline: one or more parameters are out of range or empty.",
+      "ru": "Невозможно рассчитать базовую линию: один или несколько параметров вне допустимого диапазона или не заполнены.",
+      "tr": "Taban çizgisi hesaplanamıyor: bir veya daha fazla parametre aralık dışında ya da boş."
+    },
+    {
+      "en": "The baseline correction changed, so the results of smoothing, peak detection and the later steps were cleared. Run these steps again.",
+      "ru": "Коррекция базовой линии изменилась, поэтому результаты сглаживания, обнаружения пиков и последующих шагов удалены. Выполните эти шаги заново.",
+      "tr": "Taban çizgisi düzeltmesi değişti; bu nedenle yumuşatma, pik tespiti ve sonraki adımların sonuçları silindi. Bu adımları yeniden çalıştırın."
+    },
+    {
+      "en": "The baseline could not be calculated with these settings. Try other settings or another method. Details:",
+      "ru": "Не удалось рассчитать базовую линию с этими настройками. Попробуйте другие настройки или другой метод. Подробности:",
+      "tr": "Taban çizgisi bu ayarlarla hesaplanamadı. Başka ayarlar veya başka bir yöntem deneyin. Ayrıntılar:"
+    },
+    {
+      "en": "The smoothing points and passes could not be estimated automatically: no clear, well-shaped peak was found in the data. Untick the automatic estimate and enter the points and passes yourself.",
+      "ru": "Не удалось автоматически оценить число точек и проходов сглаживания: в данных не найден чёткий пик правильной формы. Снимите флажок автоматической оценки и введите число точек и проходов вручную.",
+      "tr": "Yumuşatma nokta ve geçiş sayıları otomatik olarak tahmin edilemedi: verilerde net, düzgün biçimli bir pik bulunamadı. Otomatik tahmin seçeneğinin işaretini kaldırın ve nokta ile geçiş sayılarını kendiniz girin."
+    },
+    {
+      "en": "The smoothing changed, so the results of peak detection and the later steps were cleared. Run these steps again.",
+      "ru": "Сглаживание изменилось, поэтому результаты обнаружения пиков и последующих шагов удалены. Выполните эти шаги заново.",
+      "tr": "Yumuşatma değişti; bu nedenle pik tespiti ve sonraki adımların sonuçları silindi. Bu adımları yeniden çalıştırın."
+    },
+    {
+      "en": "The file holds no LCQC settings for the selected modules (it may not be an LCQC method file). Nothing was loaded.",
+      "ru": "Файл не содержит настроек LCQC для выбранных модулей (возможно, это не файл метода LCQC). Ничего не загружено.",
+      "tr": "Dosya, seçilen modüller için LCQC ayarı içermiyor (bir LCQC yöntem dosyası olmayabilir). Hiçbir şey yüklenmedi."
+    },
+    {
+      "en": "Not in the file (left as they were):",
+      "ru": "Нет в файле (оставлены без изменений):",
+      "tr": "Dosyada yok (olduğu gibi bırakıldı):"
+    },
+    {
+      "en": "This method file was saved with LCQC 1.0.0 or earlier and is loaded as that version used it.",
+      "ru": "Этот файл метода был сохранён в LCQC 1.0.0 или более ранней версии и загружен так, как его использовала эта версия.",
+      "tr": "Bu yöntem dosyası LCQC 1.0.0 veya daha eski bir sürümle kaydedilmiş ve o sürümün kullandığı şekilde yüklendi."
+    },
+    {
+      "en": "FastChrom is off.",
+      "ru": "FastChrom выключен.",
+      "tr": "FastChrom kapalı."
+    },
+    {
+      "en": "Signal smoothing 'None' is loaded as Triangular with automatically estimated points and passes.",
+      "ru": "Сглаживание сигнала «Не выбран» загружено как «Треугольный» с автоматически определяемым числом точек и проходов.",
+      "tr": "'Seçilmemiş' sinyal yumuşatması, otomatik belirlenen nokta ve geçiş sayılarıyla 'Üçgen' olarak yüklendi."
+    },
+    {
+      "en": "The dead time (t0) must be greater than zero.",
+      "tr": "Ölü zaman (t0) sıfırdan büyük olmalıdır.",
+      "ru": "Мертвое время (t0) должно быть больше нуля."
+    },
+    {
+      "en": "%s could not be fitted for %s peak pair(s) (apex retention times %s); a Perpendicular Drop was used for these pairs instead.",
+      "tr": "%s, %s pik çifti için uygulanamadı (tepe alıkonma süreleri %s); bu çiftler için bunun yerine Dik Düşüm kullanıldı.",
+      "ru": "%s не удалось построить для %s пар(ы) пиков (времена удерживания вершин %s); для этих пар вместо него использован перпендикулярный спуск."
+    },
+    {
+      "en": "%s group(s) of more than 5 fused peaks could not be deconvolved (the limit is 5 peaks per group) and were integrated without models: %s.",
+      "tr": "5'ten fazla birleşik pik içeren %s grup dekonvolüe edilemedi (sınır grup başına 5 piktir) ve modelsiz integre edildi: %s.",
+      "ru": "%s групп(ы) из более чем 5 слившихся пиков не удалось разделить деконволюцией (предел — 5 пиков в группе); они проинтегрированы без моделей: %s."
+    },
+    {
+      "en": "%1$s peaks at retention times %2$s-%3$s",
+      "tr": "%2$s-%3$s alıkonma süreleri arasında %1$s pik",
+      "ru": "%1$s пик(а/ов) со временами удерживания %2$s-%3$s"
+    },
+    {
+      "en": "%1$s peak at retention times %2$s-%3$s",
+      "tr": "%2$s-%3$s alıkonma süreleri arasında %1$s pik",
+      "ru": "%1$s пик со временами удерживания %2$s-%3$s"
+    },
+    {
+      "en": "%s peak group(s) had no plausible model fit (a modelled peak had its maximum outside the peak or less than a tenth of its area) and were integrated by Perpendicular Drop: %s.",
+      "tr": "%s pik grubu için makul bir model uyumu bulunamadı (modellenen bir pikin maksimumu pikin dışında kaldı veya alanı pik alanının onda birinden azdı) ve bu gruplar Dik Düşüş yöntemiyle entegre edildi: %s.",
+      "ru": "Для %s групп(ы) пиков не найдено правдоподобной модели (максимум модели пика оказался вне пика или её площадь меньше десятой части площади пика); они проинтегрированы методом опускания перпендикуляра: %s."
+    },
+    {
+      "en": "%d peak pair(s) were left out because a peak elutes before the dead time (t0).",
+      "tr": "Bir piki ölü zaman (t0) öncesinde elüe olduğu için %d pik çifti hariç tutuldu.",
+      "ru": "Исключено пар пиков, в которых пик элюируется до мёртвого времени (t0): %d."
+    },
+    {
+      "en": "Quasi-Newton (L-BFGS-B)",
+      "tr": "Yarı-Newton (L-BFGS-B)",
+      "ru": "Квазиньютоновский метод (L-BFGS-B)"
+    },
+    {
+      "en": "%d of %d peaks were excluded (Peak IDs: %s). They are left out of the results; the other peaks keep the boundaries found with all peaks.",
+      "tr": "%d adet pik (toplam %d) hariç tutuldu (Pik ID'leri: %s). Bu pikler sonuçlarda gösterilmez; diğer pikler tüm piklerle bulunan sınırlarını korur.",
+      "ru": "%d из %d пиков были исключены (ID пиков: %s). Они не включаются в результаты; остальные пики сохраняют границы, найденные по всем пикам."
+    },
+    {
+      "en": "Groups of more than 5 fused peaks cannot be deconvolved (the limit is 5 peaks per group). These peaks were integrated without models: %s.",
+      "tr": "5'ten fazla birleşik pik içeren gruplar dekonvolüe edilemez (sınır grup başına 5 piktir). Bu pikler modelsiz entegre edildi: %s.",
+      "ru": "Группы из более чем 5 слившихся пиков нельзя разделить деконволюцией (предел — 5 пиков в группе). Эти пики проинтегрированы без моделей: %s."
+    },
+    {
+      "en": "No plausible model could be fitted to some peak groups (a modelled peak had its maximum outside the peak or less than a tenth of its area). These peaks were integrated by perpendicular drop instead: %s.",
+      "tr": "Bazı pik grupları için makul bir model uydurulamadı (modellenen bir pikin maksimumu pikin dışında kaldı veya alanı pik alanının onda birinden azdı). Bu pikler bunun yerine dik düşüş yöntemiyle entegre edildi: %s.",
+      "ru": "Для некоторых групп пиков не удалось подобрать правдоподобную модель (максимум модели пика оказался вне пика или её площадь меньше десятой части площади пика). Эти пики вместо этого проинтегрированы методом опускания перпендикуляра: %s."
+    },
+    {
+      "en": "The results are saved in a new folder named with the date and time: the numbers in the tab-separated text file LCQC_Results.tab (with a point '.' as the decimal separator), the plots as PNG or PDF files.",
+      "tr": "Sonuçlar, tarih ve saatle adlandırılan yeni bir klasöre kaydedilir: sayılar sekmeyle ayrılmış LCQC_Results.tab metin dosyasına (ondalık ayırıcı olarak nokta '.' ile), grafikler PNG veya PDF dosyaları olarak.",
+      "ru": "Результаты сохраняются в новую папку, названную по дате и времени: числа — в текстовый файл LCQC_Results.tab с разделителем табуляцией (десятичный разделитель — точка '.'), графики — в файлы PNG или PDF."
+    },
+    {
+      "en": "To open LCQC_Results.tab in Excel: File > Open, show 'All Files', choose the file, then in the Text Import Wizard choose 'Delimited' and 'Tab'; under 'Advanced...' set the decimal separator to '.' so that numbers are not read as dates or text.",
+      "tr": "LCQC_Results.tab dosyasını Excel'de açmak için: Dosya > Aç, 'Tüm Dosyalar'ı gösterin, dosyayı seçin, ardından Metin Alma Sihirbazı'nda 'Sınırlandırılmış' ve 'Sekme'yi seçin; 'Gelişmiş...' altında ondalık ayırıcıyı '.' olarak ayarlayın; böylece sayılar tarih veya metin olarak okunmaz.",
+      "ru": "Чтобы открыть LCQC_Results.tab в Excel: Файл > Открыть, выберите «Все файлы», выберите файл, затем в мастере импорта текста выберите «с разделителями» и «знак табуляции»; в разделе «Подробнее...» укажите десятичный разделитель «.», чтобы числа не читались как даты или текст."
+    },
+    {
+      "en": "Detector channel '%s' in '%s' is damaged: only its first %s data points could be read.",
+      "tr": "'%s' dedektör kanalı ('%s' dosyası) hasarlı: yalnızca ilk %s veri noktası okunabildi.",
+      "ru": "Канал детектора «%s» в файле «%s» повреждён: удалось прочитать только первые %s точек данных."
+    },
+    {
+      "en": "The directory of data streams of '%s' is damaged: the chromatograms were read, but data such as a detector channel or the peak table may be missing. Please copy the original file again.",
+      "tr": "'%s' dosyasının veri akışı dizini hasarlı: kromatogramlar okundu, ancak bir dedektör kanalı veya pik tablosu gibi bazı veriler eksik olabilir. Lütfen orijinal dosyayı yeniden kopyalayın.",
+      "ru": "Каталог потоков данных файла «%s» повреждён: хроматограммы прочитаны, но некоторые данные (например, канал детектора или таблица пиков) могут отсутствовать. Скопируйте исходный файл заново."
+    },
+    {
+      "en": "'%s' could not be read with the Column Separator chosen: the file uses another one. Set the Column Separator to Auto-detect and load the file again.",
+      "tr": "'%s' dosyası seçilen Sütun Ayırıcı ile okunamadı: dosyada başka bir ayırıcı kullanılıyor. Sütun Ayırıcıyı Otomatik algıla olarak ayarlayın ve dosyayı yeniden yükleyin.",
+      "ru": "Файл «%s» не удалось прочитать с выбранным разделителем столбцов: в файле используется другой. Выберите для параметра «Разделитель столбцов» значение «Автоопределение» и загрузите файл снова."
+    },
+    {
+      "en": "'%s' could not be read with the Decimal Separator chosen: the numbers in the file use another one. Set the Decimal Separator to Auto-detect and load the file again.",
+      "tr": "'%s' dosyası seçilen Ondalık Ayırıcı ile okunamadı: dosyadaki sayılarda başka bir ayırıcı kullanılıyor. Ondalık Ayırıcıyı Otomatik algıla olarak ayarlayın ve dosyayı yeniden yükleyin.",
+      "ru": "Файл «%s» не удалось прочитать с выбранным десятичным разделителем: в числах файла используется другой. Выберите для параметра «Десятичный разделитель» значение «Автоопределение» и загрузите файл снова."
+    },
+    {
+      "en": "'%s': the table was read from lines %s to %s of the file; the lines of numbers after it were skipped.",
+      "tr": "'%s': tablo dosyanın %s ile %s arasındaki satırlarından okundu; sonrasındaki sayı satırları atlandı.",
+      "ru": "«%s»: таблица прочитана из строк %s–%s файла; строки с числами после неё пропущены."
+    },
+    {
+      "en": "The text of '%s' was read as %s.",
+      "tr": "'%s' dosyasının metni %s olarak okundu.",
+      "ru": "Текст файла «%s» прочитан в кодировке %s."
+    },
+    {
+      "en": "'%s' could not be read with the settings chosen. It seems to use '%s' as the Column Separator and '%s' as the Decimal Separator: choose these and load the file again.",
+      "tr": "'%s' dosyası seçilen ayarlarla okunamadı. Dosyada Sütun Ayırıcı olarak '%s', Ondalık Ayırıcı olarak '%s' kullanılıyor gibi görünüyor: bunları seçin ve dosyayı yeniden yükleyin.",
+      "ru": "Файл «%s» не удалось прочитать с выбранными параметрами. По-видимому, в нём используются разделитель столбцов «%s» и десятичный разделитель «%s»: выберите их и загрузите файл снова."
+    },
+    {
+      "en": "'%s' seems to use '%s' as the Column Separator and '%s' as the Decimal Separator, not the ones chosen: the numbers read may be wrong. Check these settings.",
+      "tr": "'%s' dosyasında seçilenler yerine Sütun Ayırıcı olarak '%s', Ondalık Ayırıcı olarak '%s' kullanılıyor gibi görünüyor: okunan sayılar yanlış olabilir. Bu ayarları kontrol edin.",
+      "ru": "По-видимому, в файле «%s» используются разделитель столбцов «%s» и десятичный разделитель «%s», а не выбранные: прочитанные числа могут быть неверными. Проверьте эти параметры."
+    },
+    {
+      "en": "The first line of '%s' holds numbers, not column names, so its first data point was taken as the column names. Untick Header Row.",
+      "tr": "'%s' dosyasının ilk satırı sütun adları değil sayılar içeriyor, bu nedenle ilk veri noktası sütun adları olarak alındı. Başlık Satırı seçeneğinin işaretini kaldırın.",
+      "ru": "Первая строка файла «%s» содержит числа, а не названия столбцов, поэтому его первая точка данных была принята за названия столбцов. Отключите параметр «Строка заголовка»."
+    },
+    {
+      "en": "The column '%s' does not hold numbers, so it cannot be the time or the intensity. Choose another Time Column or Intensity Column.",
+      "tr": "'%s' sütunu sayı içermediği için zaman veya yoğunluk olamaz. Başka bir Zaman Sütunu veya Yoğunluk Sütunu seçin.",
+      "ru": "Столбец «%s» не содержит чисел, поэтому он не может быть временем или интенсивностью. Выберите другой столбец времени или столбец интенсивности."
+    },
+    {
+      "en": "The time column '%s' appears to be in seconds: Time Unit was set to Seconds, and the times are converted to minutes.",
+      "tr": "'%s' zaman sütunu saniye cinsinden görünüyor: Zaman Birimi Saniye olarak ayarlandı ve süreler dakikaya çevriliyor.",
+      "ru": "Столбец времени «%s», по-видимому, содержит секунды: для параметра «Единица времени» выбрано значение «Секунды», и время пересчитывается в минуты."
+    },
+    {
+      "en": "The time column '%s' appears to be in minutes: Time Unit was set to Minutes.",
+      "tr": "'%s' zaman sütunu dakika cinsinden görünüyor: Zaman Birimi Dakika olarak ayarlandı.",
+      "ru": "Столбец времени «%s», по-видимому, содержит минуты: для параметра «Единица времени» выбрано значение «Минуты»."
+    },
+    {
+      "en": "The name of the time column '%s' does not give its unit: Time Unit was set back to Minutes. If the times are in seconds, set Time Unit to Seconds.",
+      "tr": "'%s' zaman sütununun adı birimini belirtmiyor: Zaman Birimi yeniden Dakika olarak ayarlandı. Süreler saniye cinsindense Zaman Birimini Saniye olarak ayarlayın.",
+      "ru": "Название столбца времени «%s» не указывает единицу: для параметра «Единица времени» снова выбрано значение «Минуты». Если время указано в секундах, выберите «Секунды»."
+    },
+    {
+      "en": "Time Unit is Seconds: the times in the time column '%s' are divided by 60. If they are in minutes, set Time Unit to Minutes.",
+      "tr": "Zaman Birimi Saniye: '%s' zaman sütunundaki süreler 60'a bölünüyor. Süreler dakika cinsindense Zaman Birimini Dakika olarak ayarlayın.",
+      "ru": "Для параметра «Единица времени» выбрано значение «Секунды»: время в столбце времени «%s» делится на 60. Если оно указано в минутах, выберите «Минуты»."
+    },
+    {
+      "en": "The times in the time column '%s' go up to %s. LCQC works in minutes: if these times are in seconds, set Time Unit to Seconds.",
+      "tr": "'%s' zaman sütunundaki süreler %s değerine kadar çıkıyor. LCQC dakika cinsinden çalışır: bu süreler saniye cinsindense Zaman Birimini Saniye olarak ayarlayın.",
+      "ru": "Время в столбце времени «%s» доходит до %s. LCQC работает в минутах: если это время указано в секундах, выберите для параметра «Единица времени» значение «Секунды»."
+    },
+    {
+      "en": "The time column '%s' appears to be in seconds, but Time Unit is Minutes, as you set it. If the times are in seconds, set Time Unit to Seconds.",
+      "ru": "Столбец времени «%s», по-видимому, содержит секунды, но для параметра «Единица времени» выбрано значение «Минуты», как вы его задали. Если время указано в секундах, выберите «Секунды».",
+      "tr": "'%s' zaman sütunu saniye cinsinden görünüyor, ancak Zaman Birimi sizin ayarladığınız gibi Dakika. Süreler saniye cinsindense Zaman Birimini Saniye olarak ayarlayın."
+    },
+    {
+      "en": "The time column '%s' appears to be in minutes, but Time Unit is Seconds, as you set it: the times are divided by 60. If they are in minutes, set Time Unit to Minutes.",
+      "ru": "Столбец времени «%s», по-видимому, содержит минуты, но для параметра «Единица времени» выбрано значение «Секунды», как вы его задали: время делится на 60. Если оно указано в минутах, выберите «Минуты».",
+      "tr": "'%s' zaman sütunu dakika cinsinden görünüyor, ancak Zaman Birimi sizin ayarladığınız gibi Saniye: süreler 60'a bölünüyor. Süreler dakika cinsindense Zaman Birimini Dakika olarak ayarlayın."
+    },
+    {
+      "en": "Time Unit",
+      "tr": "Zaman Birimi",
+      "ru": "Единица времени"
+    },
+    {
+      "en": "Unit of the times in the time column",
+      "tr": "Zaman sütunundaki sürelerin birimi",
+      "ru": "Единица времени в столбце времени"
+    },
+    {
+      "en": "Unit of the times in the Time Column of your file. LCQC works in minutes: times in seconds are divided by 60 when the file is read. When the column name gives the unit (e.g. 'Time (s)' or 'Time [min]'), it is chosen for you when the file is loaded or another time column is chosen (a Time Unit you set yourself for the file is kept).",
+      "ru": "Единица времени в столбце времени вашего файла. LCQC работает в минутах: время в секундах при чтении файла делится на 60. Если название столбца указывает единицу (например, «Time (s)» или «Time [min]»), она выбирается автоматически при загрузке файла или при выборе другого столбца времени (единица, которую вы сами выбрали для этого файла, сохраняется).",
+      "tr": "Dosyanızın Zaman Sütunundaki sürelerin birimi. LCQC dakika cinsinden çalışır: saniye cinsinden süreler dosya okunurken 60'a bölünür. Sütun adı birimi belirtiyorsa (örn. 'Time (s)' veya 'Time [min]'), dosya yüklenirken veya başka bir zaman sütunu seçildiğinde birim sizin için seçilir (bu dosya için kendiniz ayarladığınız Zaman Birimi korunur)."
+    },
+    {
+      "en": "Minutes",
+      "tr": "Dakika",
+      "ru": "Минуты"
+    },
+    {
+      "en": "Seconds",
+      "tr": "Saniye",
+      "ru": "Секунды"
+    },
+    {
+      "en": "Provide a name for each of the %d selected peaks, separated by semicolons (;). Badge shows provided / expected count.",
+      "ru": "Укажите через точку с запятой (;) название для каждого из %d выбранных пиков. Бейдж показывает количество указанных / ожидаемых.",
+      "tr": "Seçili %d pikin her biri için noktalı virgülle (;) ayrılmış bir ad girin. Rozet, girilen / beklenen sayısını gösterir."
+    },
+    {
+      "en": "Names of the peaks to display in the report, separated by semicolons (;), in the order of the peak indices selected above. Commas may be used instead when no name contains a comma. A peak whose name is left empty (e.g. 'Uracil;;Anisole') is shown as 'Peak' and its number.",
+      "ru": "Названия пиков для отображения в отчёте через точку с запятой (;), в порядке выбранных выше индексов пиков. Если ни одно название не содержит запятой, можно использовать запятые. Пик с пустым названием (например, 'Урацил;;Анизол') показывается как «Пик» и его номер.",
+      "tr": "Raporda gösterilecek piklerin noktalı virgülle (;) ayrılmış adları, yukarıda seçilen pik indekslerinin sırasıyla. Hiçbir ad virgül içermiyorsa virgül de kullanılabilir. Adı boş bırakılan bir pik (örn. 'Urasil;;Anisol') \"Pik\" ve numarasıyla gösterilir."
+    },
+    {
+      "en": "Separate the names with semicolons (;) when a name contains a comma.",
+      "ru": "Если название содержит запятую, разделяйте названия точкой с запятой (;).",
+      "tr": "Bir ad virgül içeriyorsa adları noktalı virgülle (;) ayırın."
+    },
+    {
+      "en": "Deconvolution results are missing. Please carry out peak deconvolution first, or choose the Peak Integration chart.",
+      "ru": "Результаты деконволюции отсутствуют. Сначала выполните деконволюцию пиков или выберите график «Интеграция пиков».",
+      "tr": "Dekonvolüsyon sonuçları eksik. Lütfen önce pik dekonvolüsyonu yapın veya Pik İntegrasyonu grafiğini seçin."
+    },
+    {
+      "en": "The logo file could not be read (it may be damaged or not a real PNG/JPG picture), so the report was made without a logo.",
+      "ru": "Не удалось прочитать файл логотипа (возможно, он повреждён или не является настоящим изображением PNG/JPG), поэтому отчёт создан без логотипа.",
+      "tr": "Logo dosyası okunamadı (bozuk olabilir veya gerçek bir PNG/JPG resmi değildir), bu nedenle rapor logosuz oluşturuldu."
+    },
+    {
+      "en": "None of the ticked metrics has results for the selected peaks. Tick a metric that was calculated in the Performance Metrics (plate numbers) or Peak Symmetry tab, or calculate it there first.",
+      "ru": "Ни у одной из отмеченных метрик нет результатов для выбранных пиков. Отметьте метрику, рассчитанную на вкладке «Показатели производительности» (числа тарелок) или «Симметрия пиков», или сначала рассчитайте её там.",
+      "tr": "İşaretli metriklerin hiçbirinin seçilen pikler için sonucu yok. Performans Metrikleri (plaka sayıları) veya Pik Simetrisi sekmesinde hesaplanmış bir metriği işaretleyin ya da önce orada hesaplayın."
+    },
+    {
+      "en": "Name and surname",
+      "ru": "Имя и фамилия",
+      "tr": "Ad ve soyad"
+    },
+    {
+      "en": "The deconvolution chart is not available for these results. Please choose the Peak Integration chart.",
+      "ru": "График деконволюции недоступен для этих результатов. Выберите график «Интеграция пиков».",
+      "tr": "Bu sonuçlar için dekonvolüsyon grafiği mevcut değil. Lütfen Pik İntegrasyonu grafiğini seçin."
+    },
+    {
+      "en": "Half the minimum inflection point width, %s points, was calculated and later used for width-based peak filtering.",
+      "ru": "Половина минимальной ширины между точками перегиба (%s точек) была рассчитана и использована для фильтрации пиков по ширине.",
+      "tr": "Minimum bükülme noktası genişliğinin yarısı, %s nokta, hesaplandı ve genişlik tabanlı pik filtreleme için kullanıldı."
+    },
+    {
+      "en": "A second amplitude threshold of %s above the local baseline (a running median over %s points) was determined in the same way; peak apices above either threshold were accepted.",
+      "ru": "Второй порог амплитуды, %s над локальной базовой линией (скользящая медиана по %s точкам), был определён тем же способом; принимались вершины пиков выше любого из двух порогов.",
+      "tr": "Aynı şekilde, yerel taban çizgisinin üzerinde %s değerinde ikinci bir genlik eşiği (%s noktalık kayan medyan) belirlendi; iki eşikten birini aşan pik tepeleri kabul edildi."
+    },
+    {
+      "en": "%s peak marker(s) without inflection points of their own were dropped: each lies on another peak or does not rise clearly above the noise.",
+      "ru": "Отброшено маркеров пиков без собственных точек перегиба: %s; каждый из них лежит на другом пике или не поднимается явно над шумом.",
+      "tr": "Kendi bükülme noktaları olmayan %s pik işaretçisi atıldı: her biri başka bir pikin üzerinde yer alıyor veya gürültünün belirgin şekilde üzerine çıkmıyor."
+    },
+    {
+      "en": "The noise h rests on only %s stretch(es) of signal without peaks, so the S/N ratios are uncertain.",
+      "ru": "Шум h основан лишь на %s отрезке(ах) сигнала без пиков, поэтому отношения сигнал/шум неточны.",
+      "tr": "Gürültü h, piksiz sinyalin yalnızca %s dilimine dayanıyor; bu nedenle S/N oranları belirsizdir."
+    },
+    {
+      "en": "%s peak candidates whose top does not rise above the straight line between their own start and end (no real peaks: e.g. a bump without a dent between it and its neighbouring peak, or noise on the flank of a peak) were merged into their neighbouring peak or removed.",
+      "ru": "Кандидаты в пики (%s), вершина которых не поднимается выше прямой между их собственными началом и концом (не настоящие пики: например, бугор без впадины между ним и соседним пиком или шум на склоне пика), объединены с соседним пиком или удалены.",
+      "tr": "Tepesi kendi başlangıcı ile bitişi arasındaki düz çizginin üzerine çıkmayan %s pik adayı (gerçek pik değil: ör. komşu pikle arasında çukur olmayan bir tümsek veya bir pikin yamacındaki gürültü) komşu pikle birleştirildi veya kaldırıldı."
+    },
+    {
+      "en": "Peaks removed because their top lies below zero signal and their height is not above the noise: %s (at retention times %s). If the baseline lies below zero, apply a baseline correction.",
+      "ru": "Пики, удалённые из-за того, что их вершина лежит ниже нулевого сигнала, а высота не превышает шум: %s (при временах удерживания %s). Если базовая линия лежит ниже нуля, выполните коррекцию базовой линии.",
+      "tr": "Tepesi sıfır sinyalin altında olduğu ve yüksekliği gürültünün üzerine çıkmadığı için kaldırılan pikler: %s (alıkonma sürelerinde %s). Taban çizgisi sıfırın altındaysa taban çizgisi düzeltmesi uygulayın."
+    },
+    {
+      "en": "An empty (NA) skim criterion was not applied.",
+      "ru": "Пустой (NA) критерий срезания не применялся.",
+      "tr": "Boş (NA) bırakılan sıyırma kriteri uygulanmadı."
+    },
+    {
+      "en": "No USP tangent width (NA) for peak(s) %s.",
+      "ru": "Нет ширины по касательным USP (NA) для пика(ов) %s.",
+      "tr": "Şu pik(ler) için USP teğet genişliği yok (NA): %s."
+    },
+    {
+      "en": "no inflection point on one side",
+      "ru": "нет точки перегиба с одной стороны",
+      "tr": "bir tarafta dönüm noktası yok"
+    },
+    {
+      "en": "tangents that do not meet the baseline",
+      "ru": "касательные не пересекают базовую линию",
+      "tr": "teğetler taban çizgisini kesmiyor"
+    },
+    {
+      "en": "%s peak group(s) were not selected for deconvolution and were integrated without models: %s.",
+      "ru": "%s групп(ы) пиков не выбраны для деконволюции и проинтегрированы без моделей: %s.",
+      "tr": "%s pik grubu dekonvolüsyon için seçilmedi ve modelsiz integre edildi: %s."
+    },
+    {
+      "en": "USP — USP plate count. N = 16 × (tR / Wtan)², using the tangent width Wtan: the distance between the points where the tangents at the inflection points meet the baseline.",
+      "ru": "USP — число теоретических тарелок по USP. N = 16 × (tR / Wtan)², где Wtan — ширина по касательным: расстояние между точками, в которых касательные в точках перегиба пересекают базовую линию.",
+      "tr": "USP — USP teorik tabaka sayısı. N = 16 × (tR / Wtan)², Wtan teğet genişliği kullanılarak: dönüm noktalarındaki teğetlerin taban çizgisini kestiği noktalar arasındaki uzaklık."
+    },
+    {
+      "en": "No peaks can be deconvolved with the current settings.",
+      "ru": "При текущих настройках нет пиков, которые можно подвергнуть деконволюции.",
+      "tr": "Mevcut ayarlarla dekonvolüe edilebilecek pik yok."
+    },
+    {
+      "en": "Less than a minute left",
+      "ru": "Осталось меньше минуты",
+      "tr": "Bir dakikadan az kaldı"
+    },
+    {
+      "en": "About %d min left",
+      "ru": "Осталось около %d мин",
+      "tr": "Yaklaşık %d dk kaldı"
+    },
+    {
+      "en": "Long deconvolution",
+      "ru": "Длительная деконволюция",
+      "tr": "Uzun dekonvolüsyon"
+    },
+    {
+      "en": "This deconvolution will take about %d min (%d model fits).",
+      "ru": "Эта деконволюция займёт около %d мин (подгонок моделей: %d).",
+      "tr": "Bu dekonvolüsyon yaklaşık %d dk sürecek (%d model uydurma)."
+    },
+    {
+      "en": "To make it faster, deconvolve fewer peaks (Visual Select) or choose fewer models or optimization methods (Advanced tab).",
+      "ru": "Чтобы ускорить расчёт, выберите меньше пиков («Визуальный выбор») или меньше моделей или методов оптимизации (вкладка «Расширенные»).",
+      "tr": "Daha hızlı olması için daha az pik (Detaylı Seçim) ya da daha az model veya optimizasyon yöntemi (Gelişmiş sekmesi) seçin."
+    },
+    {
+      "en": "Change settings",
+      "ru": "Изменить настройки",
+      "tr": "Ayarları değiştir"
+    },
+    {
+      "en": "Run anyway",
+      "ru": "Всё равно запустить",
+      "tr": "Yine de çalıştır"
+    },
+    {
+      "en": "Peaks to deconvolve",
+      "ru": "Пики для деконволюции",
+      "tr": "Dekonvolüe edilecek pikler"
+    },
+    {
+      "en": "Peaks whose groups are deconvolved. Fused peaks are always modelled together with the rest of their group. Use Visual Select or Include all peaks to choose peaks.",
+      "ru": "Пики, группы которых подвергаются деконволюции. Слившиеся пики всегда моделируются вместе со всей своей группой. Пики выбираются кнопками «Визуальный выбор» и «Включить все пики».",
+      "tr": "Grupları dekonvolüe edilecek pikler. Birleşik pikler her zaman gruplarının geri kalanıyla birlikte modellenir. Pikleri seçmek için Detaylı Seçim veya Tüm pikleri dahil et düğmelerini kullanın."
+    },
+    {
+      "en": "Select Peaks for Deconvolution",
+      "ru": "Выбор пиков для деконволюции",
+      "tr": "Dekonvolüsyon için Pik Seçimi"
+    },
+    {
+      "en": "Cannot be deconvolved: a baseline-resolved peak while 'Model baseline-resolved peaks' is off, or a peak of a group of more than 5 fused peaks",
+      "ru": "Деконволюция невозможна: пик, разрешённый по базовой линии, при выключенном параметре «Моделировать пики, разрешённые по базовой линии», или пик группы из более чем 5 слившихся пиков",
+      "tr": "Dekonvolüe edilemez: 'Taban Çizgisi Ayrık Pikleri Modelle' kapalıyken taban çizgisinden ayrık bir pik ya da 5'ten fazla birleşik pikten oluşan bir grubun piki"
+    },
+    {
+      "en": "Estimated time: under 1 min",
+      "ru": "Оценка времени: менее 1 мин",
+      "tr": "Tahmini süre: 1 dakikadan az"
+    },
+    {
+      "en": "Estimated time: about %d min",
+      "ru": "Оценка времени: около %d мин",
+      "tr": "Tahmini süre: yaklaşık %d dk"
+    },
+    {
+      "en": "%d peak groups × %d models × %d optimization methods = %d model fits",
+      "ru": "Групп пиков: %d × моделей: %d × методов оптимизации: %d = подгонок моделей: %d",
+      "tr": "%d pik grubu × %d model × %d optimizasyon yöntemi = %d model uydurma"
+    },
+    {
+      "en": "Select the method(s) for calculating theoretical plates: USP tangent width, full peak width, half-width variants, or EMG-based.",
+      "ru": "Выберите метод(ы) расчёта теоретических тарелок: ширина по касательным USP, полная ширина пика, варианты полуширины или метод EMG.",
+      "tr": "Teorik plakaları hesaplamak için yöntem(ler)i seçin: USP teğet genişliği, tam pik genişliği, yarı genişlik varyantları veya EMG tabanlı."
+    },
+    {
+      "en": "Select the method(s) for calculating resolution: full width, USP tangent width, half-width variants, or the fundamental resolution equation.",
+      "ru": "Выберите метод(ы) расчёта разрешения: полная ширина, ширина по касательным USP, варианты полуширины или фундаментальное уравнение разрешения.",
+      "tr": "Çözünürlüğü hesaplamak için yöntem(ler)i seçin: tam genişlik, USP teğet genişliği, yarı genişlik varyantları veya temel çözünürlük denklemi."
+    },
+    {
+      "en": "USP Tangent Width (USP)",
+      "ru": "Ширина по касательным USP (USP)",
+      "tr": "USP Teğet Genişliği (USP)"
+    },
+    {
+      "en": "Peak Height",
+      "tr": "Pik Yüksekliği",
+      "ru": "Высота пика"
+    },
+    {
+      "en": "W (tangent)",
+      "ru": "W (касательные)",
+      "tr": "W (teğet)"
+    },
+    {
+      "en": "N (USP)",
+      "ru": "N (USP)",
+      "tr": "N (USP)"
+    },
+    {
+      "en": "HETP (USP)",
+      "ru": "HETP (USP)",
+      "tr": "HETP (USP)"
+    },
+    {
+      "en": "h (USP)",
+      "ru": "h (USP)",
+      "tr": "h (USP)"
+    },
+    {
+      "en": "E (USP)",
+      "ru": "E (USP)",
+      "tr": "E (USP)"
     }
   ]
 }

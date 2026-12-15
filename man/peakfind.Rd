@@ -13,7 +13,7 @@ peakfind(
   sder,
   max_w = NA,
   liftoff = 0,
-  touchdown = 0.5,
+  touchdown = 0.1,
   sig_thres,
   fd_thres,
   sd_thres,
@@ -24,7 +24,10 @@ peakfind(
   rej_logic = rep("OR", 2),
   bnch = TRUE,
   refine_infs = TRUE,
-  fchrom = NA
+  fchrom = NA,
+  noise_sig = sig,
+  fd_noise = 0,
+  ht_sig = sig
 )
 }
 \arguments{
@@ -47,13 +50,32 @@ peakfind(
 \item{fd_thres, sd_thres}{Both are \code{numeric} vectors of length 2 containing the first and second derivative peak detection thresholds
 (see \code{\link{chrom_derlims}}).}
 
-\item{min_ht}{Minimum peak height (\code{numeric}), measured from the peak's own baseline (the straight line between its start and end). Peaks of lower height are removed. Defaults to \code{NA} (no filter applied).}
+\item{min_ht}{Minimum peak height (\code{numeric}; column \code{pk_ht} of the results). Peaks of lower height are removed. Defaults to \code{NA} (no filter applied).
+Heights are measured as in Empower and the pharmacopoeias: from the baseline of the peak's group (cluster) of fused peaks, whatever the
+peak type (a baseline-resolved peak is a group of its own), not from zero signal and not from the valley next to a fused peak. That baseline
+is the straight line from the group's start to its end, drawn under the (smoothed) signal \code{sig}: where the signal dips below that line,
+e.g. on a drifting signal, it runs through those lowest points instead. The height is the value of \code{ht_sig} (unsmoothed) at the top
+minus that baseline. A shoulder or round peak whose top does not rise above it gets an \code{NA} height (and S/N ratio) and is never removed
+by the height or S/N filter. A baseline-resolved or fused candidate whose top does not rise above the straight line between its own start
+and end is no real peak (a bump without a dent between it and its neighbour: a candidate without a top of its own that shows such a dent is typed a shoulder, "S", instead; noise on the flank of a peak; a sag on a drifting signal): it is always merged into
+the neighbouring peak it shares a boundary with, or else removed, also when no filter is set (the \code{information} says how many). Peaks whose top lies below zero signal and whose height is not above the
+noise h (S/N not above 2) are removed too (the \code{information} lists them); a real peak is kept whatever the signal level. The filters use the values (and the peak types and groups) found before the later clean-up of the detection
+(the take-over of a removed neighbour's boundary and the removal of peaks whose start or end could not be found); the heights, S/N ratios
+and areas in the results are measured again once the boundaries and groups are final.}
 
-\item{w_rej}{Inflection point width peak \strong{post}-filtering criterion (\code{numeric}). Defaults to \code{NA}.}
+\item{w_rej}{Inflection point width peak \strong{post}-filtering criterion (\code{numeric}). Defaults to \code{NA}. As for \code{pa_rej},
+a peak without both inflection points fails it, unless it is a round peak.}
 
-\item{pa_rej}{Peak \strong{post}-filtering criterion for inflection point peak area (\code{numeric}). Defaults to \code{NA}.}
+\item{pa_rej}{Peak \strong{post}-filtering criterion for inflection point peak area (\code{numeric}; column \code{top_pa}: the area between
+the inflection points only, above the group baseline (see \code{min_ht}), in units of \code{ht_sig} times \code{rtime}). Defaults to \code{NA}. An area that is not above that baseline (e.g.
+inflection points far out on a drifting signal) is \code{NA} and never removes the peak; a peak whose two inflection points could not both
+be found (also \code{NA}) counts as failing the filter, unless it is a round peak (type R, before the filters): round peaks mostly have
+no inflection points, so their width and area cannot be measured, and the width and area filters never remove them.}
 
-\item{sn_rej}{Minimum signal-to-noise ratio (S/N); the signal is the peak height above the peak's own baseline. Defaults to \code{NA}.}
+\item{sn_rej}{Minimum signal-to-noise ratio (S/N, column \code{sn_ratio}), calculated as in the European Pharmacopoeia and the USP:
+S/N = 2H/h, with H the peak height above the baseline of its group (see \code{min_ht}) and h the peak-to-peak noise of \code{noise_sig} outside the peaks
+(see \code{\link{noise_calc}}). Defaults to \code{NA}. When the noise cannot be estimated, the S/N ratios are \code{NA} and this
+filter is not applied (the \code{information} says so).}
 
 \item{rej_logic}{Logic (a vector of length 2: for \code{min_ht} and \code{sn_rej}, and for \code{w_rej} and \code{pa_rej}) to use for peak filtering via \code{w_rej}, \code{pa_rej}, \code{min_ht}, and/or \code{sn_rej}. One of \code{"OR"} or \code{"AND"}. See \code{\link{rej_filter}} for more information.}
 
@@ -64,6 +86,17 @@ peakfind(
 
 \item{fchrom}{Either \code{NA} (default) or a \code{numeric} value of critical width to use for FastChrom baseline correction.
 Applies to resolved peaks only. See \code{\link{fastchrom_bline}} for details.}
+
+\item{noise_sig}{The \strong{unsmoothed} signal from which the noise of the S/N ratio is estimated (\code{numeric}, of equal
+length to \code{sig}; defaults to \code{sig}). \code{\link{chrom_detect}} passes the signal before baseline correction and smoothing:
+baseline correction can set the signal under the baseline to zero, which would cut the noise.}
+
+\item{fd_noise}{Noise level of \code{fder} (its median absolute deviation over the trace): the lowest ApexTrack Liftoff/Touchdown
+slope-difference threshold, at most 1 \% of a peak's own slope difference at the inflection point (see \code{\link{apexbnds}}).
+Defaults to 0 (no floor).}
+
+\item{ht_sig}{The \strong{unsmoothed} signal after baseline correction from which peak heights and areas are measured (\code{numeric},
+of equal length to \code{sig}; defaults to \code{sig}). Smoothing lowers the tops of narrow peaks.}
 }
 \value{
 A list of length 2 containing the following elements:
@@ -73,7 +106,8 @@ and extent markers (as data indices) with their corresponding retention times. M
 signal maxima (\code{_sigmax}), final maxima (\code{_finmax}), start and end boundaries (\code{_starts} and \code{_ends}),
 inflection points (\code{_linf} and \code{_rinf}), and upslope points (\code{_lups} and \code{_rups}).
 Various peak metrics used for filtering (e.g. via \code{\link{rej_filter}}) are also included, such as the peak area (\code{"top_pa"}),
-inflection point width (\code{"inf_wd"}), and S/N ratio (\code{"sn_ratio"}).}
+peak height (\code{"pk_ht"}), inflection point width (\code{"inf_wd"}), and S/N ratio (\code{"sn_ratio"}), measured once the peak boundaries are final
+(see \code{min_ht} and \code{pa_rej}; \code{NA} where a value could not be measured).}
 \item{information}{A \code{character} string summarising information about the number and type(s) of detected peaks.}
 }
 }

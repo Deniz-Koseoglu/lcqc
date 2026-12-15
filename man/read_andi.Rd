@@ -33,8 +33,10 @@ A requested m/z that matches no recorded ion gives a warning and an all-zero tra
 
 \item{encoding}{The character encoding of text stored in the file (sample, detector and peak names) when it
 is not valid UTF-8. The default \code{"auto"} uses the ANSI code page of this computer (e.g. \code{"CP1254"} on a
-Turkish Windows PC; \code{"CP1252"} elsewhere). Give e.g. \code{"CP1251"} (Cyrillic) or \code{"CP932"} (Japanese)
-for files exported on a computer with a different language setting.}
+Turkish Windows PC; \code{"CP1252"} elsewhere); on a computer with the Western European, Turkish or Cyrillic code
+page, text that looks Turkish or Cyrillic is decoded from \code{"CP1254"} or \code{"CP1251"}. Give e.g.
+\code{"CP1251"} (Cyrillic) or \code{"CP932"} (Japanese) for files exported on a computer with a different language
+setting.}
 }
 \value{
 A named \code{list} with the same structure as the output of \code{\link{read_shim}}.

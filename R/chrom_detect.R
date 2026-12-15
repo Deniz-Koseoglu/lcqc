@@ -42,6 +42,13 @@ addnms <- function(x, nms, whichpks = NA) {
 .detect_stop <- function(msg) {
   stop(structure(class = c("lcqc_detect_error", "error", "condition"), list(message = msg, call = NULL)))
 }
+#INTERNAL: numbers for the 'information' text, written out in full (never as e.g. '1e+05', which reads as 1):
+#values of 1 or more are rounded to 2 decimals, smaller ones to 3 significant digits; values below 1e-6 are
+#written as e.g. '6.82e-12' (in full they would be a long run of zeros)
+.info_num <- function(x) {
+  vapply(x, function(v) if(!is.finite(v)) as.character(v) else if(v != 0 && abs(v) < 1e-6) format(signif(v, 3), scientific = TRUE) else
+    format(if(v == 0 || abs(v) >= 1) round(v, 2) else signif(v, 3), scientific = FALSE, digits = 15, trim = TRUE), character(1))
+}
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #FUNCTION: Detect, filter, and classify peaks automatically
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -57,6 +64,10 @@ addnms <- function(x, nms, whichpks = NA) {
 #' @param trange A \code{numeric} vector containing the retention time range of \code{chrom} to apply the workflow to. By default, the entire
 #' chromatogram is processed. A missing (\code{NA}) or infinite end stands for the start or the end of the data.
 #' @param det_bunch A \code{logical} switch. Should peak bunching be detected and mitigated? Defaults to \code{TRUE}.
+#' Peak candidates closer together than a minimum distance are then merged into the tallest of them (the distance is the larger of
+#' 10 data points and a quarter of \code{width_5_mean} from \code{\link{chrom_width}}, i.e. about 2.4 standard deviations of a
+#' Gaussian peak, when the smoothing is estimated automatically; otherwise 10 data points),
+#' unless they each have their own signal maximum with a real valley between them (see \code{\link{detect_bunch}}).
 #' @param pnms \strong{Optional} \code{character} vector of peak names. Defaults to \code{NA}.
 #' The number of peaks detected by the algorithm must be known before providing this parameter.
 #' Thus, a "practice run" is recommended before any names are set. Names may also be added to existing \code{chrom_detect} output
@@ -65,6 +76,9 @@ addnms <- function(x, nms, whichpks = NA) {
 #' \code{"als"}, \code{"chang"}, \code{"poly"}, or \code{"isrea"}. See \code{\link{chrom_bline}} for details.
 #' @param bline_pars Parameters of the baseline correction. Set to \code{"default"} (sensible defaults). Otherwise, a \strong{named} \code{numeric}
 #' vector of parameters unique to the chosen baseline correction method (\code{bline_method}). See \code{\link{chrom_bline}} for further details.
+#' @param rm_neg A \code{logical} switch passed to \code{\link{chrom_bline}} (also in \code{\link{chrom_width}}): should baseline points
+#' lying above the signal be lowered to the signal, so that the corrected signal does not go below zero? Defaults to \code{TRUE}.
+#' Has no effect when \code{bline_method} is \code{"none"}.
 #' @param smooth A \code{character} vector of length 2 specifying the smoothing method to use for signal and first/second derivatives, respectively.
 #' Defaults to \code{rep("tri",2)} (triangular smoothing for both). A single \code{character} value may also be provided and the same method is then
 #' applied to both signal and derivatives. Possible methods are \code{"rect"}, \code{"tri"}, \code{"sg_quad"}, \code{"sg_quart"}
@@ -81,26 +95,75 @@ addnms <- function(x, nms, whichpks = NA) {
 #' The first element may also be set to \code{"auto"}, in which case \code{ma_pts} and/or \code{ma_passes} will be \strong{automatically} determined
 #' via \code{\link{chrom_width}}. The second element must then be a \strong{number} specifying the starting points/passes to use in
 #' \code{\link{chrom_width}}. The defaults for \code{ma_pts} and \code{ma_passes} are \code{c("auto",7)} and \code{c("auto",1)}, respectively.
-#' Even numbers of points are reduced by 1.
+#' Even numbers of points are increased by 1 (as in \code{\link{chrom_smooth}}).
 #' @param sens A \code{numeric} vector of sensitivity parameters used for fine-tuning the first and second derivative peak detection thresholds
 #' via function \code{\link{chrom_derlims}} (first two elements, respectively), and the amplitude limit obtained via \code{\link{chrom_amplim}}
 #' (when \code{amp_thres} includes \code{"zscore"}). Defaults to \code{c(2,1,3)}.
 #' @param amp_thres A \code{character} value/vector specifying method(s) to use for determination of the amplitude limit for peak detection.
 #' \strong{One or more} of: \code{"quant"}, \code{"diff"}, or \code{"zscore"} (default; see \code{\link{chrom_amplim}} for details).
-#' A \code{numeric} value is used directly as the amplitude limit.
+#' A \code{numeric} value is used directly as the amplitude limit. Without a baseline correction (\code{bline_method = "none"}), the
+#' method(s) also give a second limit for the smoothed signal minus its local baseline (a running median over about three times
+#' \code{width_5_mean} from \code{\link{chrom_width}}, at least 51 points), and a peak apex passes when it exceeds either limit, so
+#' that small peaks on the low part of a falling baseline are not lost (the \code{information} gives both limits; the amplitude limit
+#' drawn in the plots is the first one).
 #' @param ampfrac A parameter for \code{\link{chrom_amplim}} that helps determine the amplitude threshold via method(s) specified in \code{amp_thres}.
 #' @param der_thres A \code{character} vector of length 2 specifying the methods to use for determination of derivative-based peak detection thresholds
 #' via \code{\link{chrom_derlims}}. The \strong{first} element must be one of \code{"vaz"}, \code{"zscore"}, or \code{"ncore"}, while possible values
 #' for the \strong{second} element are \code{"none"}, \code{"all"}, \code{"iqr"}, \code{"quant"}, or \code{"sd"}.
-#' @param apex_pars The \strong{liftoff} and \strong{touchdown} parameters to use for ApexTrack baseline expansion (see \strong{Details}, \strong{References}, and \code{\link{apexbnds}} for details).
+#' @param apex_pars The \strong{liftoff} and \strong{touchdown} parameters (percentages, 0 to 100) of ApexTrack baseline expansion
+#' (Waters Corporation, 2017; see \strong{References} and \code{\link{apexbnds}}). The baseline of every peak is expanded outwards from its
+#' inflection points until the difference between the slope of the signal at the start (end) and the slope of the baseline falls to
+#' \code{apex_pars[1]} (\code{apex_pars[2]}) percent of that difference at the left (right) inflection point. This is the only stop
+#' criterion, so the boundary search itself does not depend on a linear drift of the signal (the automatic smoothing width still can).
+#' The thresholds are never lower than the noise level of the smoothed first derivative (its median absolute deviation over the whole
+#' trace, which crowded peaks and a curved baseline raise), or 1 % of the peak's own slope difference at the inflection point where that is
+#' lower: at 0, the expansion ends where the slope difference merges with the baseline noise (for a small peak, where it falls to 1 %
+#' of its value at the inflection point). On a curved baseline that was not
+#' corrected (e.g. a broad hump), the boundaries can still lie further out than on a flat one. Where the baselines of neighbouring peaks found in this way
+#' overlap, the peaks are fused: their common baseline runs from the start of the first to the end of the last peak and is expanded further
+#' with the liftoff threshold of the first and the touchdown threshold of the last peak, and the valley drop line between two fused peaks is
+#' placed at the lowest point of the (smoothed) signal above that common baseline. Larger values give narrower peaks; at 0, the end of a
+#' tailing peak can lie far out in its tail. Defaults to \code{c(0, 0.1)}, as in the app (chosen by comparison with LabSolutions peak
+#' tables and synthetic peaks of known area).
 #' @param rej A \strong{named} \code{numeric} vector specifying peak filters to apply for selective peak removal (carried out after boundary detection and classification, in two groups).
 #' Possible names are:
 #' \enumerate{
-#' \item Group 1: minimum height (\code{"ht"}) and S/N ratio (\code{"sn"}), both measured from the peak's own baseline (the straight line between its start and end), so that a signal offset does not inflate them.
-#' \item Group 2: inflection point width (\code{"wd"}, in data points) and peak area (\code{"pa"}).
+#' \item Group 1: minimum height (\code{"ht"}) and S/N ratio (\code{"sn"}), both measured from the baseline of the peak's group (below), not from zero signal, so that a signal offset does not inflate them.
+#' \item Group 2: inflection point width (\code{"wd"}, in data points) and peak area (\code{"pa"}; between the inflection points only, above the baseline of the peak's group, in signal units times the time unit).
 #'}
-#' Filters set to \code{NA} are not applied. By default, \code{"wd"} is \code{"auto"} (the average inflection point width estimated
-#' by \code{\link{chrom_width}}) and all other filters are \code{NA}; filters that are not named keep these defaults.
+#' The S/N ratio is calculated as in the European Pharmacopoeia and the USP: S/N = 2H/h, with H the peak height above the baseline of
+#' its peak group (below) and h the peak-to-peak noise of the signal (before baseline correction and smoothing) outside the peaks: every
+#' part of the signal outside the peaks (of at least 10 points) is taken around a straight line through it, in pieces of at most 5 times
+#' the typical peak width at half height (that of the tallest quarter of the peaks); the pieces are joined and cut into stretches of that
+#' length, and h is the median range over these stretches (the smaller of the medians with and without a margin of one typical width at half
+#' height next to each peak, where its tail still runs; one recording step when the signal is recorded in steps coarser than its noise;
+#' see \code{\link{noise_calc}}). The \code{information} gives h, the stretch length and the number of stretches (and warns when there are
+#' only one or two).
+#' When the noise cannot be estimated (no part of the signal outside the peaks is at least 10 points long, or it has no noise),
+#' the S/N ratios are \code{NA} and the S/N filter is not applied; the \code{information} says so.
+#' Round peaks (type R) mostly have no inflection points: their width and area cannot be measured (\code{NA}), and the width and
+#' area filters never remove them. Other peaks without both inflection points fail these filters.
+#' Heights, S/N ratios and areas are measured as in Empower and the pharmacopoeias: from the baseline of the peak's group (cluster) of
+#' fused peaks, whatever the peak type (a baseline-resolved peak is a group of its own), so the height of a fused, shoulder or round peak
+#' reaches down to the baseline under its group, not to the valley next to it. That baseline is the straight line from the group's start
+#' to its end, drawn under the smoothed signal (where the signal dips below that line, e.g. on a drifting signal that was not
+#' baseline-corrected, it runs through those lowest points instead). The height is the signal after baseline correction but before
+#' smoothing (smoothing lowers the tops of narrow peaks) at the top, minus that baseline; the area (between the inflection points only,
+#' in signal units times the time unit of the data) is measured on the same signal. The heights, S/N ratios and areas are the columns
+#' \code{pk_ht}, \code{sn_ratio} and \code{top_pa} of \code{Peak_Extents}. A value that is not above the baseline it is measured from cannot
+#' be measured: it is \code{NA}, and the peak is never removed by the filter for it (the \code{information} says how many).
+#' A baseline-resolved or fused candidate whose top does not rise above the straight line between its own start and end is no real peak
+#' (a bump without a dent between it and its neighbour: a candidate without a top of its own that shows such a dent is typed a shoulder, "S", instead; noise on the flank of a peak; a sag on a drifting signal): it is always merged into the neighbouring peak it shares a boundary with, or else removed, also when no
+#' filter is set, and so are peaks whose top lies below zero signal and whose height is not above the noise h (S/N not above 2; the \code{information}
+#' says how many): a real peak is kept whatever the signal level, so that detection does not depend on a signal offset.
+#' The filters use the values (and peak types and groups) found before the clean-up of the detection (a kept peak taking over the boundary
+#' of a removed neighbour; the removal of peaks whose start or end could not be found); the values in \code{Peak_Extents} are measured again
+#' once the boundaries and groups are final, so they can differ from those the filters used where a peak group changed.
+#' Negative peaks (dips below the baseline) and crossover (X) boundaries are not detected.
+#' Filters set to \code{NA} are not applied. By default, all filters are \code{NA}, as in the app (Empower has no minimum-width
+#' filter either); filters that are not named keep these defaults. \code{"wd"} may also be \code{"auto"}: half the minimum inflection
+#' point width estimated by \code{\link{chrom_width}} (the full width, estimated at a different smoothing, removed the narrowest real
+#' peak itself when it came out a point narrower at the detection smoothing).
 #' @param asprat Aspect ratio of plots (defaults to \code{0.71}).
 #' @param rej_logic A \code{character} vector of length 2 specifying the logic used to combine the filters within each of the two groups of \code{rej} (a peak rejected by either group is removed).
 #' Possible values are \code{"OR"} or \code{"AND"}. Defaults to \code{rep("OR",2)}. A single value may also be provided, in which case the same logic will
@@ -108,6 +171,8 @@ addnms <- function(x, nms, whichpks = NA) {
 #' When the filters reject a shoulder or fused peak, the kept peak next to it takes over the outer boundary of the
 #' rejected peak if that boundary lies lower on the signal, so that the kept peak does not start or end on its own flank.
 #' @param zscore_pars Either \code{"default"} or a \code{list} providing the parameters to use for \code{\link{z_optim}}: the lag range (as fractions of the number of data points), the threshold range, the peak and noise thresholds (fractions), and optionally, as a fourth element, the influence (0 to 1; default 0).
+#' \code{"default"} stands for \code{list(seq(0.01, 0.05, 0.005), seq(1, 6, 0.5), c(0.02, 0.005))}: 99 runs, with lags of 1 to 5% of
+#' the data points and thresholds of 1 to 6 (the Shiny app uses 9 runs around the lag and threshold set in it).
 #' @param fchrom Either \code{NA} (default; no FastChrom correction), \code{"auto"} (the critical width is the narrowest inflection-point width of the detected peaks), or a \code{numeric} critical width (in data points) to use for FastChrom baseline correction of the peak boundaries. Boundaries only move inwards, never past a peak apex.
 #' Applies to resolved peaks only. See \code{\link{fastchrom_bline}} for details.
 #' @param plot_corr A \code{logical} switch. Should the baseline-corrected signal be plotted?
@@ -121,14 +186,25 @@ addnms <- function(x, nms, whichpks = NA) {
 #' (\code{Baseline_Plot}) when \code{bline_method} is not \code{"none"}. With \code{plotset = "none"}, it is a message instead.
 #' Element \code{results} contains the following elements in a \code{list}:
 #' \describe{
-#'  \item{Chromatogram}{The chromatogram \code{data.frame} containing retention times, signal, baseline-corrected and/or smoothed signals (if any),
-#'  original and (if any) smoothed first/second derivatives, and peak ID assignments.}
+#'  \item{Chromatogram}{The chromatogram \code{data.frame} containing retention times, signal, baseline-corrected signal (column named after the
+#'  signal and \code{bline_method}, e.g. \code{Signal_none}), smoothed signal (\code{Smooth_} and the method, e.g. \code{Smooth_tri}; a copy of the
+#'  baseline-corrected signal when the method is \code{"none"}), original (\code{FDs}, \code{SDs}) and smoothed (\code{FDs_smooth}, \code{SDs_smooth};
+#'  copies of the original ones when \code{smooth[2]} is \code{"none"}) first/second derivatives, and peak ID assignments.}
 #'  \item{Derivative_Noise}{A 2-column \code{data.frame} containing the first and second derivative noise from \code{\link{chrom_derlims}}.}
 #'  \item{Peaks}{A \code{list} of \code{data.frame} objects, each containing data for an individual detected peak. This includes retention time, original and (if any) smoothed signals, and associated first/second derivatives.}
 #'  \item{Peak_Extents}{A \code{data.frame} containing key information about the detected peaks as detailed in \code{\link{peakfind}} (such as peak types, boundary types, inflection and upslope points etc.).
 #'  Peak types (\code{ptype}) and left/right boundary types (\code{lb_type}, \code{rb_type}) are \code{"B"} (baseline-resolved),
 #'  \code{"F"} (fused), \code{"S"} (shoulder) or \code{"R"} (round). Peaks are divided into baseline-resolved \code{group}s: a boundary
-#'  shared by neighbouring peaks is never a baseline (\code{"B"}) boundary, and a peak is of type \code{"B"} only if both its boundaries are.}
+#'  shared by neighbouring peaks is never a baseline (\code{"B"}) boundary, and a peak is of type \code{"B"} only if both its boundaries are.
+#'  Neighbouring peaks between which the signal comes back to the baseline (to within 5% of the lower of the two peaks, 3 noise
+#'  standard deviations, or a peak-to-peak noise h estimated as for the S/N ratio, above the baseline of their group) are baseline-resolved: the first one ends where its
+#'  signal comes back to that baseline and the next one starts where the signal leaves it again (the baseline between them belongs to
+#'  neither; never inside their inflection points). A shoulder or round peak is only split off its neighbour when the signal between their second derivative minima
+#'  sinks below the straight line between them by at least 1% of the height of their peak group. Every peak found gets a type. A
+#'  first or last peak outside all peak boundaries (e.g. one cut off by the start or end of the data) starts or ends where the signal
+#'  before or after it stops falling (or at the first or last data point, where the signal rises towards it). A peak whose start or end still cannot be found
+#'  is removed, and the \code{information} lists the retention times of such peaks.
+#'  The peak area \code{top_pa}, height \code{pk_ht} and S/N ratio \code{sn_ratio} are those the filters of \code{rej} use (see there).}
 #'  \item{Amplitude_Limit}{The \code{numeric} peak detection amplitude limit.}
 #'  \item{Derivative_Limits}{A \code{list} with lower and upper peak detection thresholds derived from first and second derivatives (elements \code{FD} and \code{SD}, respectively).}
 #'  \item{Zscore_Limits}{A \code{numeric} vector of starting and ending retention times of peak regions derived from \code{\link{z_optim}}.}
@@ -169,9 +245,9 @@ addnms <- function(x, nms, whichpks = NA) {
 chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom[,vars[1]]), det_bunch = TRUE, pnms = NA,
                          bline_method = "none", bline_pars = "default", smooth = rep("tri",2), mpts = c(3,3), crosspts = c(2,2),
                          ma_pts = c("auto",7), ma_passes = c("auto",1), sens = c(2,1,3), amp_thres = "zscore", ampfrac = 0.05,
-                         der_thres = c("ncore", "iqr"), apex_pars = c(0,0.5), rej = c(wd = "auto", pa = NA, sn = NA, ht = NA),
+                         der_thres = c("ncore", "iqr"), apex_pars = c(0,0.1), rej = c(wd = NA, pa = NA, sn = NA, ht = NA),
                          asprat = 0.71, rej_logic = rep("OR",2), zscore_pars = "default", plot_corr = FALSE, plotset = "make",
-                         fchrom = NA) {
+                         fchrom = NA, rm_neg = TRUE) {
 
   #Generate function call
   cl_rec <- match.call()
@@ -194,6 +270,7 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   }
 
   if(!is.logical(plot_corr)) stop("Argument 'plot_corr' must be logical!")
+  if(!is.logical(rm_neg) || length(rm_neg)!=1 || is.na(rm_neg)) stop("Argument 'rm_neg' must be TRUE or FALSE!")
 
   if((!length(zscore_pars) %in% 3:4 & is.list(zscore_pars)) | (length(zscore_pars)!=2 & is.atomic(zscore_pars)) | (!is.atomic(zscore_pars) & !is.list(zscore_pars))) {
     stop("Z-score algorithm parameters ('zscore_pars') must be either a numeric list of length 3 (or 4, with the influence) or numeric vector of length 2!")
@@ -248,7 +325,7 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   } else if(is.numeric(ma_pts)) {
     if(any(is.even(ma_pts))) {
       cat("\nThe number of moving average or Savitzky-Golay smoothing points must be an odd integer! Adjusting...")
-      ma_pts[which(is.even(ma_pts))] <- ma_pts[which(is.even(ma_pts))]-1
+      ma_pts[which(is.even(ma_pts))] <- ma_pts[which(is.even(ma_pts))]+1
       cat("\nNumbers of points for smoothing adjusted to: ", paste0(ma_pts, collapse = ", "), "...", sep = "")
     }
   } else if(is.numeric(ma_pts) & length(ma_pts)!=2) {
@@ -281,7 +358,7 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   if(!is.atomic(rej) | length(rej)>4 | length(rej)<1 | !all(names(rej) %in% c("wd", "pa", "sn", "ht"))) {
     stop("List of rejection thresholds ('rej') must be a NAMED vector of length 1-4! Possible names are: 'wd', 'pa', 'sn', 'ht'.")
   } else {
-    def_rej <- c(wd = "auto", pa = NA, sn = NA, ht = NA)
+    def_rej <- c(wd = NA, pa = NA, sn = NA, ht = NA)
     #(filters that are not named keep their defaults; rej[...] by position picked the wrong or no element)
     rej <- c(as.list(rej), as.list(def_rej[!names(def_rej) %in% names(rej)]))
     w_rej <- if(!any(is.na(rej[["wd"]])) & rej[["wd"]]!="auto") as.numeric(rej[["wd"]]) else rej[["wd"]]
@@ -335,7 +412,7 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   #(automatic smoothing or automatic width filter); otherwise carry on without it
   autowd_needed <- (any(c(ma_pts, ma_passes) %in% "auto") & !all(smooth %in% "none")) | (!is.na(w_rej) & w_rej=="auto")
   autowd <- tryCatch(chrom_width(rtime = rtime, sig = sig, bcorr = bline_method, bpars = bline_pars, smooth_method = if(all(smooth %in% "none")) c("tri","tri") else smooth,
-                                 start_smooth = c(as.numeric(ma_pts[2]), as.numeric(ma_passes[2])), ampfrac = 0.05),
+                                 start_smooth = c(as.numeric(ma_pts[2]), as.numeric(ma_passes[2])), ampfrac = 0.05, rm_neg = rm_neg),
                      error = function(e) {
                        if(autowd_needed) .detect_stop(paste0("Peak width and smoothing settings could not be estimated automatically: no clear, ",
                                                              "well-shaped peak was found in the selected data (the signal may be only noise, a drift, ",
@@ -344,10 +421,11 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
                        setNames(rep(NA_real_, 5), c("points", "passes", "width_5_mean", "width_5_min", "width_inf"))
                      })
 
-  #Retrieving the inflection point width in case the peak rejection width criterion is set to "auto"
+  #Retrieving the inflection point width in case the peak rejection width criterion is set to "auto": half the narrowest inflection
+  #point width (the full width, found at another smoothing, removed the narrowest real peak on a difference of a point or two)
   if(!is.na(w_rej) & w_rej=="auto") {
-    w_rej <- autowd[["width_inf"]]
-    information <- paste0(information, paste0("\nAn average inflection point width of ", w_rej, " points was calculated and later used for width-based peak filtering."))
+    w_rej <- max(1, floor(autowd[["width_inf"]]/2))
+    information <- paste0(information, paste0("\nHalf the minimum inflection point width, ", w_rej, " points, was calculated and later used for width-based peak filtering."))
   }
 
   if(any(c(ma_pts, ma_passes) %in% "auto") & !all(smooth %in% "none")) {
@@ -377,7 +455,7 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
     information <- paste0(information, "\nInitial background correction was done via method: ", bgtxt[bline_method], " ('", bline_method, "').")
 
     cat("\nThe following baseline correction method was applied: '", bline_method, "'!\n", sep = "")
-    bline_res <- chrom_bline(sig, method = bline_method, pars = bline_pars, asprat = asprat) #plotres = "none"
+    bline_res <- chrom_bline(sig, method = bline_method, pars = bline_pars, asprat = asprat, rm_neg = rm_neg) #plotres = "none"
     data[,paste0(colnames(data)[2], "_", bline_method)] <- csig <- bline_res[["Corrected_Signal"]]
     if(plotset!="none") plot_list[["Baseline_Plot"]] <- bline_res[["Bline_Plot"]]
   } else {
@@ -390,7 +468,7 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   if(smooth[1]!="none") {
 
     #Information about smoothing parameters
-    smetxt <- c(rect = "Rectangular", tri = "Triangular", sg_quad = "Savitzky-Golay (quadratic)", sq_quart = "Savitzky-Golay (quartic)")
+    smetxt <- c(rect = "Rectangular", tri = "Triangular", sg_quad = "Savitzky-Golay (quadratic)", sg_quart = "Savitzky-Golay (quartic)")
     information <- paste0(information, "\nThe chromatogram signal was smoothed using method: ", smetxt[smooth[1]], " ('", smooth[1], "') with ", ma_pts[1], " points and ", ma_passes[1], " passes ", autoest_suffix)
 
     cat("\nSmoothing the chromatogram! Method: ", smooth[1], "...", sep = "")
@@ -401,7 +479,7 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   } else if(smooth[1]=="none") {
     information <- paste0(information, "\nThe chromatogram signal was not smoothed.")
     cat("\nNo smoothing was applied to the raw signal.")
-    data[, paste0("Smooth_", smooth)] <- ssig <- csig
+    data[, paste0("Smooth_", smooth[1])] <- ssig <- csig
   }
 
   #Calculating FD and SD
@@ -429,6 +507,8 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
     cat("\nNo smoothing was carried out on first or second derivatives since 'smooth[2]' is 'none'...")
     fder_smooth <- fder
     sder_smooth <- sder
+    #(the columns are written in any case, so that the chromatogram table always has the same columns)
+    data[,c("FDs_smooth", "SDs_smooth")] <- cbind.data.frame(fder_smooth, sder_smooth)
   }
 
   #Peak Detection
@@ -445,28 +525,44 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   #Define the amplitude threshold (to avoid detecting false/tiny peaks)
   if(is.numeric(amp_thres)) {
     amplim <- amp_thres
+    rel_sig <- NULL
+    rel_thres <- NA
     #Information about the amplitude threshold
-    information <- paste0(information, "\nA signal amplitude threshold was set at ", amplim, " manually.")
+    information <- paste0(information, "\nA signal amplitude threshold was set at ", .info_num(amplim), " manually.")
   } else {
-    amplim <- c()
     cat("\nDetermining amplitude threshold using method(s): '", paste0(amp_thres, collapse = ", "), "'...", sep = "")
-    if(any(amp_thres %in% "quant")) {
-      amplim <- c(amplim, chrom_amplim(ssig, method = "quant", pars = ampfrac))
-    }
-    if(any(amp_thres %in% "diff")) {
-      amplim <- c(amplim, chrom_amplim(ssig, method = "diff", pars = ampfrac))
-    }
-    if(any(amp_thres %in% "zscore")) {
-      amplim <- c(amplim, chrom_amplim(ssig, method = "zscore", pars = c(opt_run[["params"]][1:2], sens[3])))
+    amp_est <- function(x) {
+      res <- c()
+      if(any(amp_thres %in% "quant")) res <- c(res, chrom_amplim(x, method = "quant", pars = ampfrac))
+      if(any(amp_thres %in% "diff")) res <- c(res, chrom_amplim(x, method = "diff", pars = ampfrac))
+      if(any(amp_thres %in% "zscore")) res <- c(res, chrom_amplim(x, method = "zscore", pars = c(opt_run[["params"]][1:2], sens[3])))
+      mean(res, na.rm = TRUE)
     }
     if(length(which(c("quant","diff", "zscore") %in% amp_thres))>1) {
       cat("\n", paste0("'", amp_thres, "'", collapse = ", "), " methods selected for amplitude threshold determination! Using the mean of the results as the final threshold...", sep = "")
-      amplim <- mean(amplim, na.rm = TRUE)
+    }
+    amplim <- amp_est(ssig)
+
+    #The same limit relative to the local baseline (the signal minus a running median over about three times 'width_5_mean'):
+    #a peak apex also passes when it lies above this one, so that on a falling baseline (e.g. a gradient) small peaks on the low
+    #part are not lost below a limit set by the high part (detection should not depend on the baseline level). After a baseline
+    #correction the signal is already relative to its baseline (and, with 'Remove Negatives', partly clipped to zero, which set
+    #this limit near zero and let noise through), so the second limit is not used then
+    rel_win <- if(is.finite(autowd[["width_5_mean"]])) 3*autowd[["width_5_mean"]] else length(ssig)/20
+    rel_win <- min(max(51, 2*floor(rel_win/2)+1), length(ssig) - (1 - length(ssig) %% 2))
+    if(rel_win >= 3 && bline_method=="none") {
+      rel_sig <- ssig - stats::runmed(ssig, rel_win, endrule = "median")
+      rel_thres <- amp_est(rel_sig[is.finite(rel_sig)])
+    } else {
+      rel_sig <- NULL
+      rel_thres <- NA
     }
 
     #Information about the amplitude threshold
-    amptxt <- c(diff = "differences between quantiles", zscore = "z-scores")
-    information <- paste0(information, "\nA signal amplitude threshold of ", round(amplim,2), " was determined using ", paste0(amptxt[amp_thres], " ('", amp_thres, "')", collapse = ", and "),".")
+    amptxt <- c(quant = "quantile", diff = "differences between quantiles", zscore = "z-scores")
+    information <- paste0(information, "\nA signal amplitude threshold of ", .info_num(amplim), " was determined using ", paste0(amptxt[amp_thres], " ('", amp_thres, "')", collapse = ", and "),".")
+    if(is.finite(rel_thres)) information <- paste0(information, "\nA second amplitude threshold of ", .info_num(rel_thres), " above the local baseline (a running median over ", rel_win,
+                                                   " points) was determined in the same way; peak apices above either threshold were accepted.")
   }
 
   #Recover any obvious peaks missed by z-score detection
@@ -482,7 +578,7 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   #Define First and second derivative peak detection thresholds
   #Using methods of: Vaz, ZScore, or NCore
   cat("\nDetermining first and second ORIGINAL derivative thresholds for peak detection using method: '", der_thres[1], "'...", sep = "")
-  der_threslist <- chrom_derlims(x = zrle_df, fder = fder, sder = sder,
+  der_threslist <- chrom_derlims(x = zrle_df, fder = fder, sder = sder, zeros = !(bline_method!="none" && rm_neg),
                                  method = der_thres[1], outs = der_thres[2], sens = sens[1:2])
   #When the peak regions cover (almost) every point, no baseline points are left to estimate the derivative noise from and
   #the thresholds come out as NaN (which made 'peakmark' fail). Estimate the noise from all points instead.
@@ -490,7 +586,7 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   #is far too lax and lets noise on the baseline through as peaks.)
   if(!all(is.finite(c(der_threslist[["FD"]], der_threslist[["SD"]])))) {
     cat("\nPeak regions cover (almost) the whole chromatogram! Estimating derivative noise from all data points instead...")
-    der_threslist <- chrom_derlims(x = zrle_df[0, , drop = FALSE], fder = fder, sder = sder,
+    der_threslist <- chrom_derlims(x = zrle_df[0, , drop = FALSE], fder = fder, sder = sder, zeros = !(bline_method!="none" && rm_neg),
                                    method = der_thres[1], outs = der_thres[2], sens = sens[1:2])
     information <- paste0(information, "\nThe detected peak regions covered (almost) the whole chromatogram, so derivative noise was estimated from all data points.")
     if(!all(is.finite(c(der_threslist[["FD"]], der_threslist[["SD"]])))) {
@@ -502,12 +598,33 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   TSD <- der_threslist[["SD"]]
   dist_list <- der_threslist[["noise"]]
 
+  #The tallest apex of the data is never rejected by the curvature threshold alone: when the 'noise' left by the z-score step is
+  #all peak-flank curvature (short, crowded traces), the zero-centred lower threshold of 'ncore' can lie below the curvature of
+  #the tallest peak. It is then raised to just above that curvature, but not past the threshold centred on the noise mean.
+  tp <- which.max(ssig)
+  if(der_thres[1]=="ncore" && length(tp)==1 && tp > mpts[2] && tp <= length(ssig) - mpts[2] && isTRUE(ssig[tp] > amplim)) {
+    curv <- suppressWarnings(min(sder_smooth[(tp - mpts[2]):(tp + mpts[2])], na.rm = TRUE))
+    nz2 <- dist_list[[2]][!is.na(dist_list[[2]])]
+    if(bline_method!="none" && rm_neg) nz2 <- nz2[nz2!=0]
+    ti_mean <- if(length(nz2) > 1) mean(nz2) - sens[1]*stats::sd(nz2)/sens[2] else NA
+    if(is.finite(curv) && is.finite(ti_mean) && curv >= TSD[1] && curv < ti_mean) TSD[1] <- min(ti_mean, 0.95*curv)
+  }
+
+  #Noise level of the smoothed first derivative: its median absolute deviation about the median over the whole trace (crowded peaks
+  #and a curved baseline raise it; apexbnds caps the floor at 1 % of each peak's own slope difference). A steady drift shifts the first derivative by a constant and does not change it
+  #(estimated on the peak-free stretches instead, it moved with the drift, which changes them). The lowest ApexTrack
+  #Liftoff/Touchdown slope-difference threshold (see apexbnds)
+  #(exact zeros left by Remove Negatives after a baseline correction stay in: without them, the noise was mostly the peaks, the floor
+  #came out far too high and the peaks too narrow)
+  fdz <- fder_smooth[is.finite(fder_smooth)]
+  fd_noise <- if(length(fdz) > 1) stats::mad(fdz) else 0
+
   #Information about derivative peak thresholds
   dthtxt <- c(vaz = "Vaz et al. (2016)", ncore = "noise-core", zscore = "z-score")
   outxt <- c(all = "inter-quartile range, quantile, and standard deviation",
              iqr = "inter-quartile range", quant = "quantile", sd = "standard deviation")
-  information <- paste0(information, "\nInferior and superior first- (", paste0(round(TFD,2), collapse = ", "),
-                        ") and second- (", paste0(round(TSD,2), collapse = ", "),
+  information <- paste0(information, "\nInferior and superior first- (", paste0(.info_num(TFD), collapse = ", "),
+                        ") and second- (", paste0(.info_num(TSD), collapse = ", "),
                         ") derivative thresholds were determined via the ", dthtxt[der_thres[1]], " ('", der_thres[1], "') method.",
                         if(der_thres[2]!="none") paste0("\nOutliers for this procedure were handled via ", outxt[der_thres[2]], " ('", der_thres[2], "') method(s).") else
                           "\nOutlier handling for this procedure was not carried out.")
@@ -518,14 +635,14 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   cat("\nDetecting peak maxima, inflection points, upslopes, round boundaries, shoulders, and valleys...")
 
   #Getting general peak markers (minima, maxima, up- and down-crosses of signal and derivatives for BOTH ORIGINAL AND SMOOTHED DATA)
-  orig_df <- peakmark(sig = csig, fder = fder, sder = sder, sig_thres = amplim, FD_thres = TFD, SD_thres = TSD, mpts = mpts[1], crosspts = crosspts[1])
-  smooth_df <- if(all(smooth %in% "none")) NA else peakmark(sig = ssig, fder = fder_smooth, sder = sder_smooth, sig_thres = amplim, FD_thres = TFD, SD_thres = TSD, mpts = mpts[2], crosspts = crosspts[2])
+  orig_df <- peakmark(sig = csig, fder = fder, sder = sder, sig_thres = amplim, FD_thres = TFD, SD_thres = TSD, mpts = mpts[1], crosspts = crosspts[1], rel_sig = rel_sig, rel_thres = rel_thres)
+  smooth_df <- if(all(smooth %in% "none")) NA else peakmark(sig = ssig, fder = fder_smooth, sder = sder_smooth, sig_thres = amplim, FD_thres = TFD, SD_thres = TSD, mpts = mpts[2], crosspts = crosspts[2], rel_sig = rel_sig, rel_thres = rel_thres)
 
   #Obtaining final peak start, end, maximum, and inflection point indices alongside peak and peak boundary classification (baseline-resolved, valley/fused, shoulder, or round)
   peak_idres <- peakfind(marks = orig_df, smooth_marks = smooth_df, rtime = rtime, sig = ssig, fder = fder_smooth, sder = sder_smooth,
                          sig_thres = amplim, fd_thres = TFD, sd_thres = TSD, max_w = if(any(c(ma_pts, ma_passes) %in% "auto")) autowd[3] else NA, liftoff = apex_pars[1],
                          touchdown = apex_pars[2], min_ht = ht_rej, w_rej = w_rej, pa_rej = pa_rej, sn_rej = sn_rej, rej_logic = rej_logic,
-                         bnch = det_bunch, fchrom = fchrom, refine_infs = TRUE)
+                         bnch = det_bunch, fchrom = fchrom, refine_infs = TRUE, noise_sig = sig, fd_noise = fd_noise, ht_sig = csig)
 
   #Information about the peak detection
   information <- paste0(information, peak_idres[["information"]])

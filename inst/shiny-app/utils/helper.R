@@ -99,7 +99,12 @@ get_num_or_auto <- function(value) {
 }
 
 # Parser Function (Secure Implementation)
-parse_peak_indices <- function(text, max_peaks) {
+# The peaks are sorted and given once each, except with keep_order = TRUE
+# (the Peaks 1 / Peaks 2 boxes of peak pairs in Performance Metrics: the n-th
+# peaks of the two boxes form a pair, so their order and repeats are kept).
+# tr(text) translates the error messages (e.g. function(x) i18n_r()$t(x)).
+# The one definition of the app (Peak Symmetry, Performance Metrics, Report).
+parse_peak_indices <- function(text, max_peaks, keep_order = FALSE, tr = function(x) x) {
   if (is.null(text) || trimws(text) == "") return(integer(0))
 
   text <- tolower(gsub("\\s+", "", text))  # Remove whitespace and convert to lowercase
@@ -117,23 +122,23 @@ parse_peak_indices <- function(text, max_peaks) {
       if (length(range_parts) == 2 && !anyNA(range_parts)) {
         indices <- c(indices, seq(range_parts[1], range_parts[2]))
       } else {
-        stop("Invalid range format: ", part)
+        stop(tr("Invalid range format: "), part)
       }
     } else if (grepl("^\\d+$", part)) {  # Single number
       idx <- as.integer(part)
       if (!is.na(idx)) indices <- c(indices, idx)
     } else {
-      stop("Invalid format: '", part, "'. Use numbers and ranges (e.g., 1,2,5:7) or 'all'")
+      stop(tr("Invalid format: '"), part, tr("'. Use numbers and ranges (e.g., 1,2,5:7) or 'all'"))
     }
   }
 
-  indices <- sort(unique(indices))
+  if (!keep_order) indices <- sort(unique(indices))
 
   # Bounds validation
   if (any(indices < 1 | indices > max_peaks)) {
     invalid <- indices[indices < 1 | indices > max_peaks]
-    stop("Peak indices out of range (", paste(invalid, collapse=", "),
-         "). Valid range: 1-", max_peaks)
+    stop(tr("Peak indices out of range ("), paste(invalid, collapse=", "),
+         tr("). Valid range: 1-"), max_peaks)
   }
 
   indices

@@ -136,13 +136,15 @@ fix3_module_env <- function(module_file) {
   e <- new.env(parent = globalenv())
   for (f in c("utils/tag_utils.R", "utils/messages.R", "utils/helper.R", "utils/input_help.R", "utils/range_badges.R",
               "utils/help_buttons.R", "utils/empty_state.R", "utils/info_translator.R", "utils/peak_indices_badge.R",
-              "utils/peak_picker_modal.R", "utils/lcqc_adapter.R", module_file)) {
+              "utils/peak_picker_modal.R", "utils/lcqc_adapter.R", "utils/decon_time.R", module_file)) {
     p <- file.path(dir, f)
     if (!file.exists(p)) next
     code <- readLines(p, warn = FALSE, encoding = "UTF-8")
     suppressPackageStartupMessages(eval(parse(text = code[!grepl("^\\s*source\\(", code)], encoding = "UTF-8"), envir = e))
   }
   e$notes <- character(0); e$queue <- list()
+  # (no 'Long deconvolution' question unless a test asks for it: a slow test computer could estimate over 2 min)
+  if (exists("DECON_LONG_SEC", envir = e, inherits = FALSE)) e$DECON_LONG_SEC <- Inf
   e$showNotification <- function(ui, ..., type = "default") {
     e$notes <- c(e$notes, sprintf("[%s] %s", type, paste(as.character(ui), collapse = " ")))
     invisible("id")
@@ -356,7 +358,9 @@ test_that("dtprep never gives a fitted apex above or away from the data (bundled
     for (k in which(at$max_type != "no_fit")) {
       i <- match(pe$ind_linf[k]:pe$ind_rinf[k], bl$ind)
       hp <- i[which.max(bl$y[i])]
-      expect_lte(at$sig_max[k], 1.05 * bl$y[hp] + 1e-9)
+      #(a narrow peak's 3-point Gaussian fit may lie up to 10% above its highest point: a Gaussian sampled at 1.25 points per
+      #sigma with its top midway between two points is 8% higher than both)
+      expect_lte(at$sig_max[k], (if(at$max_type[k] == "3_point_gauss") 1.10 else 1.05) * bl$y[hp] + 1e-9)
       expect_lte(abs(at$rt_max[k] - bl$x[hp]), 1.0001 * stats::median(diff(bl$x[i])))
     }
   }
@@ -385,16 +389,58 @@ test_that("chrom_icf deconvolves a group of exactly 5 peaks with every model", {
     d <- fix4d_detect(get(ds, envir = asNamespace("lcqc")))
     if (!is.null(d) && any(table(d$results$Peak_Extents$group) == 5)) { det <- d; break }
   }
+  if (is.null(det)) {
+    #(the bundled examples no longer give a group of exactly 5 peaks: a synthetic one, 5 fused peaks 3.3 sigma apart)
+    set.seed(11); t <- seq(0, 6, by = 1/600)
+    y <- 2 + rowSums(sapply(1:5, function(i) fix4d_peak(t, 2.8 + (i - 1) * 0.1, 0.03, c(500, 800, 600, 900, 400)[i]))) + rnorm(length(t))
+    det <- fix4d_detect(data.frame(Time = t, Signal = y))
+    if (!is.null(det) && !any(table(det$results$Peak_Extents$group) == 5)) det <- NULL
+  }
   skip_if(is.null(det), "no group of 5 peaks detected")
   g5 <- as.numeric(names(which(table(det$results$Peak_Extents$group) == 5)))
+  nmod <- 0
   for (m in list("gs", "egh", c("emg", "etg"))) {
     res <- fix4d_q(chrom_icf(det, method = m, optmet = "Nelder-Mead", reprs = c(emg = "emg2"), plotset = "none"))
     ir <- res$integ_res
     expect_equal(nrow(ir), nrow(det$results$Peak_Extents))
-    expect_true(all(ir$model_type[ir$group %in% g5] %in% m), info = paste(m, collapse = "+"))
+    # (a model without a plausible fit leaves the group to Perpendicular Drop: on exlc1 the GS fit gave 3 of the
+    # 5 peaks an area below 1e-9 with their curve maxima in another peak)
+    mod <- all(ir$model_type[ir$group %in% g5] %in% m)
+    nmod <- nmod + mod
+    expect_true(mod || (all(ir$model_type[ir$group %in% g5] == "none") && all(g5 %in% res$not_fitted$group)), info = paste(m, collapse = "+"))
     expect_true(all(is.finite(ir$pa[ir$group %in% g5])), info = paste(m, collapse = "+"))
   }
+  expect_gte(nmod, 2)
   expect_error(chrom_icf(det, method = "emg", reprs = c(emg = "exact"), plotset = "none"), "emg1")
+})
+
+test_that("chrom_icf names the groups of more than 5 peaks that it cannot deconvolve", {
+  det <- fix4d_q(chrom_detect(lcqc::exlc4, plotset = "none"))
+  big <- as.numeric(names(which(table(det$results$Peak_Extents$group) > 5)))
+  skip_if(length(big) == 0, "no group of more than 5 peaks detected")
+  res <- fix4d_q(chrom_icf(det, method = "gs", optmet = "Nelder-Mead", plotset = "none"))
+  expect_equal(sort(unique(res$not_modelled$group)), big)
+  expect_true(all(res$integ_res$model_type[res$integ_res$peak %in% res$not_modelled$peak] == "none"))
+  expect_match(res$information, paste0(length(big), " group(s) of more than 5 fused peaks could not be deconvolved"), fixed = TRUE)
+})
+
+test_that("exponential skim no longer stops the integration when a pair cannot be fitted (bundled LC example)", {
+  det <- fix4d_q(chrom_detect(lcqc::exlc6, plotset = "none"))
+  pd <- fix4d_q(chrom_skim(det, method = "pdrop", plotset = "none"))
+  r <- fix4d_q(chrom_skim(det, method = "exskim", plotset = "none"))
+  expect_true(any(r$integ_res$integ_rb %in% "ET"))
+  expect_equal(tapply(r$integ_res$pa, r$integ_res$group, sum), tapply(pd$integ_res$pa, pd$integ_res$group, sum), tolerance = 1e-6)
+  # tail Gaussian skims add up as well (before, one group came out 3.7% too large)
+  g <- fix4d_q(chrom_skim(det, method = "gskim", plotset = "none"))
+  expect_true(any(g$integ_res$integ_rb %in% "GT"))
+  expect_equal(tapply(g$integ_res$pa, g$integ_res$group, sum), tapply(pd$integ_res$pa, pd$integ_res$group, sum), tolerance = 1e-6)
+  # a round parent peak has no apex for the Gaussian model: that pair falls back to a drop line
+  #(the first pair with a tail Gaussian skim; its parent is made round)
+  j <- which(g$integ_res$integ_rb %in% "GT")[1]
+  d2 <- det; d2$results$Peak_Extents$ptype[j:(j + 1)] <- c("R", "F")
+  r <- fix4d_q(chrom_skim(d2, method = "gskim", plotset = "none"))
+  expect_equal(r$integ_res$integ_rb[j], "PD")
+  expect_match(r$information, "Gaussian Skim (GS) could not be fitted for 1 peak pair(s)", fixed = TRUE)
 })
 
 # --- chrom_tplate: AH plates without a usable area ------------------------------------------------------------
@@ -428,13 +474,15 @@ fix4d_module_env <- function(module_file) {
   e <- new.env(parent = globalenv())
   for (f in c("utils/tag_utils.R", "utils/messages.R", "utils/helper.R", "utils/input_help.R", "utils/range_badges.R",
               "utils/help_buttons.R", "utils/empty_state.R", "utils/info_translator.R", "utils/peak_indices_badge.R",
-              "utils/peak_picker_modal.R", "utils/lcqc_adapter.R", module_file)) {
+              "utils/peak_picker_modal.R", "utils/lcqc_adapter.R", "utils/decon_time.R", module_file)) {
     p <- file.path(dir, f)
     if (!file.exists(p)) next
     code <- readLines(p, warn = FALSE, encoding = "UTF-8")
     suppressPackageStartupMessages(eval(parse(text = code[!grepl("^\\s*source\\(", code)], encoding = "UTF-8"), envir = e))
   }
   e$notes <- character(0); e$queue <- list()
+  # (no 'Long deconvolution' question unless a test asks for it: a slow test computer could estimate over 2 min)
+  if (exists("DECON_LONG_SEC", envir = e, inherits = FALSE)) e$DECON_LONG_SEC <- Inf
   e$showNotification <- function(ui, ..., type = "default") {
     e$notes <- c(e$notes, sprintf("[%s] %s", type, paste(as.character(ui), collapse = " ")))
     invisible("id")
@@ -587,12 +635,18 @@ test_that("tab 8 explains plainly when resolution, separation or retention facto
   fix4d_q(shiny::testServer(e$performance_metrics_server, args = fix4d_args(sync), {
     fix4d_tplate_inputs(session)
     sync$peak_detection$outputs <- det; fix4d_echo(e, session)
-    # three peaks (dead-time peak 1 and two more): too few for resolution / separation factors
+    # three peaks (dead-time peak 1 and two more): the one pair after the dead-time peak is calculated
     session$setInputs(res_peaks1_manual = "1,2", res_peaks2_manual = "2,3", sepf_peaks1_manual = "1,2", sepf_peaks2_manual = "2,3")
     e$notes <- character(0)
     session$setInputs(apply_resolution = 1, apply_separation_factor = 1); fix4d_echo(e, session)
-    expect_true(any(grepl("Resolution needs at least three peaks after the dead-time peak", e$notes)))
-    expect_true(any(grepl("Separation factors need at least three peaks after the dead-time peak", e$notes)))
+    expect_equal(sync$metrics$res_outputs$results[, c("id1", "id2")], data.frame(id1 = 2, id2 = 3), ignore_attr = TRUE)
+    expect_equal(sync$metrics$sepf_outputs$results[, c("id1", "id2")], data.frame(id1 = 2, id2 = 3), ignore_attr = TRUE)
+    # only the dead-time peak and one more: too few, a plain message
+    session$setInputs(res_peaks1_manual = "1", res_peaks2_manual = "2", sepf_peaks1_manual = "1", sepf_peaks2_manual = "2")
+    e$notes <- character(0)
+    session$setInputs(apply_resolution = 2, apply_separation_factor = 2); fix4d_echo(e, session)
+    expect_true(any(grepl("Resolution needs at least two peaks that elute after the dead time", e$notes)))
+    expect_true(any(grepl("Separation factors need at least two peaks that elute after the dead time", e$notes)))
     expect_false(any(grepl("More than 2 total peaks|At least two peaks must be provided", e$notes)))
     expect_null(sync$metrics$res_outputs); expect_null(sync$metrics$sepf_outputs)
     # a single detected peak: retention factors with a dead-time peak are not possible
@@ -606,7 +660,7 @@ test_that("tab 8 explains plainly when resolution, separation or retention facto
   }))
 })
 
-test_that("tab 6 deconvolves with a peak inside a fused group excluded, and a new exclusion set clears it", {
+test_that("tab 6 deconvolves with a peak inside a fused group excluded (the others keep their areas), and a new exclusion set clears it", {
   e <- fix4d_module_env("server_modules/tab6_deconvolution_server.R")
   det <- fix4d_detect(lcqc::exlc1)
   inner <- fix4d_interior(det)
@@ -616,15 +670,29 @@ test_that("tab 6 deconvolves with a peak inside a fused group excluded, and a ne
     session$setInputs(deconvolution_method = "gs", deconvolution_optmet = "Nelder-Mead", auto_crit_width_decon = TRUE,
                       deconvolution_modres = FALSE, deconvolution_reprs_emg = "emg1")
     sync$peak_detection$outputs <- det
+    #The deconvolution runs in a background R process: advance the app's clock until it has finished
+    run <- function(n) {
+      session$setInputs(apply_deconvolution = n); fix4d_echo(e, session)
+      for(k in 1:600) { if(isTRUE(sync$deconvolution$completed) || !is.null(sync$deconvolution$outputs)) break; Sys.sleep(0.2); session$elapse(600) }
+      fix4d_echo(e, session)
+      sync$deconvolution$outputs
+    }
+    full <- run(1)$integ_res
     sync$peak_detection$excluded_peaks <- inner
     fix4d_echo(e, session)
-    session$setInputs(apply_deconvolution = 1); fix4d_echo(e, session)
-    #The deconvolution runs in a background R process: advance the app's clock until it has finished
-    for(k in 1:600) { if(isTRUE(sync$deconvolution$completed) || !is.null(sync$deconvolution$outputs)) break; Sys.sleep(0.2); session$elapse(600) }
-    fix4d_echo(e, session)
+    out <- run(2)
     expect_false(any(grepl("^\\[error\\]", e$notes)))
     expect_true(isTRUE(sync$deconvolution$completed))
-    expect_equal(sort(sync$deconvolution$outputs$integ_res$peak), setdiff(det$results$Peak_Extents$peak, inner))
+    expect_equal(sort(out$integ_res$peak), setdiff(det$results$Peak_Extents$peak, inner))
+    # (all peaks are modelled: a kept neighbour does not take over the excluded peak's signal)
+    expect_equal(out$integ_res$pa, full$pa[full$peak != inner])
+    expect_match(out$information, paste0("Peaks excluded manually (included in the counts above, left out of the results): ", inner, "."), fixed = TRUE)
+    lab <- Filter(function(l) inherits(l$geom, "GeomText"), out$modplot$Modeled_Peaks$layers)[[1]]$aes_params$label
+    expect_false(inner %in% lab)
+    expect_equal(sort(lab), sort(out$integ_res$peak))
+    # (the app keeps main_data without the per-peak model columns: the plots are already drawn)
+    expect_false(any(grepl("^peak_", colnames(out$main_data))))
+    expect_true(all(c("x", "corr_y", "modsum_y", "group") %in% colnames(out$main_data)))
     sync$peak_detection$excluded_peaks <- integer(0); fix4d_echo(e, session)
     expect_null(sync$deconvolution$outputs)
     expect_false(isTRUE(sync$deconvolution$completed))
@@ -643,6 +711,9 @@ test_that("tab 6 runs the deconvolution in the background, and Cancel stops it w
     session$setInputs(apply_deconvolution = 1); fix4d_echo(e, session)
     #the app is not blocked: the job is running and the tab has no results yet
     expect_false(isTRUE(sync$deconvolution$completed))
+    #(fewer than 100 model fits: no notice that the job takes several minutes)
+    expect_lt(decon_job()$total, 100)
+    expect_null(decon_job()$notice)
     Sys.sleep(1); session$elapse(600)
     session$setInputs(cancel_deconvolution = 1); fix4d_echo(e, session)
     for(k in 1:10) { Sys.sleep(0.2); session$elapse(600) }
@@ -650,5 +721,59 @@ test_that("tab 6 runs the deconvolution in the background, and Cancel stops it w
     expect_false(isTRUE(sync$deconvolution$completed))
     expect_false(any(grepl("^\\[error\\]", e$notes)))
     expect_false(session$isClosed())
+  }))
+})
+
+test_that("tab 6 estimates the run time, asks before a long deconvolution, and models only the groups of the chosen peaks", {
+  e <- fix4d_module_env("server_modules/tab6_deconvolution_server.R")
+  #(8 pairs of fused peaks: 8 groups)
+  x <- seq(0, 17, by = 0.005); y <- rep(0, length(x))
+  for (m in seq(1.5, 15.5, by = 2)) y <- y + 100 * exp(-((x - m)/0.04)^2/2) + 60 * exp(-((x - m - 0.12)/0.04)^2/2)
+  set.seed(1); det <- fix4d_detect(data.frame(Time = x, Signal = y + stats::rnorm(length(x), 0, 0.05)))
+  pe <- det$results$Peak_Extents
+  elig <- e$decon_eligible_peaks(pe, FALSE)
+  grps <- sort(unique(pe$group[pe$peak %in% elig]))
+  expect_gte(length(grps), 7)
+  #(the plan: one fit per group, model and optimizer, in the order chrom_icf() fits them; manually excluded peaks never)
+  plan <- e$decon_fit_plan(pe, elig, "all", "all", FALSE)
+  expect_equal(nrow(plan), 16 * length(grps))
+  expect_equal(unique(plan$model), c("gs", "egh", "emg", "etg"))
+  expect_true(all(plan$sec > 0))
+  expect_equal(nrow(e$decon_fit_plan(pe, elig, "gs", c("BFGS", "SANN"), FALSE)), 2 * length(grps))
+  expect_false(elig[1] %in% e$decon_eligible_peaks(pe, FALSE, excl = elig[1]))
+  expect_equal(e$decon_minutes(59), 0L); expect_equal(e$decon_minutes(150), 3L)
+  sync <- fix4d_sync()
+  fix4d_q(shiny::testServer(e$deconvolution_server, args = fix4d_args(sync), {
+    session$setInputs(deconvolution_method = "gs", deconvolution_optmet = "all", auto_crit_width_decon = TRUE,
+                      deconvolution_modres = FALSE, deconvolution_reprs_emg = "emg1")
+    sync$peak_detection$outputs <- det
+    fix4d_echo(e, session)
+    #(the box holds every peak that can be deconvolved)
+    expect_equal(as.integer(strsplit(input$deconvolution_peaks, ",")[[1]]), as.integer(elig))
+    expect_equal(nrow(decon_plan()), 4 * length(grps))
+    #(estimated over the limit: a question first; nothing runs until Run anyway)
+    e$DECON_LONG_SEC <- 0
+    session$setInputs(apply_deconvolution = 1); fix4d_echo(e, session)
+    expect_null(decon_job())
+    session$setInputs(decon_run_anyway = 1); fix4d_echo(e, session)
+    expect_equal(decon_job()$total, 4 * length(grps))
+    session$setInputs(cancel_deconvolution = 1); fix4d_echo(e, session)
+    for(k in 1:5) { Sys.sleep(0.2); session$elapse(600) }
+    #(one peak of the first group chosen: only that group is modelled, the others are integrated as they are)
+    e$DECON_LONG_SEC <- Inf
+    first <- pe$peak[pe$group == grps[1]]
+    session$setInputs(deconvolution_peaks = as.character(first[1])); fix4d_echo(e, session)
+    expect_equal(nrow(decon_plan()), 4)
+    session$setInputs(apply_deconvolution = 2); fix4d_echo(e, session)
+    expect_equal(decon_job()$total, 4)
+    for(k in 1:600) { if(!is.null(sync$deconvolution$outputs)) break; Sys.sleep(0.2); session$elapse(600) }
+    out <- sync$deconvolution$outputs
+    expect_false(any(grepl("^\\[error\\]", e$notes)))
+    expect_setequal(unique(out$not_selected$group), setdiff(grps, grps[1]))
+    expect_true(all(out$integ_res$model_type[out$integ_res$group != grps[1]] == "none"))
+    expect_match(out$information, paste0(length(grps) - 1, " peak group(s) were not selected for deconvolution"), fixed = TRUE)
+    #(Include all peaks fills the box again)
+    session$setInputs(deconvolution_peaks_all_btn = 1); fix4d_echo(e, session)
+    expect_equal(nrow(decon_plan()), 4 * length(grps))
   }))
 })

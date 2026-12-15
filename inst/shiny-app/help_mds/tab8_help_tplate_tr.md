@@ -1,8 +1,14 @@
 ### Teorik Plakalar
 
-Bu modül, **5-sigma** (**S5**), **Avrupa/İngiliz Farmakopesi** (**EP**), Alan-Yükseklik (**AH**) ve **Üstel Modifiye Gauss** (**EMG**) gibi çeşitli yöntemler kullanarak teorik plaka sayısı $N$, **Teorik Plakaya Eşdeğer Yükseklik ($HETP$)**, indirgenmiş plaka yüksekliği $h$ ve ayırma empedansı $E$'yi hesaplar.
+Bu modül, **USP teğet genişliği** (**USP**), **5-sigma** (**S5**), **Avrupa/İngiliz Farmakopesi** (**EP**), Alan-Yükseklik (**AH**) ve **Üstel Modifiye Gauss** (**EMG**) gibi çeşitli yöntemler kullanarak teorik plaka sayısı $N$, **Teorik Plakaya Eşdeğer Yükseklik ($HETP$)**, indirgenmiş plaka yüksekliği $h$ ve ayırma empedansı $E$'yi hesaplar.
 
-Teorik plaka sayısı $N$, daha yüksek teorik plaka sayısının daha iyi kolon verimliliğini temsil ettiği yaygın olarak kullanılan bir kolon performans indeksidir. LCQC'de birkaç hesaplama yöntemi uygulanmaktadır. **Tam Genişlik (FW)** yöntemi, **%13.4 pik yüksekliğinde** oluşan mükemmel bir Gauss piki için teğet çizgilerinin baz çizgisi kesişimleri olarak tanımlanan Gauss pikin taban genişliği $W_b$'yi kullanır.
+Teorik plaka sayısı $N$, daha yüksek teorik plaka sayısının daha iyi kolon verimliliğini temsil ettiği yaygın olarak kullanılan bir kolon performans indeksidir. LCQC'de birkaç hesaplama yöntemi uygulanmaktadır. **USP** yöntemi (ABD Farmakopesi <621>; kromatografi veri sistemlerindeki "USP plaka sayısı") **teğet genişliğini** $W_{tan}$ kullanır: pikin iki **dönüm noktasından** (yükselen ve alçalan kenarlarının en dik noktaları) teğetler çizilir ve $W_{tan}$, bu teğetlerin pikin taban çizgisini kestiği noktalar arasındaki uzaklıktır (taban çizgisinden ayrılmış bir pik için başlangıçtan bitişe düz çizgi, kaynaşmış bir pik grubu için grubun ortak taban çizgisi).
+
+$$ N_{USP} = 16(t_R/W_{tan})^2 $$
+
+Bir tarafında dönüm noktası olmayan (örneğin daha büyük bir pikin yamacındaki omuz) ya da teğetleri taban çizgisini kesmeyen bir pikin teğet genişliği yoktur: $N_{USP}$ değeri boş (NA) bırakılır ve sonuçların altındaki bilgi bu piki ve nedenini belirtir.
+
+**Tam Genişlik (FW)** yöntemi aynı denklemi **%13.4 pik yüksekliğindeki** pik genişliği $W_b$ ile kullanır; mükemmel bir Gauss piki bu yükseklikte tam olarak teğet genişliği ($4\sigma$) kadar geniştir. **Bu yalnızca Gauss pikleri için geçerlidir**: kuyruklanan bir pik %13.4 yükseklikte teğet genişliğinden daha geniştir, bu nedenle $N_{FW}$ USP değerinden düşüktür (üstel modifiye Gauss piki için, üstel zaman sabiti standart sapmaya eşitken yaklaşık %10, iki katıyken yaklaşık %27). Diğer kromatografi yazılımlarının USP plaka sayısıyla karşılaştırmak için **USP** yöntemini kullanın.
 
 $$ N_{FW} = 16(t_R/W_b)^2 $$
 
@@ -10,7 +16,7 @@ $$ N_{FW} = 16(t_R/W_b)^2 $$
 
 $$ N_{5\sigma} = 25(t_R/W_{5\sigma})^2 $$
 
-**Avrupa Farmakopesi (EP)** yöntemi muhtemelen en popüler olanıdır ve yarı yükseklikteki pik genişliğini ($W_{50}$) alıkonma süresi $t_R$ ile birlikte kullanır. Kullanılan katsayı Alman (DAB), İngiliz (BP) ve Avrupa (EP) Farmakopelerinde **5.55**'ten Japon Farmakopesi'nde (*Rev. 15, Nisan 2006*) **5.54**'e kadar değiştiğinden, burada bunların ortalaması (**5.545**) uygulanmıştır.
+**Avrupa Farmakopesi (EP)** yöntemi muhtemelen en popüler olanıdır ve yarı yükseklikteki pik genişliğini ($W_{50}$) alıkonma süresi $t_R$ ile birlikte kullanır. Katsayının tam değeri $8\ln 2 = 5.545$'tir; farmakopeler bunu **5.54**'e (Avrupa (EP), İngiliz (BP) ve ABD (USP) Farmakopeleri) veya **5.55**'e (Japon Farmakopesi) yuvarlar; burada tam değer (**5.545**) kullanılmıştır.
 
 $$ N_{EP} = 5.545(t_R/W_{50})^2 $$
 
@@ -34,7 +40,7 @@ HETP'den, sabit fazın ortalama partikül boyutu $d_p$ (µm cinsinden) biliniyor
 
 $$ h = HETP/d_p $$
 
-Son olarak, Ayırma Empedansı $E$, geri basınç ($\Delta p$), teorik plaka sayısı, hareketli fazın dinamik viskozitesi ($\eta$, mPas cinsinden) ve geçiş süresini içeren bir kolon "kalitesi" (verimlilik) ölçüsüdür. Bir sıvı kromatografi işleminin "yüksek performanslı" kabul edilmesi için **>10000** değerleri zorunludur (Meyer, [2010](https://www.doi.org/10.1002/0470032677)). LCQC'de $E$, **Empedans Hesaplama Yöntemi** **Bireysel** seçeneğini içerdiğinde her bir bireysel $N$ değeri için ayrı ayrı hesaplanabilir ($HETP$ ve $h$ gibi). Bu durumda, aşağıdaki denklem kullanılır:
+Son olarak, Ayırma Empedansı $E$, geri basınç ($\Delta p$), teorik plaka sayısı, hareketli fazın dinamik viskozitesi ($\eta$, mPas cinsinden) ve geçiş süresini içeren bir kolon "kalitesi" (verimlilik) ölçüsüdür. $E$ boyutsuzdur ve **değer ne kadar düşükse o kadar iyidir**: çok iyi paketlenmiş kolonlar yaklaşık **2000** değerine ulaşırken, **10000**'in çok üzerindeki değerler kötü bir kolonu gösterir (Meyer, [2010](https://www.doi.org/10.1002/0470032677)). LCQC'de $E$, **Empedans Hesaplama Yöntemi** **Bireysel** seçeneğini içerdiğinde her bir bireysel $N$ değeri için ayrı ayrı hesaplanabilir ($HETP$ ve $h$ gibi). Bu durumda, aşağıdaki denklem kullanılır:
 
 $$ E = (\Delta p t_0)/(N^2\eta) $$
 
@@ -42,7 +48,7 @@ Ek olarak, yöntem **Evrensel** (varsayılan) olarak ayarlandığında $N$'den b
 
 $$ E = (10^8/5.54^2)\times(\Delta p t_0/\eta)\times(W_{50}/t_R)^4 $$
 
-Ölü zaman $t_0$ (bu sekmede bir pik olarak veya dakika cinsinden ayarlanır; varsayılan olarak ilk pik) kullanılan tüm piklerden önce gelmelidir. Bir pik daha erken elüe oluyorsa bunu belirten bir mesaj gösterilir: daha erken bir ölü zaman seçin ya da **4. Pik Algılama** sekmesindeki **Manuel Pik Filtreleme** ile daha önceki pikleri hariç tutun. Ölü zaman bir pik olarak ayarlandığında, kutunun yanındaki etiket hesaplamanın kullandığı ölü zamanı 3 ondalık basamakla gösterir: o pikin tepesinin veri noktaları arasında uydurulmuş zamanı; bu, pik tablosundaki alıkonma süresinden biraz farklı olabilir. **AH** yöntemi **5. Entegrasyon** sekmesindeki pik alanlarını kullanır ve bu alanlar aynı piklere ait olmalıdır: Manuel Pik Filtreleme ile hariç tutulan pikler değiştiğinde entegrasyon ve bu sekmenin sonuçları silinir ve entegrasyonun yeniden uygulanması gerekir. Alanı sıfır veya eksik olan bir pik **AH** değeri almaz. Genel olarak, sıfır veya sonsuz çıkacak bir plaka sayısı (dejenere bir pik, örneğin yüksekliği veya genişliği sıfır olan) **NA** olarak raporlanır; ondan türetilen $HETP$, $h$ ve $E$ değerleri de NA olur.
+Ölü zaman $t_0$ (bu sekmede bir pik olarak veya dakika cinsinden ayarlanır, sıfırdan büyük; varsayılan olarak ilk pik) kullanılan tüm piklerden önce gelmelidir. Bir pik daha erken elüe oluyorsa bunu belirten bir mesaj gösterilir: daha erken bir ölü zaman seçin ya da **4. Pik Algılama** sekmesindeki **Manuel Pik Filtreleme** ile daha önceki pikleri hariç tutun. Ölü zaman bir pik olarak ayarlandığında, kutunun yanındaki etiket hesaplamanın kullandığı ölü zamanı 3 ondalık basamakla gösterir: o pikin tepesinin veri noktaları arasında uydurulmuş zamanı; bu, pik tablosundaki alıkonma süresinden biraz farklı olabilir. **AH** yöntemi **5. Entegrasyon** sekmesindeki pik alanlarını kullanır ve bu alanlar aynı piklere ait olmalıdır: Manuel Pik Filtreleme ile hariç tutulan pikler değiştiğinde entegrasyon ve bu sekmenin sonuçları silinir ve entegrasyonun yeniden uygulanması gerekir; **AH** ile hesaplanan plaka sayıları, entegrasyon yeniden uygulandığında da (örneğin başka bir yöntemle) silinir. Hariç tutulan pikler sonuçlarda gösterilmez; diğer piklerin plaka sayıları tüm piklerle bulunan sınırlar ve taban çizgileriyle hesaplanır, bu nedenle komşu bir pikin hariç tutulması onları değiştirmez. Alanı sıfır veya eksik olan bir pik **AH** değeri almaz. Genel olarak, sıfır veya sonsuz çıkacak bir plaka sayısı (dejenere bir pik, örneğin yüksekliği veya genişliği sıfır olan) **NA** olarak raporlanır; ondan türetilen $HETP$, $h$ ve $E$ değerleri de NA olur.
 
 ---
 

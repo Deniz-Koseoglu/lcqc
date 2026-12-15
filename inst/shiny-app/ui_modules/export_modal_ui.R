@@ -50,7 +50,11 @@ export_modal_ui <- function(id,i18n) {
                 icon = icon("rotate-left"),
                 title = i18n$t("Reset to home folder")
               )
-            )
+            ),
+            # Where the results go and how to open them
+            helpText(style = "margin-top: 10px;",
+                     i18n$t("The results are saved in a new folder named with the date and time: the numbers in the tab-separated text file LCQC_Results.tab (with a point '.' as the decimal separator), the plots as PNG or PDF files."),
+                     i18n$t("To open LCQC_Results.tab in Excel: File > Open, show 'All Files', choose the file, then in the Text Import Wizard choose 'Delimited' and 'Tab'; under 'Advanced...' set the decimal separator to '.' so that numbers are not read as dates or text."))
           )
         )
       )

@@ -421,9 +421,9 @@
       "tr": "Ayırma Faktörü için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
     },
     {
-      "en": "Select the method(s) for calculating theoretical plates: full peak width, half-width variants, or EMG-based.",
-      "ru": "Выберите метод(ы) расчёта теоретических тарелок: полная ширина пика, варианты полуширины или метод EMG.",
-      "tr": "Teorik plakaları hesaplamak için yöntem(ler)i seçin: tam pik genişliği, yarı genişlik varyantları veya EMG tabanlı."
+      "en": "Select the method(s) for calculating theoretical plates: USP tangent width, full peak width, half-width variants, or EMG-based.",
+      "ru": "Выберите метод(ы) расчёта теоретических тарелок: ширина по касательным USP, полная ширина пика, варианты полуширины или метод EMG.",
+      "tr": "Teorik plakaları hesaplamak için yöntem(ler)i seçin: USP teğet genişliği, tam pik genişliği, yarı genişlik varyantları veya EMG tabanlı."
     },
     {
       "en": "Select the column impedance calculation method: individual, universal, or all.",
@@ -431,9 +431,9 @@
       "tr": "Kolon empedans hesaplama yöntemini seçin: bireysel, evrensel veya tümü."
     },
     {
-      "en": "Select the method(s) for calculating resolution: full width, half-width variants, or the fundamental resolution equation.",
-      "ru": "Выберите метод(ы) расчёта разрешения: полная ширина, варианты полуширины или фундаментальное уравнение разрешения.",
-      "tr": "Çözünürlüğü hesaplamak için yöntem(ler)i seçin: tam genişlik, yarı genişlik varyantları veya temel çözünürlük denklemi."
+      "en": "Select the method(s) for calculating resolution: full width, USP tangent width, half-width variants, or the fundamental resolution equation.",
+      "ru": "Выберите метод(ы) расчёта разрешения: полная ширина, ширина по касательным USP, варианты полуширины или фундаментальное уравнение разрешения.",
+      "tr": "Çözünürlüğü hesaplamak için yöntem(ler)i seçin: tam genişlik, USP teğet genişliği, yarı genişlik varyantları veya temel çözünürlük denklemi."
     },
     {
       "en": "Select which column-specific metrics to calculate: linear velocity, packing porosity, flow resistance, permeability, or specific permeability.",
@@ -514,6 +514,11 @@
       "en": "Manual value for the critical width of the FastChrom baselines (whole number of data points). When it is determined automatically, the smallest inflection-point width of the detected peaks is used.",
       "ru": "Ручное значение критической ширины базовых линий FastChrom (целое число точек данных). При автоматическом определении используется наименьшая ширина между точками перегиба среди обнаруженных пиков.",
       "tr": "FastChrom taban çizgilerinin kritik genişliği için manuel değer (tam sayı, veri noktası cinsinden). Otomatik belirlendiğinde, tespit edilen pikler arasındaki en küçük dönüm noktası genişliği kullanılır."
+    },
+    {
+      "en": "USP Tangent Width (USP)",
+      "ru": "Ширина по касательным USP (USP)",
+      "tr": "USP Teğet Genişliği (USP)"
     }
   ]
 }

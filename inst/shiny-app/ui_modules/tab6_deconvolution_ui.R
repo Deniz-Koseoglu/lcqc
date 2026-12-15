@@ -40,6 +40,28 @@ deconvolution_ui <- function(id, config,i18n) {
             id = ns("deconvolution_modres_div"),
             uiOutput(ns("deconvolution_modres_ui"))
           ),
+          # Peaks to deconvolve: the same read-only box and buttons as the
+          # Peaks of Peak Symmetry (tab 7); the server fills the box.
+          div(
+            id = ns("deconvolution_peaks_div"),
+            uiOutput(ns("deconvolution_peaks_ui"))
+          ),
+          div(
+            id = ns("deconvolution_peaks_btn_div"),
+            div(
+              style = "display: flex; gap: 6px; margin-bottom: 10px;",
+              actionButton(ns("deconvolution_peaks_modal_btn"),
+                           i18n$t("Visual Select"),
+                           icon = icon("list-ul"),
+                           class = "btn-sm btn-success",
+                           style = "flex: 1;"),
+              actionButton(ns("deconvolution_peaks_all_btn"),
+                           i18n$t("Include all peaks"),
+                           icon = icon("check-double"),
+                           class = "btn-sm btn-success",
+                           style = "flex: 1;")
+            )
+          ),
           div(
             id = ns("apply_deconvolution_basic_div"),
             # Wrapped in a stable-ID div so the server can toggle the
@@ -48,6 +70,8 @@ deconvolution_ui <- function(id, config,i18n) {
               id = ns("apply_deconvolution_basic_wrapper"),
               actionButton(ns("apply_deconvolution"), i18n$t("Apply Deconvolution"), icon = icon("play"), class = "btn-primary")
             ),
+            # (estimated run time of the chosen peaks, models and methods)
+            uiOutput(ns("deconvolution_time_estimate")),
             uiOutput(ns("deconvolution_no_peaks_info"))
           )
         ),
@@ -79,7 +103,8 @@ deconvolution_ui <- function(id, config,i18n) {
             div(
               id = ns("apply_deconvolution_advanced_wrapper"),
               lcqc_click_copy(ns("apply_deconvolution"), i18n$t("Apply Deconvolution"), icon = icon("play"), class = "btn-primary")
-            )
+            ),
+            uiOutput(ns("deconvolution_time_estimate_adv"))
           )
         )
       )

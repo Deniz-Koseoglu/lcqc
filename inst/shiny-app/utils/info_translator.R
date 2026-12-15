@@ -64,20 +64,32 @@ translate_info_line <- function(line, i18n, methods = NULL) {
     return(sprintf(i18n$t("The chromatogram was truncated between RT thresholds: %s, %s."), nums[1], nums[2]))
   }
   
-  # "An average inflection point width of X points was calculated..."
-  if (grepl("^An average inflection point width of", line)) {
+  # "Half the minimum inflection point width, X points, was calculated..."
+  if (grepl("^Half the minimum inflection point width,", line)) {
     nums <- extract_numbers(line)
-    return(sprintf(i18n$t("An average inflection point width of %s points was calculated and later used for width-based peak filtering."), nums[1]))
+    return(sprintf(i18n$t("Half the minimum inflection point width, %s points, was calculated and later used for width-based peak filtering."), nums[1]))
+  }
+
+  # "A second amplitude threshold of X above the local baseline (a running median over Y points) was determined..."
+  if (grepl("^A second amplitude threshold of .* above the local baseline", line)) {
+    nums <- extract_numbers(line)
+    return(sprintf(i18n$t("A second amplitude threshold of %s above the local baseline (a running median over %s points) was determined in the same way; peak apices above either threshold were accepted."), nums[1], nums[2]))
+  }
+
+  # "X peak marker(s) without inflection points of their own were dropped: ..."
+  if (grepl("^[0-9]+ peak marker[(]s[)] without inflection points of their own were dropped", line)) {
+    nums <- extract_numbers(line)
+    return(sprintf(i18n$t("%s peak marker(s) without inflection points of their own were dropped: each lies on another peak or does not rise clearly above the noise."), nums[1]))
   }
   
   # "Initial background correction was done via method: X ('Y')."
   if (grepl("^Initial background correction was done via method:", line)) {
-    if (!is.null(methods$baseline) && length(methods$baseline) > 0) {
-      method_name <- get_method_display_string(methods$baseline, i18n)
-    } else {
-      method_name <- extract_method_name_before_paren(line)
+    method_name <- info_codes_text(line, "baseline", i18n)
+    if (is.null(method_name)) {
+      method_name <- if (!is.null(methods$baseline) && length(methods$baseline) > 0) get_method_display_string(methods$baseline, i18n)
+                     else i18n$t(extract_method_name_before_paren(line))
     }
-    return(sprintf(i18n$t("Initial background correction was done via method: %s."), i18n$t(method_name)))
+    return(sprintf(i18n$t("Initial background correction was done via method: %s."), method_name))
   }
   
   # "No initial baseline correction was applied."
@@ -88,14 +100,13 @@ translate_info_line <- function(line, i18n, methods = NULL) {
   # "The chromatogram signal was smoothed using method: X ('Y') with Z points and W passes (auto-estimated)."
   if (grepl("^The chromatogram signal was smoothed using method:", line)) {
     nums <- extract_numbers(line)
-    auto_suffix <- if (grepl("auto-estimated", line)) i18n$t("(auto-estimated)") else ""
-    if (!is.null(methods$smooth_signal) && length(methods$smooth_signal) > 0) {
-      method_name <- get_method_display_string(methods$smooth_signal, i18n)
-    } else {
-      method_name <- extract_method_name_before_paren(line)
+    method_name <- info_codes_text(line, "smooth", i18n)
+    if (is.null(method_name)) {
+      method_name <- if (!is.null(methods$smooth_signal) && length(methods$smooth_signal) > 0) get_method_display_string(methods$smooth_signal, i18n)
+                     else i18n$t(extract_method_name_before_paren(line))
     }
     return(sprintf(i18n$t("The chromatogram signal was smoothed using method: %s with %s points and %s passes."),
-                   i18n$t(method_name), nums[1], nums[2]))
+                   method_name, nums[1], nums[2]))
   }
   
   # "The chromatogram signal was not smoothed."
@@ -106,14 +117,13 @@ translate_info_line <- function(line, i18n, methods = NULL) {
   # "First and second derivative signals were smoothed using method: X ('Y') with Z points and W passes"
   if (grepl("^First and second derivative signals were smoothed using method:", line)) {
     nums <- extract_numbers(line)
-    auto_suffix <- if (grepl("auto-estimated", line)) i18n$t("(auto-estimated)") else ""
-    if (!is.null(methods$smooth_deriv) && length(methods$smooth_deriv) > 0) {
-      method_name <- get_method_display_string(methods$smooth_deriv, i18n)
-    } else {
-      method_name <- extract_method_name_before_paren(line)
+    method_name <- info_codes_text(line, "smooth", i18n)
+    if (is.null(method_name)) {
+      method_name <- if (!is.null(methods$smooth_deriv) && length(methods$smooth_deriv) > 0) get_method_display_string(methods$smooth_deriv, i18n)
+                     else i18n$t(extract_method_name_before_paren(line))
     }
     return(sprintf(i18n$t("First and second derivative signals were smoothed using method: %s with %s points and %s passes."),
-                   i18n$t(method_name), nums[1], nums[2]))
+                   method_name, nums[1], nums[2]))
   }
   
   # "First and second derivatives were not smoothed."
@@ -130,36 +140,34 @@ translate_info_line <- function(line, i18n, methods = NULL) {
   # "A signal amplitude threshold of X was determined using Y ('Z')."
   if (grepl("^A signal amplitude threshold of .* was determined using", line)) {
     nums <- extract_numbers(line)
-    if (!is.null(methods$amp_thres) && length(methods$amp_thres) > 0) {
-      methods_str <- get_method_display_string(methods$amp_thres, i18n)
-    } else {
-      # Fallback: extract codes and translate
-      codes <- extract_all_method_codes(line)
-      methods_str <- paste(codes, collapse = i18n$t(", and "))
+    methods_str <- info_codes_text(line, "amp", i18n)
+    if (is.null(methods_str)) {
+      methods_str <- if (!is.null(methods$amp_thres) && length(methods$amp_thres) > 0) get_method_display_string(methods$amp_thres, i18n)
+                     else paste(extract_all_method_codes(line), collapse = ", ")
     }
     return(sprintf(i18n$t("A signal amplitude threshold of %s was determined using %s."), nums[1], methods_str))
   }
-  
+
   # "Inferior and superior first- (X, Y) and second- (Z, W) derivative thresholds were determined via..."
   if (grepl("^Inferior and superior first-", line)) {
     nums <- extract_numbers(line)
-    if (!is.null(methods$der_thres) && length(methods$der_thres) > 0) {
-      method_name <- get_method_display_string(methods$der_thres, i18n)
-    } else {
-      method_name <- extract_method_name_via(line)
+    method_name <- info_codes_text(line, "der", i18n)
+    if (is.null(method_name)) {
+      method_name <- if (!is.null(methods$der_thres) && length(methods$der_thres) > 0) get_method_display_string(methods$der_thres, i18n)
+                     else i18n$t(extract_method_name_via(line))
     }
     return(sprintf(i18n$t("Inferior and superior first- (%s, %s) and second- (%s, %s) derivative thresholds were determined via the %s method."),
-                   nums[1], nums[2], nums[3], nums[4], i18n$t(method_name)))
+                   nums[1], nums[2], nums[3], nums[4], method_name))
   }
-  
+
   # "Outliers for this procedure were handled via X ('Y') method(s)."
   if (grepl("^Outliers for this procedure were handled via", line)) {
-    if (!is.null(methods$outlier) && length(methods$outlier) > 0) {
-      method_name <- get_method_display_string(methods$outlier, i18n)
-    } else {
-      method_name <- extract_method_name_via(line)
+    method_name <- info_codes_text(line, "outlier", i18n)
+    if (is.null(method_name)) {
+      method_name <- if (!is.null(methods$outlier) && length(methods$outlier) > 0) get_method_display_string(methods$outlier, i18n)
+                     else i18n$t(extract_method_name_via(line))
     }
-    return(sprintf(i18n$t("Outliers for this procedure were handled via %s method(s)."), i18n$t(method_name)))
+    return(sprintf(i18n$t("Outliers for this procedure were handled via %s method(s)."), method_name))
   }
   
   # "Outlier handling for this procedure was not carried out."
@@ -179,6 +187,60 @@ translate_info_line <- function(line, i18n, methods = NULL) {
   if (grepl("^Following peak picking and removal", line)) {
     nums <- extract_numbers(line)
     return(sprintf(i18n$t("Following peak picking and removal, a total of %s peaks were detected:"), nums[1]))
+  }
+
+  # "Peak heights, S/N ratios and areas used by the filters were measured from the peak's own baseline (...)."
+  if (grepl("^Peak heights, S/N ratios and areas used by the filters were measured", line)) {
+    return(i18n$t("Peak heights, S/N ratios and areas used by the filters were measured from the baseline of the peak's group of fused peaks (for a baseline-resolved peak, its own baseline)."))
+  }
+
+  # "The height (and S/N ratio) of X peaks and the area of Y peaks are not above the baseline they are measured from, ..."
+  if (grepl("^The height \\(and S/N ratio\\) of [0-9]+ peaks and the area of [0-9]+ peaks", line)) {
+    nums <- extract_numbers(line)
+    return(sprintf(i18n$t("The height (and S/N ratio) of %s peaks and the area of %s peaks are not above the baseline they are measured from, so they could not be measured and are left empty (NA); the height, S/N and area filters never remove a peak for such a value."), nums[1], nums[2]))
+  }
+
+  # "S/N ratios were calculated as 2H/h (...). The noise h of X is ... over stretches of Y points without peaks (number of stretches: Z)."
+  if (grepl("^S/N ratios were calculated as 2H/h", line)) {
+    nums <- extract_numbers(sub("^S/N ratios were calculated as 2H/h", "", line))
+    if (grepl(" is one recording step of the unsmoothed signal", line, fixed = TRUE))
+      return(sprintf(i18n$t("S/N ratios were calculated as 2H/h (H: peak height; h: noise). The noise h of %s is one recording step of the unsmoothed signal, which is flat over most stretches of %s points without peaks (number of stretches: %s)."), nums[1], nums[2], nums[3]))
+    return(sprintf(i18n$t("S/N ratios were calculated as 2H/h (H: peak height; h: noise). The noise h of %s is the median peak-to-peak range of the unsmoothed signal around a straight line, over stretches of %s points without peaks (number of stretches: %s)."), nums[1], nums[2], nums[3]))
+  }
+
+  # "The noise h rests on only N stretch(es) of signal without peaks, so the S/N ratios are uncertain."
+  if (grepl("^The noise h rests on only [0-9]+ stretch", line)) {
+    nums <- extract_numbers(line)
+    return(sprintf(i18n$t("The noise h rests on only %s stretch(es) of signal without peaks, so the S/N ratios are uncertain."), nums[1]))
+  }
+
+  # "N peak candidates whose top does not rise above the straight line between their own start and end (...) were merged ... or removed."
+  if (grepl("^[0-9]+ peak candidates whose top does not rise above the straight line", line)) {
+    nums <- extract_numbers(line)
+    return(sprintf(i18n$t("%s peak candidates whose top does not rise above the straight line between their own start and end (no real peaks: e.g. a bump without a dent between it and its neighbouring peak, or noise on the flank of a peak) were merged into their neighbouring peak or removed."), nums[1]))
+  }
+
+  # "Peaks removed because their top lies below zero signal and their height is not above the noise: N (at retention times a, b). If the baseline lies below zero, apply a baseline correction."
+  m <- regmatches(line, regexec("^Peaks removed because their top lies below zero signal and their height is not above the noise: ([0-9]+) \\(at retention times (.*)\\)\\. If the baseline", line))[[1]]
+  if (length(m) == 3) {
+    return(sprintf(i18n$t("Peaks removed because their top lies below zero signal and their height is not above the noise: %s (at retention times %s). If the baseline lies below zero, apply a baseline correction."), m[2], m[3]))
+  }
+
+  # "The noise of the chromatogram could not be estimated (...), so the S/N ratios are left empty (NA) and the S/N filter is not applied."
+  if (grepl("^The noise of the chromatogram could not be estimated", line)) {
+    return(i18n$t("The noise of the chromatogram could not be estimated (no stretch of at least 10 points without peaks, or no noise there), so the S/N ratios are left empty (NA) and the S/N filter is not applied."))
+  }
+
+  # "The inflection points of X round peaks were not found, so their width and area could not be measured ..."
+  if (grepl("^The inflection points of [0-9]+ round peaks were not found", line)) {
+    nums <- extract_numbers(line)
+    return(sprintf(i18n$t("The inflection points of %s round peaks were not found, so their width and area could not be measured and are left empty (NA); the width and area filters never remove such a peak."), nums[1]))
+  }
+
+  # "Peaks removed because their start or end could not be found: N (at retention times a, b)."
+  m <- regmatches(line, regexec("^Peaks removed because their start or end could not be found: ([0-9]+) \\(at retention times (.*)\\)\\.$", line))[[1]]
+  if (length(m) == 3) {
+    return(sprintf(i18n$t("Peaks removed because their start or end could not be found: %s (at retention times %s)."), m[2], m[3]))
   }
   
   # "X baseline-resolved peaks."
@@ -265,7 +327,55 @@ translate_info_line <- function(line, i18n, methods = NULL) {
     }
     return(sprintf(i18n$t("%s was selected as the peak skimming method."), i18n$t(method_name)))
   }
-  
+
+  # "X could not be fitted for N peak pair(s) (apex retention times a/b; c/d); a Perpendicular Drop was used for these pairs instead." (chrom_skim)
+  skim_fail_rx <- "^(.+) could not be fitted for ([0-9]+) peak pair\\(s\\) \\(apex retention times (.+)\\); a Perpendicular Drop was used for these pairs instead\\.$"
+  if (grepl(skim_fail_rx, line)) {
+    return(sprintf(i18n$t("%s could not be fitted for %s peak pair(s) (apex retention times %s); a Perpendicular Drop was used for these pairs instead."),
+                   i18n$t(sub(skim_fail_rx, "\\1", line)), sub(skim_fail_rx, "\\2", line), sub(skim_fail_rx, "\\3", line)))
+  }
+
+  # "N group(s) of more than 5 fused peaks could not be deconvolved (...): 6 peaks at retention times a-b; ..." (chrom_icf)
+  icf_limit_rx <- "^([0-9]+) group\\(s\\) of more than 5 fused peaks could not be deconvolved \\(the limit is 5 peaks per group\\) and were integrated without models: (.+)\\.$"
+  if (grepl(icf_limit_rx, line)) {
+    item_rx <- "^([0-9]+) peaks at retention times (.+)-([^-]+)$"
+    items <- strsplit(sub(icf_limit_rx, "\\2", line), "; ", fixed = TRUE)[[1]]
+    items <- vapply(items, function(it) if (grepl(item_rx, it)) sprintf(i18n$t("%1$s peaks at retention times %2$s-%3$s"), sub(item_rx, "\\1", it),
+                                                                       sub(item_rx, "\\2", it), sub(item_rx, "\\3", it)) else it, character(1), USE.NAMES = FALSE)
+    return(sprintf(i18n$t("%s group(s) of more than 5 fused peaks could not be deconvolved (the limit is 5 peaks per group) and were integrated without models: %s."),
+                   sub(icf_limit_rx, "\\1", line), paste(items, collapse = "; ")))
+  }
+
+  # "N peak group(s) had no plausible model fit (...) and were integrated by Perpendicular Drop: 2 peaks at retention times a-b; 1 peak at ..." (chrom_icf)
+  icf_nofit_rx <- "^([0-9]+) peak group\\(s\\) had no plausible model fit \\(a modelled peak had its maximum outside the peak or less than a tenth of its area\\) and were integrated by Perpendicular Drop: (.+)\\.$"
+  if (grepl(icf_nofit_rx, line)) {
+    item_rx <- "^([0-9]+) peaks at retention times (.+)-([^-]+)$"
+    item1_rx <- "^(1) peak at retention times (.+)-([^-]+)$"
+    items <- strsplit(sub(icf_nofit_rx, "\\2", line), "; ", fixed = TRUE)[[1]]
+    items <- vapply(items, function(it) {
+      if (grepl(item_rx, it)) sprintf(i18n$t("%1$s peaks at retention times %2$s-%3$s"), sub(item_rx, "\\1", it), sub(item_rx, "\\2", it), sub(item_rx, "\\3", it))
+      else if (grepl(item1_rx, it)) sprintf(i18n$t("%1$s peak at retention times %2$s-%3$s"), sub(item1_rx, "\\1", it), sub(item1_rx, "\\2", it), sub(item1_rx, "\\3", it))
+      else it
+    }, character(1), USE.NAMES = FALSE)
+    return(sprintf(i18n$t("%s peak group(s) had no plausible model fit (a modelled peak had its maximum outside the peak or less than a tenth of its area) and were integrated by Perpendicular Drop: %s."),
+                   sub(icf_nofit_rx, "\\1", line), paste(items, collapse = "; ")))
+  }
+
+  # "N peak group(s) were not selected for deconvolution and were integrated without models: 2 peaks at retention times a-b; ..." (chrom_icf(peaks = ))
+  icf_unsel_rx <- "^([0-9]+) peak group\\(s\\) were not selected for deconvolution and were integrated without models: (.+)\\.$"
+  if (grepl(icf_unsel_rx, line)) {
+    item_rx <- "^([0-9]+) peaks at retention times (.+)-([^-]+)$"
+    item1_rx <- "^(1) peak at retention times (.+)-([^-]+)$"
+    items <- strsplit(sub(icf_unsel_rx, "\\2", line), "; ", fixed = TRUE)[[1]]
+    items <- vapply(items, function(it) {
+      if (grepl(item_rx, it)) sprintf(i18n$t("%1$s peaks at retention times %2$s-%3$s"), sub(item_rx, "\\1", it), sub(item_rx, "\\2", it), sub(item_rx, "\\3", it))
+      else if (grepl(item1_rx, it)) sprintf(i18n$t("%1$s peak at retention times %2$s-%3$s"), sub(item1_rx, "\\1", it), sub(item1_rx, "\\2", it), sub(item1_rx, "\\3", it))
+      else it
+    }, character(1), USE.NAMES = FALSE)
+    return(sprintf(i18n$t("%s peak group(s) were not selected for deconvolution and were integrated without models: %s."),
+                   sub(icf_unsel_rx, "\\1", line), paste(items, collapse = "; ")))
+  }
+
   # "The following Non-Linear Least-Squares Curve Fitting model(s) was/were applied: X ('Y')."
   if (grepl("^The following Non-Linear Least-Squares Curve Fitting model", line)) {
     if (!is.null(methods$icf) && length(methods$icf) > 0) {
@@ -299,10 +409,16 @@ translate_info_line <- function(line, i18n, methods = NULL) {
   # "The Skim-Valley Ratio ('skim') and Dyson (Parent-to-Child Peak Ratio; 'dyson') criteria were set at X and Y, respectively."
   if (grepl("^The Skim-Valley Ratio", line)) {
     nums <- extract_numbers(line)
+    # (an empty criterion is written as NA; keep the two values in their places)
+    vals <- regmatches(line, regexec("were set at (.+) and (.+), respectively\\.$", line))[[1]]
+    if (length(vals) == 3) nums <- vals[2:3]
     # Remove code references in parentheses for cleaner output
     return(sprintf(i18n$t("The Skim-Valley Ratio and Dyson (Parent-to-Child Peak Ratio) criteria were set at %s and %s, respectively."),
                    nums[1], nums[2]))
   }
+
+  # "An empty (NA) skim criterion was not applied." (chrom_skim)
+  if (line == "An empty (NA) skim criterion was not applied.") return(i18n$t(line))
   
   # "Peaks were integrated using the Trapezoidal Rule."
   if (grepl("^Peaks were integrated using the Trapezoidal Rule", line)) {
@@ -323,6 +439,12 @@ translate_info_line <- function(line, i18n, methods = NULL) {
     }
   }
   
+  # "Dead time was not determined/provided." (checked first: it does not
+  # start like the lines below)
+  if (grepl("^Dead time was not determined", line)) {
+    return(i18n$t("Dead time was not determined/provided."))
+  }
+
   # "Dead time was equal to the retention time of peak X (Y min)." / "Dead time was equal to X min."
   if (grepl("^Dead time was equal to", line)) {
     if (grepl("retention time of peak", line)) {
@@ -404,6 +526,16 @@ translate_info_line <- function(line, i18n, methods = NULL) {
   # CHROM_RES patterns
   # ============================================================
   
+  # "No USP tangent width (NA) for peak(s) 3, 5 (no inflection point on one side); 7 (tangents that do not meet the baseline)." (chrom_tplate, chrom_res)
+  tan_na_rx <- "^No USP tangent width \\(NA\\) for peak\\(s\\) (.+)\\.$"
+  if (grepl(tan_na_rx, line)) {
+    item_rx <- "^(.+) \\((no inflection point on one side|tangents that do not meet the baseline)\\)$"
+    items <- strsplit(sub(tan_na_rx, "\\1", line), "; ", fixed = TRUE)[[1]]
+    items <- vapply(items, function(it) if (grepl(item_rx, it)) paste0(sub(item_rx, "\\1", it), " (", i18n$t(sub(item_rx, "\\2", it)), ")") else it,
+                    character(1), USE.NAMES = FALSE)
+    return(sprintf(i18n$t("No USP tangent width (NA) for peak(s) %s."), paste(items, collapse = "; ")))
+  }
+
   # "Resolution was calculated via the X ('Y') methods."
   if (grepl("^Resolution was calculated via the", line)) {
     if (!is.null(methods$resolution) && length(methods$resolution) > 0) {
@@ -481,7 +613,7 @@ translate_info_line <- function(line, i18n, methods = NULL) {
     
     if (grepl("single component", line)) {
       if (!is.null(methods$visc_solvents) && length(methods$visc_solvents) > 0) {
-        comp_name <- i18n$t(methods$visc_solvents[1])
+        comp_name <- translate_once(methods$visc_solvents[1], i18n)
       } else {
         comp_name <- extract_component_name(line)
       }
@@ -489,7 +621,7 @@ translate_info_line <- function(line, i18n, methods = NULL) {
                      comp_name, temp))
     } else {
       if (!is.null(methods$visc_solvents) && length(methods$visc_solvents) > 0) {
-        comp_translated <- paste(sapply(methods$visc_solvents, function(c) i18n$t(c)), collapse = ", ")
+        comp_translated <- paste(translate_once(methods$visc_solvents, i18n), collapse = ", ")
       } else {
         codes <- extract_all_method_codes(line)
         comp_translated <- paste(codes, collapse = ", ")
@@ -534,7 +666,7 @@ translate_info_line <- function(line, i18n, methods = NULL) {
     
     # Get component names from input or extract from line
     if (!is.null(methods$visc_solvents) && length(methods$visc_solvents) > 0) {
-      comp_names <- paste(sapply(methods$visc_solvents, function(c) i18n$t(c)), collapse = ", ")
+      comp_names <- paste(translate_once(methods$visc_solvents, i18n), collapse = ", ")
       num_components <- length(methods$visc_solvents)
     } else {
       comp_part <- sub(".*specified for\\s+", "", line)
@@ -564,10 +696,44 @@ translate_info_line <- function(line, i18n, methods = NULL) {
 # Helper extraction functions (simplified - just extract codes/numbers)
 # ============================================================
 
-#' Extract all numbers from a string
+#' Extract all numbers from a string (a number in e-notation, e.g. 1e+05, is
+#' kept whole and written out in full: 100000)
 extract_numbers <- function(text) {
-  nums <- regmatches(text, gregexpr("-?[0-9]+\\.?[0-9]*", text))[[1]]
+  nums <- regmatches(text, gregexpr("-?[0-9]+\\.?[0-9]*([eE][-+]?[0-9]+)?", text))[[1]]
+  # e-notation is kept whole; it is written out in full (1e+05 -> 100000)
+  # unless that would give a long run of zeros (tiny or huge numbers)
+  sci <- which(grepl("[eE]", nums))
+  for (i in sci) {
+    x <- as.numeric(nums[i])
+    if (is.finite(x) && (x == 0 || (abs(x) >= 1e-6 && abs(x) < 1e15))) {
+      nums[i] <- format(x, scientific = FALSE, digits = 15, trim = TRUE)
+    }
+  }
   return(nums)
+}
+
+# Names of the methods lcqc writes in its information text as ('code'), by
+# kind of method; the names are translation keys (those of the dropdowns of
+# the tabs, or of the sentence where a dropdown name would not read well)
+info_method_names <- list(
+  baseline = c(als = "Iterative Asymmetric Least Squares (ALS)", chang = "Chang's method",
+               isrea = "Iterative Smoothing-Splines with Root Error Adjustment (ISREA)",
+               poly = "Modified Polynomial Fit (ModPolyFit)"),
+  smooth = c(rect = "Rectangular", tri = "Triangular", sg_quad = "Savitzky-Golay (Quadratic)",
+             sg_quart = "Savitzky-Golay (Quartic)"),
+  amp = c(quant = "Simple Quantiles", diff = "Relative Differences", zscore = "Z-scores"),
+  der = c(ncore = "noise-core", zscore = "z-score", vaz = "Vaz et al. (2016)"),
+  outlier = c(all = "inter-quartile range, quantile, and standard deviation", iqr = "inter-quartile range",
+              quant = "quantile", sd = "standard deviation")
+)
+
+# The translated names of the methods coded in 'line' as ('code'), joined by
+# ', '; NULL when the line holds no code or one that is not known
+info_codes_text <- function(line, kind, i18n) {
+  codes <- extract_all_method_codes(line)
+  nm <- unname(info_method_names[[kind]][codes])
+  if (!length(codes) || anyNA(nm)) return(NULL)
+  paste(vapply(nm, function(x) as.character(i18n$t(x)), character(1)), collapse = ", ")
 }
 
 #' Extract method code from parentheses like ('code')
@@ -667,15 +833,45 @@ get_method_display_string <- function(method_names, i18n, for_sentence = NULL) {
     return(i18n$t("all available methods"))
   }
   
-  # Translate each method name and join with comma
-  # Check if already translated (contains Cyrillic or Turkish characters)
-  # If so, return as-is to avoid double-translation warnings
-  translated <- sapply(method_names, function(m) {
-    if (grepl("[А-яёЁ]|[ğşıöüĞŞİÖÜç]", m, perl = TRUE)) {
-      m  # Already translated, return as-is
-    } else {
-      i18n$t(m)  # Translate English key
-    }
-  }, USE.NAMES = FALSE)
-  paste(translated, collapse = ", ")
+  # Translate each method name and join with comma (names that are already
+  # translated, e.g. 'Avrupa Farmakopesi (EP)', are kept as they are)
+  paste(translate_once(method_names, i18n), collapse = ", ")
+}
+
+#' @title Translate names only once
+#' @description Names taken from the app's (already translated) choices, e.g.
+#' the solvents of tab 8 or the selected methods, are kept as they are; only
+#' English keys of the dictionary are translated. Translating a translated
+#' name again would give a "translation does not exist" warning.
+#' @param x Character vector of names.
+#' @param i18n Translator object.
+#' @return Character vector of names in the current language.
+translate_once <- function(x, i18n) {
+  keys <- tryCatch(rownames(i18n$get_translations()), error = function(e) NULL)
+  vapply(as.character(x), function(m) {
+    if (is.null(keys) || m %in% keys) i18n$t(m) else m
+  }, character(1), USE.NAMES = FALSE)
+}
+
+#' @title Information line about manually excluded peaks
+#' @description The line added to the 'information' of an integration or
+#' deconvolution whose results leave out the peaks excluded with Manual Peak
+#' Filtering. It is written to the export (in English, like the rest of the
+#' information); the app's Summary shows its own, translated note instead (see
+#' strip_excluded_info).
+#' @param excl The IDs of the excluded peaks
+#' @return A character string
+#' @keywords internal
+excluded_info_line <- function(excl) {
+  paste0("Peaks excluded manually (included in the counts above, left out of the results): ",
+         paste(sort(unique(excl)), collapse = ", "), ".")
+}
+
+#' @title Remove the excluded-peaks line from an information text
+#' @param info_text An information text that may end with excluded_info_line()
+#' @return The text without that line
+#' @keywords internal
+strip_excluded_info <- function(info_text) {
+  if (is.null(info_text)) return(info_text)
+  gsub("\n?Peaks excluded manually \\(included in the counts above, left out of the results\\): [0-9, ]+\\.", "", info_text)
 }

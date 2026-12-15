@@ -2,7 +2,12 @@
 # - renders with few and with many peaks (the results table continues on the following pages);
 # - renders when peaks have no plate number or no symmetry result (missing values);
 # - adds the TPA plots when they exist and warns (without failing) when they do not;
-# - writes nothing into the package folder and leaves no half-written file behind.
+# - writes nothing into the package folder and leaves no half-written file behind;
+# - prints empty text fields and unnamed peaks cleanly, and fits Russian labels on the page;
+# - in the app, Visual Select always rewrites the names/concentrations and names may contain commas;
+# - stays readable with all seven metrics and their specifications (the specification then goes below the observed values);
+# - in the app, USP alone is ticked by default and any number of plate metrics can be ticked;
+# - in the app, a specification may contain a thousands separator, and a loaded specification is kept.
 # Bundled data only.
 
 rep_q <- function(expr) suppressWarnings(suppressMessages({ out <- NULL; invisible(utils::capture.output(out <- expr)); out }))
@@ -29,8 +34,8 @@ rep_inputs <- local({
       resolved <- pe$peak[pe$group %in% names(tb)[tb == 1]]
       ints <- rep_q(chrom_skim(det))
       cache <<- list(
-        resolved = resolved, plot = ints$plot,
-        tpl = rep_q(chrom_tplate(det, method = c("EP", "AH", "S5", "EMG"), pa = ints$integ_res$pa, len = 250, dp = 5, t0 = 1, t0_mode = "manual")),
+        resolved = resolved, plot = ints$plot, det = det,
+        tpl = rep_q(chrom_tplate(det, method = c("USP", "EP", "AH", "S5", "EMG"), pa = ints$integ_res$pa, len = 250, dp = 5, t0 = 1, t0_mode = "manual")),
         asym = rep_q(chrom_asym(det, method = c("As", "Tf", "tpa"), which_peaks = resolved)),
         asym_notpa = rep_q(chrom_asym(det, method = c("As", "Tf"), which_peaks = resolved)),
         perf = rep_q(chrom_addmets(t0 = 1, len = 250, flow = 1, id = 4.6, deltap = 126, visc = 0.9, dp = 5)))
@@ -128,4 +133,372 @@ test_that("the report language follows the template label, and wrong input gives
   expect_error(rep_render(tpl = I$tpl, cplot = 1, expath = d), "ggplot2")
   expect_error(rep_q(lcqc_render(tpl = I$tpl, cplot = I$plot, tpars = rep_tpars, expath = file.path(d, "no_such_folder"))), "does not exist")
   expect_length(list.files(d), 0)                              #no half-written report is left behind
+})
+
+test_that("empty text fields, unnamed peaks and missing concentrations print cleanly, also in a folder with '%'", {
+  skip_on_cran(); skip_if_not(capabilities("cairo"), "no cairo PDF device")
+  I <- rep_inputs(); skip_if(length(I$resolved) < 3, "too few resolved peaks")
+  pk <- utils::head(I$resolved, 3)
+  d <- file.path(tempfile("rep_"), "QC 100% reports"); dir.create(d, recursive = TRUE)
+  f <- rep_q(lcqc_render(tpl = I$tpl, cplot = I$plot, mets = c("EP", "AH"), which_pks = pk, expath = d, add_pnums = FALSE,
+                         pnms = c("1,2-Dichlorobenzene", "", NA), pconcs = c(250, NA, ""), tpars = list(unitc = "ppm")))
+  expect_true(file.exists(f)); expect_identical(list.files(d), basename(f))
+  skip_if_not_installed("pdftools")
+  tx <- gsub("[[:space:]]+", " ", rep_text(f)[1])
+  expect_match(tx, "1,2-Dichlorobenzene", fixed = TRUE); expect_match(tx, "250 ppm", fixed = TRUE)
+  expect_match(tx, paste("Peak", pk[2]), fixed = TRUE); expect_match(tx, paste("Peak", pk[3]), fixed = TRUE)
+  expect_false(any(vapply(c("NA ppm", "?", "Operator:", "shipped in", "Document Number"), grepl, logical(1), x = tx, fixed = TRUE)))
+  expect_match(tx, "Serial Number: \u2013", fixed = TRUE)
+  #no usable metric: a classed error; a damaged logo: a classed warning and a report without it
+  expect_error(rep_render(tpl = I$tpl, cplot = I$plot, which_pks = pk, mets = character(0)), class = "lcqc_report_no_metrics")
+  expect_error(rep_render(tpl = I$tpl, cplot = I$plot, which_pks = pk, mets = "Tf"), class = "lcqc_report_no_metrics")
+  bad <- tempfile(fileext = ".png"); writeBin(as.raw(1:200), bad); w <- NULL
+  f2 <- withCallingHandlers(suppressMessages({ invisible(utils::capture.output(out <- lcqc_render(tpl = I$tpl, cplot = I$plot, which_pks = pk, expath = d, clogo = bad))); out }),
+                            lcqc_report_bad_logo = function(c) { w <<- c; invokeRestart("muffleWarning") })
+  expect_s3_class(w, "lcqc_report_bad_logo"); expect_true(file.exists(f2))
+})
+
+test_that("the Quarto engine renders without a specification, and shows fields not given as a dash", {
+  skip_on_cran(); skip_unless_full_tests()
+  for (p in c("quarto", "flextable", "tibble", "knitr", "glue", "ggpubr", "fs", "magick", "pdftools")) skip_if_not_installed(p)
+  skip_if(is.null(tryCatch(quarto::quarto_path(), error = function(e) NULL)), "Quarto is not installed")
+  I <- rep_inputs(); skip_if(length(I$resolved) < 2, "too few resolved peaks")
+  d <- tempfile("rep_"); dir.create(d)
+  f <- rep_q(lcqc_render(tpl = I$tpl, cplot = I$plot, mets = c("EP", "AH"), which_pks = utils::head(I$resolved, 2), expath = d,
+                         engine = "quarto", spec = list(), tpars = list(sn = "SN-0001", oper = "", dnum = NA, tform = "default")))
+  expect_true(file.exists(f))
+  tx <- gsub("[[:space:]]+", " ", paste(rep_text(f), collapse = " "))
+  expect_match(tx, "Serial Number: SN-0001", fixed = TRUE); expect_match(tx, "Part Number: \u2013", fixed = TRUE)
+  expect_false(any(vapply(c("Specification", "Operator:", "shipped in", "Document Number", "(v/v)"), grepl, logical(1), x = tx, fixed = TRUE)))
+})
+
+test_that("the Quarto engine puts the specification of all seven metrics below the observed values, and keeps two metrics side by side", {
+  skip_on_cran(); skip_unless_full_tests()
+  for (p in c("quarto", "flextable", "tibble", "knitr", "glue", "ggpubr", "fs", "magick", "pdftools")) skip_if_not_installed(p)
+  skip_if(is.null(tryCatch(quarto::quarto_path(), error = function(e) NULL)), "Quarto is not installed")
+  I <- rep_inputs(); skip_if(length(I$resolved) < 2, "too few resolved peaks")
+  pk <- utils::head(I$resolved, 4)
+  spec7 <- list(USP = ">10000", EP = ">10000", AH = ">10000", S5 = ">10000", EMG = ">10000", As = "0.8-1.2", Tf = "0.8-1.2")
+  qr <- function(mets, spec) {
+    d <- tempfile("rep_"); dir.create(d)
+    f <- rep_q(lcqc_render(tpl = I$tpl, cplot = I$plot, sym = I$asym, mets = mets, which_pks = pk, expath = d, engine = "quarto",
+                           spec = spec, tpars = list(sn = "SN-0001", tform = "default"), addpars = list(replabel = "HPLC_QC_REPORT_1_en", nametag = "Peak")))
+    expect_true(file.exists(f)); expect_equal(pdftools::pdf_info(f)$pages, 1)
+    pdftools::pdf_data(f)[[1]]
+  }
+  p <- qr(names(spec7), lapply(spec7, rep, length(pk)))
+  y <- p$y[p$text == "Specification"]; expect_length(y, 1)                     #a last row, not a heading over a second table
+  expect_equal(sum(abs(p$y - y) < 3 & p$text == ">10000"), 5); expect_equal(sum(abs(p$y - y) < 3 & p$text == "0.8-1.2"), 2)
+  p <- qr(c("EP", "AH"), lapply(spec7[c("EP", "AH")], rep, length(pk)))
+  y <- p$y[p$text == "Specification"]; expect_length(y, 1)                     #the heading of the table next to the observed values
+  expect_equal(sum(abs(p$y - y) < 3 & p$text == ">10000"), 0)
+})
+
+test_that("Russian labels fit the page: TPA subtitles wrap and the column-metric headings do not overlap", {
+  skip_on_cran(); skip_if_not(capabilities("cairo"), "no cairo PDF device"); skip_if_not_installed("pdftools")
+  I <- rep_inputs(); skip_if(!length(I$asym$plots), "no TPA plots")
+  tail_ru <- "\u0425\u0432\u043e\u0441\u0442\u043e\u0432\u0430\u043d\u0438\u0435"
+  ap <- list(replabel = "HPLC_QC_REPORT_1_ru", nametag = "Peak",
+             tpa_labs = c(resid = "\u0421\u0443\u043c\u043c\u0430 \u0430\u0431\u0441\u043e\u043b\u044e\u0442\u043d\u044b\u0445 \u043e\u0441\u0442\u0430\u0442\u043a\u043e\u0432",
+                          front = "\u0424\u0440\u043e\u043d\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435", tail = tail_ru,
+                          gauss = "G", abs_resid = "R", peak = "P", x = "t", y = "S"),
+             extmets_labels = list(`Linear Velocity` = "\u041b\u0438\u043d\u0435\u0439\u043d\u0430\u044f \u0441\u043a\u043e\u0440\u043e\u0441\u0442\u044c",
+                                   `Packing Porosity` = "\u041f\u043e\u0440\u0438\u0441\u0442\u043e\u0441\u0442\u044c \u043d\u0430\u0441\u0430\u0434\u043a\u0438",
+                                   `Flow Resistance` = "\u0421\u043e\u043f\u0440\u043e\u0442\u0438\u0432\u043b\u0435\u043d\u0438\u0435 \u043f\u043e\u0442\u043e\u043a\u0443",
+                                   Permeability = "\u041f\u0440\u043e\u043d\u0438\u0446\u0430\u0435\u043c\u043e\u0441\u0442\u044c"))
+  f <- rep_render(tpl = I$tpl, cplot = I$plot, sym = I$asym, ext = I$perf, which_pks = I$resolved, mets = c("EP", "AH"), add_tpa = TRUE, addpars = ap)
+  pd <- pdftools::pdf_data(f); pw <- pdftools::pdf_pagesize(f)$width[1]
+  for (p in pd) expect_true(all(p$x + p$width <= pw - 20))         #nothing runs off the page
+  #every TPA subtitle ends with its tailing value
+  tx <- paste(rep_text(f)[-1], collapse = " ")
+  n_all <- lengths(regmatches(tx, gregexpr(tail_ru, tx, fixed = TRUE)))
+  expect_gt(n_all, 0); expect_equal(lengths(regmatches(tx, gregexpr(paste0(tail_ru, ": [0-9.]+ %"), tx))), n_all)
+  #no two words on the same line of the first page overlap
+  p1 <- pd[[1]]; ov <- 0
+  for (i in seq_len(nrow(p1))) {
+    k <- which(seq_len(nrow(p1)) > i & abs(p1$y - p1$y[i]) < 3 & p1$x < p1$x[i] + p1$width[i] - 1 & p1$x[i] < p1$x + p1$width - 1)
+    ov <- ov + length(k)
+  }
+  expect_equal(ov, 0)
+})
+
+#Words of a PDF page (pdftools::pdf_data) that overlap another word on the same line
+rep_overlaps <- function(p) {
+  ov <- 0
+  for (i in seq_len(nrow(p))) {
+    k <- which(seq_len(nrow(p)) > i & abs(p$y - p$y[i]) < 3 & p$x < p$x[i] + p$width[i] - 1 & p$x[i] < p$x + p$width - 1)
+    ov <- ov + length(k)
+  }
+  ov
+}
+
+rep_all7 <- c("USP", "EP", "AH", "S5", "EMG", "As", "Tf")
+rep_spec7 <- list(USP = ">10000", EP = ">10000", AH = ">10000", S5 = ">10000", EMG = ">10000", As = "0.8-1.2", Tf = "0.8-1.2")
+rep_long <- c("1,2-Dichlorobenzene-d4 (internal standard)", "2,4,6-Trichlorophenol methyl ether", "Benzo[a]pyrene-d12 surrogate standard",
+              "Dibenz[a,h]anthracene", "4-Hydroxy-3-methoxybenzaldehyde", "Ethyl 4-hydroxybenzoate", "N,N-Dimethylformamide")
+
+test_that("all seven metrics with their specifications stay readable: the specification goes below the observed values, in EN/RU/TR", {
+  skip_on_cran(); skip_if_not(capabilities("cairo"), "no cairo PDF device")
+  I <- rep_inputs(); skip_if(length(I$resolved) < 2 || length(I$resolved) > length(rep_long), "unexpected number of resolved peaks")
+  #The layout decision: side by side while every column fits at a readable size, else below (a last row when every
+  #peak has the same specification, else a table of its own)
+  grDevices::pdf(NULL); dv <- grDevices::dev.cur(); on.exit(grDevices::dev.off(dv), add = TRUE)
+  hd <- function(m) if (m %in% c("USP", "EP", "AH", "S5", "EMG")) bquote(italic(N)~"("*.(m)*")") else bquote(italic(.(m)))
+  lay <- function(mets, spec, nm = c("4 : Uracil", "5 : Toluene"), fs = 10) {
+    obs <- cbind(nm, matrix("11,177", length(nm), length(mets)))
+    sp <- if (length(spec)) do.call(cbind, lapply(spec, rep_len, length(nm)))
+    all <- if (length(spec)) do.call(cbind, lapply(mets, function(m) if (m %in% names(spec)) rep_len(spec[[m]], length(nm)) else rep("\u2013", length(nm))))
+    lcqc:::.rpt_results_layout(obs, c(list("Peak"), lapply(mets, hd)), sp, lapply(names(spec), hd), spec_all = all, width = 7.325, fontsize = fs)
+  }
+  l <- lay(c("EP", "AH"), rep_spec7[c("EP", "AH")]); expect_identical(l$mode, "side"); expect_equal(l$size, 10)        #as before
+  l <- lay(c("EP", "AH", "Tf", "As"), rep_spec7[c("EP", "AH", "Tf", "As")]); expect_identical(l$mode, "side"); expect_equal(l$size, 10)
+  l <- lay("USP", list()); expect_identical(l$mode, "side"); expect_equal(l$size, 10)                                    #the default report
+  l <- lay(rep_all7, rep_spec7); expect_identical(l$mode, "foot"); expect_equal(l$size, 10)
+  expect_identical(l$foot[1, ], c("Specification", unlist(rep_spec7, use.names = FALSE)))
+  l <- lay(rep_all7, rep_spec7[c("USP", "EP", "AH", "S5", "Tf")], nm = rep_long[1:2]); expect_identical(l$mode, "foot")
+  expect_identical(l$foot[1, ], c("Specification", rep(">10000", 4), rep("\u2013", 2), "0.8-1.2"))                         #a dash: no specification
+  l <- lay(rep_all7, c(list(USP = c(">9000", ">10000")), rep_spec7[-1])); expect_identical(l$mode, "below"); expect_equal(nrow(l$body_spec), 2)
+  l <- lay(rep_all7, rep_spec7, fs = 36); expect_identical(l$mode, "foot"); expect_gte(l$size, 8)
+  #fewer specifications never give a smaller table: side by side only while it is as large as with the last row
+  l <- lay(rep_all7, rep_spec7[c("USP", "As")], nm = rep_long[1:4]); expect_identical(l$mode, "foot"); expect_equal(l$size, 10)
+  l <- lay(c("EP", "AH"), rep_spec7[c("EP", "AH")], fs = 36); expect_identical(l$mode, "side")                         #large fonts as before
+  #a space typed after a comma does not make a specification differ by peak
+  sp <- c(list(USP = c(">10000", rep(" >10000 ", length(I$resolved) - 1))), rep_spec7[-1])
+  f <- rep_render(tpl = I$tpl, cplot = I$plot, sym = I$asym, which_pks = I$resolved, mets = rep_all7, spec = sp)
+  skip_if_not_installed("pdftools")
+  p <- pdftools::pdf_data(f)[[1]]; y <- p$y[p$text == "Specification"]; expect_length(y, 1)
+  expect_equal(sum(abs(p$y - y) < 3 & p$text == ">10000"), 5)
+  #The reports: one page with every value; the specification is the last row, on the line of its label
+  lab <- list(en = "Specification", ru = "\u0421\u043f\u0435\u0446\u0438\u0444\u0438\u043a\u0430\u0446\u0438\u044f", tr = "Spesifikasyon")
+  for (lang in names(lab)) {
+    f <- rep_render(tpl = I$tpl, cplot = I$plot, sym = I$asym, which_pks = I$resolved, pnms = rep_long[seq_along(I$resolved)], mets = rep_all7,
+                    spec = rep_spec7, addpars = list(replabel = paste0("HPLC_QC_REPORT_1_", lang), nametag = "Peak"))
+    expect_true(file.exists(f))
+    skip_if_not_installed("pdftools")
+    expect_equal(rep_pages(f), 1)
+    p <- pdftools::pdf_data(f)[[1]]; pw <- pdftools::pdf_pagesize(f)$width[1]
+    expect_true(all(p$x + p$width <= pw - 20)); expect_equal(rep_overlaps(p), 0)
+    for (m in c("(USP)", "(EP)", "(AH)", "(S5)", "(EMG)")) expect_true(any(grepl(m, p$text, fixed = TRUE)), info = paste(lang, m))
+    y <- p$y[p$text == lab[[lang]]]; expect_length(y, 1)
+    expect_equal(sum(abs(p$y - y) < 3 & p$text == ">10000"), 5, info = lang); expect_equal(sum(abs(p$y - y) < 3 & p$text == "0.8-1.2"), 2, info = lang)
+    expect_gte(min(p$height[p$text == ">10000"]), 7)                                                                     #not shrunk (about 7 pt high at 10 pt)
+  }
+  #Many peaks: the specification row stays with the last peaks, on the last page
+  n <- 40; tpl <- I$tpl; r <- tpl$results; r <- r[rep(seq_len(nrow(r)), length.out = n), ]; r$peak <- seq_len(n); rownames(r) <- NULL; tpl$results <- r
+  f <- rep_render(tpl = tpl, cplot = I$plot, pnms = paste0(rep_len(rep_long, n), " #", seq_len(n)), add_pnums = FALSE, mets = rep_all7[1:5],
+                  spec = rep_spec7[1:5])
+  skip_if_not_installed("pdftools")
+  tx <- rep_text(f); np <- length(tx)
+  expect_gt(np, 1); expect_match(tx[np], "Specification", fixed = TRUE); expect_match(tx[np], paste0("#", n), fixed = TRUE)
+  expect_false(any(grepl("Specification", tx[-np], fixed = TRUE)))
+})
+
+#The Report tab module with its utilities (without their source() lines), recording notifications and text updates
+rep_app_env <- function() {
+  skip_on_cran(); skip_if_not(capabilities("cairo"), "no cairo PDF device")
+  for (p in c("shiny", "shinyjs", "shinyhelper", "plotly", "DT", "ggplot2", "shinyFiles", "jsonlite", "pdftools")) skip_if_not_installed(p)
+  dir <- system.file("shiny-app", package = "lcqc"); skip_if(!nzchar(dir), "Shiny app files not found")
+  suppressWarnings(suppressPackageStartupMessages({ library(shiny); library(shinyjs); library(shinyhelper); library(plotly); library(DT); library(shinyFiles) }))
+  e <- new.env(parent = globalenv())
+  for (f in c("utils/tag_utils.R", "utils/messages.R", "utils/helper.R", "utils/input_help.R", "utils/range_badges.R", "utils/help_buttons.R",
+              "utils/empty_state.R", "utils/info_translator.R", "utils/peak_indices_badge.R", "utils/peak_picker_modal.R",
+              "server_modules/tab9_report_server.R")) {
+    code <- readLines(file.path(dir, f), warn = FALSE, encoding = "UTF-8")
+    suppressPackageStartupMessages(eval(parse(text = code[!grepl("^\\s*source\\(", code)], encoding = "UTF-8"), envir = e))
+  }
+  e$dir <- dir; e$notes <- character(0); e$upd <- list(); e$sel <- list()
+  e$showNotification <- function(ui, ..., type = "default") { e$notes <- c(e$notes, paste(as.character(ui), collapse = " ")); invisible("id") }
+  e$updateTextInput <- function(session, inputId, label = NULL, value = NULL, ...) { if (!is.null(value)) e$upd[[inputId]] <- value; invisible() }
+  e$updateSelectInput <- function(session, inputId, label = NULL, choices = NULL, selected = NULL, ...) { e$sel[[length(e$sel) + 1]] <- list(id = inputId, choices = choices); invisible() }
+  e$shinyDirChoose <- function(...) invisible()
+  e
+}
+
+test_that("Visual Select always rewrites the peak names and concentrations, and names may contain commas (app)", {
+  e <- rep_app_env(); dir <- e$dir
+  I <- rep_inputs(); det <- I$det
+  skip_if(length(I$resolved) < 3, "too few resolved peaks"); pk <- utils::head(I$resolved, 3)
+  sync <- shiny::reactiveValues(infile = shiny::reactiveValues(completed = TRUE),
+    peak_detection = shiny::reactiveValues(outputs = det, completed = TRUE, excluded_peaks = integer(0)),
+    integration = shiny::reactiveValues(outputs = list(plot = I$plot, integ_res = data.frame(peak = det$results$Peak_Extents$peak)), completed = TRUE),
+    deconvolution = shiny::reactiveValues(completed = FALSE), symmetry = shiny::reactiveValues(completed = FALSE),
+    metrics = shiny::reactiveValues(completed = TRUE, tplate_outputs = I$tpl))
+  d <- tempfile("rep_"); dir.create(d)
+  cfg <- jsonlite::read_json(file.path(dir, "config", "default_settings.json"))
+  expect_identical(cfg$rpr$tpars_oper, ""); expect_identical(cfg$rpr$tpars_sn, "")     #no example values printed as data
+  rep_q(shiny::testServer(e$report_server, args = list(sync = sync, config = cfg, i18n = list(t = function(x, ...) x)), {
+    l <- list(which_chart = "Peak Integration", peak_indices = "", pnms = "", pconcs = "", tpars_unitc = "ppm", add_addmets = FALSE,
+              add_tpa = FALSE, asprat = 0.4, asprat_tpa = 0.55, fontsize = 10, expath = d)
+    for (m in c("EP", "AH", "S5", "EMG", "As", "Tf")) { l[[paste0("metric_", m)]] <- m %in% c("EP", "AH"); l[[paste0("spec_", m)]] <- "" }
+    for (t in c("dnum", "oper", "sn", "pn", "desc", "bn", "mp", "sp", "bp", "flow", "temp", "inj")) l[[paste0("tpars_", t)]] <- ""
+    do.call(session$setInputs, l)
+    echo <- function() for (k in 1:5) { session$flushReact(); if (!length(e$upd)) break; u <- e$upd; e$upd <- list(); do.call(session$setInputs, u) }
+    n <- 0L
+    pick <- function(sel, nm, cc) {          #the picker dialog's values as its browser part sends them, then Apply
+      n <<- n + 1L; session$setInputs(visual_select_peaks = n)
+      v <- list(paste(sel, collapse = ","), paste(sprintf("%d=%s", sel, vapply(nm, utils::URLencode, "", reserved = TRUE)), collapse = ";"),
+                paste(sprintf("%d=%s", sel, cc), collapse = ";"), n)
+      names(v) <- c("picker_sel_report", "picker_names_report", "picker_concs_report", "picker_apply_report")
+      do.call(session$setInputs, v); echo()
+    }
+    pick(pk, c("Uracil", "1,2-Dichlorobenzene", ""), c("250", "", ""))
+    expect_identical(input$pnms, "Uracil; 1,2-Dichlorobenzene; "); expect_identical(input$pconcs, "250,,")
+    session$setInputs(generate_report = 1L); echo()
+    tx <- gsub("[[:space:]]+", " ", pdftools::pdf_text(list.files(d, full.names = TRUE)[1])[1])
+    expect_match(tx, "1,2-Dichlorobenzene", fixed = TRUE); expect_match(tx, paste("Peak", pk[3]), fixed = TRUE)
+    expect_false(any(grepl("does not match", e$notes)))
+    pick(rev(pk), c("", "", ""), c("", "", ""))                     #other peaks without names: the old ones are gone
+    expect_identical(input$pnms, ""); expect_identical(input$pconcs, "")
+    session$setInputs(pnms = "Uracil; Toluene; Anisole;", generate_report = 2L); echo()   #a separator after the last name
+    expect_false(any(grepl("does not match", e$notes)))
+    expect_identical(split_peak_names("Uracil, ", 1), "Uracil")                          #one peak: a comma typed after its name
+    expect_identical(split_peak_names("1,2-Dichlorobenzene,", 1), "1,2-Dichlorobenzene")
+    session$setInputs(which_chart = "Peak Deconvolution", generate_report = 3L)           #the right message for this chart
+    expect_match(utils::tail(e$notes, 1), "Deconvolution results are missing", fixed = TRUE)
+    sync$deconvolution$outputs <- list(modplot = list())
+    session$setInputs(generate_report = 4L)
+    expect_match(utils::tail(e$notes, 1), "chart is not available", fixed = TRUE)
+  }))
+})
+
+test_that("The chart choices keep English values in every language; text in the concentrations box does not end the session (app)", {
+  e <- rep_app_env()
+  I <- rep_inputs(); det <- I$det
+  sync <- shiny::reactiveValues(infile = shiny::reactiveValues(completed = TRUE),
+    peak_detection = shiny::reactiveValues(outputs = det, completed = TRUE, excluded_peaks = integer(0)),
+    integration = shiny::reactiveValues(outputs = list(plot = I$plot), completed = TRUE),
+    deconvolution = shiny::reactiveValues(completed = FALSE), symmetry = shiny::reactiveValues(completed = FALSE),
+    metrics = shiny::reactiveValues(completed = TRUE, tplate_outputs = I$tpl))
+  cfg <- jsonlite::read_json(file.path(e$dir, "config", "default_settings.json"))
+  tr <- list(t = function(x, ...) paste0("~", x))      #a stand-in for Russian or Turkish labels
+  rep_q(shiny::testServer(e$report_server, args = list(sync = sync, config = cfg, i18n = tr), {
+    session$setInputs(which_chart = "Peak Integration", peak_indices = "", pnms = "", pconcs = "")
+    sync$deconvolution$completed <- TRUE; session$flushReact()
+    ui <- paste(as.character(output$which_chart_ui$html), collapse = "")
+    expect_match(ui, "<option value=\"Peak Deconvolution\">~Peak Deconvolution</option>", fixed = TRUE)
+    expect_false(any(vapply(e$sel, function(u) identical(u$id, "which_chart"), TRUE)))   #no translated values put in
+    for (i in 1:2) {
+      session$setInputs(pconcs = c("250 ppm, 500 ppm", "0,5; 0,25")[i], visual_select_peaks = i)
+      expect_false(session$isClosed())
+      expect_match(utils::tail(e$notes, 1), "Error parsing peak concentrations", fixed = TRUE)
+    }
+    p1 <- as.character(det$results$Peak_Extents$peak[1]); e$upd <- list()
+    session$setInputs(picker_sel_report = p1, picker_names_report = "", picker_concs_report = "", picker_apply_report = 1L)
+    expect_null(e$upd$pconcs)                                    #Apply without concentrations keeps the unread text
+    session$setInputs(picker_concs_report = paste0(p1, "=5"), picker_apply_report = 2L)
+    expect_identical(e$upd$pconcs, "5")
+  }))
+})
+
+test_that("Defaults: tab 8 calculates all five plate numbers, the report ticks USP alone; files without a setting get its default (settings)", {
+  skip_on_cran()
+  for (p in c("shiny", "jsonlite")) skip_if_not_installed(p)
+  dir <- system.file("shiny-app", package = "lcqc"); skip_if(!nzchar(dir), "Shiny app files not found")
+  cfg <- jsonlite::read_json(file.path(dir, "config", "default_settings.json"))
+  expect_setequal(unlist(cfg$perf$tplate$method$selected), c("USP", "EP", "S5", "AH", "EMG"))
+  ticked <- vapply(rep_all7, function(m) isTRUE(cfg$rpr[[paste0("metric_", m)]]), logical(1))
+  expect_identical(names(ticked)[ticked], "USP")
+  expect_true(all(vapply(rep_all7, function(m) identical(cfg$rpr[[paste0("spec_", m)]], ""), logical(1))))   #no specification
+  #The settings loader, with the updates of the inputs recorded
+  suppressPackageStartupMessages(library(shiny))
+  e <- new.env(parent = globalenv())
+  code <- readLines(file.path(dir, "server_modules", "settings_server.R"), warn = FALSE, encoding = "UTF-8")
+  eval(parse(text = code[!grepl("^\\s*source\\(", code)], encoding = "UTF-8"), envir = e)
+  e$upd <- list()
+  rec <- function(session, inputId, label = NULL, value = NULL, selected = NULL, ...) { e$upd[inputId] <- list(if (is.null(selected)) value else selected); invisible() }
+  for (fn in c("updateCheckboxInput", "updateTextInput", "updateTextAreaInput", "updateSelectInput", "updateNumericInput", "updateSliderInput")) assign(fn, rec, envir = e)
+  #A file saved before USP existed (EP and AH ticked with a specification; tab 8 without USP): USP gets its default, the rest is kept
+  old <- list(rpr = list(metric_EP = TRUE, metric_AH = TRUE, metric_S5 = FALSE, metric_EMG = FALSE, metric_As = FALSE, metric_Tf = FALSE,
+                         spec_EP = ">5000", spec_AH = ">5000", spec_S5 = "", spec_EMG = "", spec_As = "", spec_Tf = ""),
+              perf = list(tplate = list(method = list(selected = list("EP", "S5", "AH", "EMG")))))
+  expect_no_warning(e$update_rpr_inputs(NULL, old, NULL))
+  expect_true(e$upd[["rep-metric_USP"]]); expect_identical(e$upd[["rep-spec_USP"]], "")
+  expect_true(e$upd[["rep-metric_EP"]]); expect_true(e$upd[["rep-metric_AH"]]); expect_false(e$upd[["rep-metric_S5"]])
+  expect_identical(e$upd[["rep-spec_EP"]], ">5000")
+  expect_no_warning(e$update_perf_inputs(NULL, old, NULL))
+  expect_identical(unlist(e$upd[["performance-tplate_method"]]), c("EP", "S5", "AH", "EMG"))
+  #A file with USP unticked keeps it unticked; a metric or a method list the file does not hold gets its default
+  e$upd <- list()
+  e$update_rpr_inputs(NULL, list(rpr = list(metric_USP = FALSE, metric_EP = TRUE)), NULL)
+  expect_false(e$upd[["rep-metric_USP"]]); expect_true(e$upd[["rep-metric_EP"]]); expect_false(e$upd[["rep-metric_AH"]])
+  e$update_perf_inputs(NULL, list(perf = list(tplate = list(len = list(value = 100)))), NULL)
+  expect_setequal(unlist(e$upd[["performance-tplate_method"]]), c("USP", "EP", "S5", "AH", "EMG"))
+})
+
+test_that("Any number of plate metrics can be ticked: none is unticked, no warning, and the report shows them all (app)", {
+  e <- rep_app_env(); dir <- e$dir
+  I <- rep_inputs(); det <- I$det
+  skip_if(length(I$resolved) < 2, "too few resolved peaks"); pk <- utils::head(I$resolved, 4)
+  e$unticked <- character(0)
+  e$updateCheckboxInput <- function(session, inputId, label = NULL, value = NULL, ...) { if (isFALSE(value)) e$unticked <- c(e$unticked, inputId); invisible() }
+  sync <- shiny::reactiveValues(infile = shiny::reactiveValues(completed = TRUE),
+    peak_detection = shiny::reactiveValues(outputs = det, completed = TRUE, excluded_peaks = integer(0)),
+    integration = shiny::reactiveValues(outputs = list(plot = I$plot, integ_res = data.frame(peak = det$results$Peak_Extents$peak)), completed = TRUE),
+    deconvolution = shiny::reactiveValues(completed = FALSE), symmetry = shiny::reactiveValues(completed = TRUE, outputs = I$asym),
+    metrics = shiny::reactiveValues(completed = TRUE, tplate_outputs = I$tpl))
+  d <- tempfile("rep_"); dir.create(d)
+  cfg <- jsonlite::read_json(file.path(dir, "config", "default_settings.json"))
+  rep_q(shiny::testServer(e$report_server, args = list(sync = sync, config = cfg, i18n = list(t = function(x, ...) x)), {
+    #the boxes start as the defaults: USP alone
+    session$flushReact()
+    expect_match(paste(as.character(output$metric_USP_ui$html), collapse = ""), "checked", fixed = TRUE)
+    for (m in c("EP", "AH", "S5", "EMG")) expect_false(grepl("checked", paste(as.character(output[[paste0("metric_", m, "_ui")]]$html), collapse = ""), fixed = TRUE))
+    l <- list(which_chart = "Peak Integration", peak_indices = paste(pk, collapse = ","), pnms = "", pconcs = "", tpars_unitc = "ppm",
+              add_addmets = FALSE, add_tpa = FALSE, asprat = 0.4, asprat_tpa = 0.55, fontsize = 10, expath = d)
+    for (t in c("dnum", "oper", "sn", "pn", "desc", "bn", "mp", "sp", "bp", "flow", "temp", "inj")) l[[paste0("tpars_", t)]] <- ""
+    for (m in rep_all7) { l[[paste0("metric_", m)]] <- FALSE; l[[paste0("spec_", m)]] <- "" }
+    do.call(session$setInputs, l)
+    #tick the plate metrics one after the other, and the symmetry metrics, each with a specification
+    for (m in rep_all7) {
+      do.call(session$setInputs, setNames(list(TRUE), paste0("metric_", m)))
+      do.call(session$setInputs, setNames(list(rep_spec7[[m]]), paste0("spec_", m)))
+    }
+    session$flushReact()
+    expect_identical(e$unticked[grepl("^metric_", e$unticked)], character(0))
+    expect_false(any(grepl("Maximum|at most", e$notes)))
+    expect_identical(selected_metrics(), rep_all7)
+    expect_identical(names(metrics_spec()), rep_all7)
+    session$setInputs(generate_report = 1L)
+    f <- list.files(d, full.names = TRUE); expect_length(f, 1)
+    tx <- gsub("[[:space:]]+", " ", paste(pdftools::pdf_text(f[1]), collapse = " "))
+    for (m in c("(USP)", "(EP)", "(AH)", "(S5)", "(EMG)", "Specification")) expect_match(tx, m, fixed = TRUE)
+  }))
+})
+
+test_that("Specifications: a thousands separator and spaces are read as typed, and a loaded specification is not replaced by an older one (app)", {
+  e <- rep_app_env(); dir <- e$dir
+  I <- rep_inputs(); det <- I$det
+  skip_if(length(I$resolved) < 2, "too few resolved peaks"); pk <- utils::head(I$resolved, 2)
+  sync <- shiny::reactiveValues(infile = shiny::reactiveValues(completed = TRUE),
+    peak_detection = shiny::reactiveValues(outputs = det, completed = TRUE, excluded_peaks = integer(0)),
+    integration = shiny::reactiveValues(outputs = list(plot = I$plot, integ_res = data.frame(peak = det$results$Peak_Extents$peak)), completed = TRUE),
+    deconvolution = shiny::reactiveValues(completed = FALSE), symmetry = shiny::reactiveValues(completed = TRUE, outputs = I$asym),
+    metrics = shiny::reactiveValues(completed = TRUE, tplate_outputs = I$tpl))
+  cfg <- jsonlite::read_json(file.path(dir, "config", "default_settings.json"))
+  rep_q(shiny::testServer(e$report_server, args = list(sync = sync, config = cfg, i18n = list(t = function(x, ...) x)), {
+    session$flushReact()
+    l <- list(peak_indices = paste(pk, collapse = ","))
+    for (m in rep_all7) { l[[paste0("metric_", m)]] <- TRUE; l[[paste0("spec_", m)]] <- "" }
+    l$spec_USP <- ">10,000"; l$spec_EP <- "5000, 6000"; l$spec_AH <- " >5000 "; l$spec_S5 <- "10,000, 12,000"; l$spec_EMG <- ">1,000,000"
+    l$spec_As <- "0.8-1.2,0.9-1.5"
+    e$notes <- character(0)
+    do.call(session$setInputs, l)
+    s <- metrics_spec()
+    expect_identical(s$USP, c(">10,000", ">10,000")); expect_identical(s$EP, c("5000", "6000")); expect_identical(s$AH, c(">5000", ">5000"))
+    expect_identical(s$S5, c("10,000", "12,000")); expect_identical(s$EMG, c(">1,000,000", ">1,000,000")); expect_identical(s$As, c("0.8-1.2", "0.9-1.5"))
+    expect_null(s$Tf)
+    expect_false(any(grepl("does not match", e$notes, fixed = TRUE)))
+    #A specification typed and unticked is stashed, and comes back when the box is ticked again (the field was cleared)
+    session$setInputs(metric_EP = TRUE, spec_EP = ">2000"); session$setInputs(metric_EP = FALSE)
+    expect_identical(e$upd[["spec_EP"]], ""); session$setInputs(spec_EP = "")
+    session$setInputs(metric_EP = TRUE); expect_identical(e$upd[["spec_EP"]], ">2000")
+    #A loaded settings file ticks the box with its own specification: that is kept
+    session$setInputs(metric_EP = FALSE); session$setInputs(spec_EP = ""); e$upd[["spec_EP"]] <- NULL
+    session$setInputs(metric_EP = TRUE, spec_EP = ">5000"); expect_null(e$upd[["spec_EP"]])
+    #... also when the file has no specification: the loader replaces the stash (update_rpr_inputs in settings_server.R)
+    session$setInputs(spec_EP = ">2000"); session$setInputs(metric_EP = FALSE); session$setInputs(spec_EP = ""); e$upd[["spec_EP"]] <- NULL
+    expect_true(is.function(session$userData$rpr_set_spec_stash))
+    session$userData$rpr_set_spec_stash(list(EP = ""))
+    session$setInputs(metric_EP = TRUE, spec_EP = ""); expect_null(e$upd[["spec_EP"]])
+  }))
 })

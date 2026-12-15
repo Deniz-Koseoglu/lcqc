@@ -65,7 +65,7 @@ check("Processing pipeline (detection, integration, plates, symmetry, resolution
   d <- lcqc::simlc1
   det <- quiet(lcqc::chrom_detect(d, vars = colnames(d)[1:2]))
   ints <- quiet(lcqc::chrom_skim(det))
-  tpl <- quiet(lcqc::chrom_tplate(det, method = c("EP", "AH", "S5", "EMG"), pa = ints$integ_res$pa, len = 250, dp = 5, t0 = 1, t0_mode = "manual"))
+  tpl <- quiet(lcqc::chrom_tplate(det, method = c("EP", "AH", "S5", "EMG"), pa = ints$integ_res$pa, ph = ints$integ_res$pk_ht, prt = ints$integ_res$acc_apex_rt, len = 250, dp = 5, t0 = 1, t0_mode = "manual"))
   asym <- quiet(lcqc::chrom_asym(det, method = c("As", "Tf"), which_peaks = seq_len(min(3L, nrow(det$results$Peak_Extents)))))
   res <- quiet(lcqc::chrom_res(det))
   np_ <- nrow(det$results$Peak_Extents)
@@ -78,7 +78,7 @@ check("PDF report (built-in engine)", {
   d <- lcqc::simlc1
   det <- quiet(lcqc::chrom_detect(d, vars = colnames(d)[1:2]))
   ints <- quiet(lcqc::chrom_skim(det))
-  tpl <- quiet(lcqc::chrom_tplate(det, method = c("EP", "AH", "S5"), pa = ints$integ_res$pa, len = 250, dp = 5, t0 = 1, t0_mode = "manual"))
+  tpl <- quiet(lcqc::chrom_tplate(det, method = c("EP", "AH", "S5"), pa = ints$integ_res$pa, ph = ints$integ_res$pk_ht, prt = ints$integ_res$acc_apex_rt, len = 250, dp = 5, t0 = 1, t0_mode = "manual"))
   out <- tempfile("selftest-report-"); dir.create(out)
   tpars <- c(sn = "SN", pn = "PN", desc = "Self-test", bn = "B", dnum = "DOC", oper = "Self-test", mp = "-", sp = "-", bp = "-",
              flow = "1 mL/min", temp = "30 C", inj = "10 uL", unitc = "ppm", tform = "default")
@@ -121,8 +121,13 @@ check("Temporary folder is writable", {
 
 if (!is.null(app)) {
   check("App server initialises (every module, mock session)", {
-    n_warn <- 0L; obs_err <- character(); closed <- FALSE
-    withCallingHandlers(
+    n_warn <- 0L; obs_err <- character(); closed <- FALSE; fatal <- character()
+    # An error that closes the session (an observer or a module failing at start-up) reaches shiny's global
+    # unhandled-error callbacks, in a mock session too; it shows no warning.
+    off <- shiny::onUnhandledError(function(e) {
+      if (inherits(e, "shiny.error.fatal")) fatal <<- c(fatal, conditionMessage(e))
+    }, session = NULL)
+    tryCatch(withCallingHandlers(
       quiet(shiny::testServer(app, {
         session$flushReact()
         closed <<- isTRUE(tryCatch(session$isClosed(), error = function(e) FALSE))
@@ -132,11 +137,13 @@ if (!is.null(app)) {
         if (startsWith(m, "Error in")) obs_err <<- c(obs_err, m)   # how Shiny reports a crashed observer
         cat("  warning:", m, "\n"); invokeRestart("muffleWarning")
       }
-    )
-    # A mock session has none of the input values a browser sends on connect, so observers that read
-    # inputs can error here although they are fine in a real session. Report them, don't fail: the
-    # authoritative check is the launcher's --smoke-test, which keeps a REAL session open through the
-    # whole module start-up and fails if the app closes it.
+    ), finally = off())
+    # The app closed the session because of an error: a user would see "Disconnected from the server".
+    if (length(fatal)) stop("the app closed the session with an error: ", fatal[1])
+    # Warnings only: a mock session has none of the input values a browser sends on connect, so code that
+    # reads inputs can complain here although it is fine in a real session. Report them, don't fail: the
+    # launcher's --smoke-test keeps a REAL session open through the whole module start-up and fails if the
+    # app closes it.
     if (closed || length(obs_err))
       cat(sprintf("[WARN] Mock session: %d observer error(s) with browser inputs missing, e.g. '%s'\n",
                   max(1L, length(obs_err)), if (length(obs_err)) obs_err[1] else "session closed"))

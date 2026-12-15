@@ -11,7 +11,8 @@ chrom_width(
   bcorr = "none",
   bpars = "default",
   ampfrac = 1,
-  smooth_method = rep("tri", 2)
+  smooth_method = rep("tri", 2),
+  rm_neg = TRUE
 )
 }
 \arguments{
@@ -29,19 +30,38 @@ chrom_width(
 
 \item{smooth_method}{A \code{character} vector of length 2 providing smoothing methods for signal and derivatives (in that order).
 If a vector of length 1 is given, the same method is applied to both types of data. See \code{\link{chrom_smooth}} for available methods.}
+
+\item{rm_neg}{A \code{logical} passed to \code{\link{chrom_bline}} when \code{bcorr!="none"}: should baseline points lying above
+the signal be lowered to the signal? Defaults to \code{TRUE}.}
 }
 \value{
 A named \code{numeric} vector of length 5 containing the following elements:
 \describe{
 \item{"points"}{Number of auto-estimated smoothing points (smooth width).}
 \item{"passes"}{Number of auto-estimated smoothing passes.}
-\item{"width_5_mean"}{\strong{Average} peak width at 5\% of peak height (in number of points/indices).}
-\item{"width_5_min"}{\strong{Minimum} peak width at 5\% of peak height (in number of points/indices).}
+\item{"width_5_mean"}{\strong{Average} peak span of about \eqn{\pm 4.9} standard deviations, about twice the width at 5\% of peak height (in number of points/indices; see \strong{Details}).}
+\item{"width_5_min"}{\strong{Minimum} peak span of about \eqn{\pm 4.9} standard deviations, about twice the width at 5\% of peak height (in number of points/indices; see \strong{Details}).}
 \item{"width_inf"}{Minimum inflection point width (in number of points/indices).}
 }
 }
 \description{
 Part of the \code{\link{chrom_detect}} workflow. Estimates smoothing window width, number of smoothing passes, average and minimum peak width at 5\% height, minimum width at inflection points.
+}
+\details{
+The peak widths at 5\% height, and so the smoothing, are estimated from the maxima of real peaks only: maxima whose
+prominence (height above the higher of the lowest points within two inflection-point widths on either side) exceeds 10 times
+the noise of the signal and 1\% of the largest prominence. When none does (e.g. wide peaks whose noisy tops consist of small
+maxima only), the signal is smoothed more strongly for this step (windows of about 2, 4 and 8 times \code{start_smooth[1]},
+up to a twentieth of the data points) until one does; failing that, all maxima are used. Noise wiggles therefore no longer
+set the smoothing to about 3 points whatever the width of the peaks. The combined smoothing window (about a tenth of
+\code{width_5_mean}) is split into \code{passes} passes of \code{points} points, so that \code{passes*points-passes+1}
+comes closest to it. The minimum inflection point width is taken over all maxima.
+
+Note on the "width at 5\% height": for each peak, the inflection point width (2 standard deviations of a Gaussian peak) is
+multiplied by 4.89549/2 and used as a half-width on either side of the top, so \code{width_5_mean} and \code{width_5_min}
+count the points within about \eqn{\pm 4.9} standard deviations: about twice the true width at 5\% height (4.9 standard
+deviations; Waters' Table 2-2). The names are kept for compatibility; the smoothing (a tenth of \code{width_5_mean}, about one
+standard deviation) and the bunching distance (a quarter, about 2.4 standard deviations) are tuned to these values.
 }
 \examples{
 dt <- lcqc::simlc1

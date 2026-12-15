@@ -1,13 +1,27 @@
 ### Theoretical Plates
 
 This module calculates the theoretical plate number $N$, **Height Equivalent to a Theoretical Plate ($HETP$)**,
-reduced plate height $h$, and separation impedance $E$ using various methods such as **5-sigma** (**S5**),
+reduced plate height $h$, and separation impedance $E$ using various methods such as **USP tangent width** (**USP**), **5-sigma** (**S5**),
 **European/British Pharmacopoeia** (**EP**), Area-Height (**AH**), and **Exponentially-Modified Gaussian** (**EMG**).
 
 The number of theoretical plates $N$ is a widely-used column performance index where a higher number of theoretical plates
-represents better column efficiency. Several methods of calculation are implemented in LCQC. The **Full Width (FW)** method
-uses the base width $W_b$ of a Gaussian peak defined as the baseline intercepts of tangent lines for a perfect Gaussian
-peak, which occur at **13.4% peak height**.
+represents better column efficiency. Several methods of calculation are implemented in LCQC. The **USP** method (United States
+Pharmacopeia <621>; the "USP plate count" of chromatography data systems) uses the **tangent width** $W_{tan}$: tangents are
+drawn through the two **inflection points** of the peak (the steepest points of its rising and falling sides), and $W_{tan}$
+is the distance between the points where they meet the peak's baseline (the straight start-end line of a baseline-resolved
+peak, or the common baseline of a group of fused peaks).
+
+$$ N_{USP} = 16(t_R/W_{tan})^2 $$
+
+A peak without an inflection point on one side (for example a shoulder riding on the flank of a larger peak), or whose
+tangents do not meet the baseline, has no tangent width: its $N_{USP}$ is left empty (NA), and the information below the
+results names the peak and the reason.
+
+The **Full Width (FW)** method uses the same equation with the peak width $W_b$ at **13.4% peak height**, where a perfect
+Gaussian peak is exactly as wide as its tangent width ($4\sigma$). **This holds only for Gaussian peaks**: a tailing peak is
+wider at 13.4% height than its tangent width, so $N_{FW}$ is lower than the USP value (for an exponentially-modified Gaussian
+peak by about 10% when its exponential time constant equals its standard deviation, and by about 27% when it is twice as
+large). To compare with the USP plate count of other chromatography software, use **USP**.
 
 $$ N_{FW} = 16(t_R/W_b)^2 $$
 
@@ -19,8 +33,8 @@ This helps cope with tailing often encountered in chromatography, which distorts
 $$ N_{5\sigma} = 25(t_R/W_{5\sigma})^2 $$
 
 The **European Pharmacopoeia (EP)** method is perhaps the most popular and uses the peak width at half-height ($W_{50}$) along
-with retention time $t_R$. Since the coefficient used varies from **5.55** in the German (DAB), British (BP), and European (EP)
-Pharmacopoeias to **5.54** in the Japanese Pharmacopoeia (*Rev. 15, April 2006*), a mean of these (**5.545**) was implemented herein.
+with retention time $t_R$. The exact coefficient is $8\ln 2 = 5.545$, which the pharmacopoeias round to **5.54** (European (EP),
+British (BP) and United States (USP) Pharmacopoeias) or **5.55** (Japanese Pharmacopoeia); the exact value (**5.545**) is used herein.
 
 $$ N_{EP} = 5.545(t_R/W_{50})^2 $$
 
@@ -57,8 +71,8 @@ $$ h = HETP/d_p $$
 
 Finally, Separation Impedance $E$ is a measure of column "quality" (efficiency) that incorporates back pressure ($\Delta p$),
 number of theoretical plates, dynamic viscosity of the mobile phase ($\eta$, in mPas), and breakthrough time.
-Values of **>10000** are imperative for a liquid chromatography process to be considered "high performance" 
-(Meyer, [2010](https://www.doi.org/10.1002/0470032677)).
+$E$ is dimensionless and **lower values are better**: very well-packed columns reach about **2000**, while values far
+above **10000** indicate a poor column (Meyer, [2010](https://www.doi.org/10.1002/0470032677)).
 In LCQC, $E$ may either be calculated separately for each individual value of $N$ (much like $HETP$ and $h$)
 when **Impedance Calculation Method** includes the option **Individual**. In this case, the following equation is used:
 
@@ -68,14 +82,16 @@ Additionally, a universal equation independent of $N$ may be used when the metho
 
 $$ E = (10^8/5.54^2)\times(\Delta p t_0/\eta)\times(W_{50}/t_R)^4 $$
 
-The dead time $t_0$ (set in this tab as a peak or in minutes; by default the first peak) must come before every peak
-that is used. If a peak elutes earlier, a message says so: choose an earlier dead time, or exclude the earlier peaks
+The dead time $t_0$ (set in this tab as a peak or in minutes, greater than zero; by default the first peak) must come
+before every peak that is used. If a peak elutes earlier, a message says so: choose an earlier dead time, or exclude the earlier peaks
 with **Manual Peak Filtering** in tab **4. Peak Detection**. When the dead time is set as a peak, the label next to the
 box shows the dead time that the calculation uses, to 3 decimals: the time of the top of that peak as it is fitted
 between the data points, which can differ slightly from the retention time in the peak table. The **AH** method uses
 the peak areas from tab **5. Integration**, which must belong to the same peaks: when the peaks excluded with Manual
 Peak Filtering change, the integration and the results of this tab are cleared, and the integration has to be applied
-again. A peak whose area is zero or missing gets no **AH** value. More generally, a plate number that would be zero or
+again; plate numbers calculated with **AH** are also cleared when the integration is applied again (e.g. with another
+method). Excluded peaks are left out of the results; the plate numbers of the other peaks are calculated with the
+boundaries and baselines found with all peaks, so excluding a neighbour does not change them. A peak whose area is zero or missing gets no **AH** value. More generally, a plate number that would be zero or
 infinite (a degenerate peak, e.g. with zero height or width) is reported as **NA**, as are the $HETP$, $h$ and $E$ values derived from it.
 
 ---

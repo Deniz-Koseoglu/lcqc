@@ -119,6 +119,31 @@
       "en": "Warning",
       "ru": "Предупреждение",
       "tr": "Uyarı"
+    },
+    {
+      "en": "The file holds no LCQC settings for the selected modules (it may not be an LCQC method file). Nothing was loaded.",
+      "ru": "Файл не содержит настроек LCQC для выбранных модулей (возможно, это не файл метода LCQC). Ничего не загружено.",
+      "tr": "Dosya, seçilen modüller için LCQC ayarı içermiyor (bir LCQC yöntem dosyası olmayabilir). Hiçbir şey yüklenmedi."
+    },
+    {
+      "en": "Not in the file (left as they were):",
+      "ru": "Нет в файле (оставлены без изменений):",
+      "tr": "Dosyada yok (olduğu gibi bırakıldı):"
+    },
+    {
+      "en": "This method file was saved with LCQC 1.0.0 or earlier and is loaded as that version used it.",
+      "ru": "Этот файл метода был сохранён в LCQC 1.0.0 или более ранней версии и загружен так, как его использовала эта версия.",
+      "tr": "Bu yöntem dosyası LCQC 1.0.0 veya daha eski bir sürümle kaydedilmiş ve o sürümün kullandığı şekilde yüklendi."
+    },
+    {
+      "en": "FastChrom is off.",
+      "ru": "FastChrom выключен.",
+      "tr": "FastChrom kapalı."
+    },
+    {
+      "en": "Signal smoothing 'None' is loaded as Triangular with automatically estimated points and passes.",
+      "ru": "Сглаживание сигнала «Не выбран» загружено как «Треугольный» с автоматически определяемым числом точек и проходов.",
+      "tr": "'Seçilmemiş' sinyal yumuşatması, otomatik belirlenen nokta ve geçiş sayılarıyla 'Üçgen' olarak yüklendi."
     }
   ]
 }

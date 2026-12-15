@@ -719,3 +719,42 @@ test_that("The app shows its 'truncated or damaged' message for an export cut in
   expect_null(r)
   expect_identical(e$notes, sprintf(e$ad_msg_damaged, "My run.txt"))
 })
+
+#--- ANSI text, quotes, repeated times, brackets and separators (review of 1.0.2: M16, T1-T5, T9, T10, T12) ---------
+
+test_that("ANSI exports with non-ASCII names, quotes, repeated times and brackets are read; wrong separators are named", {
+  ex <- system.file("extdata", "exlc_shim1.txt", package = "lcqc")
+  x <- readLines(ex, warn = FALSE)
+  hdr <- grep("^\\[Peak Table\\(PDA-Ch2\\)\\]", x) + 2
+  nm <- which(strsplit(x[hdr], "\t", fixed = TRUE)[[1]] == "Name")
+  set_name <- function(x, i, v) { f <- strsplit(x[hdr + i], "\t", fixed = TRUE)[[1]]; f[nm] <- v; x[hdr + i] <- paste(f, collapse = "\t"); x }
+  x <- set_name(x, 1, "\u00c4pfels\u00e4ure")                        #starts with a non-ASCII letter
+  x <- set_name(x, 2, "Quercetin 3-O-(6\"-malonyl)glucoside")          #a double quote in a name
+  x[grep("^Sample Name\t", x)[1]] <- "Sample Name\tExtrakt [\u00d6l 2]"  #brackets and a non-ASCII letter
+  d <- grep("^R.Time \\(min\\)", x)[1]
+  x[d + 3] <- sub("^[^\t]*", sub("\t.*$", "", x[d + 2]), x[d + 3])      #two equal retention times
+  x[grep("^Wavelength\\(nm\\)", x)[1]] <- "Ex. Wavelength(nm)\t254\nEm. Wavelength(nm)\t330"  #two wavelength lines
+  f <- tempfile(fileext = ".txt")
+  writeBin(iconv(paste0(paste(x, collapse = "\r\n"), "\r\n"), "UTF-8", "latin1", toRaw = TRUE)[[1]], f)  #ANSI (Windows-1252)
+  utils::capture.output(r <- read_shim(f, mode = "lc", trange = c(NA, 30)))
+  p <- r$ptable[["Peak Table(PDA-Ch2): 190 nm"]]
+  expect_true(all(validUTF8(p$Name)) && all(validUTF8(unlist(r$metadata))))
+  expect_equal(p$Name[2], "Quercetin 3-O-(6\"-malonyl)glucoside")
+  if(lcqc:::.ansi_encoding() %in% c("CP1252", "CP1254")) {
+    expect_equal(p$Name[1], "\u00c4pfels\u00e4ure")
+    expect_equal(r$metadata[["Sample Name"]], "Extrakt [\u00d6l 2]")
+  }
+  expect_equal(names(r$chromatogram), c("254", "190"))
+  expect_equal(r$chromatogram[[1]][[1]][2], r$chromatogram[[1]][[1]][3])
+  expect_true(all(p$RTime <= 30))
+  expect_equal(r$pnames, p$Name)
+  #Tab given as "\\t"; a separator or decimal mark that does not fit the file is named
+  utils::capture.output(expect_equal(names(read_shim(ex, mode = "lc", sep = "\\t")$chromatogram), c("254", "190")))
+  expect_error(utils::capture.output(read_shim(ex, mode = "lc", sep = ",")), class = "lcqc_read_settings")
+  expect_error(utils::capture.output(read_shim(ex, mode = "lc", decsep = ",")), class = "lcqc_read_settings")
+  #Filter Columns off: no repeated column names, Area_Percent from the areas (not the export's Area Ratio)
+  utils::capture.output(q <- read_shim(ex, mode = "lc", fil_cols = FALSE)$ptable[[2]])
+  expect_false(anyDuplicated(names(q)) > 0)
+  expect_equal(q$Area_Percent, q$Area / sum(q$Area) * 100)
+  expect_true(all(c("AreaRatio", "Conc_Percent") %in% names(q)))
+})

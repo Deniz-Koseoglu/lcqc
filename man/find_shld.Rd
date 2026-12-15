@@ -28,7 +28,8 @@ A \code{named} \code{numeric} vector of shoulder and round peak indices, named \
 \strong{This function is not exported}. Part of the \code{\link{chrom_detect}} workflow, not intended for standalone use.
 
 The function is designed to be applied after all of \code{\link{base_raw}}, \code{\link{find_fused}}, and \code{\link{base_fused}} and
-detects shoulder and round peak boundaries.
+detects shoulder and round peak boundaries. A shoulder boundary (two or more inflection points between the apices) is placed
+midway between the first and the last of these inflection points, a round-peak boundary midway between the two apices.
 }
 \seealso{
 \code{\link{chrom_detect}}, \code{\link{peakfind}}, \code{\link{chrom_derlims}}

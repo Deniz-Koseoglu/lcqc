@@ -21,7 +21,11 @@ iki içe aktarma modu arasında seçim yapmak için kullanılır (başlangıçta
   çıktılarının kullandığı klasik netCDF formatı desteklenir, netCDF-4/HDF5 desteklenmez.
 
 En fazla 1 GB boyutundaki dosyalar yüklenebilir. Verileri kesik veya hasarlı bir dosya (örneğin yarım kalmış bir kopya)
-yüklenmez; bunu belirten bir mesaj gösterilir ve orijinal dosya yeniden kopyalanmalıdır. Yarıda kesilmiş bir Shimadzu
+yüklenmez; bunu belirten bir mesaj gösterilir ve orijinal dosya yeniden kopyalanmalıdır. Buna boş veya sıfırlarla
+üzerine yazılmış ya da verileri içeriden hasarlı (örneğin okunamayan bir PDA spektrumu veya GC veri noktası ya da analiz
+bitmeden sona eren veriler) bir Shimadzu veri dosyası (.lcd, .gcd, .qgd) da dahildir: böyle bir dosya hiçbir zaman
+kısaltılmış veya boşluklu olarak yüklenmez. Yalnızca bir .lcd dosyasındaki 2B dedektörün (UV-Vis, ...) hasarlı bir
+kanalı farklı ele alınır: atlanır veya yalnızca okunabilen başlangıç kısmı kullanılır ve bir bildirim bunu belirtir. Yarıda kesilmiş bir Shimadzu
 ASCII çıktısı (.txt); dosyanın başındaki bilgi bölümlerinde, kromatogramlarından önce bir satırın ortasında, bir
 kromatogramın başlığının ya da başlık satırlarının içinde veya bir kromatogramın veri noktaları arasında son sayısından
 önce bitiyorsa bu şekilde reddedilir. İlk kromatogramından önce, tablolarının içinde veya arasında bir satırın sonunda
@@ -44,16 +48,36 @@ ve örnek, yüklenmiş bir dosya gibi okunur (durum çubuğunda örnek olarak i�
 
 **Gözat** düğmesi kullanılarak bir .CSV dosyası seçildikten sonra, zaman ve sinyal sütunları ilgili açılır listeler 
 kullanılarak seçilebilir. Yeni yüklenen bir dosyada, adı zamana benzeyen ilk sütun (örn. Time, R_Time, Retention veya
-RT), yoksa ilk sütun zaman olarak seçilir; adı sinyale benzeyen diğer ilk sütun (örn. Signal veya Intensity), yoksa
-diğer ilk sütun sinyal olarak seçilir. Seçiminiz, aynı dosya yeniden okunduğu (örn. bir ayırıcı değiştirildikten
-sonra) veya yeniden seçildiği sürece korunur. Alt ve üst **Alıkonma Süresi (RT)** kesim değerleri de belirtilebilir.
-Son olarak, **Gelişmiş** sekmesi **Sütun Ayırıcı** (Virgül, Noktalı virgül veya Sekme; varsayılan Virgül), **Ondalık
-Ayırıcı** (Nokta veya Virgül; varsayılan Nokta) ve **Başlık Satırı** seçeneğini (varsayılan olarak açık) içerir. Sütun adlarının
-üstünde birkaç satır (numune adı, dedektör, ...) bulunan bir dosya, sütun adlarının bulunduğu satırdan itibaren okunur
-ve bir mesaj bunun hangi satır olduğunu belirtir; önce dosyanın sütun ve ondalık ayırıcılarını ayarlayın. Dosya en az
-iki sayı sütunu içeren bir tablo olarak okunamazsa, bir mesaj kontrol edilmesi gereken ayarları belirtir. Burada seçilen bir
-cihaz dosyası (bir Shimadzu dosyası veya çıktısı ya da bir ANDI/AIA dosyası) okunmaz; mesaj bunun yerine **Cihaz
-Dosyası** veri kaynağını seçmenizi ister.
+RT), yoksa ilk sütun zaman olarak seçilir; adı sinyale benzeyen diğer ilk sayı sütunu (örn. Signal, Intensity,
+Absorbance veya mAU), yoksa değerleri değişen diğer ilk sayı sütunu sinyal olarak seçilir. Seçiminiz, aynı dosya
+yeniden okunduğu (örn. bir ayırıcı değiştirildikten sonra) veya yeniden seçildiği sürece korunur. Metin içeren bir
+sütun (örn. numune adları) zaman veya sinyal olamaz: bir mesaj başka bir sütun seçmenizi ister.
+
+**Zaman birimi:** LCQC alıkonma sürelerini **dakika** cinsinden kullanır (ölü zaman, doğrusal hız ve diğer kolon
+metrikleri dakika varsayar). Zaman sütununun altındaki **Zaman Birimi** listesi, dosyadaki sürelerin **Dakika**
+(varsayılan) mı yoksa **Saniye** mi olduğunu LCQC'ye bildirir; saniye cinsinden süreler dosya okunurken 60'a bölünür,
+böylece kromatogram, RT kesim değerleri ve sonraki tüm sekmeler dakika cinsindendir. Yeni yüklenen bir dosyanın zaman
+sütununun adı birimini belirtiyorsa (örn. `Time (s)`, `RT_sec` veya `Time [min]`), Zaman Birimi buna ayarlanır ve bir
+mesaj bunu bildirir. Ad birimi belirtmiyorsa, önceki bir dosya için bu şekilde seçilen Saniye yeniden Dakika olur;
+sizin seçtiğiniz Saniye korunur ve siz kapatana kadar ekranda kalan bir uyarı bunu hatırlatır. Dakika olarak okunan süreler 200'ü geçtiğinde de bir
+mesaj görünür; bu genellikle sürelerin saniye cinsinden olduğu anlamına gelir. Aynı dosyanın başka bir zaman sütununu
+seçtiğinizde de aynısı yapılır; bu dosya için Zaman Birimini kendiniz ayarladıysanız o korunur ve sütun adı diğer
+birimi belirtiyorsa bir uyarı bunu bildirir. Sütun adı birimi göstermiyorsa Zaman Birimini her zaman kontrol edin.
+
+Alt ve üst **Alıkonma Süresi (RT)** kesim değerleri (dakika cinsinden) de belirtilebilir. Son olarak, **Gelişmiş**
+sekmesi **Sütun Ayırıcı** (Virgül, Noktalı virgül veya Sekme; varsayılan Virgül), **Ondalık Ayırıcı** (Nokta veya
+Virgül; varsayılan Nokta) ve **Başlık Satırı** seçeneğini (varsayılan olarak açık) içerir. Dosya ANSI metni (bir Windows kod
+sayfasında: Batı Avrupa, Türkçe veya Kiril metni tanınır, diğer metinler bu bilgisayarın kod sayfasında okunur), UTF-8
+veya UTF-16 ("Unicode") metni olabilir; UTF-8 değilse, bir mesaj kullanılan kodlamayı belirtir (sütun adlarındaki harfler
+yanlış görünüyorsa, dosya başka dil ayarına sahip bir bilgisayarda kaydedilmiştir). `NA`, `n.a.` veya `-` gibi eksik değer işaretleri eksik değer olarak okunur. Kromatogram, dosyadaki
+en büyük sayı satırları bloğudur: sütun adlarının üstünde birkaç satır (numune adı, dedektör, ...) bulunan bir dosya,
+sütun adlarının bulunduğu satırdan itibaren okunur ve kromatogramdan sonra başka sayı satırları (örn. küçük bir pik
+tablosu) bulunan bir dosya bunlar olmadan okunur; bir mesaj hangi satırların okunduğunu belirtir. Dosya en az iki sayı
+sütunu içeren bir tablo olarak okunamazsa, bir mesaj kontrol edilmesi gereken ayarları veya dosyanın kullandığı
+anlaşılan ayırıcıları belirtir. Seçilen ayırıcılar dosyaya uymadığı hâlde yine de bir tablo (yanlış sayılarla)
+veriyorsa ya da ilk satırı sayılardan oluşan bir dosyada **Başlık Satırı** açıksa, bir uyarı bunu bildirir. Burada
+seçilen bir cihaz dosyası (bir Shimadzu dosyası veya çıktısı ya da bir ANDI/AIA dosyası) okunmaz; mesaj bunun yerine
+**Cihaz Dosyası** veri kaynağını seçmenizi ister.
 <br/><br/>
 #### Cihaz Dosyası içe aktarma
 
@@ -142,7 +166,8 @@ bunu belirtir.
 #### Gelişmiş sekmesi: Ayırıcılar
 Shimadzu ASCII çıktılarının **Sütun Ayırıcı** (Otomatik algıla, Virgül, Noktalı virgül veya Sekme) ve **Ondalık
 Ayırıcı** (Otomatik algıla, Nokta veya Virgül) ayarları. **Otomatik algıla** (varsayılan) standart çıktı düzenlerinde
-çalışır; belirli bir ayırıcıyı yalnızca bunu geçersiz kılmak için seçin. İkili ve ANDI/AIA dosyalarında kullanılmazlar.
+çalışır; belirli bir ayırıcıyı yalnızca bunu geçersiz kılmak için seçin. Çıktıya uymayan bir ayırıcı, değiştirilmesi
+gereken ayarı belirten bir mesaj verir. İkili ve ANDI/AIA dosyalarında kullanılmazlar.
 
 #### Gelişmiş sekmesi: Ek Seçenekler
 4. **Pik İşaretçilerini ve Adlarını Göster** (varsayılan olarak açık): Seçilen pik tablosundaki piklerin işaretçilerini

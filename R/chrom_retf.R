@@ -10,7 +10,7 @@
 #' @param input The output \code{list} from \code{\link{chrom_detect}}.
 #' @param t0_mode The mode to use for calculation of dead time. One of: \code{"peak"} or \code{"manual"}, where \emph{t0} is taken
 #' directly as the time of specified peak maximum or given manually in minutes, respectively.
-#' @param t0 Dead time of the column, i.e. breakthrough time. Either given in \strong{minutes} if \code{t0_mode} is \code{"manual"},
+#' @param t0 Dead time of the column, i.e. breakthrough time (greater than zero). Either given in \strong{minutes} if \code{t0_mode} is \code{"manual"},
 #' or given as the index of a peak in \code{input} if \code{t0_mode} is \code{"peak"} (default).
 #' @param peaks Either \code{"all"} (default) or a \code{numeric} vector of peak indices to calculate retention factors for.
 #' The dead-time peak and peaks eluting before \emph{t0} are left out (the latter with a warning).
@@ -66,7 +66,7 @@ chrom_retf <- function(input, t0_mode = "peak", t0, peaks = "all", crit_w = "aut
 
   #Additional checks
   if(!all(t0_mode %in% c("peak", "manual"))) stop("Argument 't0_mode' must be one of 'peak' or 'manual'!")
-  if(t0_mode=="manual" & t0<0) stop("When 't0_mode' is set to 'manual', dead time t0 cannot be less than zero!")
+  if(t0_mode=="manual" && !isTRUE(t0 > 0)) .detect_stop("The dead time (t0) must be greater than zero.")
   if(length(pids)<2 & t0_mode=="peak") stop("Dead time t0 must be provided explicitly when only one peak is present!")
   if(t0%%1!=0 & t0_mode=="peak") stop("When 't0_mode' is set to 'peak', 't0' must be an integer!")
   else if(t0_mode=="peak" & (t0 > nrow(acc))) stop("The peak ID identifying t0 is outside of the input data range!")
@@ -80,6 +80,7 @@ chrom_retf <- function(input, t0_mode = "peak", t0, peaks = "all", crit_w = "aut
   }
   t_bckp <- t0
   if(t0_mode == "peak") t0 <- rts[t0]
+  if(!isTRUE(t0 > 0)) .detect_stop("The dead time (t0) must be greater than zero.")
   if(any(rts[peaks] < t0)) {
     early_chk <- peaks[rts[peaks]<t0]
     warning(paste0("The following peaks selected for retention factor calculation elute before t0: ",

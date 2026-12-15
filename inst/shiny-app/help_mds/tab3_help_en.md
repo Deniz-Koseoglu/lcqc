@@ -31,7 +31,9 @@ preserves the height and width of narrow peaks better, but removes less noise.
 
 Click **Apply Smoothing** (or **Skip** when the signal method is **None**) to run the step; the button is available in
 both tabs. The plot then shows the **Original Signal**, the **Corrected Signal** (after baseline correction) and the
-**Smoothed Signal**, and the **Peak Detection** tab (tab 4) is unlocked.
+**Smoothed Signal**, and the **Peak Detection** tab (tab 4) is unlocked. Peak detection uses the smoothing settings
+applied with this button (a setting changed afterwards takes effect only once smoothing is applied again). Applying
+different smoothing clears the results of peak detection and the later tabs, which then have to be run again.
 <br></br>
 ### Advanced options
 
@@ -39,7 +41,9 @@ The **Advanced** tab shows the current signal and derivative smoothing methods. 
 points and passes is determined automatically (**Automatically Estimate Smoothing Points and Passes**), using an
 iterative algorithm developed for LCQC that is based on the average peak width; a best-guess number of points and
 passes must be provided to begin optimization (**Starting Points for Auto-Smoothing**, default 7, and **Starting Passes
-for Auto-Smoothing**, default 1).
+for Auto-Smoothing**, default 1). If no clear, well-shaped peak is found for this estimate, nothing is smoothed and a
+message asks you to switch the automatic estimation off and enter the points and passes yourself. Only clear peaks are used for this estimate (maxima that rise well above the noise), not the noise wiggles
+themselves, so wide peaks get a correspondingly wider smoothing window. The widths are also checked at a twice wider trial smoothing: when they still grow strongly (more than 2.5 times, allowing for the broadening by the smoothing itself), they were set by noise wiggles on the tops of wide or densely sampled peaks, and the wider smoothing is used.
 
 When automatic estimation is switched off, the number of smoothing **Points** (the window width) and **Passes** (how
 many times the filter is applied) are set directly (defaults 3 and 3). The window must be an odd number of at least 3

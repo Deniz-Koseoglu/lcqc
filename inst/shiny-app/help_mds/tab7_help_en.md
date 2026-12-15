@@ -40,19 +40,30 @@ $$ \sigma = W_H/(2\sqrt{2\ln(1/H)}) $$
 The estimation of $\sigma$ takes advantage of the fact that the tops of chromatographic peaks (after **80-85%** peak height) usually follow a
 Gaussian distribution closely even for heavily-distorted peaks. Thus, a Gaussian model is constructed using the estimated $\sigma$,
 a peak maximum equal to 1, and the actual peak retention time. A constrained optimizer (see **Optimization Method**) then refines $\sigma$
-so that the top of the Gaussian model is either equal to or enclosed by the actual chromatographic peak. Finally, absolute and relative (%) residuals are
+so that the top of the Gaussian model is either equal to or enclosed by the actual chromatographic peak. If no data point
+lies between 80% and 90% of the peak height (peaks with very few data points), there is nothing to refine $\sigma$ with; $\sigma$ is then
+calculated in the same way from the peak width at 60% of the peak height, which few data points measure more accurately. Finally, absolute and relative (%) residuals are
 calculated separately for the leading and trailing edges of the peak, providing separate quantitative measures of the degree of peak fronting
 and tailing. TPA is offered **only for baseline-resolved peaks**; other selected peaks receive $A_s$/$T_f$ values only. A peak that
 cannot be modelled (no measurable width at 85% or at 60% of its height) is skipped, and a notice lists the skipped peaks. Each peak is also assessed for
 its suitability for TPA based on residual sums to the left and right of the peak apex. The Gaussian model is supposed to be completely enclosed
-by the original chromatographic peak, but this is seldom the case, resulting in negative residuals where the model is outside the retention time
-boundaries of the peak. If **>50%** of residuals are found to be negative on either side of the peak, it is considered to be unsuitable
-for TPA. The **Modelled Peaks Plot** output tab (shown only when TPA is selected) displays the TPA plot of each modelled peak.
+by the original chromatographic peak, but this is seldom the case, resulting in negative residuals where the model lies above the peak.
+A peak is considered to be unsuitable for TPA (✖ in the results table) if, on either side of the apex, **>50%** of the residuals are negative,
+their sum is negative, **and** the model lies above the peak by more than **8%** of the model's own area on that side. The 8% tolerance keeps
+rounding errors and baseline noise from making well-shaped peaks unsuitable: for a peak that matches the model, the residuals are tiny and
+about half of them are negative by chance. With it, Gaussian peaks and peaks with mild tailing or fronting ($A_s$ of about 0.67-1.5) are suitable.
+Peaks that are clearly steeper than the model on one side (stronger tailing or fronting; both sides are treated alike), flat-topped peaks
+and peaks with two maxima of similar height are unsuitable. A model that misses the apex can make a peak unsuitable too: noise on the peak top
+shifts the apex the model is centred on, so peaks near the limit ($A_s$ of about 1.3-1.5, or about 0.67-0.77)
+can come out unsuitable even at ordinary noise levels (S/N of several hundred, as for a QC standard), and so can noisier peaks and peaks
+with very few data points across them.
+Co-eluting shoulders (up to about 20% of the peak height) usually leave the model inside the peak and do not make it unsuitable;
+they show up in the fronting and tailing residuals instead. The **Modelled Peaks Plot** output tab (shown only when TPA is selected) displays the TPA plot of each modelled peak.
 <br></br>
 #### Other basic options 
 **Optimization Method**
 : Specifies the method to use for iterative optimization of the Gaussian model. Only relevant to **Total Peak Analysis (TPA)**. Available
-methods include **Non-Linear Programming** (default) and **Nelder-Mead**.
+methods include **Non-Linear Programming** (default; keeps the model inside the peak) and **Quasi-Newton (L-BFGS-B)** (without that constraint).
 
 **Peaks**
 : Lists the indices of the peaks to be processed (read-only). After each new peak detection, and whenever the peaks excluded with
@@ -66,7 +77,7 @@ Additional options are available in the **Advanced** tab.
 **Determine critical width automatically**
 : A checkbox (on by default) specifying whether the critical width parameter used for the FastChrom baseline under the peaks
 should be estimated automatically (from the narrowest distance between the inflection points of a detected peak), or specified
-manually as a number of data points (**Critical Width**, from 1 to one fifth of the number of chromatogram points).
+manually as a number of data points (**Critical Width**, from 1 to one fifth of the number of chromatogram points). Keep the automatic value unless you have a reason to change it: a small manual value (such as 5, fewer points than lie between the inflection points of the peaks) lets the baseline follow the dips of the noise between peaks.
 
 **Show widths**
 : The algorithm calculates widths and half-widths at specific points along the peak. This switch (off by default) toggles their inclusion

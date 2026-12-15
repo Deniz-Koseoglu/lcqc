@@ -21,7 +21,7 @@ chrom_addmets(
 \code{"flowres"} (Flow Resistance; dimensionless), \code{"pabil"} (Permeability; mm^2/s/bar),
 and/or \code{"spabil"} (Specific Permeability; mm^2).}
 
-\item{t0}{The \code{numeric} value for dead time (i.e. breakthrough time) in \strong{minutes}.}
+\item{t0}{The \code{numeric} value for dead time (i.e. breakthrough time) in \strong{minutes} (greater than zero).}
 
 \item{len}{The \code{numeric} column length (in mm).}
 

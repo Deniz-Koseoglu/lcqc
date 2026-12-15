@@ -695,16 +695,125 @@ infile_read_server <- function(id, sync, config, i18n) {
     # 'RT', ...) or else the first column, and the first other column named
     # like a signal ('Signal', 'Intensity', ...) or else the first other one.
     # 'time' gives the time column when it is already chosen.
-    csv_default_cols <- function(cols, time = NULL) {
+    # With the data 'df', a column named like a signal must hold numbers, and
+    # otherwise the first column of numbers that are not all the same (e.g.
+    # not a constant step or flag column) is preferred.
+    csv_default_cols <- function(cols, time = NULL, df = NULL) {
       if (!length(cols)) return(c(time = "", intensity = ""))
       if (is.null(time)) {
         t_hit <- grep("time|retention|^rt$", cols, ignore.case = TRUE)
         time <- if (length(t_hit)) cols[t_hit[1]] else cols[1]
       }
       others <- setdiff(cols, time)
+      if (is.data.frame(df)) {
+        num <- others[vapply(others, function(k) is.numeric(df[[k]]), logical(1))]
+        varies <- num[vapply(num, function(k) length(unique(stats::na.omit(df[[k]]))) > 1, logical(1))]
+        s_hit <- grep("signal|intens|absorb|abund|response|mau|\\bmv\\b|\\buv\\b|counts", num, ignore.case = TRUE, perl = TRUE)
+        pick <- if (length(s_hit)) num[s_hit[1]] else if (length(varies)) varies[1] else if (length(num)) num[1] else NULL
+        if (!is.null(pick)) return(c(time = time, intensity = pick))
+      }
       s_hit <- grep("signal|intens", others, ignore.case = TRUE)
       c(time = time, intensity = if (length(s_hit)) others[s_hit[1]] else if (length(others)) others[1] else time)
     }
+
+    # Unit suggested by the name of a time column ('Time (s)', 'RT_sec',
+    # 'Time [min]', 'Zaman (sn)', Russian 'Vremya (s)' / '(min)', ...): "s",
+    # "min", or NULL when the name gives none. The name is split into words
+    # of letters, so 's' inside a word does not count.
+    csv_time_unit_hint <- function(nm) {
+      if (!is.character(nm) || length(nm) != 1 || is.na(nm) || !nzchar(nm)) return(NULL)
+      words <- tolower(strsplit(enc2utf8(nm), "[^\\p{L}]+", perl = TRUE)[[1]])
+      s_words <- c("s", "sec", "secs", "second", "seconds", "sn", "saniye",
+                   "\u0441", "\u0441\u0435\u043a", "\u0441\u0435\u043a\u0443\u043d\u0434",
+                   "\u0441\u0435\u043a\u0443\u043d\u0434\u044b", "\u0441\u0435\u043a\u0443\u043d\u0434\u0430")
+      min_words <- c("min", "mins", "minute", "minutes", "dk", "dakika",
+                     "\u043c\u0438\u043d", "\u043c\u0438\u043d\u0443\u0442",
+                     "\u043c\u0438\u043d\u0443\u0442\u044b", "\u043c\u0438\u043d\u0443\u0442\u0430")
+      if (any(words %in% s_words)) return("s")
+      if (any(words %in% min_words)) return("min")
+      NULL
+    }
+
+    # Time Unit for a newly loaded CSV file. When the name of its time
+    # column gives the unit, Time Unit is set to it. When it gives none, a
+    # Seconds that the app chose for an earlier file is set back to Minutes,
+    # and a Seconds chosen by the user is kept with a warning (shown until
+    # closed). Times that go
+    # past 200 read as minutes (longer than any usual run) suggest seconds.
+    # The same is done when another time column of the same file is chosen
+    # (new_file = FALSE), except that a Time Unit the user set for this file
+    # is kept: a column name that gives another unit is then only reported.
+    # csv_unit_auto() holds the unit the app chose, until the user changes it;
+    # csv_unit_hand() whether the user set Time Unit since the file was
+    # loaded; csv_unit_col() the file and time column last checked.
+    csv_unit_auto <- reactiveVal(NULL)
+    csv_unit_hand <- reactiveVal(FALSE)
+    csv_unit_col <- reactiveVal(NULL)
+    csv_unit_prev <- NULL
+    observeEvent(input$csvTimeUnit, {
+      v <- input$csvTimeUnit
+      if (!identical(v, isolate(csv_unit_auto()))) {
+        csv_unit_auto(NULL)
+        # (a change of the list, not its first value or a value the app set)
+        if (!is.null(csv_unit_prev) && !identical(v, csv_unit_prev)) csv_unit_hand(TRUE)
+      }
+      csv_unit_prev <<- v
+    }, ignoreInit = TRUE)
+    csv_unit_new_file <- function(tcol, raw, new_file = TRUE) {
+      csv_unit_col(paste(isolate(csv_cols_file()), tcol))
+      hand <- !new_file && isTRUE(isolate(csv_unit_hand()))
+      if (new_file) csv_unit_hand(FALSE)
+      cur <- isolate(input$csvTimeUnit) %||% "min"
+      hint <- csv_time_unit_hint(tcol)
+      unit <- cur
+      msg <- character(0)
+      kept_s <- FALSE
+      if (!is.null(hint)) {
+        if (!identical(hint, cur) && hand) {
+          # (shown until closed, as times read in the wrong unit are 60 times off)
+          kept_s <- TRUE
+          msg <- tr_sprintf(tr_now, if (identical(hint, "s"))
+            "The time column '%s' appears to be in seconds, but Time Unit is Minutes, as you set it. If the times are in seconds, set Time Unit to Seconds."
+            else "The time column '%s' appears to be in minutes, but Time Unit is Seconds, as you set it: the times are divided by 60. If they are in minutes, set Time Unit to Minutes.", tcol)
+        } else if (!identical(hint, cur)) {
+          unit <- hint
+          msg <- tr_sprintf(tr_now, if (identical(hint, "s"))
+            "The time column '%s' appears to be in seconds: Time Unit was set to Seconds, and the times are converted to minutes."
+            else "The time column '%s' appears to be in minutes: Time Unit was set to Minutes.", tcol)
+        }
+      } else if (identical(cur, "s") && !hand) {
+        if (identical(isolate(csv_unit_auto()), "s")) {
+          unit <- "min"
+          msg <- tr_sprintf(tr_now, "The name of the time column '%s' does not give its unit: Time Unit was set back to Minutes. If the times are in seconds, set Time Unit to Seconds.", tcol)
+        } else {
+          # (a warning that stays until closed: times in minutes divided by 60
+          # would make the dead time, k and the flow results 60 times too small)
+          kept_s <- TRUE
+          msg <- tr_sprintf(tr_now, "Time Unit is Seconds: the times in the time column '%s' are divided by 60. If they are in minutes, set Time Unit to Minutes.", tcol)
+        }
+      }
+      if (!identical(unit, cur)) {
+        csv_unit_auto(unit)
+        updateSelectInput(session, "csvTimeUnit", selected = unit)
+      }
+      tv <- if (is.data.frame(raw) && length(tcol) == 1 && isTRUE(tcol %in% names(raw)) && is.numeric(raw[[tcol]]))
+        suppressWarnings(max(raw[[tcol]], na.rm = TRUE)) else NA_real_
+      if (is.null(hint) && identical(unit, "min") && is.finite(tv) && tv > 200) {
+        msg <- c(msg, tr_sprintf(tr_now, "The times in the time column '%s' go up to %s. LCQC works in minutes: if these times are in seconds, set Time Unit to Seconds.",
+                                 tcol, format(signif(tv, 4), scientific = FALSE)))
+      }
+      if (length(msg)) showNotification(paste(msg, collapse = " "), type = if (kept_s) "warning" else "message",
+                                        duration = if (kept_s) NULL else 10)
+    }
+    # Another time column chosen for the same file (not the column a new file
+    # starts with, and not the same column again after a language switch)
+    observeEvent(input$timeColumn, {
+      v <- input$timeColumn
+      fid <- isolate(csv_cols_file())
+      if (is.null(v) || !nzchar(v) || is.null(fid) || identical(paste(fid, v), isolate(csv_unit_col()))) return()
+      raw <- tryCatch(isolate(csv_raw()), error = function(e) NULL)
+      if (is.data.frame(raw) && v %in% names(raw)) csv_unit_new_file(v, raw, new_file = FALSE)
+    }, ignoreInit = TRUE)
 
     csv_select_ui <- function(id, label, last, default_pos) {
       d <- if (is.null(isolate(current_csv_file()))) NULL else tryCatch(isolate(csv_raw()), error = function(e) NULL)
@@ -718,7 +827,7 @@ infile_read_server <- function(id, sync, config, i18n) {
       prev <- isolate(last())
       sel <- if (length(cur) == 1 && isTRUE(cur %in% cols)) cur
              else if (length(prev) == 1 && isTRUE(prev %in% cols)) prev
-             else csv_default_cols(cols)[[default_pos]]
+             else csv_default_cols(cols, df = d)[[default_pos]]
       selectInput(ns(id), label = label, choices = cols, selected = sel)
     }
 
@@ -743,6 +852,23 @@ infile_read_server <- function(id, sync, config, i18n) {
           i18n_r()$t("Choose the column from your CSV file that contains the intensity (or abundance) values corresponding to the chromatogram signal."),
           i18n_r()$t("Intensity Column")),
         last = last_intensity_col, default_pos = 2
+      )
+    })
+
+    # Unit of the CSV time column. LCQC works in minutes (dead time, column
+    # metrics): times in seconds are divided by 60 (csv_in_minutes()).
+    output$csvTimeUnit_ui <- renderUI({
+      current <- isolate(input$csvTimeUnit)
+      sel <- if (!is.null(current)) current else (config$dimp$csvTimeUnit$selected %||% "min")
+      selectInput(
+        ns("csvTimeUnit"),
+        label = label_tooltip_help(
+          i18n_r()$t("Time Unit"),
+          i18n_r()$t("Unit of the times in the time column"),
+          i18n_r()$t("Unit of the times in the Time Column of your file. LCQC works in minutes: times in seconds are divided by 60 when the file is read. When the column name gives the unit (e.g. 'Time (s)' or 'Time [min]'), it is chosen for you when the file is loaded or another time column is chosen (a Time Unit you set yourself for the file is kept)."),
+          i18n_r()$t("Time Unit")),
+        choices = setNames(c("min", "s"), i18n_r()$t(c("Minutes", "Seconds"))),
+        selected = sel
       )
     })
 
@@ -791,6 +917,7 @@ infile_read_server <- function(id, sync, config, i18n) {
     outputOptions(output, "timeColumn_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "intensityColumn_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "csvHeader_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "csvTimeUnit_ui", suspendWhenHidden = FALSE)
 
     # Empty-state gating: TRUE once a file is staged on EITHER
     # data-source path. We deliberately do NOT use
@@ -883,6 +1010,19 @@ infile_read_server <- function(id, sync, config, i18n) {
       csv_rt_user(user_rt_window(input$csv_trange_lower, input$csv_trange_upper, csv_rt_pushed(), csv_rt_user()))
     }, ignoreInit = TRUE, priority = 200)
 
+    # The CSV data with the times of the time column in minutes: with Time
+    # Unit 'Seconds' they are divided by 60 (dead time and column metrics
+    # assume minutes). While the time column select is re-rendered (a
+    # language switch empties it for a moment) the last column chosen is
+    # used, so that the data passed on do not change.
+    csv_in_minutes <- function(df) {
+      if (!identical(input$csvTimeUnit, "s") || !is.data.frame(df)) return(df)
+      tcol <- input$timeColumn
+      if (is.null(tcol) || !nzchar(tcol)) tcol <- isolate(last_time_col())
+      if (length(tcol) == 1 && isTRUE(tcol %in% names(df)) && is.numeric(df[[tcol]])) df[[tcol]] <- df[[tcol]] / 60
+      df
+    }
+
     csv_data <- reactive({
       inFile <- current_csv_file()
       req(inFile)
@@ -893,7 +1033,7 @@ infile_read_server <- function(id, sync, config, i18n) {
       win <- csv_rt_user()
       csv_trange <- c(if (is.na(win[1])) -Inf else win[1], if (is.na(win[2])) Inf else win[2])
 
-      df <- csv_raw()
+      df <- csv_in_minutes(csv_raw())
 
       if (!is.null(df) && !all(is.na(win))) {
         time_col <- input$timeColumn
@@ -969,7 +1109,7 @@ infile_read_server <- function(id, sync, config, i18n) {
         fp <- isolate(csv_file_id())
         same_file <- identical(fp, isolate(csv_cols_file()))
         csv_cols_file(fp)
-        def <- csv_default_cols(cols)
+        def <- csv_default_cols(cols, df = df)
         kept <- function(id, last) {
           if (!same_file) return(NULL)
           cur <- isolate(input[[id]])
@@ -980,8 +1120,13 @@ infile_read_server <- function(id, sync, config, i18n) {
         sel_time <- if (length(prev_time) == 1 && prev_time %in% cols) prev_time else def[["time"]]
         sel_int  <- if (length(prev_int) == 1 && prev_int %in% setdiff(cols, sel_time)) prev_int
                     else if (identical(sel_time, def[["time"]])) def[["intensity"]]
-                    else csv_default_cols(cols, time = sel_time)[["intensity"]]
-        if (!same_file) { last_time_col(sel_time); last_intensity_col(sel_int) }
+                    else csv_default_cols(cols, time = sel_time, df = df)[["intensity"]]
+        if (!same_file) {
+          last_time_col(sel_time); last_intensity_col(sel_int)
+          # Time Unit for the new file (from its time column; the user is
+          # told when it changes or when Seconds is kept)
+          csv_unit_new_file(sel_time, isolate(csv_raw()))
+        }
         updateSelectInput(session, "timeColumn", choices = cols, selected = sel_time)
         updateSelectInput(session, "intensityColumn", choices = cols, selected = sel_int)
         for (id in gated_csv_ids) shinyjs::enable(id)
@@ -1009,6 +1154,8 @@ infile_read_server <- function(id, sync, config, i18n) {
       intensity_col <- input$intensityColumn
 
       req(nrow(chromatogram_data) > 0 & all(c(time_col, intensity_col) %in% colnames(chromatogram_data)))
+      # (a column of text is refused with a message where the data are passed on)
+      req(is.numeric(chromatogram_data[[time_col]]), is.numeric(chromatogram_data[[intensity_col]]))
 
 
       if(!all(c(time_col,intensity_col) %in% colnames(chromatogram_data))) {
@@ -1681,7 +1828,7 @@ infile_read_server <- function(id, sync, config, i18n) {
     # Taken from the whole file (csv_raw()), not the part already cut by
     # the current RT window.
     csv_time_bounds <- reactive({
-      d <- csv_raw()
+      d <- csv_in_minutes(csv_raw())
       tcol <- input$timeColumn
       if (is.null(d) || nrow(d) == 0 || is.null(tcol) ||
           !nzchar(tcol) || !(tcol %in% colnames(d))) {
@@ -1778,6 +1925,17 @@ infile_read_server <- function(id, sync, config, i18n) {
         if (is.null(current_csv_file())) return(NULL)
         d <- csv_chromatogram_data()
         cols <- c(input$timeColumn, input$intensityColumn)
+        # A column of text (e.g. sample names or flags) cannot be the time or
+        # the signal: nothing is passed on (the later tabs stay locked), and
+        # the user is told
+        if (is.data.frame(d)) {
+          txt <- cols[nzchar(cols) & cols %in% names(d)]
+          txt <- txt[!vapply(txt, function(k) is.numeric(d[[k]]), logical(1))]
+          if (length(txt)) {
+            show_error(session, tr_sprintf(tr_now, "The column '%s' does not hold numbers, so it cannot be the time or the intensity. Choose another Time Column or Intensity Column.", txt[1]))
+            return(NULL)
+          }
+        }
       } else {
         return(NULL)
       }

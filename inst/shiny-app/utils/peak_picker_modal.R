@@ -113,12 +113,17 @@
 #   disabled_rows: row indices that are disabled (non-baseline-resolved peaks)
 #   excluded_rows: row indices that are manually excluded by the user
 #   (both get disabled checkboxes, but with different tooltip messages)
+#   disabled_tip: the tooltip of the disabled rows (default: not baseline-resolved)
+#   show_group: adds the peak group column after Peak (e.g. Deconvolution, where
+#   the peaks of a group are modelled together)
 .build_single_table <- function(peak_data, max_peaks,
                                 current_selection = integer(0),
                                 disabled_rows = integer(0),
                                 excluded_rows = integer(0),
                                 include_extras = TRUE,
-                                i18n_r, tablang) {
+                                i18n_r, tablang,
+                                disabled_tip = NULL,
+                                show_group = FALSE) {
 
   rt_col <- if ("rt_finmax" %in% colnames(peak_data)) peak_data$rt_finmax else peak_data$rt_sigmax
   disabled_vec <- seq_len(max_peaks) %in% disabled_rows
@@ -133,7 +138,7 @@
     title_attr <- if (excluded_vec[i]) {
       i18n_r()$t("Peak excluded via Manual Peak Filtering")
     } else if (disabled_vec[i]) {
-      i18n_r()$t("Peak not eligible (not baseline-resolved)")
+      if (is.null(disabled_tip)) i18n_r()$t("Peak not eligible (not baseline-resolved)") else disabled_tip
     } else ""
     sprintf(
       '<input type="checkbox" class="lcqc-picker-sel" data-row="%d" %s %s title="%s" style="width:18px; height:18px; cursor:%s;" />',
@@ -167,6 +172,11 @@
     i18n_r()$t("RT (min)"),
     i18n_r()$t("Area")
   )
+  if (show_group && "group" %in% colnames(peak_data)) {
+    grp_html <- vapply(seq_len(max_peaks), function(i) fmt_int(peak_data$group[i], any_disabled_vec[i]), character(1))
+    display_df <- data.frame(display_df[, 1:2], Group = grp_html, display_df[, -(1:2), drop = FALSE], stringsAsFactors = FALSE)
+    colheaders <- append(colheaders, i18n_r()$t("Group ID"), after = 2)
+  }
   if (include_extras) {
     display_df$SN <- vapply(seq_len(max_peaks),
                             function(i) fmt_num(peak_data$sn_ratio[i], any_disabled_vec[i]),
@@ -512,7 +522,12 @@ peak_picker_modal <- function(session, input, output,
                               # numeric concentration input in the table.
                               conc_unit = NULL,
                               on_apply = function(...) {},
-                              picker_id_suffix = "default") {
+                              picker_id_suffix = "default",
+                              # Single mode: tooltip of the disabled rows
+                              # (NULL: not baseline-resolved) and an extra
+                              # peak group column.
+                              disabled_tip = NULL,
+                              show_group = FALSE) {
   mode <- match.arg(mode)
 
   max_peaks <- nrow(peak_data)
@@ -549,6 +564,14 @@ peak_picker_modal <- function(session, input, output,
   # Per-row selectInputs are named: paste0(p1_input_prefix, "_", row_idx)
   p1_prefix <- paste0("picker_p1_", picker_id_suffix)
   p2_prefix <- paste0("picker_p2_", picker_id_suffix)
+
+  # Observers of an earlier opening of this picker are removed before new
+  # ones are made: otherwise every opening adds another set, and after N
+  # openings one Apply runs N handlers (N notices). The handles are kept in
+  # session$userData per picker.
+  obs_key <- paste0("lcqc_picker_obs_", ns(picker_id_suffix))
+  for (o in session$userData[[obs_key]]) o$destroy()
+  pick_obs <- list()
 
   # =========================================================================
   # MODAL BODY
@@ -696,7 +719,8 @@ peak_picker_modal <- function(session, input, output,
                           excluded_rows = excluded_rows,
                           # Compact single mode (Peak / RT / Area only).
                           include_extras = FALSE,
-                          i18n_r = i18n_r, tablang = tablang)
+                          i18n_r = i18n_r, tablang = tablang,
+                          disabled_tip = disabled_tip, show_group = show_group)
     })
   }
   if (mode == "report") {
@@ -719,7 +743,7 @@ peak_picker_modal <- function(session, input, output,
     # Toggle state for the "Show Peak IDs" button — when TRUE, render
     # bold colored numeric peak labels above each marker.
     show_peak_ids <- reactiveVal(FALSE)
-    observeEvent(input[[toggle_ids_id]], {
+    pick_obs[[length(pick_obs) + 1]] <- observeEvent(input[[toggle_ids_id]], {
       show_peak_ids(!show_peak_ids())
       # Update the button label to reflect the next-action verb.
       new_label <- if (isTRUE(show_peak_ids())) {
@@ -877,7 +901,7 @@ peak_picker_modal <- function(session, input, output,
     hidden_pairs <- reactiveVal(integer(0))
     # Bus the click events from row-marker buttons.
     marker_click_id <- paste0("picker_marker_click_", picker_id_suffix)
-    observeEvent(input[[marker_click_id]], {
+    pick_obs[[length(pick_obs) + 1]] <- observeEvent(input[[marker_click_id]], {
       v <- input[[marker_click_id]]
       idx <- tryCatch({
         if (is.list(v)) as.integer(v$idx)
@@ -1003,7 +1027,7 @@ peak_picker_modal <- function(session, input, output,
     }
 
     # ---- Add Pair handler ---------------------------------------------
-    observeEvent(input[[addpair_id]], {
+    pick_obs[[length(pick_obs) + 1]] <- observeEvent(input[[addpair_id]], {
       cur_n <- row_count()
       if (cur_n >= length(.lcqc_pair_palette)) {
         showNotification(
@@ -1022,7 +1046,7 @@ peak_picker_modal <- function(session, input, output,
     # ---- Per-row Remove handler ---------------------------------------
     # Listens for the JS button click that fires Shiny.setInputValue with
     # the row index to remove. We always keep at least one row.
-    observeEvent(input[[rm_input_id]], {
+    pick_obs[[length(pick_obs) + 1]] <- observeEvent(input[[rm_input_id]], {
       idx <- input[[rm_input_id]]
       cur_n <- row_count()
       if (is.null(idx) || cur_n <= 1) return()
@@ -1038,7 +1062,7 @@ peak_picker_modal <- function(session, input, output,
     # The button fires this only after a confirm() dialog accept on the
     # client side (see the tags$button onclick). We reset to a single
     # empty row and clear any hidden_pairs state.
-    observeEvent(input[[deleteall_id]], {
+    pick_obs[[length(pick_obs) + 1]] <- observeEvent(input[[deleteall_id]], {
       initial_seed(list(list(p1 = NA_integer_, p2 = NA_integer_)))
       row_count(1)
       hidden_pairs(integer(0))
@@ -1227,14 +1251,14 @@ peak_picker_modal <- function(session, input, output,
   })
 
   # ---- Apply button enable/disable ----------------------------------------
-  observe({
+  pick_obs[[length(pick_obs) + 1]] <- observe({
     shinyjs::toggleState(apply_id, condition = isTRUE(validate()$ok))
   })
 
   # =========================================================================
   # Apply handler
   # =========================================================================
-  observeEvent(input[[apply_id]], {
+  pick_obs[[length(pick_obs) + 1]] <- observeEvent(input[[apply_id]], {
     if (mode %in% c("single", "report")) {
       sel <- .parse_sel_csv(input[[sel_id]])
       if (mode == "single") {
@@ -1288,5 +1312,6 @@ peak_picker_modal <- function(session, input, output,
     removeModal()
   }, ignoreInit = TRUE)
 
+  session$userData[[obs_key]] <- pick_obs
   invisible(NULL)
 }

@@ -21,7 +21,11 @@ used to select between two import modes (**CSV File** is selected at startup):
   ANDI exports is supported, not netCDF-4/HDF5.
 
 Files of up to 1 GB can be uploaded. A file whose data are truncated or damaged (for example an interrupted copy) is
-not loaded; a message says so, and the original file should be copied again. A Shimadzu ASCII export (.txt) that was
+not loaded; a message says so, and the original file should be copied again. This includes a Shimadzu data file (.lcd,
+.gcd, .qgd) that is empty or overwritten with zeros, or whose data are damaged inside (for example a PDA spectrum or a
+GC data point that cannot be read, or data that end before the end of the run): such a file is never loaded shorter or
+with gaps. Only a damaged channel of a 2D detector (UV-Vis, ...) in an .lcd file is handled differently: it is skipped,
+or only its readable start is used, and a notice says so. A Shimadzu ASCII export (.txt) that was
 cut short is refused in this way when it ends in the information sections at its top, in the middle of a line before
 its chromatograms, inside the heading or the header lines of a chromatogram, or among the data points of a chromatogram
 before its last number. An export that ends at the end of a line inside or between its tables, before its first
@@ -43,16 +47,36 @@ uploaded file (the status bar marks it as an example). Uploading a file afterwar
 
 Once a .CSV file is selected using the **Browse** button, the time and signal columns may be selected using their
 respective drop-down lists. For a newly loaded file, the first column whose name looks like a time (e.g. Time, R_Time,
-Retention or RT) is chosen as time, or else the first column; the first other column whose name looks like a signal
-(e.g. Signal or Intensity) is chosen as signal, or else the first other column. Your choice is kept while the same
-file is read again (e.g. after changing a separator) or chosen again. The lower and upper **Retention Time (RT)**
-cutoffs may also be specified. Finally, the **Advanced** tab includes the **Column Separator** (Comma, Semicolon or Tab;
-default Comma), the **Decimal Separator** (Full stop or Comma; default Full stop) and the **Header Row** option (on by
-default). A file with a few lines (sample name, detector, ...) above its column names is read from the line with the
-column names on, and a message says which line that is; set the column and decimal separators of the file first. If the
-file cannot be read as a table with at least two columns of numbers, a message names the settings to check. An
-instrument file (a Shimadzu file or export, or an ANDI/AIA file) chosen here is not read; the message asks you to
-choose the **Instrument File** data source instead.
+Retention or RT) is chosen as time, or else the first column; the first other column of numbers whose name looks like a
+signal (e.g. Signal, Intensity, Absorbance or mAU) is chosen as signal, or else the first other column of numbers whose
+values change. Your choice is kept while the same file is read again (e.g. after changing a separator) or chosen
+again. A column of text (e.g. sample names) cannot be the time or the signal: a message asks you to choose another one.
+
+**Time unit:** LCQC works with retention times in **minutes** (the dead time, linear velocity and the other column
+metrics assume minutes). The **Time Unit** list under the time column tells LCQC whether the times in the file are in
+**Minutes** (default) or **Seconds**; times in seconds are divided by 60 when the file is read, so the chromatogram,
+the RT cutoffs and all later tabs are in minutes. When the name of the time column of a newly loaded file gives its
+unit (e.g. `Time (s)`, `RT_sec` or `Time [min]`), the Time Unit is set to it and a message says so. When the name
+gives no unit, Seconds set this way for an earlier file goes back to Minutes; Seconds that you chose yourself is kept,
+and a warning, shown until you close it, reminds you. A message also appears when times read as minutes go past 200, which usually means they are
+in seconds. The same is done when you choose another time column of the same file; a Time Unit that you set yourself for
+the file is then kept, and a warning says so when the column name gives the other unit. Always check the Time Unit when
+the column name does not show it.
+
+The lower and upper **Retention Time (RT)** cutoffs (in minutes) may also be specified. Finally, the **Advanced** tab
+includes the **Column Separator** (Comma, Semicolon or Tab; default Comma), the **Decimal Separator** (Full stop or
+Comma; default Full stop) and the **Header Row** option (on by default). The file may be ANSI text (in a Windows code
+page: Western European, Turkish or Cyrillic text is recognised, other text is read in the code page of this computer),
+UTF-8 or UTF-16 ("Unicode") text; when it is not UTF-8, a message names the encoding used (if letters of column names
+look wrong, the file was saved on a computer with another language setting).
+Marks of missing values such as `NA`, `n.a.` or `-` are read as missing values. The chromatogram is the largest block of
+lines of numbers in the file: a file with a few lines (sample name, detector, ...) above its column names is read from
+the line with the column names on, and a file with more lines of numbers after the chromatogram (e.g. a small peak
+table) is read without them; a message says which lines were read. If the file cannot be read as a table with at least
+two columns of numbers, a message names the settings to check, or the separators the file seems to use. If the
+separators chosen do not fit the file but still give a table (of wrong numbers), or **Header Row** is on for a file
+whose first line holds numbers, a warning says so. An instrument file (a Shimadzu file or export, or an ANDI/AIA file)
+chosen here is not read; the message asks you to choose the **Instrument File** data source instead.
 <br/><br/>
 #### Instrument File import
 
@@ -137,7 +161,8 @@ is off, or the file has no peak table, the list says so.
 #### Advanced tab: Separators
 The **Column Separator** (Auto-detect, Comma, Semicolon or Tab) and **Decimal Separator** (Auto-detect, Full stop or
 Comma) of Shimadzu ASCII exports. **Auto-detect** (the default) works for the standard export layouts; pick a specific
-separator only to override it. They are not used for binary and ANDI/AIA files.
+separator only to override it. A separator that does not fit the export gives a message naming the setting to change.
+They are not used for binary and ANDI/AIA files.
 
 #### Advanced tab: Additional Options
 4. **Show Peak Markers and Names** (on by default): Shows or hides the markers and names of the peaks of the chosen peak

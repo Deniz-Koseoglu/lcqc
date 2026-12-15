@@ -3,6 +3,40 @@ library(shinyjs)
 source(system.file("shiny-app", "utils", "data_loading.R", package = "lcqc"))
 source(system.file("shiny-app", "intro", "tab2_intro.R", package = "lcqc"))
 
+# Results of the steps after baseline correction: list(step = list(field = value)).
+# When baseline correction or smoothing is run again, the results of the later
+# steps no longer apply. lcqc_clear_later_steps() clears them and marks those
+# steps as not done, as the Data Import tab does for a new chromatogram, so the
+# later tabs lock again until their steps are run. 'after' is "baseline" (all
+# of them) or "smoothing" (peak detection onwards). Column-specific metrics and
+# viscosity do not depend on the chromatogram and are kept. Returns TRUE when a
+# later step had a result (i.e. something was cleared).
+lcqc_later_steps <- list(
+  smoothing      = list(completed = FALSE, smoothed_data = NULL),
+  peak_detection = list(completed = FALSE, outputs = NULL),
+  integration    = list(completed = FALSE, outputs = NULL),
+  deconvolution  = list(completed = FALSE, outputs = NULL),
+  symmetry       = list(completed = FALSE, outputs = NULL),
+  metrics        = list(completed = FALSE, tplate_outputs = NULL, res_outputs = NULL,
+                        retf_outputs = NULL, sepf_outputs = NULL)
+)
+lcqc_clear_later_steps <- function(sync, after = c("baseline", "smoothing")) {
+  after <- match.arg(after)
+  steps <- names(lcqc_later_steps)
+  if (after == "smoothing") steps <- setdiff(steps, "smoothing")
+  shiny::isolate({
+    had <- FALSE
+    for (step in steps) {
+      rv <- sync[[step]]
+      if (!shiny::is.reactivevalues(rv)) next  # a step this app does not have
+      vals <- lcqc_later_steps[[step]]
+      if (isTRUE(rv$completed) || any(!vapply(names(vals)[-1], function(f) is.null(rv[[f]]), logical(1)))) had <- TRUE
+      for (f in names(vals)) rv[[f]] <- vals[[f]]
+    }
+    had
+  })
+}
+
 baseline_correction_server <- function(id, sync, config, i18n) { #config
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
@@ -307,12 +341,13 @@ baseline_correction_server <- function(id, sync, config, i18n) { #config
     is_chang_bfrac_valid <- register_range_check(input, output, session,
       "chang_bfrac", min_val = 0.01, max_val = 1, i18n_r = i18n_r,
       label_text = function() i18n_r()$t("Baseline Fraction"))
+    # (a blank box is not valid: both are needed by the method)
     is_chang_segments_valid <- register_range_check(input, output, session,
       "chang_segments", min_val = 2, max_val = chrom_len_div10, i18n_r = i18n_r,
-      label_text = function() i18n_r()$t("Segments"), allow_na = TRUE)
+      label_text = function() i18n_r()$t("Segments"))
     is_chang_sig_window_valid <- register_range_check(input, output, session,
       "chang_sig_window", min_val = 1, max_val = chrom_len_div10, i18n_r = i18n_r,
-      label_text = function() i18n_r()$t("Signal Window"), allow_na = TRUE)
+      label_text = function() i18n_r()$t("Signal Window"))
 
     # --- ISREA ---
     is_isrea_eta_valid <- register_range_check(input, output, session,
@@ -410,7 +445,9 @@ baseline_correction_server <- function(id, sync, config, i18n) { #config
           return(corrected_data)
         },
         error = function(e) {
-          showNotification(paste(i18n_r()$t("Error in"), method, ":", e$message), type = "error")
+          showNotification(lcqc_error_text(e, tr = function(x) suppressWarnings(i18n_r()$t(x)),
+                                           prefix = "The baseline could not be calculated with these settings. Try other settings or another method. Details:"),
+                           type = "error", duration = 10)
           return(NULL)
         }
       )
@@ -425,6 +462,13 @@ baseline_correction_server <- function(id, sync, config, i18n) { #config
       if (is.null(chromatogram_data)) {
         showNotification(i18n_r()$t("No chromatogram data loaded. Please load a file first."), type = "warning")
         return(NULL)
+      }
+      # The button is disabled while a setting is out of range or blank;
+      # check again here (nothing is changed)
+      if (!isTRUE(bline_inputs_valid())) {
+        showNotification(i18n_r()$t("Cannot calculate the baseline: one or more parameters are out of range or empty."),
+                         type = "error", duration = 5)
+        return(isolate(sync$baseline$corrected_data))
       }
 
       method <- input$baseline_method
@@ -452,16 +496,29 @@ baseline_correction_server <- function(id, sync, config, i18n) { #config
           params = params
         )
         incProgress(0.8, detail = incProgress_styling(i18n_r()$t("Creating output")))
-        sync$baseline$corrected_data <- result
+        ok <- !is.null(result) && is.data.frame(result) && "Time" %in% colnames(result)
+        # The settings applied (used by Peak Detection), none after a failure
+        applied <- if (ok) list(method = method, params = params) else NULL
+        # A new baseline (or none, after a failure) makes the results of the
+        # later steps out of date: clear them and say so. The same baseline
+        # calculated again keeps them.
+        if (!ok || !identical(result, isolate(sync$baseline$corrected_data)) ||
+            !identical(applied, isolate(sync$baseline$applied))) {
+          if (lcqc_clear_later_steps(sync, "baseline")) {
+            showNotification(i18n_r()$t("The baseline correction changed, so the results of smoothing, peak detection and the later steps were cleared. Run these steps again."),
+                             type = "warning", duration = 8)
+          }
+        }
+        sync$baseline$corrected_data <- if (ok) result else NULL
+        sync$baseline$applied <- applied
         Sys.sleep(1)
         # Flip the completion flag here, in the click path, BEFORE
         # render. Previously this lived inside output$baseline_plot's
         # renderPlotly — but the plot IS hidden by the new
         # conditionalPanel until ready is TRUE, making this a
-        # chicken-and-egg deadlock.
-        if (!is.null(result) && is.data.frame(result) && "Time" %in% colnames(result)) {
-          sync$baseline$completed <- TRUE
-        }
+        # chicken-and-egg deadlock. A failed calculation leaves the
+        # step not done.
+        sync$baseline$completed <- ok
         result
       })
     })

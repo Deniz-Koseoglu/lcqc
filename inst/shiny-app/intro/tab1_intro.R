@@ -132,6 +132,11 @@ intro_steps_tab1_csv_basic <- function(ns, i18n) {
         position = "right"
       ),
       list(
+        element = paste0("#", ns("csvTimeUnit_div")),
+        intro = i18n$t("Choose the unit of the times in the time column. LCQC works in minutes: times in seconds are divided by 60. When the column name gives the unit (e.g. 'Time (s)'), it is chosen for you."),
+        position = "right"
+      ),
+      list(
         element = paste0("#", ns("intensityColumn_div")),
         intro = i18n$t("Choose the column from your CSV file that contains the intensity (or abundance) values corresponding to your chromatogram signal."),
         position = "right"

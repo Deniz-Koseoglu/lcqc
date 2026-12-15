@@ -21,6 +21,11 @@
       "ru": "Площадь верхушки пика"
     },
     {
+      "en": "Peak height",
+      "tr": "Pik yüksekliği",
+      "ru": "Высота пика"
+    },
+    {
       "en": "Signal-to-Noise Ratio",
       "tr": "Sinyal-Gürültü Oranı",
       "ru": "Сигнал/Шум"

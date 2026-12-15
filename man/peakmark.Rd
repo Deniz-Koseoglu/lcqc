@@ -13,7 +13,9 @@ peakmark(
   sig_thres,
   mpts = 3,
   crosspts = 2,
-  sens = c(0.1, 1, 1)
+  sens = c(0.1, 1, 1),
+  rel_sig = NULL,
+  rel_thres = NA
 )
 }
 \arguments{
@@ -34,6 +36,10 @@ peakmark(
 \item{crosspts}{Number of points surveyed on either side to confirm zero-crossings (upcrosses and downcrosses).}
 
 \item{sens}{A \code{numeric} vector of length 3 containing various sensitivity factors for fine-tuning (\code{c(0.1,1,1)} by default. Also see \strong{Details}).}
+
+\item{rel_sig, rel_thres}{\strong{Optional}: the signal minus its local baseline (a wide running median) and the amplitude limit
+for it. When given, a marker passes the amplitude test when the signal exceeds \code{sig_thres} \strong{or} \code{rel_sig}
+exceeds \code{rel_thres}, so that small peaks on the low part of a falling baseline are not lost. Defaults: \code{NULL} and \code{NA}.}
 }
 \value{
 A \code{data.frame} containing indices of detected compliant and non-compliant (suffix \code{"_nc"}) peak markers.

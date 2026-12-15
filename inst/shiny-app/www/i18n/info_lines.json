@@ -11,9 +11,19 @@
       "tr": "Kromatogram RT eşikleri arasında kırpıldı: %s, %s."
     },
     {
-      "en": "An average inflection point width of %s points was calculated and later used for width-based peak filtering.",
-      "ru": "Средняя ширина точки перегиба в %s точках была рассчитана и использована для фильтрации пиков по ширине.",
-      "tr": "%s nokta genişliğinde ortalama bükülme noktası genişliği hesaplandı ve genişlik tabanlı pik filtreleme için kullanıldı."
+      "en": "Half the minimum inflection point width, %s points, was calculated and later used for width-based peak filtering.",
+      "ru": "Половина минимальной ширины между точками перегиба (%s точек) была рассчитана и использована для фильтрации пиков по ширине.",
+      "tr": "Minimum bükülme noktası genişliğinin yarısı, %s nokta, hesaplandı ve genişlik tabanlı pik filtreleme için kullanıldı."
+    },
+    {
+      "en": "A second amplitude threshold of %s above the local baseline (a running median over %s points) was determined in the same way; peak apices above either threshold were accepted.",
+      "ru": "Второй порог амплитуды, %s над локальной базовой линией (скользящая медиана по %s точкам), был определён тем же способом; принимались вершины пиков выше любого из двух порогов.",
+      "tr": "Aynı şekilde, yerel taban çizgisinin üzerinde %s değerinde ikinci bir genlik eşiği (%s noktalık kayan medyan) belirlendi; iki eşikten birini aşan pik tepeleri kabul edildi."
+    },
+    {
+      "en": "%s peak marker(s) without inflection points of their own were dropped: each lies on another peak or does not rise clearly above the noise.",
+      "ru": "Отброшено маркеров пиков без собственных точек перегиба: %s; каждый из них лежит на другом пике или не поднимается явно над шумом.",
+      "tr": "Kendi bükülme noktaları olmayan %s pik işaretçisi atıldı: her biri başka bir pikin üzerinde yer alıyor veya gürültünün belirgin şekilde üzerine çıkmıyor."
     },
     {
       "en": "Initial background correction was done via method: %s.",
@@ -86,6 +96,56 @@
       "tr": "Pik seçimi ve kaldırma işlemlerinin ardından toplam %s pik tespit edildi:"
     },
     {
+      "en": "Peak heights, S/N ratios and areas used by the filters were measured from the baseline of the peak's group of fused peaks (for a baseline-resolved peak, its own baseline).",
+      "ru": "Высоты пиков, отношения сигнал/шум и площади, используемые фильтрами, измерены от базовой линии группы слитых пиков, к которой относится пик (для разрешённого пика — от его собственной базовой линии).",
+      "tr": "Filtrelerin kullandığı pik yükseklikleri, S/N oranları ve alanlar, pikin ait olduğu kaynaşık pik grubunun taban çizgisinden ölçüldü (taban çizgisinden ayrık bir pik için kendi taban çizgisinden)."
+    },
+    {
+      "en": "The height (and S/N ratio) of %s peaks and the area of %s peaks are not above the baseline they are measured from, so they could not be measured and are left empty (NA); the height, S/N and area filters never remove a peak for such a value.",
+      "ru": "Высота (и отношение сигнал/шум) %s пиков и площадь %s пиков не лежат выше базовой линии, от которой они измеряются, поэтому их нельзя измерить, и они оставлены пустыми (NA); фильтры по высоте, сигнал/шум и площади никогда не удаляют пик из-за такого значения.",
+      "tr": "%s pikin yüksekliği (ve S/N oranı) ile %s pikin alanı ölçüldükleri taban çizgisinin üzerinde değildir; bu nedenle ölçülemediler ve boş (NA) bırakıldılar. Yükseklik, S/N ve alan filtreleri böyle bir değer nedeniyle bir piki asla kaldırmaz."
+    },
+    {
+      "en": "S/N ratios were calculated as 2H/h (H: peak height; h: noise). The noise h of %s is the median peak-to-peak range of the unsmoothed signal around a straight line, over stretches of %s points without peaks (number of stretches: %s).",
+      "ru": "Отношения сигнал/шум рассчитаны как 2H/h (H — высота пика, h — шум). Шум h, равный %s, — это медиана размаха (от пика до пика) несглаженного сигнала относительно прямой на участках без пиков длиной %s точек (число участков: %s).",
+      "tr": "S/N oranları 2H/h olarak hesaplandı (H: pik yüksekliği; h: gürültü). %s değerindeki gürültü h, yumuşatılmamış sinyalin bir doğru etrafındaki tepeden tepeye aralığının, piksiz %s noktalık parçalar üzerindeki medyanıdır (parça sayısı: %s)."
+    },
+    {
+      "en": "S/N ratios were calculated as 2H/h (H: peak height; h: noise). The noise h of %s is one recording step of the unsmoothed signal, which is flat over most stretches of %s points without peaks (number of stretches: %s).",
+      "ru": "Отношения сигнал/шум рассчитаны как 2H/h (H — высота пика, h — шум). Шум h, равный %s, — это одна ступень записи несглаженного сигнала, который плоский на большинстве отрезков длиной %s точек без пиков (число отрезков: %s).",
+      "tr": "S/N oranları 2H/h olarak hesaplandı (H: pik yüksekliği; h: gürültü). %s değerindeki gürültü h, yumuşatılmamış sinyalin bir kayıt basamağıdır; sinyal, piksiz %s noktalık dilimlerin çoğunda düzdür (dilim sayısı: %s)."
+    },
+    {
+      "en": "The noise of the chromatogram could not be estimated (no stretch of at least 10 points without peaks, or no noise there), so the S/N ratios are left empty (NA) and the S/N filter is not applied.",
+      "ru": "Шум хроматограммы не удалось оценить (нет участка без пиков длиной хотя бы 10 точек или там нет шума), поэтому отношения сигнал/шум оставлены пустыми (NA), а фильтр по сигнал/шум не применяется.",
+      "tr": "Kromatogramın gürültüsü tahmin edilemedi (en az 10 noktalık piksiz bir bölüm yok veya orada gürültü yok); bu nedenle S/N oranları boş (NA) bırakıldı ve S/N filtresi uygulanmadı."
+    },
+    {
+      "en": "The noise h rests on only %s stretch(es) of signal without peaks, so the S/N ratios are uncertain.",
+      "ru": "Шум h основан лишь на %s отрезке(ах) сигнала без пиков, поэтому отношения сигнал/шум неточны.",
+      "tr": "Gürültü h, piksiz sinyalin yalnızca %s dilimine dayanıyor; bu nedenle S/N oranları belirsizdir."
+    },
+    {
+      "en": "%s peak candidates whose top does not rise above the straight line between their own start and end (no real peaks: e.g. a bump without a dent between it and its neighbouring peak, or noise on the flank of a peak) were merged into their neighbouring peak or removed.",
+      "ru": "Кандидаты в пики (%s), вершина которых не поднимается выше прямой между их собственными началом и концом (не настоящие пики: например, бугор без впадины между ним и соседним пиком или шум на склоне пика), объединены с соседним пиком или удалены.",
+      "tr": "Tepesi kendi başlangıcı ile bitişi arasındaki düz çizginin üzerine çıkmayan %s pik adayı (gerçek pik değil: ör. komşu pikle arasında çukur olmayan bir tümsek veya bir pikin yamacındaki gürültü) komşu pikle birleştirildi veya kaldırıldı."
+    },
+    {
+      "en": "Peaks removed because their top lies below zero signal and their height is not above the noise: %s (at retention times %s). If the baseline lies below zero, apply a baseline correction.",
+      "ru": "Пики, удалённые из-за того, что их вершина лежит ниже нулевого сигнала, а высота не превышает шум: %s (при временах удерживания %s). Если базовая линия лежит ниже нуля, выполните коррекцию базовой линии.",
+      "tr": "Tepesi sıfır sinyalin altında olduğu ve yüksekliği gürültünün üzerine çıkmadığı için kaldırılan pikler: %s (alıkonma sürelerinde %s). Taban çizgisi sıfırın altındaysa taban çizgisi düzeltmesi uygulayın."
+    },
+    {
+      "en": "The inflection points of %s round peaks were not found, so their width and area could not be measured and are left empty (NA); the width and area filters never remove such a peak.",
+      "ru": "Точки перегиба %s круглых пиков не найдены, поэтому их ширину и площадь нельзя измерить, и они оставлены пустыми (NA); фильтры по ширине и площади никогда не удаляют такой пик.",
+      "tr": "%s yuvarlak pikin dönüm noktaları bulunamadı; bu nedenle genişlikleri ve alanları ölçülemedi ve boş (NA) bırakıldı. Genişlik ve alan filtreleri böyle bir piki asla kaldırmaz."
+    },
+    {
+      "en": "Peaks removed because their start or end could not be found: %s (at retention times %s).",
+      "ru": "Удалено пиков, у которых не удалось найти начало или конец: %s (времена удерживания: %s).",
+      "tr": "Başlangıcı veya bitişi bulunamadığı için kaldırılan pikler: %s (alıkonma süreleri: %s)."
+    },
+    {
       "en": "%s baseline-resolved peaks.",
       "ru": "%s пиков с разрешенной базовой линией.",
       "tr": "%s taban çizgisi çözünürlüklü pik."
@@ -102,7 +162,7 @@
     },
     {
       "en": "%s round peaks.",
-      "ru": "%s округлых пиков.",
+      "ru": "%s круглых пиков.",
       "tr": "%s yuvarlak pik."
     },
     {
@@ -164,6 +224,11 @@
       "en": "The Skim-Valley Ratio and Dyson (Parent-to-Child Peak Ratio) criteria were set at %s and %s, respectively.",
       "ru": "Критерии Skim-Valley Ratio и Dyson (соотношение родительского и дочернего пиков) были установлены на %s и %s соответственно.",
       "tr": "Skim-Valley Ratio ve Dyson (Ana-Alt Pik Oranı) kriterleri sırasıyla %s ve %s olarak ayarlandı."
+    },
+    {
+      "en": "An empty (NA) skim criterion was not applied.",
+      "ru": "Пустой (NA) критерий срезания не применялся.",
+      "tr": "Boş (NA) bırakılan sıyırma kriteri uygulanmadı."
     },
     {
       "en": "Peaks were integrated using the Trapezoidal Rule.",
@@ -664,6 +729,51 @@
       "en": "%s additional peak region(s) were recovered for derivative threshold calculation.",
       "ru": "Для расчёта порогов производных восстановлено дополнительных областей пиков: %s.",
       "tr": "Türev eşiklerinin hesaplanması için %s ek pik bölgesi geri kazanıldı."
+    },
+    {
+      "en": "%s could not be fitted for %s peak pair(s) (apex retention times %s); a Perpendicular Drop was used for these pairs instead.",
+      "tr": "%s, %s pik çifti için uygulanamadı (tepe alıkonma süreleri %s); bu çiftler için bunun yerine Dik Düşüm kullanıldı.",
+      "ru": "%s не удалось построить для %s пар(ы) пиков (времена удерживания вершин %s); для этих пар вместо него использован перпендикулярный спуск."
+    },
+    {
+      "en": "%s group(s) of more than 5 fused peaks could not be deconvolved (the limit is 5 peaks per group) and were integrated without models: %s.",
+      "tr": "5'ten fazla birleşik pik içeren %s grup dekonvolüe edilemedi (sınır grup başına 5 piktir) ve modelsiz integre edildi: %s.",
+      "ru": "%s групп(ы) из более чем 5 слившихся пиков не удалось разделить деконволюцией (предел — 5 пиков в группе); они проинтегрированы без моделей: %s."
+    },
+    {
+      "en": "%1$s peaks at retention times %2$s-%3$s",
+      "tr": "%2$s-%3$s alıkonma süreleri arasında %1$s pik",
+      "ru": "%1$s пик(а/ов) со временами удерживания %2$s-%3$s"
+    },
+    {
+      "en": "%1$s peak at retention times %2$s-%3$s",
+      "tr": "%2$s-%3$s alıkonma süreleri arasında %1$s pik",
+      "ru": "%1$s пик со временами удерживания %2$s-%3$s"
+    },
+    {
+      "en": "%s peak group(s) had no plausible model fit (a modelled peak had its maximum outside the peak or less than a tenth of its area) and were integrated by Perpendicular Drop: %s.",
+      "tr": "%s pik grubu için makul bir model uyumu bulunamadı (modellenen bir pikin maksimumu pikin dışında kaldı veya alanı pik alanının onda birinden azdı) ve bu gruplar Dik Düşüş yöntemiyle entegre edildi: %s.",
+      "ru": "Для %s групп(ы) пиков не найдено правдоподобной модели (максимум модели пика оказался вне пика или её площадь меньше десятой части площади пика); они проинтегрированы методом опускания перпендикуляра: %s."
+    },
+    {
+      "en": "No USP tangent width (NA) for peak(s) %s.",
+      "ru": "Нет ширины по касательным USP (NA) для пика(ов) %s.",
+      "tr": "Şu pik(ler) için USP teğet genişliği yok (NA): %s."
+    },
+    {
+      "en": "no inflection point on one side",
+      "ru": "нет точки перегиба с одной стороны",
+      "tr": "bir tarafta dönüm noktası yok"
+    },
+    {
+      "en": "tangents that do not meet the baseline",
+      "ru": "касательные не пересекают базовую линию",
+      "tr": "teğetler taban çizgisini kesmiyor"
+    },
+    {
+      "en": "%s peak group(s) were not selected for deconvolution and were integrated without models: %s.",
+      "ru": "%s групп(ы) пиков не выбраны для деконволюции и проинтегрированы без моделей: %s.",
+      "tr": "%s pik grubu dekonvolüsyon için seçilmedi ve modelsiz integre edildi: %s."
     }
   ]
 }

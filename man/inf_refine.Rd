@@ -25,7 +25,9 @@ A \code{list} with refined \code{$left} and \code{$right} inflection points.
 \description{
 \strong{This function is not exported}. Part of the \code{\link{chrom_detect}} workflow, not intended for standalone use.
 
-Refines inflection points of peaks to be as close as possible to their Gaussian theoretical values.
+Refines inflection points of peaks to be as close as possible to their Gaussian theoretical values: of the candidate
+points, the one closest to 60.6\% of the peak height is chosen, with heights measured above the peak's own baseline
+(the straight line between its start and end, or the level of its lower boundary when the apex does not rise above that line).
 }
 \seealso{
 \code{\link{chrom_detect}}, \code{\link{peakfind}}

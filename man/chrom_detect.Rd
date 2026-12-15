@@ -21,14 +21,15 @@ chrom_detect(
   amp_thres = "zscore",
   ampfrac = 0.05,
   der_thres = c("ncore", "iqr"),
-  apex_pars = c(0, 0.5),
-  rej = c(wd = "auto", pa = NA, sn = NA, ht = NA),
+  apex_pars = c(0, 0.1),
+  rej = c(wd = NA, pa = NA, sn = NA, ht = NA),
   asprat = 0.71,
   rej_logic = rep("OR", 2),
   zscore_pars = "default",
   plot_corr = FALSE,
   plotset = "make",
-  fchrom = NA
+  fchrom = NA,
+  rm_neg = TRUE
 )
 }
 \arguments{
@@ -41,7 +42,11 @@ Defaults to \code{c("Time","Signal")}. When \code{"auto"}, the first two columns
 \item{trange}{A \code{numeric} vector containing the retention time range of \code{chrom} to apply the workflow to. By default, the entire
 chromatogram is processed. A missing (\code{NA}) or infinite end stands for the start or the end of the data.}
 
-\item{det_bunch}{A \code{logical} switch. Should peak bunching be detected and mitigated? Defaults to \code{TRUE}.}
+\item{det_bunch}{A \code{logical} switch. Should peak bunching be detected and mitigated? Defaults to \code{TRUE}.
+Peak candidates closer together than a minimum distance are then merged into the tallest of them (the distance is the larger of
+10 data points and a quarter of \code{width_5_mean} from \code{\link{chrom_width}}, i.e. about 2.4 standard deviations of a
+Gaussian peak, when the smoothing is estimated automatically; otherwise 10 data points),
+unless they each have their own signal maximum with a real valley between them (see \code{\link{detect_bunch}}).}
 
 \item{pnms}{\strong{Optional} \code{character} vector of peak names. Defaults to \code{NA}.
 The number of peaks detected by the algorithm must be known before providing this parameter.
@@ -73,7 +78,7 @@ second derivative) to use to calculate smoothed signal and derivatives using the
 The first element may also be set to \code{"auto"}, in which case \code{ma_pts} and/or \code{ma_passes} will be \strong{automatically} determined
 via \code{\link{chrom_width}}. The second element must then be a \strong{number} specifying the starting points/passes to use in
 \code{\link{chrom_width}}. The defaults for \code{ma_pts} and \code{ma_passes} are \code{c("auto",7)} and \code{c("auto",1)}, respectively.
-Even numbers of points are reduced by 1.}
+Even numbers of points are increased by 1 (as in \code{\link{chrom_smooth}}).}
 
 \item{sens}{A \code{numeric} vector of sensitivity parameters used for fine-tuning the first and second derivative peak detection thresholds
 via function \code{\link{chrom_derlims}} (first two elements, respectively), and the amplitude limit obtained via \code{\link{chrom_amplim}}
@@ -81,7 +86,11 @@ via function \code{\link{chrom_derlims}} (first two elements, respectively), and
 
 \item{amp_thres}{A \code{character} value/vector specifying method(s) to use for determination of the amplitude limit for peak detection.
 \strong{One or more} of: \code{"quant"}, \code{"diff"}, or \code{"zscore"} (default; see \code{\link{chrom_amplim}} for details).
-A \code{numeric} value is used directly as the amplitude limit.}
+A \code{numeric} value is used directly as the amplitude limit. Without a baseline correction (\code{bline_method = "none"}), the
+method(s) also give a second limit for the smoothed signal minus its local baseline (a running median over about three times
+\code{width_5_mean} from \code{\link{chrom_width}}, at least 51 points), and a peak apex passes when it exceeds either limit, so
+that small peaks on the low part of a falling baseline are not lost (the \code{information} gives both limits; the amplitude limit
+drawn in the plots is the first one).}
 
 \item{ampfrac}{A parameter for \code{\link{chrom_amplim}} that helps determine the amplitude threshold via method(s) specified in \code{amp_thres}.}
 
@@ -89,16 +98,61 @@ A \code{numeric} value is used directly as the amplitude limit.}
 via \code{\link{chrom_derlims}}. The \strong{first} element must be one of \code{"vaz"}, \code{"zscore"}, or \code{"ncore"}, while possible values
 for the \strong{second} element are \code{"none"}, \code{"all"}, \code{"iqr"}, \code{"quant"}, or \code{"sd"}.}
 
-\item{apex_pars}{The \strong{liftoff} and \strong{touchdown} parameters to use for ApexTrack baseline expansion (see \strong{Details}, \strong{References}, and \code{\link{apexbnds}} for details).}
+\item{apex_pars}{The \strong{liftoff} and \strong{touchdown} parameters (percentages, 0 to 100) of ApexTrack baseline expansion
+(Waters Corporation, 2017; see \strong{References} and \code{\link{apexbnds}}). The baseline of every peak is expanded outwards from its
+inflection points until the difference between the slope of the signal at the start (end) and the slope of the baseline falls to
+\code{apex_pars[1]} (\code{apex_pars[2]}) percent of that difference at the left (right) inflection point. This is the only stop
+criterion, so the boundary search itself does not depend on a linear drift of the signal (the automatic smoothing width still can).
+The thresholds are never lower than the noise level of the smoothed first derivative (its median absolute deviation over the whole
+trace, which crowded peaks and a curved baseline raise), or 1 \% of the peak's own slope difference at the inflection point where that is
+lower: at 0, the expansion ends where the slope difference merges with the baseline noise (for a small peak, where it falls to 1 \%
+of its value at the inflection point). On a curved baseline that was not
+corrected (e.g. a broad hump), the boundaries can still lie further out than on a flat one. Where the baselines of neighbouring peaks found in this way
+overlap, the peaks are fused: their common baseline runs from the start of the first to the end of the last peak and is expanded further
+with the liftoff threshold of the first and the touchdown threshold of the last peak, and the valley drop line between two fused peaks is
+placed at the lowest point of the (smoothed) signal above that common baseline. Larger values give narrower peaks; at 0, the end of a
+tailing peak can lie far out in its tail. Defaults to \code{c(0, 0.1)}, as in the app (chosen by comparison with LabSolutions peak
+tables and synthetic peaks of known area).}
 
 \item{rej}{A \strong{named} \code{numeric} vector specifying peak filters to apply for selective peak removal (carried out after boundary detection and classification, in two groups).
 Possible names are:
 \enumerate{
-\item Group 1: minimum height (\code{"ht"}) and S/N ratio (\code{"sn"}), both measured from the peak's own baseline (the straight line between its start and end), so that a signal offset does not inflate them.
-\item Group 2: inflection point width (\code{"wd"}, in data points) and peak area (\code{"pa"}).
+\item Group 1: minimum height (\code{"ht"}) and S/N ratio (\code{"sn"}), both measured from the baseline of the peak's group (below), not from zero signal, so that a signal offset does not inflate them.
+\item Group 2: inflection point width (\code{"wd"}, in data points) and peak area (\code{"pa"}; between the inflection points only, above the baseline of the peak's group, in signal units times the time unit).
 }
-Filters set to \code{NA} are not applied. By default, \code{"wd"} is \code{"auto"} (the average inflection point width estimated
-by \code{\link{chrom_width}}) and all other filters are \code{NA}; filters that are not named keep these defaults.}
+The S/N ratio is calculated as in the European Pharmacopoeia and the USP: S/N = 2H/h, with H the peak height above the baseline of
+its peak group (below) and h the peak-to-peak noise of the signal (before baseline correction and smoothing) outside the peaks: every
+part of the signal outside the peaks (of at least 10 points) is taken around a straight line through it, in pieces of at most 5 times
+the typical peak width at half height (that of the tallest quarter of the peaks); the pieces are joined and cut into stretches of that
+length, and h is the median range over these stretches (the smaller of the medians with and without a margin of one typical width at half
+height next to each peak, where its tail still runs; one recording step when the signal is recorded in steps coarser than its noise;
+see \code{\link{noise_calc}}). The \code{information} gives h, the stretch length and the number of stretches (and warns when there are
+only one or two).
+When the noise cannot be estimated (no part of the signal outside the peaks is at least 10 points long, or it has no noise),
+the S/N ratios are \code{NA} and the S/N filter is not applied; the \code{information} says so.
+Round peaks (type R) mostly have no inflection points: their width and area cannot be measured (\code{NA}), and the width and
+area filters never remove them. Other peaks without both inflection points fail these filters.
+Heights, S/N ratios and areas are measured as in Empower and the pharmacopoeias: from the baseline of the peak's group (cluster) of
+fused peaks, whatever the peak type (a baseline-resolved peak is a group of its own), so the height of a fused, shoulder or round peak
+reaches down to the baseline under its group, not to the valley next to it. That baseline is the straight line from the group's start
+to its end, drawn under the smoothed signal (where the signal dips below that line, e.g. on a drifting signal that was not
+baseline-corrected, it runs through those lowest points instead). The height is the signal after baseline correction but before
+smoothing (smoothing lowers the tops of narrow peaks) at the top, minus that baseline; the area (between the inflection points only,
+in signal units times the time unit of the data) is measured on the same signal. The heights, S/N ratios and areas are the columns
+\code{pk_ht}, \code{sn_ratio} and \code{top_pa} of \code{Peak_Extents}. A value that is not above the baseline it is measured from cannot
+be measured: it is \code{NA}, and the peak is never removed by the filter for it (the \code{information} says how many).
+A baseline-resolved or fused candidate whose top does not rise above the straight line between its own start and end is no real peak
+(a bump without a dent between it and its neighbour: a candidate without a top of its own that shows such a dent is typed a shoulder, "S", instead; noise on the flank of a peak; a sag on a drifting signal): it is always merged into the neighbouring peak it shares a boundary with, or else removed, also when no
+filter is set, and so are peaks whose top lies below zero signal and whose height is not above the noise h (S/N not above 2; the \code{information}
+says how many): a real peak is kept whatever the signal level, so that detection does not depend on a signal offset.
+The filters use the values (and peak types and groups) found before the clean-up of the detection (a kept peak taking over the boundary
+of a removed neighbour; the removal of peaks whose start or end could not be found); the values in \code{Peak_Extents} are measured again
+once the boundaries and groups are final, so they can differ from those the filters used where a peak group changed.
+Negative peaks (dips below the baseline) and crossover (X) boundaries are not detected.
+Filters set to \code{NA} are not applied. By default, all filters are \code{NA}, as in the app (Empower has no minimum-width
+filter either); filters that are not named keep these defaults. \code{"wd"} may also be \code{"auto"}: half the minimum inflection
+point width estimated by \code{\link{chrom_width}} (the full width, estimated at a different smoothing, removed the narrowest real
+peak itself when it came out a point narrower at the detection smoothing).}
 
 \item{asprat}{Aspect ratio of plots (defaults to \code{0.71}).}
 
@@ -108,7 +162,9 @@ be applied to both groups.
 When the filters reject a shoulder or fused peak, the kept peak next to it takes over the outer boundary of the
 rejected peak if that boundary lies lower on the signal, so that the kept peak does not start or end on its own flank.}
 
-\item{zscore_pars}{Either \code{"default"} or a \code{list} providing the parameters to use for \code{\link{z_optim}}: the lag range (as fractions of the number of data points), the threshold range, the peak and noise thresholds (fractions), and optionally, as a fourth element, the influence (0 to 1; default 0).}
+\item{zscore_pars}{Either \code{"default"} or a \code{list} providing the parameters to use for \code{\link{z_optim}}: the lag range (as fractions of the number of data points), the threshold range, the peak and noise thresholds (fractions), and optionally, as a fourth element, the influence (0 to 1; default 0).
+\code{"default"} stands for \code{list(seq(0.01, 0.05, 0.005), seq(1, 6, 0.5), c(0.02, 0.005))}: 99 runs, with lags of 1 to 5\% of
+the data points and thresholds of 1 to 6 (the Shiny app uses 9 runs around the lag and threshold set in it).}
 
 \item{plot_corr}{A \code{logical} switch. Should the baseline-corrected signal be plotted?
 When \code{FALSE} (default), the original signal is plotted instead.}
@@ -118,6 +174,10 @@ One of \code{"make"} (generates plots without printing; default), \code{"print"}
 
 \item{fchrom}{Either \code{NA} (default; no FastChrom correction), \code{"auto"} (the critical width is the narrowest inflection-point width of the detected peaks), or a \code{numeric} critical width (in data points) to use for FastChrom baseline correction of the peak boundaries. Boundaries only move inwards, never past a peak apex.
 Applies to resolved peaks only. See \code{\link{fastchrom_bline}} for details.}
+
+\item{rm_neg}{A \code{logical} switch passed to \code{\link{chrom_bline}} (also in \code{\link{chrom_width}}): should baseline points
+lying above the signal be lowered to the signal, so that the corrected signal does not go below zero? Defaults to \code{TRUE}.
+Has no effect when \code{bline_method} is \code{"none"}.}
 }
 \value{
 A \strong{list of lists} containing named elements \code{results} and \code{plots}.
@@ -126,14 +186,25 @@ both first and second derivative-based noise plots (\code{FD_noise} and \code{SD
 (\code{Baseline_Plot}) when \code{bline_method} is not \code{"none"}. With \code{plotset = "none"}, it is a message instead.
 Element \code{results} contains the following elements in a \code{list}:
 \describe{
-\item{Chromatogram}{The chromatogram \code{data.frame} containing retention times, signal, baseline-corrected and/or smoothed signals (if any),
-original and (if any) smoothed first/second derivatives, and peak ID assignments.}
+\item{Chromatogram}{The chromatogram \code{data.frame} containing retention times, signal, baseline-corrected signal (column named after the
+signal and \code{bline_method}, e.g. \code{Signal_none}), smoothed signal (\code{Smooth_} and the method, e.g. \code{Smooth_tri}; a copy of the
+baseline-corrected signal when the method is \code{"none"}), original (\code{FDs}, \code{SDs}) and smoothed (\code{FDs_smooth}, \code{SDs_smooth};
+copies of the original ones when \code{smooth[2]} is \code{"none"}) first/second derivatives, and peak ID assignments.}
 \item{Derivative_Noise}{A 2-column \code{data.frame} containing the first and second derivative noise from \code{\link{chrom_derlims}}.}
 \item{Peaks}{A \code{list} of \code{data.frame} objects, each containing data for an individual detected peak. This includes retention time, original and (if any) smoothed signals, and associated first/second derivatives.}
 \item{Peak_Extents}{A \code{data.frame} containing key information about the detected peaks as detailed in \code{\link{peakfind}} (such as peak types, boundary types, inflection and upslope points etc.).
 Peak types (\code{ptype}) and left/right boundary types (\code{lb_type}, \code{rb_type}) are \code{"B"} (baseline-resolved),
 \code{"F"} (fused), \code{"S"} (shoulder) or \code{"R"} (round). Peaks are divided into baseline-resolved \code{group}s: a boundary
-shared by neighbouring peaks is never a baseline (\code{"B"}) boundary, and a peak is of type \code{"B"} only if both its boundaries are.}
+shared by neighbouring peaks is never a baseline (\code{"B"}) boundary, and a peak is of type \code{"B"} only if both its boundaries are.
+Neighbouring peaks between which the signal comes back to the baseline (to within 5\% of the lower of the two peaks, 3 noise
+standard deviations, or a peak-to-peak noise h estimated as for the S/N ratio, above the baseline of their group) are baseline-resolved: the first one ends where its
+signal comes back to that baseline and the next one starts where the signal leaves it again (the baseline between them belongs to
+neither; never inside their inflection points). A shoulder or round peak is only split off its neighbour when the signal between their second derivative minima
+sinks below the straight line between them by at least 1\% of the height of their peak group. Every peak found gets a type. A
+first or last peak outside all peak boundaries (e.g. one cut off by the start or end of the data) starts or ends where the signal
+before or after it stops falling (or at the first or last data point, where the signal rises towards it). A peak whose start or end still cannot be found
+is removed, and the \code{information} lists the retention times of such peaks.
+The peak area \code{top_pa}, height \code{pk_ht} and S/N ratio \code{sn_ratio} are those the filters of \code{rej} use (see there).}
 \item{Amplitude_Limit}{The \code{numeric} peak detection amplitude limit.}
 \item{Derivative_Limits}{A \code{list} with lower and upper peak detection thresholds derived from first and second derivatives (elements \code{FD} and \code{SD}, respectively).}
 \item{Zscore_Limits}{A \code{numeric} vector of starting and ending retention times of peak regions derived from \code{\link{z_optim}}.}

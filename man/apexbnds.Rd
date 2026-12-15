@@ -14,8 +14,10 @@ apexbnds(
   fder,
   sder,
   liftoff = 0,
-  touchdown = 0.5,
-  confirm = 0
+  touchdown = 0.1,
+  confirm = 0,
+  thr = NULL,
+  noise = 0
 )
 }
 \arguments{
@@ -34,15 +36,25 @@ The cornerstone of the ApexTrack algorithm. Consult \strong{References} for furt
 
 \item{confirm}{Positive \code{integer} denoting the number of consecutive points surveyed to confirm baseline expansion termination
 after \code{liftoff} and \code{touchdown} criteria are satisfied.}
+
+\item{thr}{Optional two-column \code{matrix} of fixed slope-difference thresholds (start, end) per peak, e.g. the \code{thr} element of an earlier
+result. When given, \code{liftoff} and \code{touchdown} are not used and the expansion starts at \code{str_l} and \code{str_r} themselves
+(used by \code{\link{base_fused}} for groups of fused peaks).}
+
+\item{noise}{The noise level of \code{fder} (e.g. its median absolute deviation). The slope-difference thresholds
+are never set below it, nor above 1 \% of the peak's own slope difference at the inflection point: a \code{liftoff} or
+\code{touchdown} of 0 ends where the slope difference merges with the baseline noise (for a small peak, where it falls to 1 \% of its
+value at the inflection point). Defaults to 0.}
 }
 \value{
-A list of length 5 with the following elements:
+A list of length 6 with the following elements:
 \describe{
 \item{initial}{A \code{data.frame} containing the starting points and maximum expansion limits as given in \code{end_l}, \code{str_l}, \code{str_r}, and \code{end_r}.}
 \item{starts}{A \code{numeric} vector of peak \strong{start} indices determined by ApexTrak expansion.}
 \item{ends}{A \code{numeric} vector of peak \strong{end} indices determined by ApexTrak expansion.}
 \item{slopes}{A \code{numeric} vector of final baseline slopes obtained after expansion.}
 \item{intercepts}{A \code{numeric} vector of y-intercepts corresponding to \code{$slopes}.}
+\item{thr}{A two-column \code{matrix} (\code{fthr}, \code{tthr}) of the start and end slope-difference thresholds used (\code{NA} where the peak was not expanded).}
 }
 }
 \description{
@@ -55,8 +67,16 @@ See \strong{Details} and \strong{References} for detailed information.
 The ApexTrack algorithm published by Waters Corporation (updated in 2017) performs a geometric search for a baseline that best characterizes peak
 starting and ending points. First, the inflection points of a peak apex are detected, an initial baseline is drawn between them and characterized by
 a slope. Slope differences between this value and slopes of inflection point tangent lines are then calculated. Percentages of this difference,
-determined by arguments \code{liftoff} and \code{touchdown} for the left and right peak boundaries, respectively, are set as the final criteria to
-terminate baseline expansion. Once the baseline is expanded, the final slope and intercept are recorded to use for subsequent detection of crossing
+determined by arguments \code{liftoff} and \code{touchdown} for the left and right peak boundaries, respectively, are set as the thresholds.
+The baseline is then expanded point by point, outwards from the inflection points, until the difference between the signal slope at the start
+(end) and the slope of the baseline from start to end falls to the start (end) threshold, or until the outer limit is reached. This is the only
+stop criterion: a linear drift of the signal changes the signal slope and the baseline slope by the same amount, so the boundaries do not depend on it.
+The thresholds are never set below the noise level of the first derivative (\code{noise}): a liftoff or touchdown of 0 expands the
+baseline until the slope difference merges with the baseline noise (without this floor, the expansion ran far out along a curved, e.g.
+humped, baseline, where the slope difference stays positive). For a peak whose own slope difference at the inflection point is small (low
+S/N, or a noise level raised by crowded peaks or a curved baseline), the floor is at most 1 \% of that slope difference, so that
+such peaks keep their tails. Larger values give narrower peaks.
+Once the baseline is expanded, the final slope and intercept are recorded to use for subsequent detection of crossing
 baselines characteristic of \strong{fused peaks} (see \code{\link{find_fused}} and \code{\link{base_fused}}).
 }
 \references{
@@ -65,4 +85,12 @@ Waters Corporation (2017), 'Empower Software Data Acquisition and Processing The
 \seealso{
 \code{\link{chrom_detect}}, \code{\link{base_raw}}, \code{\link{find_fused}}, \code{\link{base_fused}}
 }
+\keyword{be}
+\keyword{inflection}
 \keyword{internal}
+\keyword{need}
+\keyword{not}
+\keyword{points}
+\keyword{str_l'/'str_r'}
+\keyword{themselves,}
+\keyword{which}

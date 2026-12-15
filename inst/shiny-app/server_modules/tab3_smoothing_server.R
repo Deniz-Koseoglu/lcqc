@@ -234,9 +234,11 @@ smoothing_server <- function(id, sync, config, i18n) {
         return(NULL)
       }
 
-      # Automatic determination of smoothing points and passes
+      # Automatic determination of smoothing points and passes. When it
+      # fails, nothing is smoothed (the hidden manual values are not used
+      # instead): the user is told to enter the points and passes.
       if (auto_determine_pts || auto_determine_passes) {
-        tryCatch(
+        auto_ok <- tryCatch(
           {
             # Prepare baseline correction parameters for chrom_width
             bcorr_method_selected <- if (!is.null(baseline_params) && !is.null(baseline_params$method) && !is.null(baseline_params$method$selected)) {
@@ -294,12 +296,15 @@ smoothing_server <- function(id, sync, config, i18n) {
 
             if (auto_determine_pts) pts <- as.numeric(auto_params["points"])
             if (auto_determine_passes) passes <- as.numeric(auto_params["passes"])
+            TRUE
           },
           error = function(e) {
-            showNotification(paste(i18n_r()$t("Error in automatic smoothing parameter determination:"), e$message), type = "error")
-            return(NULL)
+            showNotification(i18n_r()$t("The smoothing points and passes could not be estimated automatically: no clear, well-shaped peak was found in the data. Untick the automatic estimate and enter the points and passes yourself."),
+                             type = "error", duration = 10)
+            FALSE
           }
         )
+        if (!isTRUE(auto_ok)) return(NULL)
       }
 
 
@@ -324,7 +329,10 @@ smoothing_server <- function(id, sync, config, i18n) {
           )
         },
         error = function(e) {
-          showNotification(paste(i18n_r()$t("Error in smoothing:"), e$message), type = "error")
+          # (a plain-language message from lcqc, e.g. too few points for the
+          # smoothing, is shown translated; anything else after the prefix)
+          showNotification(lcqc_error_text(e, tr = function(x) suppressWarnings(i18n_r()$t(x)), prefix = "Error in smoothing:"),
+                           type = "error", duration = 10)
           return(NULL)
         }
       )
@@ -345,11 +353,22 @@ smoothing_server <- function(id, sync, config, i18n) {
           i18n_r()$t("Cannot apply smoothing: one or more parameters are out of range."),
           type = "error", duration = 4
         )
-        return(NULL)
+        return(isolate(sync$smoothing$smoothed_data))  # nothing is changed
       }
 
       corrected_data <- sync$baseline$corrected_data
       baseline_params <- sync$config$bline # Access baseline parameters from sync
+
+      # The settings applied here, which Peak Detection uses (not what is
+      # selected in this tab later)
+      is_auto <- isTruthy(input$basic_auto_smoothing)
+      params <- list(
+        signal_method = input$signal_smoothing_method,
+        deriv_method = input$deriv_smoothing_method,
+        is_auto = is_auto,
+        ma_pts = if (is_auto) input$start_smooth_pts %||% 7 else input$smoothing_pts,
+        ma_passes = if (is_auto) input$start_smooth_passes %||% 1 else input$smoothing_passes
+      )
 
       withProgress(message = incProgress_styling(i18n_r()$t("Applying Smoothing")), value = 0, {
 
@@ -363,43 +382,40 @@ smoothing_server <- function(id, sync, config, i18n) {
           start_smooth_pts = input$start_smooth_pts,
           start_smooth_passes = input$start_smooth_passes,
           baseline_params = baseline_params,
-          basic_auto = isTruthy(input$basic_auto_smoothing),
+          basic_auto = is_auto,
           basic_start_pts = input$start_smooth_pts %||% 7,
           basic_start_passes = input$start_smooth_passes %||% 1
         )
         incProgress(0.8, detail = incProgress_styling(i18n_r()$t("Creating output")))
+        ok <- !is.null(result)
+        # New smoothing (or none, after a failure) makes the results of peak
+        # detection and the later steps out of date: clear them and say so.
+        # The same smoothing applied again keeps them.
+        if (!ok || !identical(result, isolate(sync$smoothing$smoothed_data)) ||
+            !identical(params, isolate(sync$smoothing$params))) {
+          if (lcqc_clear_later_steps(sync, "smoothing")) {
+            showNotification(i18n_r()$t("The smoothing changed, so the results of peak detection and the later steps were cleared. Run these steps again."),
+                             type = "warning", duration = 8)
+          }
+        }
+        sync$smoothing$smoothed_data <- result
+        if (ok) sync$smoothing$params <- params
         Sys.sleep(1)
         # Flip the completion flag here, in the click path, BEFORE
         # render. Previously this lived inside output$smoothing_plot's
         # renderPlotly — but the plot IS hidden by the new
         # conditionalPanel until ready is TRUE, making this a
-        # chicken-and-egg deadlock.
-        if (!is.null(result)) {
-          sync$smoothing$completed <- TRUE
-        }
+        # chicken-and-egg deadlock. A failed smoothing leaves the step
+        # not done.
+        sync$smoothing$completed <- ok
         result
       })
     })
 
+    # Always-active observer that makes the eventReactive above run on each
+    # click, also while its plot is hidden (see tab 2)
     observe({
-      sync$smoothing$smoothed_data <- smoothed_data()
-
-      # YENİ: Smoothing parametrelerini de kaydet
-      sync$smoothing$params <- list(
-        signal_method = input$signal_smoothing_method,
-        deriv_method = input$deriv_smoothing_method,
-        is_auto = isTruthy(input$basic_auto_smoothing),
-        ma_pts = if(isTruthy(input$basic_auto_smoothing)) {
-          input$start_smooth_pts %||% 7
-        } else {
-          input$smoothing_pts
-        },
-        ma_passes = if(isTruthy(input$basic_auto_smoothing)) {
-          input$start_smooth_passes %||% 1
-        } else {
-          input$smoothing_passes
-        }
-      )
+      smoothed_data()
     })
 
     output$smoothing_plot <- renderPlotly({

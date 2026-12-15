@@ -270,6 +270,15 @@ range_badge_input <- function(ns, input_id, label_text, value,
 #'   - "upper_only": shows "<hi unit" format (used for RT Upper bounds)
 #' @param badge_unit Optional unit string to append to the badge (e.g., "min").
 #'   Only used when badge_format = "upper_only".
+#' @param hint_range Optional zero-arg function returning c(lo, hi): a range
+#'   shown in the badge as a guide only (grey), e.g. the range of the
+#'   detected peaks for the peak filters. With a hint the value is checked
+#'   only against the bounds that are given (an NA bound means no limit on
+#'   that side), so the hint itself never blocks.
+#'
+#' A required box (allow_na = FALSE) left blank is invalid; once the user
+#' stops typing, a notification says that a value is needed (not for a box
+#' that is not shown, e.g. one hidden behind an 'automatic' tick).
 #'
 #' @return A reactive expression returning TRUE if value is valid, else
 #'   FALSE. Use as: `req(is_valid())` or `if (!is_valid()) return()`.
@@ -279,7 +288,8 @@ register_range_check <- function(input, output, session,
                                  allow_na = FALSE,
                                  notification_debounce_ms = 500,
                                  badge_format = "range",
-                                 badge_unit = NULL) {
+                                 badge_unit = NULL,
+                                 hint_range = NULL) {
   ns <- session$ns
 
   # Helper: coerce a bound to a numeric, supporting scalar OR reactive.
@@ -312,6 +322,10 @@ register_range_check <- function(input, output, session,
     if (is.null(v) || is.na(v)) return(isTRUE(allow_na))
     lo <- resolve_bound(min_val, "floor")
     hi <- resolve_bound(max_val, "ceil")
+    # With a hint, each given bound is a hard limit on its own
+    if (!is.null(hint_range)) {
+      return((is.null(lo) || is.na(lo) || v >= lo) && (is.null(hi) || is.na(hi) || v <= hi))
+    }
     if (is.null(lo) || is.na(lo) || is.null(hi) || is.na(hi)) return(TRUE)
     v >= lo && v <= hi
   })
@@ -320,6 +334,13 @@ register_range_check <- function(input, output, session,
   output[[paste0(input_id, "_badge")]] <- renderUI({
     lo <- resolve_bound(min_val, "floor")
     hi <- resolve_bound(max_val, "ceil")
+    hint <- !is.null(hint_range)
+    if (hint) {
+      # the badge shows the guide range, not the limits
+      hr <- hint_range()
+      lo <- resolve_bound(if (length(hr) == 2) hr[1] else NA_real_, "floor")
+      hi <- resolve_bound(if (length(hr) == 2) hr[2] else NA_real_, "ceil")
+    }
     valid <- is_valid()
 
     # Helper: smart formatting for badge values.
@@ -348,13 +369,17 @@ register_range_check <- function(input, output, session,
       unit_str <- if (!is.null(badge_unit)) paste0(" ", badge_unit) else ""
       badge_text <- paste0("<", hi_lab, unit_str)
       tooltip <- paste0(i18n_r()$t("Maximum:"), " ", hi_lab, unit_str)
+    } else if (hint) {
+      badge_text <- paste0(lo_lab, "\u2013", hi_lab)
+      tooltip <- paste0(i18n_r()$t("Range of the detected peaks (a guide only):"), " ", lo_lab, "\u2013", hi_lab)
     } else {
       # Default "range" format: "lo–hi" using an en-dash
       badge_text <- paste0(lo_lab, "\u2013", hi_lab)
       tooltip <- paste0(i18n_r()$t("Valid range:"), " ", lo_lab, "\u2013", hi_lab)
     }
 
-    badge_color <- if (isTRUE(valid)) "#28a745" else "#dc3545"
+    # (a guide range is grey: it is not a limit)
+    badge_color <- if (!isTRUE(valid)) "#dc3545" else if (hint) "#6c757d" else "#28a745"
 
     tags$span(
       badge_text,
@@ -379,17 +404,29 @@ register_range_check <- function(input, output, session,
     v <- debounced_value()
     lo <- resolve_bound(min_val, "floor")
     hi <- resolve_bound(max_val, "ceil")
-    if (is.null(lo) || is.na(lo) || is.null(hi) || is.na(hi)) return()
-    if (is.null(v) || is.na(v)) return()
-    if (v >= lo && v <= hi) return()
+    known <- function(b) !is.null(b) && !is.na(b)
+    range_txt <- if (known(lo) && known(hi)) paste0(format(lo, trim = TRUE), "\u2013", format(hi, trim = TRUE))
+                 else if (known(lo)) paste0("\u2265 ", format(lo, trim = TRUE))
+                 else if (known(hi)) paste0("\u2264 ", format(hi, trim = TRUE)) else NULL
+    if (is.null(v)) return()
+    if (is.na(v)) {
+      # A required box left blank: say that a value is needed, but only
+      # when the box is shown (not e.g. hidden behind an 'automatic' tick)
+      if (isTRUE(allow_na)) return()
+      if (isTRUE(isolate(session$clientData[[paste0("output_", ns(input_id), "_badge_hidden")]]))) return()
+      msg <- paste0(resolve_label(), ": ", i18n_r()$t("Enter a value."),
+                    if (!is.null(range_txt)) paste0(" ", i18n_r()$t("Valid range:"), " ", range_txt, "."))
+    } else {
+      if (isTRUE(isolate(is_valid())) || is.null(range_txt)) return()
+      msg <- NULL
+    }
 
     # Build the notification message. Keep it concise — just the field
     # name and the valid range.
-    msg <- paste0(
+    if (is.null(msg)) msg <- paste0(
       resolve_label(), ": ",
       i18n_r()$t("Value out of range."), " ",
-      i18n_r()$t("Valid range:"), " ",
-      format(lo, trim = TRUE), "\u2013", format(hi, trim = TRUE), "."
+      i18n_r()$t("Valid range:"), " ", range_txt, "."
     )
 
     # Per-input dedup: don't fire if the previous notification message

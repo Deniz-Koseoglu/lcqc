@@ -46,9 +46,9 @@
       "ru": "Полная ширина при 85%"
     },
     {
-      "en": "Sigma (Width at 10%)",
-      "tr": "Sigma (%10'da tam genişlik)",
-      "ru": "Сигма (ширина при 10%)"
+      "en": "Sigma (Gaussian Model)",
+      "tr": "Sigma (Gauss Modeli)",
+      "ru": "Сигма (гауссова модель)"
     },
     {
       "en": "TPA Residual Sum (Total)",

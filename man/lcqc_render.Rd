@@ -10,7 +10,7 @@ render_defs()
 lcqc_render(
   tpl,
   cplot,
-  tpars,
+  tpars = list(),
   spec = list(),
   clogo = NA,
   sym = NA,
@@ -54,24 +54,31 @@ Values may include (also run \code{\link{render_defs}} for examples):
 \item Analyte concentration unit \code{"unitc"}
 \item Timestamp for the report genesis \code{"tform"} (\code{"default"} uses the current date and time)
 }
-Values that are not given are shown as \code{"?"}.}
+Values that are not given (or empty) are left blank: a dash is shown in the product and method information,
+and the operator, shipment phase and document number are left out of the page header and footer.
+Defaults to an empty \code{list()}.}
 
 \item{spec}{A \strong{named} \code{list} of QC specifications to display in the report. Names \strong{must match}
 the elements of \code{mets}. Each element holds either one value (used for every peak) or one value per reported peak.
-An empty list (default) leaves the specification out.}
+An empty list (default) leaves the specification out. The specification is printed next to the observed values; when
+the columns do not fit side by side at a readable size (e.g. all seven metrics with a specification), it is printed below
+them in the same columns: as a last row when every peak has the same specification, otherwise as a table of its own.}
 
 \item{clogo}{A \code{character} filepath to a custom logo (\strong{.png} or \strong{.jpg}) to include in the report header.
-The LCQC logo is used if no logo is provided (\code{NA}, default).}
+The LCQC logo is used if no logo is provided (\code{NA}, default). A large picture is scaled down to 800 pixels on its
+longer side. A logo file that cannot be read gives a warning of class \code{"lcqc_report_bad_logo"}, and the report
+is made without a logo.}
 
 \item{sym}{\strong{Optional} asymmetry metrics and Total Peak Analysis output from function \code{\link{chrom_asym}}.}
 
 \item{ext}{\strong{Optional} additional column-specific metrics output from function \code{\link{chrom_addmets}}.}
 
 \item{mets}{A \code{character} vector of theoretical plate (\emph{N}) and asymmetry metrics to display in the report.
-Possible metrics are: European Pharmacopoeia \emph{N} (\code{"EP"}), Area-Height \emph{N} (\code{"AH"}),
+Possible metrics are: USP tangent-width \emph{N} (\code{"USP"}), European Pharmacopoeia \emph{N} (\code{"EP"}), Area-Height \emph{N} (\code{"AH"}),
 sigma-5 \emph{N} (\code{"S5"}), Exponentially-Modified Gaussian \emph{N} (\code{"EMG"}), Asymmetry Factor (\code{"As"}),
 and/or USP/EP Tailing Factor (\code{"Tf"}), or \code{"all"}. A metric that is missing from \code{tpl} or \code{sym}
-for every reported peak is left out of the table (\code{"Tf"} and \code{"As"} always when \code{sym} is not given).}
+for every reported peak is left out of the table (\code{"Tf"} and \code{"As"} always when \code{sym} is not given).
+When none of the chosen metrics is available, the function stops with an error of class \code{"lcqc_report_no_metrics"}.}
 
 \item{exmets}{\strong{Optional} \code{character} vector of \strong{additional} column-specific metrics to display
 at the bottom of the first page. \strong{Only relevant if} \code{ext} is provided.
@@ -81,16 +88,20 @@ Possible values are \code{"Linear Velocity"}, \code{"Packing Porosity"}, \code{"
 of the report (defaults to \code{FALSE}). They are taken from \code{sym}; when \code{sym} holds no TPA plots for the
 reported peaks, a warning of class \code{"lcqc_report_no_tpa"} is given and the report is made without them.}
 
-\item{expath}{A \code{character} directory path into which to export the .PDF report.}
+\item{expath}{A \code{character} directory path into which to export the .PDF report. A relative path is taken from
+the working directory, except when the working directory lies in the R installation or the LCQC app folder (as when
+the function is called from the LCQC app or the desktop version): it is then taken from the home folder, so that
+reports are not saved in (and deleted with) the program folder.}
 
 \item{asprat, asprat_tpa}{Aspect ratio of the chromatogram plot (\code{0.4} by default) and TPA plots (\code{0.55} by default), respectively.}
 
 \item{pnms}{Either \code{NA} (default) or a \code{character} vector of peak names to include in the report.
 Must be equal in length to the number of reported peaks (all peaks of \code{tpl}, or those in \code{which_pks}).
-Without names, the peaks are labelled "Peak 1", "Peak 2" etc.}
+Without names, the peaks are labelled "Peak 1", "Peak 2" etc.; so is a peak whose name is empty or \code{NA}.}
 
 \item{pconcs}{Either \code{NA} (default) or a vector of concentrations, one for each reported peak
-(all peaks of \code{tpl}, or those in \code{which_pks}).}
+(all peaks of \code{tpl}, or those in \code{which_pks}). A peak whose concentration is \code{NA} or empty is listed
+in the test mix without a concentration.}
 
 \item{add_pnums}{A \code{logical} switch specifying whether to add peak index numbers to the PDF report \strong{when \code{pnms} are given}.
 Defaults to \code{TRUE}.}
@@ -110,11 +121,12 @@ take their default values.}
 software; \code{"quarto"} renders the Quarto template of the package. The Quarto engine needs the Quarto CLI
 (\url{https://quarto.org}) with a LaTeX installation, and the suggested R packages \pkg{quarto}, \pkg{flextable},
 \pkg{tibble}, \pkg{knitr}, \pkg{glue}, \pkg{ggpubr} and \pkg{fs}; it stops with an error naming any of these packages
-that are missing. Its layout holds a limited number of peaks on its single results page.}
+that are missing. Its layout holds a limited number of peaks on its single results page (fewer with long peak names,
+specifications that differ by peak, or the column-specific metrics).}
 }
 \value{
 The column performance report .PDF file (named \code{LC_Col_Report_}, followed by the date and time) is exported to the
-directory specified in \code{expath}; its path is returned invisibly.
+directory specified in \code{expath}; its full path is returned invisibly.
 }
 \description{
 Compiles key data obtained from the \pkg{lcqc} workflow into a
@@ -125,15 +137,24 @@ header repeated, a long test mix is printed as wrapped text, and the TPA plots f
 A small note "Generated with LCQC", followed by the version of \pkg{lcqc}, is printed below the footer of each page.
 }
 \examples{
-\dontrun{
 #View available definitions
 render_defs()
 
+\dontrun{
+#Results of the workflow for an example chromatogram (peaks 4-7 are resolved)
+det <- chrom_detect(simlc1, vars = c("Time", "Signal"))
+ints <- chrom_skim(det)
+tpl <- chrom_tplate(det, method = c("EP", "AH"), pa = ints[["integ_res"]][["pa"]],
+                    ph = ints[["integ_res"]][["pk_ht"]], prt = ints[["integ_res"]][["acc_apex_rt"]],
+                    len = 250, dp = 5, t0 = 1, t0_mode = "manual")
+asyms <- chrom_asym(det, method = c("As", "Tf", "tpa"), which_peaks = 4:7)
+perfmets <- chrom_addmets(t0 = 1, len = 250, flow = 1, id = 4.6, deltap = 126, visc = 0.9, dp = 5)
+
 #Render .PDF report into the working directory
-lcqc_render(tpl = lcqc:::wf_tplate,
-cplot = lcqc:::wf_ints[["plot"]], #its title and legend are removed in the report
-sym = lcqc:::wf_asyms,
-ext = lcqc:::wf_perfmets,
+lcqc_render(tpl = tpl,
+cplot = ints[["plot"]], #its title and legend are removed in the report
+sym = asyms,
+ext = perfmets,
 which_pks = 4:7,
 pnms = c("Naphthalene", "Anthracene", "Caffeine", "Benzene"),
 pconcs = c(250, 500, 250, 500),

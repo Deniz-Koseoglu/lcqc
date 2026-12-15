@@ -25,7 +25,10 @@ chrom_tpa(
 \item{width}{Either \code{"auto"} (default) or a single \code{numeric} value of the peak width (in retention time units).}
 
 \item{accmax}{Either \code{"auto"} (default) or a \code{numeric} vector of length 2 containing the retention time and signal
-(in that order) of the peak for which TPA is to be carried out.}
+(in that order) of the apex of the peak for which TPA is to be carried out. \code{"auto"} uses the highest data point: when the
+true apex lies between two data points (few points per peak), the model is then off-centre and even a well-shaped peak can be found
+unsuitable, so pass the accurate apex where it is known (e.g. columns \code{rt_max} and \code{sig_max} of element \code{acc_tops}
+of the \code{\link{chrom_detect}} results, as \code{\link{chrom_asym}} does).}
 
 \item{thres}{The \code{numeric} threshold between 0 and 0.99 to use for calculation of peak width and its relation to
 Gaussian standard deviation for TPA. Defaults to \code{0.85}.}
@@ -33,14 +36,18 @@ Gaussian standard deviation for TPA. Defaults to \code{0.85}.}
 \item{pknum}{A \code{character} string to append to the plot title. Usually contains information like the peak number and/or compound name.}
 
 \item{opt}{A \code{character} string specifying which method to use for iterative adjustment of the Gaussian model.
-One of \code{"optim"} or \code{"nlp"} (default).}
+One of \code{"optim"} (\code{\link[stats]{optim}}, method L-BFGS-B, unconstrained) or \code{"nlp"} (default; constrained
+optimization via \code{\link[nloptr]{nloptr}}, algorithm ISRES with a fixed seed, so repeated runs give the same result;
+see \code{\link{chrom_asym}}). The model is adjusted to the data points between 80 and 90\% of the peak height; when there are
+none (few points per peak), the standard deviation is calculated from the peak width at 60\% of the height instead and used as it is.}
 
 \item{asprat}{Aspect ratio of the plot (defaults to \code{0.71}).}
 
 \item{print_plot}{A \code{logical} switch. Should the generated plot be printed? \code{TRUE} by default.}
 
-\item{plot_info}{A \code{logical} switch. Should extra information about the suitability of the peak for TPA be included in the plot?
-\code{FALSE} by default.}
+\item{plot_info}{A \code{logical} switch. Should extra information about the suitability of the peak for TPA (per side: residual sum,
+share of negative residuals and the part of the model above the peak as a percentage of the model's area on that side) be included
+in the plot? \code{FALSE} by default.}
 }
 \value{
 A named \code{list} containing the following elements:
@@ -49,7 +56,9 @@ A named \code{list} containing the following elements:
 deviation (\code{"sigma"}), the \strong{absolute} residual sum (\code{"resid_sum"}), its front- and back-of-peak components
 (\code{"resid_front"} and \code{"resid_back"}), corresponding percentage contributions to fronting and tailing
 (\code{"percent_fronting"} and \code{"percent_tailing"}), and a binary measure of the suitability of the peak
-for TPA (\code{"tpa_suitability"}; 1 = suitable, 0 = unsuitable) determined from the residuals. See \code{\link{chrom_asym}}.}
+for TPA (\code{"tpa_suitability"}; 1 = suitable, 0 = unsuitable) determined from the residuals: 0 when, on either side of the apex,
+more than 50\% of the residuals are negative, their sum is negative and the model lies above the peak by more than 8\% of the model's
+area on that side. See \code{\link{chrom_asym}}.}
 \item{Peak_Data}{A \code{data.frame} containing the retention time (\code{"rt"}), normalized peak signal (\code{"normpeak"}),
 its Gaussian model (\code{"gausspeak"}), residuals between the normalized peak and the Gaussian model (\code{"resids"}),
 and their absolute counterparts (\code{"aresids"}).}

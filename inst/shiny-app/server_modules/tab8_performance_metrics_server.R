@@ -1,46 +1,7 @@
 library(shinyjs)
 source(system.file("shiny-app", "intro", "tab8_intro.R", package = "lcqc"))
 
-# Parser Function (Secure Implementation)
-parse_peak_indices <- function(text, max_peaks) {
-  if (is.null(text) || trimws(text) == "") return(integer(0))
-
-  text <- tolower(gsub("\\s+", "", text))  # Remove whitespace and convert to lowercase
-
-  if (text == "all") {
-    return("all") # Return "all" string directly
-  }
-
-  parts <- unlist(strsplit(text, ","))
-
-  indices <- integer(0)
-  for (part in parts) {
-    if (grepl("^\\d+:\\d+$", part)) {  # Range validation
-      range_parts <- as.integer(strsplit(part, ":")[[1]])
-      if (length(range_parts) == 2 && !anyNA(range_parts)) {
-        indices <- c(indices, seq(range_parts[1], range_parts[2]))
-      } else {
-        stop(i18n_r()$t("Invalid range format: "), part)
-      }
-    } else if (grepl("^\\d+$", part)) {  # Single number
-      idx <- as.integer(part)
-      if (!is.na(idx)) indices <- c(indices, idx)
-    } else {
-      stop(i18n_r()$t("Invalid format: '"), part, i18n_r()$t("'. Use numbers and ranges (e.g., 1,2,5:7) or 'all'"))
-    }
-  }
-
-  indices <- sort(unique(indices))
-
-  # Bounds validation
-  if (any(indices < 1 | indices > max_peaks)) {
-    invalid <- indices[indices < 1 | indices > max_peaks]
-    stop(i18n_r()$t("Peak indices out of range ("), paste(invalid, collapse=", "),
-         i18n_r()$t("). Valid range: 1-"), max_peaks)
-  }
-
-  indices
-}
+# (The peak boxes are read with parse_peak_indices() of utils/helper.R.)
 
 #Main Server Function
 performance_metrics_server <- function(id, sync, config, i18n) {
@@ -76,6 +37,20 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       if (inherits(e, c("lcqc_detect_error", "lcqc_damaged_file"))) tr(conditionMessage(e)) else paste(tr(prefix), conditionMessage(e))
     }
 
+    # Buttons of a results table. Copy, CSV and Excel take the full values
+    # ('export' data), not the rounded values shown in the table; the PDF
+    # takes the values as shown.
+    .dt_buttons <- function(fname) {
+      full <- list(orthogonal = "export")
+      list(
+        list(extend = "copy", text = i18n_r()$t("Copy"), titleAttr = i18n_r()$t("Copy"), exportOptions = full,
+             action = copy_button_no_popup(copy_label = i18n_r()$t("Copy"), copied_label = i18n_r()$t("Copied!"))),
+        list(extend = "csv", filename = generate_filename_with_timestamp(fname), exportOptions = full),
+        list(extend = "excel", filename = generate_filename_with_timestamp(fname), exportOptions = full),
+        list(extend = "pdf", filename = generate_filename_with_timestamp(fname))
+      )
+    }
+
     # Runs the calculation of a Calculate button. An error never ends the
     # session: it is shown as a notification, 'on_error' resets the
     # metric's results and NULL is returned. (Shiny's own silent stops,
@@ -97,10 +72,9 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     .is_missing_num <- function(x) is.null(x) || length(x) != 1 || is.na(x)
 
     # Plain messages for resolution / separation / retention factor
-    # calculations with too few peaks (the dead-time peak is not counted).
+    # calculations with too few peaks (the dead-time peak is not counted;
+    # one pair of peaks after the dead time is enough in either mode).
     .peak_count_msgs <- list(
-      res_peak = "Resolution needs at least three peaks after the dead-time peak. Select more peaks, or enter the dead time in minutes.",
-      sepf_peak = "Separation factors need at least three peaks after the dead-time peak. Select more peaks, or enter the dead time in minutes.",
       res_manual = "Resolution needs at least two peaks that elute after the dead time.",
       sepf_manual = "Separation factors need at least two peaks that elute after the dead time.",
       retf_peak = "Retention factors need at least two peaks when the dead time is taken from a peak. Enter the dead time in minutes instead."
@@ -122,12 +96,11 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         if (mode == "peak" && (t0 < 1 || t0 > nrow(pe))) return(NULL)   # (the calculation names that problem itself)
         p1 <- as.integer(p1); p2 <- as.integer(p2)
         rt <- if ("rt_finmax" %in% colnames(pe)) pe$rt_finmax else pe$rt_sigmax
-        # (peaks of pairs that start at or before the dead time are dropped)
-        keep <- if (mode == "peak") p1 > t0 else rt[match(p1, pe$peak)] > t0
+        # (pairs with a peak at or before the dead time, or with the dead-time peak, are dropped)
+        keep <- if (mode == "peak") p1 > t0 & p2 > t0 else rt[match(p1, pe$peak)] > t0 & rt[match(p2, pe$peak)] > t0
         keep[is.na(keep)] <- TRUE
         n_left <- length(unique(c(p1[keep], p2[keep])))
-        if (mode == "peak" && n_left < 3) key <- paste0(metric, "_peak")
-        if (mode == "manual" && n_left < 2) key <- paste0(metric, "_manual")
+        if (n_left < 2) key <- paste0(metric, "_manual")
       }
       if (is.null(key)) return(NULL)
       msg <- i18n_r()$t(.peak_count_msgs[[key]])
@@ -140,10 +113,8 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     .plain_peak_count_error <- function(metric, t0_mode, expr) {
       withCallingHandlers(expr, error = function(e) {
         m <- conditionMessage(e)
-        mode <- if (identical(t0_mode, "manual")) "manual" else "peak"
-        key <- if (grepl("^At least two peaks must be provided to calculate", m)) paste0(metric, "_", mode) else
-          if (grepl("^More than 2 total peaks must be present", m)) paste0(metric, "_peak") else
-            if (grepl("^Dead time t0 must be provided explicitly when only one peak", m)) "retf_peak" else NULL
+        key <- if (grepl("^At least two peaks must be provided to calculate|^No pair of peaks is left after the dead time", m)) paste0(metric, "_manual") else
+          if (grepl("^Dead time t0 must be provided explicitly when only one peak", m)) "retf_peak" else NULL
         if (!is.null(key) && !is.null(.peak_count_msgs[[key]])) {
           stop(structure(class = c("lcqc_detect_error", "error", "condition"),
                          list(message = .peak_count_msgs[[key]], call = NULL)))
@@ -260,23 +231,23 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       list(id = "tplate_dp",           min = 1,     max = 10,                  label = "Particle Size (µm)"),
       list(id = "tplate_deltap",       min = 1,     max = 1500,                label = "Back Pressure (bar)"),
       list(id = "tplate_visc",         min = 0.1,   max = 10,                  label = "Mobile Phase Viscosity (mPas)"),
-      list(id = "tplate_t0_manual",    min = 0,     max = penultimate_peak_rt, label = "Dead Time (minutes)"),
+      list(id = "tplate_t0_manual",    min = 0.001, max = penultimate_peak_rt, label = "Dead Time (minutes)"),
       list(id = "tplate_t0_peak_index",min = 1,     max = n_peaks_minus_1,     label = "Dead Time Peak"),
       list(id = "tplate_crit_w",       min = 1,     max = crit_w_perf_max,     label = "Critical Width"),
       # --- Resolution inputs ---
-      list(id = "res_ks_manual",       min = 0,     max = penultimate_peak_rt, label = "Dead Time (minutes)"),
+      list(id = "res_ks_manual",       min = 0.001, max = penultimate_peak_rt, label = "Dead Time (minutes)"),
       list(id = "res_ks_peak_index",   min = 1,     max = n_peaks_minus_1,     label = "Dead Time Peak"),
       list(id = "res_crit_w",          min = 1,     max = crit_w_perf_max,     label = "Critical Width"),
       # --- Retention Factor inputs ---
-      list(id = "retf_t0_manual",      min = 0,     max = penultimate_peak_rt, label = "Dead Time (minutes)"),
+      list(id = "retf_t0_manual",      min = 0.001, max = penultimate_peak_rt, label = "Dead Time (minutes)"),
       list(id = "retf_t0_peak_index",  min = 1,     max = n_peaks_minus_1,     label = "Dead Time Peak"),
       list(id = "retf_crit_w",         min = 1,     max = crit_w_perf_max,     label = "Critical Width"),
       # --- Separation Factor inputs ---
-      list(id = "sepf_ks_manual",      min = 0,     max = penultimate_peak_rt, label = "Dead Time (minutes)"),
+      list(id = "sepf_ks_manual",      min = 0.001, max = penultimate_peak_rt, label = "Dead Time (minutes)"),
       list(id = "sepf_ks_peak_index",  min = 1,     max = n_peaks_minus_1,     label = "Dead Time Peak"),
       list(id = "sepf_crit_w",         min = 1,     max = crit_w_perf_max,     label = "Critical Width"),
       # --- Additional Metrics inputs ---
-      list(id = "addmets_t0",          min = 0,     max = penultimate_peak_rt, label = "Dead Time (minutes)"),
+      list(id = "addmets_t0",          min = 0.001, max = penultimate_peak_rt, label = "Dead Time (minutes)"),
       list(id = "addmets_len",         min = 5,     max = 300,                 label = "Column Length (mm)"),
       list(id = "addmets_flow",        min = 0.02,  max = 100,                 label = "Flow Rate (mL/min)"),
       list(id = "addmets_id",          min = 0.075, max = 50,                  label = "Column Internal Diameter (mm)"),
@@ -485,8 +456,9 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     #Update Dropdown lists
     #Theoretical plate method
     tplate_choices <- reactive({
-      setNames(c("all", "FW", "S5", "EP", "inf", "AH", "EMG"),
+      setNames(c("all", "USP", "FW", "S5", "EP", "inf", "AH", "EMG"),
                i18n_r()$t(c("All",
+                            "USP Tangent Width (USP)",
                             "Full Width (FW)",
                             "5-Sigma (S5)",
                             "European Pharmacopoeia (EP)",
@@ -502,7 +474,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
                   label = label_tooltip_help(
                     i18n_r()$t("Calculation Method"),
                     i18n_r()$t("Theoretical plates calculation algorithm"),
-                    i18n_r()$t("Select the method(s) for calculating theoretical plates: full peak width, half-width variants, or EMG-based."),
+                    i18n_r()$t("Select the method(s) for calculating theoretical plates: USP tangent width, full peak width, half-width variants, or EMG-based."),
                     i18n_r()$t("Calculation Method")),
                   choices = tplate_choices(), selected = sel, multiple = TRUE)
     })
@@ -529,9 +501,10 @@ performance_metrics_server <- function(id, sync, config, i18n) {
 
     #Resolution method
     res_choices <- reactive({
-      setNames(c("all", "W0", "W50_1", "W50_2", "sepret"),
+      setNames(c("all", "W0", "Wtan", "W50_1", "W50_2", "sepret"),
                i18n_r()$t(c("All",
                             "Full Width",
+                            "USP Tangent Width (USP)",
                             "Half-Width (variant 1)",
                             "Half-Width (variant 2)",
                             "Fundamental Resolution Equation")))
@@ -544,7 +517,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
                   label = label_tooltip_help(
                     i18n_r()$t("Calculation Method"),
                     i18n_r()$t("Resolution calculation algorithm"),
-                    i18n_r()$t("Select the method(s) for calculating resolution: full width, half-width variants, or the fundamental resolution equation."),
+                    i18n_r()$t("Select the method(s) for calculating resolution: full width, USP tangent width, half-width variants, or the fundamental resolution equation."),
                     i18n_r()$t("Calculation Method")),
                   choices = res_choices(), selected = sel, multiple = TRUE)
     })
@@ -771,7 +744,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         ns = ns, input_id = "tplate_t0_manual",
         label_text = i18n_r()$t("Dead Time (minutes)"),
         value = val,
-        min_val = 0, max_val = penultimate_peak_rt(),
+        min_val = 0.001, max_val = penultimate_peak_rt(),
         step = 0.01,
         tooltip = i18n_r()$t("Dead Time (minutes) — retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."),
         help = input_help(i18n_r()$t("Retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."), title = i18n_r()$t("Dead Time (minutes)"))
@@ -827,7 +800,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         ns = ns, input_id = "res_ks_manual",
         label_text = i18n_r()$t("Dead Time (minutes)"),
         value = val,
-        min_val = 0, max_val = penultimate_peak_rt(),
+        min_val = 0.001, max_val = penultimate_peak_rt(),
         step = 0.01,
         tooltip = i18n_r()$t("Dead Time (minutes) — retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."),
         help = input_help(i18n_r()$t("Retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."), title = i18n_r()$t("Dead Time (minutes)"))
@@ -882,7 +855,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         ns = ns, input_id = "retf_t0_manual",
         label_text = i18n_r()$t("Dead Time (minutes)"),
         value = val,
-        min_val = 0, max_val = penultimate_peak_rt(),
+        min_val = 0.001, max_val = penultimate_peak_rt(),
         step = 0.01,
         tooltip = i18n_r()$t("Dead Time (minutes) — retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."),
         help = input_help(i18n_r()$t("Retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."), title = i18n_r()$t("Dead Time (minutes)"))
@@ -976,7 +949,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         ns = ns, input_id = "sepf_ks_manual",
         label_text = i18n_r()$t("Dead Time (minutes)"),
         value = val,
-        min_val = 0, max_val = penultimate_peak_rt(),
+        min_val = 0.001, max_val = penultimate_peak_rt(),
         step = 0.01,
         tooltip = i18n_r()$t("Dead Time (minutes) — retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."),
         help = input_help(i18n_r()$t("Retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."), title = i18n_r()$t("Dead Time (minutes)"))
@@ -1031,7 +1004,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         ns = ns, input_id = "addmets_t0",
         label_text = i18n_r()$t("Dead Time (minutes)"),
         value = val,
-        min_val = 0, max_val = penultimate_peak_rt(),
+        min_val = 0.001, max_val = penultimate_peak_rt(),
         step = 0.01,
         tooltip = i18n_r()$t("Dead Time (minutes) — retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."),
         help = input_help(i18n_r()$t("Retention time of an unretained marker (t0). Bounded above by the retention time of the penultimate detected peak."), title = i18n_r()$t("Dead Time (minutes)"))
@@ -1221,47 +1194,15 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     }
     .crit_w_of <- function(auto_flag, value) if (isTRUE(auto_flag)) "auto" else as.numeric(value)
 
-    # The peak detection with the manually excluded peaks removed, as given to
-    # the plate calculation (peaks renumbered 1..n; a fused group is split
-    # where excluded peaks sat between kept peaks, because the kept peaks
-    # on either side no longer share a boundary). 'ids' = original peak IDs
-    # of the kept peaks (NULL when nothing is excluded).
-    .filtered_detection <- function(det, excl_peaks) {
-      ids <- NULL
-      if (!is.null(excl_peaks) && length(excl_peaks) > 0 && !is.null(det) && !is.null(det$results$Peak_Extents)) {
-        pe <- det$results$Peak_Extents
-        kept <- !pe$peak %in% excl_peaks
-        det$results$Peak_Extents <- pe[kept, ]
-        ids <- det$results$Peak_Extents$peak
-        if (!is.null(det$results$Peaks)) {
-          filtered_peaks <- det$results$Peaks[names(det$results$Peaks) %in% paste0("peak_", ids)]
-          if (length(filtered_peaks) > 0) names(filtered_peaks) <- paste0("peak_", seq_along(filtered_peaks))
-          det$results$Peaks <- filtered_peaks
-        }
-        if (nrow(det$results$Peak_Extents) > 0) {
-          det$results$Peak_Extents$peak <- seq_len(nrow(det$results$Peak_Extents))
-          if ("group" %in% colnames(pe)) {
-            og <- pe$group[kept]
-            det$results$Peak_Extents$group <- cumsum(c(TRUE, diff(og) != 0 | diff(ids) != 1))
-          }
-        }
-      }
-      list(det = det, ids = ids)
-    }
-
     # Dead time (minutes) that Theoretical Plates use for 'Dead Time Peak'
-    # = idx: the fitted apex of that peak in the (filtered) peak list given
-    # to the calculation, or, if the user excluded the dead-time peak, its
-    # fitted apex in the full peak list (passed as a manual dead time).
+    # = idx: the fitted apex of that peak in the full peak list (the plates
+    # are calculated on all detected peaks; excluded peaks are only left
+    # out of the results, so an excluded dead-time peak still gives t0).
     .tplate_dead_time <- function(idx) {
       outs <- sync$peak_detection$outputs
       pe <- outs$results$Peak_Extents
       if (is.null(pe) || is.null(idx) || is.na(idx) || idx < 1 || idx > nrow(pe)) return(NA_real_)
-      crit <- .crit_w_of(input$auto_crit_width_tplate, input$tplate_crit_w)
-      f <- .filtered_detection(outs, sync$peak_detection$excluded_peaks)
-      kept_ids <- if (is.null(f$ids)) pe$peak else f$ids
-      pos <- match(pe$peak[idx], kept_ids)
-      rt <- if (!is.na(pos)) .fitted_rt(f$det, crit)[pos] else .fitted_rt(outs, crit)[idx]
+      rt <- .fitted_rt(outs, .crit_w_of(input$auto_crit_width_tplate, input$tplate_crit_w))[idx]
       if (length(rt) == 1 && !is.na(rt)) rt else .get_original_peak_rt(idx)
     }
 
@@ -1424,7 +1365,9 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       out_lines <- character(0)
       val <- withCallingHandlers(
         {
-          out_lines <<- utils::capture.output(res <- fn(), type = "output")
+          # (a local assignment: this block runs in this function's frame)
+          cap <- utils::capture.output(res <- fn(), type = "output")
+          out_lines <- c(out_lines, cap)
           res
         },
         # If the underlying function uses message() instead of cat(), also
@@ -1434,14 +1377,15 @@ performance_metrics_server <- function(id, sync, config, i18n) {
           invokeRestart("muffleMessage")
         }
       )
-      pat <- "([0-9]+)\\s+peaks?\\s+were\\s+removed\\s+due\\s+to\\s+eluting\\s+earlier\\s+than\\s+t0"
+      # (chrom_res / chrom_sepf count the peak pairs left out; the pair with the dead-time peak itself is not counted)
+      pat <- "([0-9]+)\\s+peak\\s+pairs?\\s+were\\s+removed\\s+due\\s+to\\s+a\\s+peak\\s+eluting\\s+earlier\\s+than\\s+t0"
       hit <- grep(pat, out_lines, value = TRUE, ignore.case = TRUE)
       if (length(hit) > 0) {
         # Pull the integer count from the first match.
         m <- regmatches(hit[1], regexec(pat, hit[1], ignore.case = TRUE))[[1]]
         n_removed <- if (length(m) >= 2) suppressWarnings(as.integer(m[2])) else NA
         msg <- if (!is.na(n_removed)) {
-          sprintf(i18n_r()$t("%d peak(s) were excluded because they elute before the dead time (t0)."),
+          sprintf(i18n_r()$t("%d peak pair(s) were left out because a peak elutes before the dead time (t0)."),
                   n_removed)
         } else {
           i18n_r()$t("Some peaks were excluded because they elute before the dead time (t0).")
@@ -1639,9 +1583,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       rv$retf_calculated <- FALSE
       rv$sepf_calculated <- FALSE
       for (nm in c("tplate_outputs", "res_outputs", "retf_outputs", "sepf_outputs")) sync$metrics[[nm]] <- NULL
-      for (tpmet in c("FW", "S5", "EP", "inf", "AH", "EMG")) sync$metrics[[paste0("is_", tpmet)]] <- NULL
-      # 'is_all' is shared with the column-specific metrics
-      if (!(isTRUE(rv$addmets_calculated) && "all" %in% input$addmets_which_mets)) sync$metrics$is_all <- NULL
+      # (the report flags is_<method> follow the results: see the flag observers below)
     }
     observeEvent(sync$peak_detection$outputs, {
       clear_peak_metrics()
@@ -1702,7 +1644,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
 
       # Prepare peaks1 input
       res_peaks1_val <- tryCatch(
-        parse_peak_indices(input$res_peaks1_manual, max_peaks),
+        parse_peak_indices(input$res_peaks1_manual, max_peaks, keep_order = TRUE, tr = function(x) i18n_r()$t(x)),
         error = function(e) {
           showNotification(paste(i18n_r()$t("Peaks 1 error:"), e$message), type = "error")
           req(FALSE)
@@ -1711,7 +1653,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
 
       # Prepare peaks2 input
       res_peaks2_val <- tryCatch(
-        parse_peak_indices(input$res_peaks2_manual, max_peaks),
+        parse_peak_indices(input$res_peaks2_manual, max_peaks, keep_order = TRUE, tr = function(x) i18n_r()$t(x)),
         error = function(e) {
           showNotification(paste(i18n_r()$t("Peaks 2 error:"), e$message), type = "error")
           req(FALSE)
@@ -1810,6 +1752,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         i18n_r()$t("Ret. Time 1 (min)"),
         i18n_r()$t("Ret. Time 2 (min)"),
         i18n_r()$t("Full Width (FW)"),
+        i18n_r()$t("USP Tangent Width (USP)"),
         i18n_r()$t("Half Width 1 (HW1)"),
         i18n_r()$t("Half Width 2 (HW2)"),
         i18n_r()$t("Fundamental Resolution (FRE)"))
@@ -1822,26 +1765,19 @@ performance_metrics_server <- function(id, sync, config, i18n) {
 
       cols_to_round <- c("id1", "id2")
       cols_to_exclude <- c(cols_to_round, "type1", "type2")
-      cols_all <- c("id1", "id2", "type1", "type2", "rt1", "rt2", "res_W0", "res_W50_1", "res_W50_2", "res_seprt")
+      cols_all <- c("id1", "id2", "type1", "type2", "rt1", "rt2", "res_W0", "res_Wtan", "res_W50_1", "res_W50_2", "res_seprt")
       names(cols_all) <- res_prettynames()
       cols_present <- cols_all[which(cols_all %in% colnames(dt_data))]
       new_colnames <- names(cols_present)
       # Return the cleaned data frame for DT::renderDataTable
       dt <- DT::datatable(dt_data, extensions = "Buttons",
                           options = list(dom = "Bfrtip", scrollX = TRUE, language = tablang(),
-                                         buttons = list(
-                                           list(extend = "copy", text = i18n_r()$t("Copy"), titleAttr = i18n_r()$t("Copy"),
-                                                action = copy_button_no_popup(
-                                                  copy_label = i18n_r()$t("Copy"),
-                                                  copied_label = i18n_r()$t("Copied!")
-                                                )),
-                                           list(extend = "csv", filename = generate_filename_with_timestamp("resolution")),
-                                           list(extend = "excel", filename = generate_filename_with_timestamp("resolution")),
-                                           list(extend = "pdf", filename = generate_filename_with_timestamp("resolution"))
-                                         )),
+                                         buttons = .dt_buttons("resolution")),
                           colnames = new_colnames, rownames = FALSE
                           ) %>%
-      formatRound(columns = cols_present[!cols_present %in% cols_to_exclude], digits = 2) %>%
+      formatRound(columns = intersect(c("rt1", "rt2"), colnames(dt_data)), digits = 3) %>%
+      formatSignif(columns = intersect(c("res_W0", "res_Wtan", "res_W50_1", "res_W50_2"), colnames(dt_data)), digits = 4) %>%
+      formatRound(columns = intersect("res_seprt", colnames(dt_data)), digits = 2) %>%
       formatRound(columns = cols_to_round, digits = 0)
     })
 
@@ -1865,7 +1801,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
 
       # Prepare peaks input
       retf_peaks_val <- tryCatch(
-        parse_peak_indices(input$retf_peaks_manual, max_peaks),
+        parse_peak_indices(input$retf_peaks_manual, max_peaks, tr = function(x) i18n_r()$t(x)),
         error = function(e) {
           showNotification(paste(i18n_r()$t("Peaks error:"), e$message), type = "error")
           req(FALSE)
@@ -1949,16 +1885,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       # Return the cleaned data frame for DT::renderDataTable
       dt <- DT::datatable(dt_data, extensions = "Buttons",
                           options = list(dom = "Bfrtip", scrollX = TRUE, language = tablang(),
-                                         buttons = list(
-                                           list(extend = "copy", text = i18n_r()$t("Copy"), titleAttr = i18n_r()$t("Copy"),
-                                                action = copy_button_no_popup(
-                                                  copy_label = i18n_r()$t("Copy"),
-                                                  copied_label = i18n_r()$t("Copied!")
-                                                )),
-                                           list(extend = "csv", filename = generate_filename_with_timestamp("retention-factors")),
-                                           list(extend = "excel", filename = generate_filename_with_timestamp("retention-factors")),
-                                           list(extend = "pdf", filename = generate_filename_with_timestamp("retention-factors"))
-                                         )),
+                                         buttons = .dt_buttons("retention-factors")),
                           colnames = new_colnames, rownames = FALSE
                           ) %>%
         formatRound(columns = cols_present[!cols_present %in% cols_to_exclude], digits = 3) %>%
@@ -1975,7 +1902,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
 
       # Prepare peaks1 input
       sepf_peaks1_val <- tryCatch(
-        parse_peak_indices(input$sepf_peaks1_manual, max_peaks),
+        parse_peak_indices(input$sepf_peaks1_manual, max_peaks, keep_order = TRUE, tr = function(x) i18n_r()$t(x)),
         error = function(e) {
           showNotification(paste(i18n_r()$t("Peaks 1 error:"), e$message), type = "error")
           req(FALSE)
@@ -1984,7 +1911,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
 
       # Prepare peaks2 input
       sepf_peaks2_val <- tryCatch(
-        parse_peak_indices(input$sepf_peaks2_manual, max_peaks),
+        parse_peak_indices(input$sepf_peaks2_manual, max_peaks, keep_order = TRUE, tr = function(x) i18n_r()$t(x)),
         error = function(e) {
           showNotification(paste(i18n_r()$t("Peaks 2 error:"), e$message), type = "error")
           req(FALSE)
@@ -2085,16 +2012,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       # Return the cleaned data frame for DT::renderDataTable
       dt <- DT::datatable(dt_data, extensions = "Buttons",
                           options = list(dom = "Bfrtip", scrollX = TRUE, language = tablang(),
-                                         buttons = list(
-                                           list(extend = "copy", text = i18n_r()$t("Copy"), titleAttr = i18n_r()$t("Copy"),
-                                                action = copy_button_no_popup(
-                                                  copy_label = i18n_r()$t("Copy"),
-                                                  copied_label = i18n_r()$t("Copied!")
-                                                )),
-                                           list(extend = "csv", filename = generate_filename_with_timestamp("separation-factors")),
-                                           list(extend = "excel", filename = generate_filename_with_timestamp("separation-factors")),
-                                           list(extend = "pdf", filename = generate_filename_with_timestamp("separation-factors"))
-                                         )),
+                                         buttons = .dt_buttons("separation-factors")),
                           colnames = new_colnames, rownames = FALSE
                           ) %>%
         formatRound(columns = cols_present[!cols_present %in% cols_to_exclude], digits = 2) %>%
@@ -2115,6 +2033,12 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       if (is.null(done)) clear_tplate()
     })
 
+    # A new integration (e.g. another method), or none: plate numbers made
+    # from the peak areas of the earlier one (Area-Height) no longer apply.
+    observeEvent(sync$integration$outputs, {
+      if ("N_AH" %in% colnames(sync$metrics$tplate_outputs$results)) clear_tplate()
+    }, ignoreNULL = FALSE, ignoreInit = TRUE)
+
     apply_tplate_now <- function() {
       if (is.null(sync$peak_detection$outputs)) {
         showNotification(i18n_r()$t("No peak detection data available. Please perform peak detection first."), type = "warning")
@@ -2128,68 +2052,59 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       current_peak_data <- sync$peak_detection$outputs
       current_peak_areas <- sync$integration$outputs
 
-      # Store ORIGINAL unfiltered peak data for dead time peak index lookup
-      # Dead Time Peak Index should reference ALL detected peaks, not just non-excluded ones
-      original_peak_data <- sync$peak_detection$outputs
+      # The plates are calculated on ALL detected peaks, so that every kept
+      # peak keeps the boundaries and baseline of the full peak detection (an
+      # excluded neighbour must not change its widths), and the manually
+      # excluded peaks are then left out of the results ('which_peaks').
+      pe_all <- current_peak_data$results$Peak_Extents
+      excl <- sync$peak_detection$excluded_peaks
+      kept_pos <- which(!pe_all$peak %in% excl)
+      if (length(kept_pos) == 0) {
+        showNotification(i18n_r()$t("No peak detection data available. Please perform peak detection first."), type = "warning")
+        return(NULL)
+      }
+      which_peaks_arg <- if (length(kept_pos) < nrow(pe_all)) kept_pos else "all"
 
-      # Filter out excluded peaks from peak detection outputs (renumbered, fused
-      # groups split at the excluded peaks; see .filtered_detection). This
-      # ensures the peaks match the integration results.
-      filtered <- .filtered_detection(current_peak_data, sync$peak_detection$excluded_peaks)
-      current_peak_data <- filtered$det
-      original_peak_ids <- filtered$ids
-
-      # Prepare which_peaks - ALWAYS "all" now that the UI input is removed
-      which_peaks_arg <- "all"
-
-      # Prepare pa argument, required if 'AH' method is selected
-      pa_arg <- NA
-      # Check for "all" case BEFORE which_peaks_arg is potentially converted to a numeric vector
+      # Prepare pa argument, required if 'AH' method is selected: the areas of
+      # the Integration tab, by peak ID (NA for the excluded peaks)
+      pa_arg <- ph_arg <- prt_arg <- NA
       if ("AH" %in% input$tplate_method || "all" %in% input$tplate_method) {
-        # Since which_peaks_arg is always "all", pa_arg will be the areas of all peaks
-        pa_arg <- current_peak_areas$integ_res$pa
         # The integration must cover the same peaks, by peak ID (e.g. not made
         # before other peaks were excluded or included again)
-        ids_now <- if (is.null(original_peak_ids)) current_peak_data$results$Peak_Extents$peak else original_peak_ids
-        if (length(pa_arg) != length(ids_now) ||
+        ids_now <- pe_all$peak[kept_pos]
+        if (length(current_peak_areas$integ_res$pa) != length(ids_now) ||
             !identical(as.integer(current_peak_areas$integ_res$peak), as.integer(ids_now))) {
           showNotification(i18n_r()$t("The peak areas from the Integration tab no longer match the peaks. Please apply the integration again."),
                            type = "warning", duration = 8)
           return(NULL)
         }
+        pa_arg <- rep(NA_real_, nrow(pe_all))
+        pa_arg[kept_pos] <- current_peak_areas$integ_res$pa
+        # (with their heights and retention times, which for a skimmed child peak are measured above its skim, like its area)
+        ph_arg <- prt_arg <- rep(NA_real_, nrow(pe_all))
+        if (!is.null(current_peak_areas$integ_res$pk_ht)) ph_arg[kept_pos] <- current_peak_areas$integ_res$pk_ht
+        if (!is.null(current_peak_areas$integ_res$acc_apex_rt)) prt_arg[kept_pos] <- current_peak_areas$integ_res$acc_apex_rt
       }
 
 
       # Prepare t0 argument
-      # IMPORTANT: Dead Time Peak Index refers to ALL detected peaks, not just non-excluded ones.
-      # The dead-time peak is passed to chrom_tplate in 'peak' mode, by its position in the
-      # (possibly filtered and re-indexed) peak list, so that t0 and the retention times of the
-      # peaks come from the same (fitted) apex: the dead-time peak can never 'elute before t0'
-      # itself. A dead-time peak that was excluded is not in that list: its fitted apex in the
-      # ORIGINAL peak data is passed as a manual t0 (the time the 't0 =' badge shows).
+      # Dead Time Peak Index refers to ALL detected peaks; it is passed to chrom_tplate in
+      # 'peak' mode, so that t0 and the retention times of the peaks come from the same
+      # (fitted) apex: the dead-time peak can never 'elute before t0' itself. An excluded
+      # dead-time peak still gives t0 (only its row is left out of the results).
       t0_arg <- NA
-      t0_mode_arg <- input$tplate_t0_mode  # May be overridden below
+      t0_mode_arg <- input$tplate_t0_mode
       dead_peak_id <- NULL
       if (input$tplate_t0_mode == "manual") {
         t0_arg <- input$tplate_t0_manual
       } else { # t0_mode == "peak"
-        # Check if t0_peak_index is a valid peak index against ORIGINAL (unfiltered) peaks
         t0_peak_index <- input$tplate_t0_peak_index
-        original_pe <- original_peak_data$results$Peak_Extents
-        if (is.null(t0_peak_index) || is.na(t0_peak_index) || t0_peak_index > nrow(original_pe) || t0_peak_index < 1) {
+        if (is.null(t0_peak_index) || is.na(t0_peak_index) || t0_peak_index > nrow(pe_all) || t0_peak_index < 1) {
           showNotification(i18n_r()$t("Invalid dead time peak index for Theoretical Plates."), type = "error")
           return(NULL)
         }
-        dead_peak_id <- original_pe$peak[t0_peak_index]
-        kept_ids <- if (is.null(original_peak_ids)) current_peak_data$results$Peak_Extents$peak else original_peak_ids
-        dead_pos <- match(dead_peak_id, kept_ids)
-        if (!is.na(dead_pos)) {
-          t0_arg <- dead_pos
-          t0_mode_arg <- "peak"
-        } else {
-          t0_arg <- .tplate_dead_time(t0_peak_index)
-          t0_mode_arg <- "manual"
-        }
+        dead_peak_id <- pe_all$peak[t0_peak_index]
+        t0_arg <- t0_peak_index
       }
 
 
@@ -2235,15 +2150,17 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         input = current_peak_data,
         method = input$tplate_method,
         pa = pa_arg,
+        ph = ph_arg,
+        prt = prt_arg,
         len = if (.is_missing_num(input$tplate_len)) NA else input$tplate_len,
         dp = if (.is_missing_num(input$tplate_dp)) NA else input$tplate_dp,
         show_widths = input$tplate_show_widths,
         crit_w = if (isTRUE(input$auto_crit_width_tplate)) "auto" else as.numeric(input$tplate_crit_w),
-        which_peaks = which_peaks_arg, # which_peaks is now always "all"
+        which_peaks = which_peaks_arg, # (the peaks that are not excluded)
         deltap = if (.is_missing_num(input$tplate_deltap)) NA else input$tplate_deltap,
         visc = if (.is_missing_num(input$tplate_visc)) NA else input$tplate_visc,
         t0 = t0_arg,
-        t0_mode = t0_mode_arg,  # Resolved mode ('peak' by position, or "manual" for an excluded dead-time peak)
+        t0_mode = t0_mode_arg,
         imped_met = input$tplate_imped_met
       ), error = function(e) {
         # A peak that elutes before the dead time: a plain message instead of the function's own
@@ -2260,17 +2177,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         tplate_results$information <- sub("retention time of peak [0-9.]+ \\(", paste0("retention time of peak ", dead_peak_id, " ("),
                                           tplate_results$information)
       }
-
-      # Map sequential peak IDs back to original peak IDs if we filtered
-      if (!is.null(tplate_results) && !is.null(original_peak_ids) && !is.null(tplate_results$results)) {
-        if ("peak" %in% colnames(tplate_results$results)) {
-          peak_indices <- tplate_results$results$peak
-          # Only map if all indices are valid (within bounds of original_peak_ids)
-          if (all(peak_indices >= 1 & peak_indices <= length(original_peak_ids))) {
-            tplate_results$results$peak <- original_peak_ids[peak_indices]
-          }
-        }
-      }
+      if (!is.null(tplate_results$results)) rownames(tplate_results$results) <- NULL
 
       # Flip the completion flag here, in the click path. Previously
       # this lived inside output$tplate_information_text's renderUI —
@@ -2282,10 +2189,12 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         sync$metrics$tplate_outputs <- tplate_results
       }
 
+      # (the methods of this calculation, not those selected in the box later)
+      used_tplate_methods <- input$tplate_method
       output$tplate_information_text <- renderUI({
         req(tplate_results)
 
-        selected_tplate_names <- get_selected_names(input$tplate_method, tplate_choices())
+        selected_tplate_names <- get_selected_names(used_tplate_methods, tplate_choices())
 
         html_content <- translate_info(
           tplate_results$information,
@@ -2303,7 +2212,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
           excluded_statement <- sprintf(
             "<p style='color: #856404; background: #fff3cd; padding: 8px; border-radius: 4px; margin-top: 10px;'><strong>%s:</strong> %s</p>",
             i18n_r()$t("Manual Peak Filtering"),
-            sprintf(i18n_r()$t("%d of %d peaks were excluded (Peak IDs: %s)."),
+            sprintf(i18n_r()$t("%d of %d peaks were excluded (Peak IDs: %s). They are left out of the results; the other peaks keep the boundaries found with all peaks."),
                     n_excl, n_total, paste(excl, collapse = ", "))
           )
         }
@@ -2316,13 +2225,14 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       tplate_prettynames <- reactive({
         c(i18n_r()$t("Group ID"),
           i18n_r()$t("Peak ID"),
-          i18n_r()$t("W (44%)"),
+          i18n_r()$t("W (4.4%)"),
           i18n_r()$t("W (10%)"),
           i18n_r()$t("W (13%)"),
           i18n_r()$t("W (50%)"),
           i18n_r()$t("W (60%)"),
-          i18n_r()$t("A (44%)"),
-          i18n_r()$t("B (44%)"),
+          i18n_r()$t("W (tangent)"),
+          i18n_r()$t("A (4.4%)"),
+          i18n_r()$t("B (4.4%)"),
           i18n_r()$t("A (10%)"),
           i18n_r()$t("B (10%)"),
           i18n_r()$t("A (13%)"),
@@ -2331,24 +2241,28 @@ performance_metrics_server <- function(id, sync, config, i18n) {
           i18n_r()$t("B (50%)"),
           i18n_r()$t("A (60%)"),
           i18n_r()$t("B (60%)"),
+          i18n_r()$t("N (USP)"),
           i18n_r()$t("N (FW)"),
           i18n_r()$t("N (S5)"),
           i18n_r()$t("N (EP)"),
           i18n_r()$t("N (Inf.)"),
           i18n_r()$t("N (AH)"),
           i18n_r()$t("N (EMG)"),
+          i18n_r()$t("HETP (USP)"),
           i18n_r()$t("HETP (FW)"),
           i18n_r()$t("HETP (S5)"),
           i18n_r()$t("HETP (EP)"),
           i18n_r()$t("HETP (Inf.)"),
           i18n_r()$t("HETP (AH)"),
           i18n_r()$t("HETP (EMG)"),
+          i18n_r()$t("h (USP)"),
           i18n_r()$t("h (FW)"),
           i18n_r()$t("h (S5)"),
           i18n_r()$t("h (EP)"),
           i18n_r()$t("h (Inf.)"),
           i18n_r()$t("h (AH)"),
           i18n_r()$t("h (EMG)"),
+          i18n_r()$t("E (USP)"),
           i18n_r()$t("E (FW)"),
           i18n_r()$t("E (S5)"),
           i18n_r()$t("E (EP)"),
@@ -2361,40 +2275,39 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       output$tplate_results_table <- renderDataTable({
         dt_data <- tplate_results$results
 
-        #cols_to_exclude <- c("group", "peak")
-        colgroup1 <- grep("^h_*", colnames(dt_data), value = TRUE)
-        colgroup2 <- grep("^h_*|^W*|^A*|^B*", colnames(dt_data), value = TRUE)
-        colgroup3 <- grep("^N_*|group|peak", colnames(dt_data), value = TRUE)
-        cols_all <- c("group", "peak", "W044", "W10", "W13", "W50", "W60", "A044", "B044", "A10", "B10", "A13", "B13", "A50", "B50", "A60", "B60",
-                      "N_FW", "N_S5", "N_EP", "N_inf", "N_AH", "N_EMG",
-                      "HETP_FW", "HETP_S5", "HETP_EP", "HETP_inf", "HETP_AH", "HETP_EMG",
-                      "h_FW", "h_S5", "h_EP", "h_inf", "h_AH", "h_EMG",
-                      "E_FW", "E_S5", "E_EP", "E_inf", "E_AH", "E_EMG", "E")
+        # Shown rounded by column type (the buttons export the full values):
+        # widths (min) to 4 significant digits, HETP (mm, often below 0.01)
+        # and h to 3 significant digits, plate numbers, impedances E (in the
+        # thousands) and IDs as whole numbers
+        cn <- colnames(dt_data)
+        cols_width <- grep("^[WAB][0-9]+$|^Wtan$", cn, value = TRUE)
+        cols_hetp <- grep("^(HETP|h)_", cn, value = TRUE)
+        cols_imped <- grep("^E(_|$)", cn, value = TRUE)
+        cols_whole <- grep("^N_|^group$|^peak$", cn, value = TRUE)
+        cols_all <- c("group", "peak", "W044", "W10", "W13", "W50", "W60", "Wtan", "A044", "B044", "A10", "B10", "A13", "B13", "A50", "B50", "A60", "B60",
+                      "N_USP", "N_FW", "N_S5", "N_EP", "N_inf", "N_AH", "N_EMG",
+                      "HETP_USP", "HETP_FW", "HETP_S5", "HETP_EP", "HETP_inf", "HETP_AH", "HETP_EMG",
+                      "h_USP", "h_FW", "h_S5", "h_EP", "h_inf", "h_AH", "h_EMG",
+                      "E_USP", "E_FW", "E_S5", "E_EP", "E_inf", "E_AH", "E_EMG", "E")
         names(cols_all) <- tplate_prettynames()
         cols_present <- cols_all[which(cols_all %in% colnames(dt_data))]
-        new_colnames <- names(cols_present)
-        all_other_cols <- colnames(dt_data)[!colnames(dt_data) %in% c(colgroup1, colgroup2, colgroup3)] #cols_to_exclude
-        #cols_to_format <- setdiff(all_numeric_cols, cols_to_exclude)
+        # (chrom_tplate gives HETP_<method>, h_<method> per method in the order
+        # chosen: the columns are put in the order of the headers, so each
+        # header sits over its own values, on screen and in Copy/CSV/Excel;
+        # any other column, e.g. Compound, comes first under its own name)
+        cols_extra <- setdiff(cn, cols_all)
+        dt_data <- dt_data[, c(cols_extra, cols_present), drop = FALSE]
+        new_colnames <- c(cols_extra, names(cols_present))
 
         # DT::datatable'ı oluştur ve formatla
         DT::datatable(dt_data, extensions = "Buttons",
                       options = list(dom = "Bfrtip", scrollX = TRUE, language = tablang(),
-                                     buttons = list(
-                                       list(extend = "copy", text = i18n_r()$t("Copy"), titleAttr = i18n_r()$t("Copy"),
-                                            action = copy_button_no_popup(
-                                              copy_label = i18n_r()$t("Copy"),
-                                              copied_label = i18n_r()$t("Copied!")
-                                            )),
-                                       list(extend = "csv", filename = generate_filename_with_timestamp("theoretical-plates")),
-                                       list(extend = "excel", filename = generate_filename_with_timestamp("theoretical-plates")),
-                                       list(extend = "pdf", filename = generate_filename_with_timestamp("theoretical-plates"))
-                                     )),
+                                     buttons = .dt_buttons("theoretical-plates")),
                       colnames = new_colnames, rownames = FALSE
                       ) %>%
-          formatRound(columns = colgroup1, digits = 3) %>%
-          formatRound(columns = colgroup2, digits = 2) %>%
-          formatRound(columns = colgroup3, digits = 0) %>%
-          formatRound(columns = all_other_cols, digits = 0)
+          formatSignif(columns = cols_width, digits = 4) %>%
+          formatSignif(columns = cols_hetp, digits = 3) %>%
+          formatRound(columns = c(cols_whole, cols_imped), digits = 0)
       })
       TRUE # (calculated; NULL above means 'could not calculate')
     }
@@ -2445,6 +2358,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
           dp = input$addmets_dp
         )
         incProgress(0.8, detail = i18n_r()$t("Formatting results"))
+        addmets_used(selected_metrics)
         rv$addmets_calculated <- TRUE
         sync$metrics$addmets_outputs <- result
 
@@ -2491,25 +2405,21 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     output$addmets_results_table <- DT::renderDataTable({
       req(addmets_results())
       dt_data <- addmets_results()$results
-      if ("value" %in% names(dt_data)) {
-        dt_data$"value" <- round(as.numeric(dt_data$"value"), 3)
-      }
+      # (the values stay numbers: shown to 4 significant digits, e.g. a specific
+      # permeability of 1.340e-8 mm2, and exported in full)
+      vals <- if ("value" %in% names(dt_data)) as.numeric(dt_data$"value") else NULL
       new_vals <- add_values_to_change()
-      dt_data <- as.data.frame(apply(dt_data, 2, my_mapvalues, names(new_vals), new_vals))
-      DT::datatable(dt_data, extensions = "Buttons",
+      # (lcqc::: since my_mapvalues is an internal helper of the package; each
+      # column holds only some of the labels, so no message about the others)
+      dt_data <- as.data.frame(apply(dt_data, 2, lcqc:::my_mapvalues, names(new_vals), new_vals, warn_missing = FALSE))
+      if (!is.null(vals)) dt_data$"value" <- vals
+      dt <- DT::datatable(dt_data, extensions = "Buttons",
                     options = list(dom = "Bfrtip", scrollX = TRUE, language = tablang(),
-                                   buttons = list(
-                                     list(extend = "copy", text = i18n_r()$t("Copy"), titleAttr = i18n_r()$t("Copy"),
-                                          action = copy_button_no_popup(
-                                            copy_label = i18n_r()$t("Copy"),
-                                            copied_label = i18n_r()$t("Copied!")
-                                          )),
-                                     list(extend = "csv", filename = generate_filename_with_timestamp("column-metrics")),
-                                     list(extend = "excel", filename = generate_filename_with_timestamp("column-metrics")),
-                                     list(extend = "pdf", filename = generate_filename_with_timestamp("column-metrics"))
-                                   )),
+                                   buttons = .dt_buttons("column-metrics")),
                     colnames = add_prettynames(), rownames = FALSE, escape = FALSE
                     )
+      if (!is.null(vals)) dt <- formatSignif(dt, columns = "value", digits = 4)
+      dt
     })
 
     # DYNAMIC VISCOSITY
@@ -2594,8 +2504,8 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       if (n >= 3) 0.01 else 1e-6
     })
 
-    # Render the "Total" badge. Green when sum ≤ 1 (with tolerance),
-    # red when sum > 1 (out of range).
+    # Render the "Total" badge. Green when the sum is 1 (with tolerance),
+    # red otherwise (with a message: Calculate stays off until it is 1).
     output$visc_total_badge <- renderUI({
       total <- visc_total_sum()
       if (is.na(total)) {
@@ -2608,16 +2518,19 @@ performance_metrics_server <- function(id, sync, config, i18n) {
           )
         ))
       }
-      tol <- visc_total_tolerance()
-      over <- total > 1 + tol
-      bg <- if (over) "#d9534f" else "#5cb85c"  # red / green
-      tags$span(
-        sprintf("%.3f", total),
-        style = paste0(
-          "display: inline-block; min-width: 44px; padding: 3px 10px; ",
-          "border-radius: 12px; background: ", bg, "; color: white; ",
-          "font-weight: bold; text-align: center; font-family: monospace;"
-        )
+      ok <- abs(total - 1) <= visc_total_tolerance()
+      bg <- if (ok) "#5cb85c" else "#d9534f"  # green / red
+      tagList(
+        tags$span(
+          sprintf("%.3f", total),
+          style = paste0(
+            "display: inline-block; min-width: 44px; padding: 3px 10px; ",
+            "border-radius: 12px; background: ", bg, "; color: white; ",
+            "font-weight: bold; text-align: center; font-family: monospace;"
+          )
+        ),
+        if (!ok) tags$span(i18n_r()$t("Fractions must sum to 1."),
+                           style = "margin-left: 8px; color: #d9534f; font-size: 12px;")
       )
     })
 
@@ -2636,7 +2549,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
 
     # Aggregate validity: ALL fractions must be > 0 and ≤ 1 (the
     # range-check badge catches ≤ 1; this enforces strict > 0), AND
-    # the total must not exceed 1 (with tolerance), AND visc_temp
+    # the total must be 1 (with tolerance), AND visc_temp
     # must be in its dynamic range.
     visc_fractions_all_positive <- reactive({
       solvs <- input$visc_which_solv
@@ -2651,7 +2564,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     visc_total_ok <- reactive({
       total <- visc_total_sum()
       if (is.na(total)) return(FALSE)
-      total <= 1 + visc_total_tolerance()
+      abs(total - 1) <= visc_total_tolerance()
     })
     visc_inputs_valid <- reactive({
       isTRUE(is_visc_temp_valid()) &&
@@ -2684,10 +2597,12 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       # let chrom_visc throw, since the user's input is genuinely off.
       tot <- sum(fracs)
       tol <- visc_total_tolerance()
-      shiny::validate(
-        need(is.finite(tot) && abs(tot - 1) <= tol,
-             i18n_r()$t("Fractions must sum to 1."))
-      )
+      # (a message, not a silent stop: Calculate is off in this case anyway)
+      if (!(is.finite(tot) && abs(tot - 1) <= tol)) {
+        showNotification(i18n_r()$t("Fractions must sum to 1."), type = "warning")
+        rv$visc_calculated <- FALSE
+        return(NULL)
+      }
       # Snap to exact 1 by uniform scaling. Preserves the relative
       # ratios the user typed.
       if (tot != 1) fracs <- fracs / tot
@@ -2736,7 +2651,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
        dt_data <- visc_res()$results[[1]]
        dt_data <- data.frame(
          Parameter = names(dt_data),
-         Value     = round(as.numeric(dt_data), 3),
+         Value     = as.numeric(dt_data),
          row.names = NULL
        )
 
@@ -2745,18 +2660,10 @@ performance_metrics_server <- function(id, sync, config, i18n) {
        dt_data[,1] <- stringr::str_replace_all(dt_data[,1], newvals)
        DT::datatable(dt_data, extensions = "Buttons",
                      options = list(dom = "Bfrtip", scrollX = TRUE, language = tablang(),
-                                    buttons = list(
-                                      list(extend = "copy", text = i18n_r()$t("Copy"), titleAttr = i18n_r()$t("Copy"),
-                                           action = copy_button_no_popup(
-                                             copy_label = i18n_r()$t("Copy"),
-                                             copied_label = i18n_r()$t("Copied!")
-                                           )),
-                                      list(extend = "csv", filename = generate_filename_with_timestamp("viscosity")),
-                                      list(extend = "excel", filename = generate_filename_with_timestamp("viscosity")),
-                                      list(extend = "pdf", filename = generate_filename_with_timestamp("viscosity"))
-                                    )),
+                                    buttons = .dt_buttons("viscosity")),
                      colnames = visc_prettynames(), rownames = FALSE, escape = FALSE
-                     )
+                     ) %>%
+         formatRound(columns = "Value", digits = 3)
      })
 
     #Viscosity info text
@@ -2793,9 +2700,9 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       peak_data <- sync$peak_detection$outputs$results$Peak_Extents
       max_peaks <- if (is.null(peak_data)) 0 else nrow(peak_data)
 
-      current_p1 <- tryCatch(parse_peak_indices(input$res_peaks1_manual, max_peaks),
+      current_p1 <- tryCatch(parse_peak_indices(input$res_peaks1_manual, max_peaks, keep_order = TRUE),
                               error = function(e) integer(0))
-      current_p2 <- tryCatch(parse_peak_indices(input$res_peaks2_manual, max_peaks),
+      current_p2 <- tryCatch(parse_peak_indices(input$res_peaks2_manual, max_peaks, keep_order = TRUE),
                               error = function(e) integer(0))
 
       # Get excluded peak row indices
@@ -2832,9 +2739,9 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       peak_data <- sync$peak_detection$outputs$results$Peak_Extents
       max_peaks <- if (is.null(peak_data)) 0 else nrow(peak_data)
 
-      current_p1 <- tryCatch(parse_peak_indices(input$sepf_peaks1_manual, max_peaks),
+      current_p1 <- tryCatch(parse_peak_indices(input$sepf_peaks1_manual, max_peaks, keep_order = TRUE),
                               error = function(e) integer(0))
-      current_p2 <- tryCatch(parse_peak_indices(input$sepf_peaks2_manual, max_peaks),
+      current_p2 <- tryCatch(parse_peak_indices(input$sepf_peaks2_manual, max_peaks, keep_order = TRUE),
                               error = function(e) integer(0))
 
       # Get excluded peak row indices
@@ -2874,7 +2781,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       max_peaks <- if (is.null(peak_data)) 0 else nrow(peak_data)
 
       current_sel <- tryCatch(
-        parse_peak_indices(input$retf_peaks_manual, max_peaks),
+        parse_peak_indices(input$retf_peaks_manual, max_peaks, tr = function(x) i18n_r()$t(x)),
         error = function(e) integer(0)
       )
 
@@ -2985,22 +2892,22 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       }
     })
 
-    #Add flag for each performance metrics method
+    # Flags for the Report tab: is_<method> is TRUE for each plate-number
+    # method and each column metric of the results shown now, NULL
+    # otherwise. They follow the results (set again by every calculation,
+    # removed when the results are cleared), not the selections in the boxes.
     observe({
-      for(tpmet in c("FW", "S5", "EP", "inf", "AH", "EMG", "all")) {
-        if(tpmet %in% input$tplate_method & rv$tplate_calculated) {
-          sync$metrics[[paste0("is_",tpmet)]] <- TRUE
-        }
-      }
+      res <- if (isTRUE(rv$tplate_calculated)) sync$metrics$tplate_outputs$results else NULL
+      used <- sub("^N_", "", grep("^N_", colnames(res), value = TRUE))
+      for (tpmet in c("USP", "FW", "S5", "EP", "inf", "AH", "EMG")) sync$metrics[[paste0("is_", tpmet)]] <- if (tpmet %in% used) TRUE else NULL
     })
-
-    #Add flag for additional metrics
+    addmets_used <- reactiveVal(character(0))   # metrics of the column-metric results shown now
     observe({
-      for(addmet in c("linvel", "porosity", "flowres", "pabil", "spabil", "all")) {
-        if(addmet %in% input$addmets_which_mets & rv$addmets_calculated) {
-          sync$metrics[[paste0("is_",addmet)]] <- TRUE
-        }
-      }
+      used <- if (isTRUE(rv$addmets_calculated) && !is.null(sync$metrics$addmets_outputs)) addmets_used() else character(0)
+      if ("all" %in% used) used <- c("linvel", "porosity", "flowres", "pabil", "spabil")
+      for (addmet in c("linvel", "porosity", "flowres", "pabil", "spabil")) sync$metrics[[paste0("is_", addmet)]] <- if (addmet %in% used) TRUE else NULL
+      # ('is_all' is no longer used: every method has its own flag)
+      sync$metrics$is_all <- NULL
     })
 
     # Calculator buttons next to the Mobile Phase Viscosity inputs

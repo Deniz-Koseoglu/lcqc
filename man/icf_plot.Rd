@@ -34,7 +34,7 @@ main plot title (\code{"main"}), retention time (\code{"x"}), and signal (\code{
 \item{fillplot}{A \code{logical} specifying whether peak models should be coloured/filled (\code{TRUE} by default).
 When \code{FALSE}, only outlines of peak models are plotted.}
 
-\item{txtmax}{A \code{logical} switch specifying whether to plot peak numbers at apices. Defaults to \code{FALSE}.
+\item{txtmax}{A \code{logical} switch specifying whether to plot peak numbers at apices. Defaults to \code{TRUE}.
 Only applies to plots of individual peak models (\code{plotind = TRUE}).}
 
 \item{norm}{A \code{logical} specifying whether to normalize the chromatographic signal (y-axis) to a percentage scale (0 to 100).
@@ -47,7 +47,9 @@ A \code{ggplot}-class object containing the plot.
 }
 \description{
 Visualizes the results of Non-Linear Least Squares Iterative Curve Fitting (ICF) of chromatographic data
-obtained via \code{\link{chrom_icf}}.
+obtained via \code{\link{chrom_icf}}. Data of more than 20000 points (the chromatogram, the group models, the peak models)
+are thinned for drawing: of every few consecutive points, the first, lowest and highest are drawn, so the traces look the
+same while the plot is much smaller.
 }
 \examples{
 \dontrun{

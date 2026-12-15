@@ -793,3 +793,60 @@ test_that("Tab-separated files with a per-row text column such as '01 Mar 2024' 
   expect_equal(ncol(ch), 4)
   expect_equal(ch[[4]], y / 4)
 })
+
+#--- The app's CSV File source (review of 1.0.2: M15, T6-T8) ---------------------------------------------------------
+
+test_that("The app's CSV reader takes ANSI and UTF-16 text, missing-value marks and the largest table, and names unfit separators", {
+  app <- system.file("shiny-app", "utils", package = "lcqc")
+  skip_if(!nzchar(app), "Shiny app files not found")
+  e <- new.env()
+  for (f in c("lcqc_adapter.R", "data_loading.R")) {
+    code <- readLines(file.path(app, f), warn = FALSE, encoding = "UTF-8")
+    eval(parse(text = code[!grepl("^\\s*source\\(", code)], encoding = "UTF-8"), envir = e)
+  }
+  msgs <- character(0)
+  e$show_error <- e$show_warning <- function(session, message) msgs <<- c(msgs, message)
+  e$showNotification <- function(ui, ...) msgs <<- c(msgs, ui)
+  rd <- function(lines, sep = ",", dec = ".", header = TRUE, enc = "latin1", bom = raw(0)) {
+    f <- tempfile(fileext = ".csv")
+    writeBin(c(bom, iconv(paste0(paste(lines, collapse = "\r\n"), "\r\n"), "UTF-8", enc, toRaw = TRUE)[[1]]), f)
+    msgs <<- character(0)
+    suppressMessages(e$read_data(f, header, sep, dec, NULL, name = "f.csv"))
+  }
+  t <- seq(0, 2, by = 0.01)
+  num <- function(x, dec = ".") sub(".", dec, sprintf("%.3f", x), fixed = TRUE)
+  #ANSI text with a non-ASCII letter in the column names (semicolons, decimal commas), and UTF-16 text
+  x <- rd(c("Zeit [min];Signal [\u00b5V]", paste(num(t, ","), num(sin(t) + 2, ","), sep = ";")), ";", ",")
+  expect_equal(dim(x), c(length(t), 2L))
+  expect_match(msgs, "was read as", all = FALSE)
+  x <- rd(c("Time,Signal", paste(num(t), num(sin(t) + 2), sep = ",")), enc = "UTF-16LE", bom = as.raw(c(0xFF, 0xFE)))
+  expect_equal(x$Signal, as.numeric(num(sin(t) + 2)))
+  #Turkish and Cyrillic ANSI text is recognised on a computer with a Western European, Turkish or Cyrillic code page
+  if(lcqc:::.ansi_encoding() %in% c("CP1252", "CP1254", "CP1251")) {
+    x <- rd(c("Zaman (dk);Yo\u011funluk \u015fiddeti", paste(num(t, ","), num(sin(t) + 2, ","), sep = ";")), ";", ",", enc = "CP1254")
+    expect_match(names(x)[2], "\u015fiddeti", fixed = TRUE)
+    x <- rd(c("\u0412\u0440\u0435\u043c\u044f (\u043c\u0438\u043d);\u0421\u0438\u0433\u043d\u0430\u043b", paste(num(t, ","), num(sin(t) + 2, ","), sep = ";")),
+            ";", ",", enc = "CP1251")
+    expect_match(names(x)[1], "\u0412\u0440\u0435\u043c\u044f", fixed = TRUE)
+    expect_equal(lcqc:::.ansi_guess(iconv("Probe \u00e4\u00f6\u00fc", "UTF-8", "latin1")), lcqc:::.ansi_encoding())
+  }
+  #a small table after the chromatogram, and 'n.a.' in the first data row
+  x <- rd(c("Time,Signal", paste(num(t), num(sin(t) + 2), sep = ","), "", "RT,Area", "1.0,88.6", "1.5,12"))
+  expect_equal(nrow(x), length(t))
+  x <- rd(c("Time\tStep\tValue", paste(num(t), c("n.a.", rep("0.1", length(t) - 1)), num(sin(t) + 2), sep = "\t")), "\\t")
+  expect_true(all(vapply(x, is.numeric, logical(1))))
+  #a long file of plain ASCII text is read from the file itself: the same table as from its lines (here with a byte-order mark)
+  t2 <- seq(0, 60, length.out = 6000)
+  long <- c("Time,Signal", paste(num(t2), num(sin(t2) + 2), sep = ","), "", "RT,Area", "1.0,88.6", "1.5,12")
+  x <- rd(long)
+  expect_equal(nrow(x), length(t2))
+  expect_match(msgs, "the lines of numbers after it were skipped", fixed = TRUE, all = FALSE)
+  expect_identical(x, rd(long, bom = as.raw(c(0xEF, 0xBB, 0xBF))))
+  x <- rd(c("n.a.,1", long[2:6001]), header = FALSE)
+  expect_true(is.numeric(x[[1]]) && is.na(x[1, 1]) && nrow(x) == 6001)
+  #separators that do not fit the file: the ones it seems to use are named
+  x <- rd(paste(num(t, ","), num(sin(t) + 2, ","), sep = ";"), ",", ".")
+  expect_match(msgs, "'Semicolon' as the Column Separator and 'Comma' as the Decimal Separator", fixed = TRUE, all = FALSE)
+  x <- rd(paste(num(t), num(sin(t) + 2), sep = ","), ",", ".", header = TRUE)
+  expect_match(msgs, "Untick Header Row", fixed = TRUE, all = FALSE)
+})

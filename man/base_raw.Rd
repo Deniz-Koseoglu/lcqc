@@ -4,7 +4,20 @@
 \alias{base_raw}
 \title{Derive initial expanded baselines for a series of peaks via ApexTrack}
 \usage{
-base_raw(rtime, sig, fder, sder, infs, sdmin, sigmax, fdcross, fdcross_nc)
+base_raw(
+  rtime,
+  sig,
+  fder,
+  sder,
+  infs,
+  sdmin,
+  sigmax,
+  fdcross,
+  fdcross_nc,
+  liftoff = 0,
+  touchdown = 0.1,
+  noise = 0
+)
 }
 \arguments{
 \item{rtime}{A \code{numeric} vector of retention time (x-axis) data.}
@@ -20,6 +33,10 @@ base_raw(rtime, sig, fder, sder, infs, sdmin, sigmax, fdcross, fdcross_nc)
 \item{sigmax}{Indices of signal maxima along \code{sig}.}
 
 \item{fdcross, fdcross_nc}{Indices of compliant and non-compliant (\code{_nc}) first derivative downcrosses.}
+
+\item{liftoff, touchdown}{Single percentages (0 to 100) of ApexTrack expansion (see \code{\link{apexbnds}}).}
+
+\item{noise}{First-derivative noise level, the lowest slope-difference threshold of the expansion (see \code{\link{apexbnds}}).}
 }
 \value{
 Baseline-resolved peak start and end indices alongside other data structured identically to the usual output of \code{\link{apexbnds}}.

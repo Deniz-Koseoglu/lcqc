@@ -139,6 +139,21 @@
       "en": "The peak filters (height, S/N, width and area) removed the peaks that were left after the peaks whose tops lie below zero signal were dropped. If the baseline is below zero, apply a baseline correction; otherwise lower the filter thresholds (or switch them off). Then run peak detection again.",
       "ru": "Фильтры пиков (высота, S/N, ширина и площадь) удалили пики, оставшиеся после отбрасывания пиков, вершины которых лежат ниже нулевого сигнала. Если базовая линия ниже нуля, выполните коррекцию базовой линии; в противном случае уменьшите пороги фильтров (или отключите их). Затем снова запустите обнаружение пиков.",
       "tr": "Pik filtreleri (yükseklik, S/N, genişlik ve alan), tepeleri sıfır sinyalin altında olan pikler çıkarıldıktan sonra kalan pikleri kaldırdı. Temel çizgi sıfırın altındaysa bir temel çizgi düzeltmesi uygulayın; değilse filtre eşiklerini düşürün (veya kapatın). Ardından pik tespitini yeniden çalıştırın."
+    },
+    {
+      "en": "Select at least one amplitude threshold method, or use a manual amplitude threshold.",
+      "ru": "Выберите хотя бы один метод порога амплитуды или используйте ручной порог амплитуды.",
+      "tr": "En az bir genlik eşiği yöntemi seçin veya manuel genlik eşiği kullanın."
+    },
+    {
+      "en": "Detecting peaks in %s data points. This long chromatogram can take a minute or more; please wait.",
+      "ru": "Обнаружение пиков в %s точках данных. Для такой длинной хроматограммы это может занять минуту и более; пожалуйста, подождите.",
+      "tr": "%s veri noktasında pikler tespit ediliyor. Bu uzun kromatogramda işlem bir dakika veya daha uzun sürebilir; lütfen bekleyin."
+    },
+    {
+      "en": "Peaks removed because their start or end could not be found: %s. Their retention times are listed in the peak detection information.",
+      "ru": "Удалено пиков, у которых не удалось найти начало или конец: %s. Их времена удерживания приведены в информации об обнаружении пиков.",
+      "tr": "Başlangıcı veya bitişi bulunamadığı için kaldırılan pikler: %s. Alıkonma süreleri pik tespiti bilgilerinde listelenmiştir."
     }
   ]
 }

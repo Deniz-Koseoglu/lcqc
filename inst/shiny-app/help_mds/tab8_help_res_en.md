@@ -1,6 +1,6 @@
 ### Resolution
 
-This module calculates chromatographic resolution using the full width, width at 50%, and separation factor methods.
+This module calculates chromatographic resolution using the full width, USP tangent width, width at 50%, and separation factor methods.
 For a detailed review, see Meyer ([2010](https://www.doi.org/10.1002/0470032677)).
 
 Chromatographic resolution $R$ may be calculated between two neighbouring peaks using various approaches which incorporate, in one
@@ -18,6 +18,13 @@ $$ R = 1.176\times[(t_{R2}-t_{R1})/(W_{0.5h1}+W_{0.5h2})] $$
 
 $$ R = (t_{R2}-t_{R1})/[1.7\times 0.5\times(W_{0.5h1}+W_{0.5h2})] $$
 
+The **USP Tangent Width (USP)** method (United States Pharmacopeia <621>; the "USP resolution" of chromatography data
+systems) uses the **tangent widths** $W_{tan}$ of the two peaks instead of their widths at the base: the distance between the
+points where the tangents through the inflection points of a peak meet its baseline (see **Theoretical Plates**, method
+**USP**). A pair with a peak that has no tangent width gets no value (NA).
+
+$$ R = 2(t_{R2}-t_{R1})/(W_{tan1}+W_{tan2}) $$
+
 **For isocratic separations**, where the number of theoretical plates between adjacent peaks should largely be the same, the value
 of $R$ may also be related to peak retention factors ($k_1$ and $k_2$), separation factor $\alpha$, and average number of
 theoretical plates $\overline{N}$ by the following equation (sometimes referred to as the **Fundamental Resolution Equation**):
@@ -28,9 +35,9 @@ In this equation (method **Fundamental Resolution Equation**), $\overline{N}$ is
 **two peaks of each pair** (European Pharmacopoeia method, $N = 5.545\,(t_R/W_{0.5h})^2$; Meyer, 2010). When the plate
 number of one of the two peaks is unavailable, that of the other peak is used.
 
-The retention factors need the dead time $t_0$. If it is taken from a peak, at least three peaks are needed after the
-dead-time peak; if it is entered in minutes, at least two peaks that elute after it are needed. A message says so when there
-are fewer. Next to the dead-time peak, a label shows the dead time that is used, to 3 decimals (the time of the top of that
+The retention factors need the dead time $t_0$ (greater than zero). At least two peaks are needed after the dead-time peak,
+or, if the dead time is entered in minutes, two peaks that elute after it; pairs with a peak at or before the dead time are
+left out. A message says so when there are fewer. Next to the dead-time peak, a label shows the dead time that is used, to 3 decimals (the time of the top of that
 peak as it is fitted between the data points).
 
 ---

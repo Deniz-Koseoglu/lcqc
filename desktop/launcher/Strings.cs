@@ -97,6 +97,15 @@ namespace LcqcDesktop
             { "Reload", "Yeniden yükle" },
             { "Show log file", "Günlük dosyasını göster" },
             { "Quit", "Çık" },
+            { "The LCQC window is not responding. It may still be busy, for example drawing a large plot. Click Wait to give it more time; nothing is lost. Reload and Quit discard the data on this page.",
+              "LCQC penceresi yanıt vermiyor. Hâlâ meşgul olabilir, örneğin büyük bir grafik çiziyor olabilir. Daha fazla süre tanımak için Bekle'ye tıklayın; hiçbir şey kaybolmaz. Yeniden yükle ve Çık, bu sayfadaki verileri siler." },
+            { "Wait", "Bekle" },
+            { "The LCQC window lost its connection to the calculation engine. Reload it to continue; your inputs on this page may need to be entered again.",
+              "LCQC penceresinin hesaplama motoruyla bağlantısı kesildi. Devam etmek için pencereyi yeniden yükleyin; bu sayfadaki verileri yeniden girmeniz gerekebilir." },
+
+            // closing the window while a chromatogram is loaded
+            { "Do you want to quit LCQC?\n\nThe chromatogram and results open in LCQC will be lost unless you have saved or exported them.",
+              "LCQC'den çıkmak istiyor musunuz?\n\nKaydetmediğiniz veya dışa aktarmadığınız sürece LCQC'de açık olan kromatogram ve sonuçlar kaybolacak." },
 
             // downloads (Save As dialog: file-type filter, as in Windows' own dialogs)
             { "All files", "Tüm Dosyalar" },
@@ -130,7 +139,10 @@ namespace LcqcDesktop
             { "Starting LCQC\u2026 (loading the calculation engines)", "LCQC başlatılıyor\u2026 (hesaplama motorları yükleniyor)" },
             { "Still starting\u2026 The first start after installation can take a few minutes.",
               "Hâlâ başlatılıyor\u2026 Kurulumdan sonraki ilk başlatma birkaç dakika sürebilir." },
-            { "LCQC is closing. Please try again in a few seconds.", "LCQC kapatılıyor. Lütfen birkaç saniye sonra yeniden deneyin." },
+            { "LCQC is already running and may be showing a message. Look for LCQC on the taskbar, or try again in a few seconds.",
+              "LCQC zaten çalışıyor ve bir ileti gösteriyor olabilir. Görev çubuğunda LCQC'yi arayın veya birkaç saniye sonra yeniden deneyin." },
+            { "The path of the Windows folder for temporary files contains a space, which the R calculation engine does not accept, and no folder without spaces could be created instead.\n\nTemporary folder: {0}\n\nPlease ask your IT department to set the TEMP and TMP environment variables to a folder without spaces, for example C:\\Temp.",
+              "Windows'un geçici dosyalar klasörünün yolunda boşluk var; R hesaplama motoru bunu kabul etmiyor ve onun yerine boşluk içermeyen bir klasör oluşturulamadı.\n\nGeçici klasör: {0}\n\nLütfen BT departmanınızdan TEMP ve TMP ortam değişkenlerini boşluk içermeyen bir klasöre (örneğin C:\\Temp) ayarlamasını isteyin." },
             { "LCQC is running from inside the zip file. Please extract it first (right-click the zip file \u2192 Extract All\u2026), then open LCQC.exe in the extracted folder.",
               "LCQC, zip dosyasının içinden çalıştırılıyor. Lütfen önce dosyaları ayıklayın (zip dosyasına sağ tıklayın \u2192 Tümünü Ayıkla\u2026), ardından ayıklanan klasördeki LCQC.exe dosyasını açın." },
             { "The folder path is too long for LCQC. Move the LCQC folder to a shorter location, for example C:\\LCQC.",
@@ -148,6 +160,10 @@ namespace LcqcDesktop
             { "All checks passed.", "Tüm kontroller başarılı." },
             { "Some checks FAILED.", "Bazı kontroller BAŞARISIZ oldu." },
             { "Log file:\n{0}", "Günlük dosyası:\n{0}" },
+            { "The R engine could not be started:\n{0}", "R motoru başlatılamadı:\n{0}" },
+            { "The self-test did not finish in time.", "Sistem testi belirlenen süre içinde tamamlanmadı." },
+            { "The R engine stopped (exit code {0}).", "R motoru durdu (çıkış kodu {0})." },
+            { "Last lines of the log:\n\n{0}", "Günlüğün son satırları:\n\n{0}" },
         };
 
         static readonly Dictionary<string, string> Russian = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -172,6 +188,15 @@ namespace LcqcDesktop
             { "Reload", "Перезагрузить" },
             { "Show log file", "Показать файл журнала" },
             { "Quit", "Выйти" },
+            { "The LCQC window is not responding. It may still be busy, for example drawing a large plot. Click Wait to give it more time; nothing is lost. Reload and Quit discard the data on this page.",
+              "Окно LCQC не отвечает. Возможно, оно ещё занято, например построением большого графика. Нажмите «Подождать», чтобы дать ему больше времени, — ничего не будет потеряно. «Перезагрузить» и «Выйти» удалят данные на этой странице." },
+            { "Wait", "Подождать" },
+            { "The LCQC window lost its connection to the calculation engine. Reload it to continue; your inputs on this page may need to be entered again.",
+              "Окно LCQC потеряло связь с вычислительным ядром. Чтобы продолжить, перезагрузите его; возможно, данные на этой странице придётся ввести заново." },
+
+            // closing the window while a chromatogram is loaded
+            { "Do you want to quit LCQC?\n\nThe chromatogram and results open in LCQC will be lost unless you have saved or exported them.",
+              "Выйти из LCQC?\n\nОткрытые в LCQC хроматограмма и результаты будут потеряны, если вы их не сохранили и не экспортировали." },
 
             // downloads (Save As dialog: file-type filter, as in Windows' own dialogs)
             { "All files", "Все файлы" },
@@ -205,7 +230,10 @@ namespace LcqcDesktop
             { "Starting LCQC\u2026 (loading the calculation engines)", "Запуск LCQC\u2026 (загрузка вычислительных модулей)" },
             { "Still starting\u2026 The first start after installation can take a few minutes.",
               "Запуск продолжается\u2026 Первый запуск после установки может занять несколько минут." },
-            { "LCQC is closing. Please try again in a few seconds.", "LCQC завершает работу. Повторите попытку через несколько секунд." },
+            { "LCQC is already running and may be showing a message. Look for LCQC on the taskbar, or try again in a few seconds.",
+              "LCQC уже запущен и, возможно, показывает сообщение. Найдите LCQC на панели задач или повторите попытку через несколько секунд." },
+            { "The path of the Windows folder for temporary files contains a space, which the R calculation engine does not accept, and no folder without spaces could be created instead.\n\nTemporary folder: {0}\n\nPlease ask your IT department to set the TEMP and TMP environment variables to a folder without spaces, for example C:\\Temp.",
+              "Путь к папке Windows для временных файлов содержит пробел, который вычислительное ядро R не допускает, а создать вместо неё папку без пробелов не удалось.\n\nПапка временных файлов: {0}\n\nПопросите ИТ-отдел указать в переменных среды TEMP и TMP папку без пробелов, например C:\\Temp." },
             { "LCQC is running from inside the zip file. Please extract it first (right-click the zip file \u2192 Extract All\u2026), then open LCQC.exe in the extracted folder.",
               "LCQC запущен прямо из ZIP-архива. Сначала извлеките файлы (щёлкните архив правой кнопкой мыши \u2192 «Извлечь все\u2026»), затем откройте LCQC.exe в папке с извлечёнными файлами." },
             { "The folder path is too long for LCQC. Move the LCQC folder to a shorter location, for example C:\\LCQC.",
@@ -223,6 +251,10 @@ namespace LcqcDesktop
             { "All checks passed.", "Все проверки пройдены успешно." },
             { "Some checks FAILED.", "Некоторые проверки НЕ ПРОЙДЕНЫ." },
             { "Log file:\n{0}", "Файл журнала:\n{0}" },
+            { "The R engine could not be started:\n{0}", "Не удалось запустить процесс R:\n{0}" },
+            { "The self-test did not finish in time.", "Самодиагностика не завершилась за отведённое время." },
+            { "The R engine stopped (exit code {0}).", "Процесс R остановился (код завершения {0})." },
+            { "Last lines of the log:\n\n{0}", "Последние строки журнала:\n\n{0}" },
         };
     }
 }

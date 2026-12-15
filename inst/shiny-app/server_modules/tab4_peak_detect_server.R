@@ -3,6 +3,49 @@ library(shinyjs)
 source(system.file("shiny-app", "utils", "helper.R", package = "lcqc"))
 source(system.file("shiny-app", "intro", "tab4_intro.R", package = "lcqc"))
 
+# Ranges (c(min, max)) of the quantities the four peak filters test, over the
+# peaks of a chrom_detect() result 'outs': S/N ratio, height, inflection-point
+# width and area (columns sn_ratio, pk_ht, inf_wd and top_pa: heights and
+# areas above the baseline of the peak's group, not from zero). The table
+# values are measured again on the final peak boundaries, so after a
+# clean-up they can differ a little from the values the filters tested; a
+# value that could not be measured (NA) never removes a peak and is left out
+# of the range.
+peak_filter_ranges <- function(outs) {
+  na2 <- c(NA_real_, NA_real_)
+  empty <- list(sn = na2, ht = na2, wd = na2, pa = na2)
+  pe <- outs$results$Peak_Extents
+  if (is.null(pe) || nrow(pe) == 0) return(empty)
+  safe_range <- function(x) {
+    x <- suppressWarnings(as.numeric(x))
+    x <- x[is.finite(x)]
+    if (length(x) == 0) na2 else range(x)
+  }
+  col_range <- function(cn) if (cn %in% colnames(pe)) safe_range(pe[[cn]]) else na2
+  list(sn = col_range("sn_ratio"), ht = col_range("pk_ht"), wd = col_range("inf_wd"), pa = col_range("top_pa"))
+}
+
+# The Peak Extents table for display: the filter quantities (width, area,
+# height, S/N) rounded to 2 decimals, with a dash for a value that could not
+# be measured (DataTables still sorts these columns as numbers).
+peak_extents_display <- function(pe) {
+  for (cn in intersect(c("inf_wd", "top_pa", "pk_ht", "sn_ratio"), colnames(pe))) {
+    x <- suppressWarnings(as.numeric(pe[[cn]]))
+    pe[[cn]] <- ifelse(is.finite(x), formatC(x, format = "f", digits = if (cn == "inf_wd") 0 else 2, big.mark = ","), "-")
+  }
+  pe
+}
+
+# The z-score settings (zscore_pars of chrom_detect()) from the lag (in % of the
+# data points), threshold and influence boxes: 3 x 3 runs around the lag and the
+# threshold. Blank boxes take the app's defaults (lag 1 %, threshold 3, influence 0).
+detect_zscore_pars <- function(lag = 1, thres = 3, sens = 0) {
+  num <- function(v, def) { v <- suppressWarnings(as.numeric(v)); if (length(v) != 1 || !is.finite(v)) def else v }
+  lag <- num(lag, 1) / 100; thres <- num(thres, 3)
+  list(seq(lag * 0.8, lag * 1.2, length.out = 3), seq(thres * 0.8, thres * 1.2, length.out = 3),
+       c(0.02, 0.005), num(sens, 0))
+}
+
 peak_detect_server <- function(id, sync, main_input, config, i18n) {
     moduleServer(id, function(input, output, session) {
         ns <- session$ns
@@ -91,7 +134,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             label = label_tooltip_help(
               i18n_r()$t("Height/S-N Logic"),
               i18n_r()$t("Logic for S/N and height filters"),
-              i18n_r()$t("Logic combining the Minimum Height and S/N filters, both measured from the peak's own baseline once the peak boundaries and types are known (Or = peak rejected if either filter triggers; And = peak rejected only if both trigger). A peak rejected by this group or by the Width/Area group is removed."),
+              i18n_r()$t("Logic combining the Minimum Height and S/N filters, both measured from the peak's baseline once the peak boundaries and types are known (Or = peak rejected if either filter triggers; And = peak rejected only if both trigger). A peak rejected by this group or by the Width/Area group is removed."),
               i18n_r()$t("Height/S-N Logic")),
             choices = logic_choices(),
             selected = sel
@@ -164,7 +207,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             min_val = NA, max_val = NA, step = NA,
             placeholder = i18n_r()$t("Not filtered"),
             tooltip = i18n_r()$t("S/N ratio threshold — peaks below this value are discarded"),
-            help = input_help(i18n_r()$t("Signal-to-noise threshold below which peaks are discarded. The signal is the peak height above the peak's own baseline (the straight line between its start and end), so a signal offset does not inflate it; the S/N column of the peak table shows the same value. Like all four filters, it is applied once the peak boundaries and types are known. Leave blank or at 0 to disable. Typical chromatographic cutoffs are around 3-10. Combined with the Minimum Height filter using the Height/S-N Logic dropdown."), title = i18n_r()$t("Signal/Noise")))
+            help = input_help(i18n_r()$t("Signal-to-noise threshold below which peaks are discarded. S/N = 2H/h as in the European Pharmacopoeia and the USP: H is the peak height above the peak's baseline (see Minimum Height), so a signal offset does not inflate it, and h the peak-to-peak noise of the signal outside the peaks (see the help); the S/N column of the peak table shows the same value. A dash in that column means that the S/N ratio could not be measured: if the Peak height column shows a dash too, the top of the peak is not above its baseline, and this filter never removes the peak; otherwise the noise of the chromatogram could not be estimated, and this filter is not applied. Like all four filters, it is applied once the peak boundaries and types are known. Leave blank or at 0 to disable. Typical chromatographic cutoffs are around 3-10. Combined with the Minimum Height filter using the Height/S-N Logic dropdown."), title = i18n_r()$t("Signal/Noise")))
         })
 
         output$rej_ht_ui <- renderUI({
@@ -175,8 +218,8 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             value = val,
             min_val = NA, max_val = NA, step = NA,
             placeholder = i18n_r()$t("Not filtered"),
-            tooltip = i18n_r()$t("Minimum peak height above the peak's own baseline — lower peaks are discarded"),
-            help = input_help(i18n_r()$t("Minimum peak height below which peaks are discarded, in the same units as the chromatogram's intensity. The height is measured from the peak's own baseline (the straight line between its start and end), not from zero signal, so a signal offset (e.g. a peak sitting on a plateau, or no baseline correction) does not inflate it. Like all four filters, it is applied once the peak boundaries and types are known. Leave blank or at 0 to disable. Combined with the S/N filter using the Height/S-N Logic dropdown."), title = i18n_r()$t("Minimum Height")))
+            tooltip = i18n_r()$t("Minimum peak height above the peak's baseline \u2014 lower peaks are discarded"),
+            help = input_help(i18n_r()$t("Minimum peak height below which peaks are discarded, in the same units as the chromatogram's intensity. The height is measured from the peak's baseline, not from zero signal, so a signal offset (e.g. a peak sitting on a plateau, or no baseline correction) does not inflate it. For baseline-resolved and fused peaks, the baseline is the straight line between the start and end of the peak; shoulder and round peaks sit on the flank of a neighbouring peak, so their baseline is that of their group of fused peaks (the straight line from the start to the end of the group, drawn under the signal). The Peak height column of the peak table shows the same value; a dash means that the height could not be measured, and such a peak is never removed by this filter. Like all four filters, it is applied once the peak boundaries and types are known. Leave blank or at 0 to disable. Combined with the S/N filter using the Height/S-N Logic dropdown."), title = i18n_r()$t("Minimum Height")))
         })
 
         output$rej_wd_ui <- renderUI({
@@ -188,7 +231,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             min_val = NA, max_val = NA, step = NA,
             placeholder = i18n_r()$t("Not filtered"),
             tooltip = i18n_r()$t("Minimum peak width — peaks narrower than this are discarded"),
-            help = input_help(i18n_r()$t("Minimum peak width — measured between the inflection points on the leading and trailing slopes — below which peaks are discarded. Like all four filters, it is applied once the peak boundaries and types (baseline-resolved, fused, shoulder, round) are known; a peak whose two inflection points could not both be found counts as failing it. Leave blank or at 0 to disable. Combined with the Peak Area filter using the Width/Area Logic dropdown."), title = i18n_r()$t("Peak Width")))
+            help = input_help(i18n_r()$t("Minimum peak width — measured between the inflection points on the leading and trailing slopes — below which peaks are discarded. Like all four filters, it is applied once the peak boundaries and types (baseline-resolved, fused, shoulder, round) are known; a peak whose two inflection points could not both be found counts as failing it, except a round peak (round peaks mostly have no inflection points; this filter never removes them). Leave blank or at 0 to disable. Combined with the Peak Area filter using the Width/Area Logic dropdown."), title = i18n_r()$t("Peak Width")))
         })
 
         output$rej_pa_ui <- renderUI({
@@ -200,7 +243,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             min_val = NA, max_val = NA, step = NA,
             placeholder = i18n_r()$t("Not filtered"),
             tooltip = i18n_r()$t("Minimum peak area (between the inflection points) — peaks with a smaller area are discarded"),
-            help = input_help(i18n_r()$t("Minimum peak area, measured between the two inflection points of the peak, below which peaks are discarded. Like all four filters, it is applied once the peak boundaries and types are known; a peak whose two inflection points could not both be found counts as failing it. Useful for catching low-area artefacts that slip through the height and S/N filters. Leave blank or at 0 to disable. Combined with the Peak Width filter using the Width/Area Logic dropdown."), title = i18n_r()$t("Peak Area")))
+            help = input_help(i18n_r()$t("Minimum peak area, measured between the two inflection points of the peak above its baseline (see Minimum Height), below which peaks are discarded. Like all four filters, it is applied once the peak boundaries and types are known; a peak whose two inflection points could not both be found counts as failing it, except a round peak (round peaks mostly have no inflection points; this filter never removes them). An area that is not above the baseline cannot be measured (a dash in the Area of peak top column of the peak table while the width is shown); such a peak is never removed by this filter. Useful for catching low-area artefacts that slip through the height and S/N filters. Leave blank or at 0 to disable. Combined with the Peak Width filter using the Width/Area Logic dropdown."), title = i18n_r()$t("Peak Area")))
         })
 
         output$sens_fd_ui <- renderUI({
@@ -334,7 +377,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             value = val,
             min_val = 0, max_val = 50, step = 0.1,
             tooltip = i18n_r()$t("Liftoff — slope criterion (in % of the inflection-point slope difference) that ends the expansion of the leading boundary"),
-            help = input_help(i18n_r()$t("ApexTrack liftoff (%): starting at the left inflection point, the peak start is moved outwards until the slope at the boundary differs from the baseline slope by less than this percentage of the difference between the inflection-point slope and the initial baseline slope. Higher values stop the expansion earlier — narrower peaks, more conservative. At 0% the boundary is expanded as long as the signal keeps falling away from the peak. Used alongside Touchdown to control how far ApexTrack expands the peak boundaries."), title = i18n_r()$t("Liftoff (%)")))
+            help = input_help(i18n_r()$t("ApexTrack liftoff (%): starting at the left inflection point, the peak start is moved outwards until the slope at the boundary differs from the baseline slope by less than this percentage of the difference between the inflection-point slope and the initial baseline slope. Higher values stop the expansion earlier — narrower peaks, more conservative. At 0% the boundary is expanded until the slope difference merges with the baseline noise: the criterion is never below the noise level of the slope, except that it is at most 1% of the peak's own slope difference, so values below about 1% often change nothing. It applies to every peak (for a group of fused peaks, to the start of its first peak); a steady drift of the signal does not affect this search. Used alongside Touchdown to control how far ApexTrack expands the peak boundaries."), title = i18n_r()$t("Liftoff (%)")))
         })
 
         output$apex_pars_touchdown_ui <- renderUI({
@@ -345,7 +388,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             value = val,
             min_val = 0, max_val = 50, step = 0.1,
             tooltip = i18n_r()$t("Touchdown — slope criterion (in % of the inflection-point slope difference) that ends the expansion of the trailing boundary"),
-            help = input_help(i18n_r()$t("ApexTrack touchdown (%): starting at the right inflection point, the peak end is moved outwards until the slope at the boundary differs from the baseline slope by less than this percentage of the difference between the inflection-point slope and the initial baseline slope. Higher values stop the expansion earlier — narrower peaks, more conservative. At 0% the boundary is expanded as long as the signal keeps falling away from the peak. Used alongside Liftoff to control how far ApexTrack expands the peak boundaries."), title = i18n_r()$t("Touchdown (%)")))
+            help = input_help(i18n_r()$t("ApexTrack touchdown (%): starting at the right inflection point, the peak end is moved outwards until the slope at the boundary differs from the baseline slope by less than this percentage of the difference between the inflection-point slope and the initial baseline slope. Higher values stop the expansion earlier — narrower peaks, more conservative. At 0% the boundary is expanded until the slope difference merges with the baseline noise: the criterion is never below the noise level of the slope, except that it is at most 1% of the peak's own slope difference, so values below about 1% often change nothing. It applies to every peak (for a group of fused peaks, to the end of its last peak); a steady drift of the signal does not affect this search. Used alongside Liftoff to control how far ApexTrack expands the peak boundaries."), title = i18n_r()$t("Touchdown (%)")))
         })
 
         output$crosspts_signal_ui <- renderUI({
@@ -449,9 +492,10 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
         # placeholder and the input is not blocked.
         max_signal_intensity <- reactive({
           d <- sync$infile$chromatogram
-          if (is.null(d) || nrow(d) == 0) return(NA_real_)
-          sig <- d$Signal
-          if (is.null(sig)) return(NA_real_)
+          if (is.null(d) || nrow(d) == 0 || ncol(d) < 2) return(NA_real_)
+          # (the signal is the second column, whatever its name: 'Signal' for
+          # CSV files, e.g. 'Intensity_254' for instrument files)
+          sig <- suppressWarnings(as.numeric(d[[2]]))
           v <- suppressWarnings(max(sig, na.rm = TRUE))
           if (!is.finite(v)) NA_real_ else v
         })
@@ -524,17 +568,15 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
         # Manual Amplitude Threshold range check: 0 to the maximum
         # signal intensity in the loaded chromatogram. The upper
         # bound is a reactive function so the badge re-evaluates
-        # whenever a new chromatogram is loaded. allow_na = TRUE
-        # so the badge shows neutral (not red) before a chromatogram
-        # is loaded — at that point there is no maximum to check
-        # against, and forcing a red badge would be misleading.
+        # whenever a new chromatogram is loaded (before that the badge
+        # shows '?' and any number is accepted). A blank box is not a
+        # threshold: it blocks Apply while the manual threshold is used.
         is_manual_amp_valid <- register_range_check(
           input, output, session,
           input_id = "manual_amp_thres",
           min_val = 0, max_val = max_signal_intensity,
           i18n_r = i18n_r,
-          label_text = function() i18n_r()$t("Manual Amplitude Threshold"),
-          allow_na = TRUE
+          label_text = function() i18n_r()$t("Manual Amplitude Threshold")
         )
 
         # FastChrom critical width range check: 0 (disabled) to
@@ -627,89 +669,80 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
           } else TRUE
           # Manual amplitude threshold check only matters when the user
           # has ticked "Use Manual Amplitude Threshold".
+          # Otherwise at least one threshold method must be chosen.
           manual_amp_ok <- if (isTRUE(input$use_manual_amp_thres)) {
             is_manual_amp_valid()
-          } else TRUE
+          } else !amp_method_missing()
           # FastChrom critical width check only matters when FastChrom
           # baseline correction is enabled.
           fast_chrom_ok <- if (isTRUE(input$enable_fast_chrom) && isFALSE(input$auto_crit_width_fastchrom)) {
             is_fast_chrom_crit_w_valid()
           } else TRUE
 
-          # Task 17: rejection-filter checks. NA is treated as "filter
-          # inactive" and counts as valid (see allow_na = TRUE on each
-          # register_range_check call below). Before peak detection has
-          # run the bounds are NA, which the helper also treats as valid
-          # (no range to compare against), so these don't block Apply
-          # until both (a) peak detection has produced a peak table AND
-          # (b) the user enters a non-NA value outside that table's range.
+          # Task 17: rejection-filter checks. Blank (or 0) means "not
+          # filtered"; any value of 0 or more is accepted. The range in
+          # their badges is only a guide and never blocks Apply.
           rej_ok <- is_rej_sn_valid() && is_rej_ht_valid() &&
                     is_rej_wd_valid() && is_rej_pa_valid()
 
           always_ok && ampfrac_ok && zscore_ok && manual_amp_ok && fast_chrom_ok && rej_ok
         })
 
+        # No amplitude threshold method chosen (and no manual threshold):
+        # Apply is blocked; say why once the selection is emptied.
+        amp_method_missing <- reactive({
+          !isTRUE(input$use_manual_amp_thres) && length(input$amp_thres_method) == 0
+        })
+        observeEvent(amp_method_missing(), {
+          if (amp_method_missing()) {
+            showNotification(i18n_r()$t("Select at least one amplitude threshold method, or use a manual amplitude threshold."),
+                             type = "warning", duration = 6)
+          }
+        }, ignoreInit = TRUE)
+
         # ---------------------------------------------------------------
-        # Task 17: dynamic rejection-filter bounds, sourced from the
-        # most recent peak detection's Peak_Extents table.
+        # Task 17: guide ranges for the four peak filters, from the peaks
+        # found WITHOUT filters (a filtered result only holds the peaks the
+        # filters kept, so its range would start at the filter's own value).
         #
         # peak_filter_bounds() returns a list of 2-element numeric
         # vectors c(min, max), keyed by filter name (sn, ht, wd, pa).
-        # When peak detection hasn't run yet (or produced no peaks),
-        # all bounds are c(NA, NA) and the badges show "?-?".
+        # They come from the last run without filters made with the same
+        # chromatogram and settings; when there is none (e.g. the first run
+        # already used a filter), from the peaks of the result shown.
+        # Before peak detection has run all are c(NA, NA) ("?-?").
         # ---------------------------------------------------------------
+        unfiltered_ranges <- reactiveVal(NULL)  # list(key = settings, upstream = data, ranges = ...)
+        last_detect_key <- reactiveVal(NULL)
+        # the data detection starts from: chromatogram, applied baseline and smoothing
+        upstream_state <- function() list(sync$infile$chromatogram, sync$baseline$applied, sync$smoothing$params)
+
         peak_filter_bounds <- reactive({
-          empty <- list(sn = c(NA_real_, NA_real_),
-                        ht = c(NA_real_, NA_real_),
-                        wd = c(NA_real_, NA_real_),
-                        pa = c(NA_real_, NA_real_))
           outs <- sync$peak_detection$outputs
-          if (is.null(outs)) return(empty)
-          pe <- outs$results$Peak_Extents
-          if (is.null(pe) || nrow(pe) == 0) return(empty)
-
-          safe_range <- function(x) {
-            x <- suppressWarnings(as.numeric(x))
-            x <- x[is.finite(x)]
-            if (length(x) == 0) c(NA_real_, NA_real_) else range(x)
+          uf <- unfiltered_ranges()
+          if (is.null(outs)) {
+            # No result, e.g. the filters removed every peak: keep the guide
+            # of the last run without filters on the same data
+            if (!is.null(uf) && identical(uf$upstream, upstream_state())) return(uf$ranges)
+            return(peak_filter_ranges(NULL))
           }
-
-          sn_rng <- if ("sn_ratio" %in% colnames(pe)) safe_range(pe$sn_ratio) else c(NA_real_, NA_real_)
-          wd_rng <- if ("inf_wd"   %in% colnames(pe)) safe_range(pe$inf_wd)   else c(NA_real_, NA_real_)
-          pa_rng <- if ("top_pa"   %in% colnames(pe)) safe_range(pe$top_pa)   else c(NA_real_, NA_real_)
-
-          # Height: lookup apex-index signal values from the Chromatogram
-          # result block (columns 1=time, 2=signal, then Peak_ID etc).
-          # Same convention used inside chrom_detect when rej_filter
-          # evaluates the ht criterion (sig[apices]).
-          chrom <- outs$results$Chromatogram
-          ht_rng <- c(NA_real_, NA_real_)
-          if (!is.null(chrom) && ncol(chrom) >= 2 && "ind_finmax" %in% colnames(pe)) {
-            sig_col <- colnames(chrom)[2]
-            apex_idx <- pe$ind_finmax
-            apex_idx <- apex_idx[!is.na(apex_idx) & apex_idx >= 1 & apex_idx <= nrow(chrom)]
-            if (length(apex_idx) > 0) {
-              ht_rng <- safe_range(chrom[apex_idx, sig_col])
-            }
-          }
-
-          list(sn = sn_rng, ht = ht_rng, wd = wd_rng, pa = pa_rng)
+          if (!is.null(uf) && identical(uf$key, last_detect_key())) uf$ranges else peak_filter_ranges(outs)
         })
 
-        # Helper to build per-filter bound reactives from the combined
-        # peak_filter_bounds() reactive. min_idx selects whether we
-        # return the lower (1) or upper (2) bound for the named filter.
-        make_bound <- function(key, min_idx) {
-          force(key); force(min_idx)
-          function() peak_filter_bounds()[[key]][min_idx]
+        # Helper to build per-filter guide-range reactives from the combined
+        # peak_filter_bounds() reactive.
+        make_hint <- function(key) {
+          force(key)
+          function() peak_filter_bounds()[[key]]
         }
 
-        # Register the four range checks. allow_na = TRUE because NA
-        # is a legitimate "filter inactive" state.
+        # Register the four range checks. Blank (NA) is a legitimate
+        # "filter inactive" state; any value of 0 or more is accepted, the
+        # range of the detected peaks is shown as a guide only.
         is_rej_sn_valid <- register_range_check(
           input, output, session,
           input_id = "rej_sn",
-          min_val = make_bound("sn", 1), max_val = make_bound("sn", 2),
+          min_val = 0, max_val = NA, hint_range = make_hint("sn"),
           i18n_r = i18n_r,
           label_text = function() i18n_r()$t("Signal/Noise"),
           allow_na = TRUE
@@ -717,7 +750,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
         is_rej_ht_valid <- register_range_check(
           input, output, session,
           input_id = "rej_ht",
-          min_val = make_bound("ht", 1), max_val = make_bound("ht", 2),
+          min_val = 0, max_val = NA, hint_range = make_hint("ht"),
           i18n_r = i18n_r,
           label_text = function() i18n_r()$t("Minimum Height"),
           allow_na = TRUE
@@ -725,7 +758,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
         is_rej_wd_valid <- register_range_check(
           input, output, session,
           input_id = "rej_wd",
-          min_val = make_bound("wd", 1), max_val = make_bound("wd", 2),
+          min_val = 0, max_val = NA, hint_range = make_hint("wd"),
           i18n_r = i18n_r,
           label_text = function() i18n_r()$t("Peak Width"),
           allow_na = TRUE
@@ -733,7 +766,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
         is_rej_pa_valid <- register_range_check(
           input, output, session,
           input_id = "rej_pa",
-          min_val = make_bound("pa", 1), max_val = make_bound("pa", 2),
+          min_val = 0, max_val = NA, hint_range = make_hint("pa"),
           i18n_r = i18n_r,
           label_text = function() i18n_r()$t("Peak Area"),
           allow_na = TRUE
@@ -801,17 +834,8 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
 
                 signal_col <- "Signal" # Always start with original signal
 
-                get_safe_main_input <- function(key, default = NULL) {
-                    if (is.null(main_input) || !key %in% names(main_input)) {
-                        return(default)
-                    }
-                    value <- main_input[[key]]
-                    if (is.null(value) || (is.atomic(value) && length(value) == 1 && is.na(value))) {
-                        return(default)
-                    }
-                    return(value)
-                }
-                # browser()
+                # (the settings of tabs 2 and 3 come from sync, as applied there,
+                # not from their inputs)
 
                 source_data <- sync$infile$chromatogram
 
@@ -845,23 +869,17 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                 }
 
 
-                # zscore_pars parameter for chrom_detect (only used when amp_thres includes "zscore" AND not using manual threshold)
+                # zscore_pars for chrom_detect: the z-score peak regions are
+                # computed in every mode (they also delimit the derivative
+                # noise), always on the same small grid of 3 x 3 runs: around
+                # the z-score boxes when 'Z-scores' is the threshold method,
+                # else around the app's defaults. (A large grid used to make
+                # long GC runs take many minutes with a manual threshold.)
+                zs_def <- config$pdet$amp_thres_pars$zscore
                 zscore_pars_param <- if (!isTRUE(input$use_manual_amp_thres) && "zscore" %in% input$amp_thres_method) {
-                    lag_val <- if (is.na(input$amp_thres_pars_zscore_lag)) 1 else as.numeric(input$amp_thres_pars_zscore_lag)
-                    sens_val <- if (is.na(input$amp_thres_pars_zscore_sens)) 0 else as.numeric(input$amp_thres_pars_zscore_sens)
-                    thres_val <- if (is.na(input$amp_thres_pars_zscore_thres)) 5 else as.numeric(input$amp_thres_pars_zscore_thres)
-                    # zscore_pars for z_optim: lag range (fractions of the data points), threshold range,
-                    # c(peak_thres, noise_thres), and the influence (0-1)
-                    lag_fraction <- lag_val / 100 # the lag is entered in % of the data points
-
-                    list(
-                        seq(lag_fraction * 0.8, lag_fraction * 1.2, length.out = 3),
-                        seq(thres_val * 0.8, thres_val * 1.2, length.out = 3),
-                        c(0.02, 0.005),
-                        sens_val
-                    )
+                    detect_zscore_pars(input$amp_thres_pars_zscore_lag, input$amp_thres_pars_zscore_thres, input$amp_thres_pars_zscore_sens)
                 } else {
-                    "default"
+                    detect_zscore_pars(zs_def$lag$value, zs_def$thres$value, zs_def$sens$value)
                 }
 
                 fast_chrom <- NA
@@ -873,45 +891,18 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                     }
                 }
 
+                # Baseline correction: the method and settings APPLIED in Tab 2
+                # (with Calculate Baseline), not what is selected there now,
+                # including 'Remove Negatives'
+                bline_applied <- sync$baseline$applied
+                bline_method <- bline_applied$method %||% "None"
+                bline_set <- bline_applied$params
+                bline_pars <- if (bline_method %in% c("als", "chang", "isrea", "poly")) {
+                    unlist(bline_set[setdiff(names(bline_set), "rm_neg")])
+                } else "default"
+                rm_neg <- if (is.null(bline_set$rm_neg)) TRUE else isTRUE(bline_set$rm_neg)
 
-
-                # Baseline correction parameters
-                bline_method <- get_safe_main_input("baseline-baseline_method", default = "none") # The ID from bline_ui.R
-                bline_pars <- "default" # Start with default, then override if specific params are chosen
-
-                if (bline_method != "none") {
-                    if (bline_method == "als") {
-                        bline_pars <- c(
-                            lambda = get_safe_main_input("baseline-als_lambda"),
-                            p = get_safe_main_input("baseline-als_p"),
-                            prec = get_safe_main_input("baseline-als_prec"),
-                            maxit = get_safe_main_input("baseline-als_maxit")
-                        )
-                    } else if (bline_method == "chang") {
-                        bline_pars <- c(
-                            threshold = get_safe_main_input("baseline-chang_threshold"),
-                            alpha = get_safe_main_input("baseline-chang_alpha"),
-                            bfrac = get_safe_main_input("baseline-chang_bfrac"),
-                            segments = get_safe_main_input("baseline-chang_segments"),
-                            sig_window = get_safe_main_input("baseline-chang_sig_window"),
-                            fit= get_safe_main_input("baseline-chang_fit")
-                        )
-                        attr(bline_pars, "fit") <- get_safe_main_input("baseline-chang_fit")
-                    } else if (bline_method == "poly") {
-                        bline_pars <- c(
-                            deg = get_safe_main_input("baseline-poly_deg"),
-                            prec = get_safe_main_input("baseline-poly_prec"),
-                            maxit = get_safe_main_input("baseline-poly_maxit")
-                        )
-                    } else if (bline_method == "isrea") {
-                        bline_pars <- c(
-                            eta = get_safe_main_input("baseline-isrea_eta", default = 4), # main_input[['baseline-isrea_eta']],
-                            maxit = get_safe_main_input("baseline-isrea_maxit")
-                        )
-                    }
-                }
-
-                # Smoothing parameters from Tab 3
+                # Smoothing: the settings APPLIED in Tab 3 (with Apply Smoothing)
                 smoothing_params <- sync$smoothing$params
 
                 # Tab 3's choices are passed on as they are: 'None' for the
@@ -966,12 +957,14 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                     params$bline_method <- bline_method
                     params$bline_pars <- bline_pars
                 }
+                params$rm_neg <- rm_neg
 
-
-
-
-
-                incProgress(0.3, detail = i18n_r()$t("Detecting peaks..."))
+                # A long chromatogram takes a while: say so in the progress box
+                n_pts <- nrow(source_data)
+                incProgress(0.3, detail = if (n_pts > 50000) {
+                    sprintf(i18n_r()$t("Detecting peaks in %s data points. This long chromatogram can take a minute or more; please wait."),
+                            format(n_pts, big.mark = ","))
+                } else i18n_r()$t("Detecting peaks..."))
 
 
                 tryCatch(
@@ -992,7 +985,21 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                             is.list(all_outputs$results) &&
                             is.list(all_outputs$plots)) {
                             incProgress(1, detail = i18n_r()$t("Done."))
+                            # Peaks found but removed (no start or end): say so, not only in the information text
+                            n_rm <- regmatches(all_outputs$results$information,
+                                               regexpr("(?<=Peaks removed because their start or end could not be found: )[0-9]+",
+                                                       all_outputs$results$information, perl = TRUE))
+                            if (length(n_rm) == 1) {
+                                showNotification(sprintf(i18n_r()$t("Peaks removed because their start or end could not be found: %s. Their retention times are listed in the peak detection information."), n_rm),
+                                                 type = "warning", duration = 8)
+                            }
                             sync$peak_detection$completed <- TRUE
+                            # Guide ranges of the peak filters: kept from a run
+                            # without filters, for later runs with the same settings
+                            key <- params[setdiff(names(params), c("rej", "rej_logic"))]
+                            last_detect_key(key)
+                            if (all(is.na(rej_param))) unfiltered_ranges(list(key = key, upstream = upstream_state(),
+                                                                              ranges = peak_filter_ranges(all_outputs)))
                             all_outputs # Return the entire list of outputs
                         } else {
                             showNotification(i18n_r()$t("Peak detection returned unexpected results structure."), type = "error")
@@ -1365,7 +1372,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             Peak = pe$peak,
             RT = round(rt_col, 3),
             Type = pe$ptype,
-            `S/N` = round(pe$sn_ratio, 1),
+            `S/N` = ifelse(is.finite(pe$sn_ratio), formatC(pe$sn_ratio, format = "f", digits = 1), "-"),  # dash: height not measured
             stringsAsFactors = FALSE,
             check.names = FALSE
           )
@@ -1453,10 +1460,14 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
           chrom <- outs$results$Chromatogram
           rt_col <- if ("rt_finmax" %in% colnames(pe)) pe$rt_finmax else pe$rt_sigmax
 
-          # Parse excluded from modal CSV
+          # Parse excluded from modal CSV (as the status badge does: NULL =
+          # modal just opened, use the persisted value; "" = none excluded,
+          # e.g. after Select All)
           csv <- input$pf_excluded_csv
-          current_excluded <- if (is.null(csv) || !nzchar(csv)) {
+          current_excluded <- if (is.null(csv)) {
             excluded_peaks()
+          } else if (!nzchar(csv)) {
+            integer(0)
           } else {
             as.integer(strsplit(csv, ",", fixed = TRUE)[[1]])
           }
@@ -1704,10 +1715,12 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             # but we re-check here in case the click bypassed the UI
             # state (e.g. via the browser dev console).
             if (!isTRUE(peak_detect_inputs_valid())) {
-                showNotification(
-                    i18n_r()$t("Cannot apply peak detection: one or more parameters are out of range."),
-                    type = "error", duration = 4
-                )
+                msg <- if (amp_method_missing()) {
+                    i18n_r()$t("Select at least one amplitude threshold method, or use a manual amplitude threshold.")
+                } else if (isTRUE(input$use_manual_amp_thres) && is.na(suppressWarnings(as.numeric(input$manual_amp_thres)))) {
+                    paste0(i18n_r()$t("Manual Amplitude Threshold"), ": ", i18n_r()$t("Enter a value."))
+                } else i18n_r()$t("Cannot apply peak detection: one or more parameters are out of range.")
+                showNotification(msg, type = "error", duration = 4)
                 return()
             }
             peak_detect_trigger(peak_detect_trigger() + 1)
@@ -1969,34 +1982,35 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
         # Table for Peak Extents (summary table)
 
         #Replacement column names
-        #Pretty column names
+        #Pretty column names, by column of Peak_Extents
         peak_extents_prettynames <- reactive({c(
-          i18n_r()$t("Group ID"),
-          i18n_r()$t("Peak ID"),
-          i18n_r()$t("Inflection width"),
-          i18n_r()$t("Area of peak top"),
-          i18n_r()$t("Signal-to-Noise Ratio"),
-          i18n_r()$t("Peak type"),
-          i18n_r()$t("Left boundary type"),
-          i18n_r()$t("Right boundary type"),
-          i18n_r()$t("Index of derivative maximum"),
-          i18n_r()$t("Index of signal maximum"),
-          i18n_r()$t("Index of final maximum"),
-          i18n_r()$t("Index of peak start"),
-          i18n_r()$t("Index of peak end"),
-          i18n_r()$t("Index of left upslope"),
-          i18n_r()$t("Index of right upslope"),
-          i18n_r()$t("Index of left inflection point"),
-          i18n_r()$t("Index of right inflection point"),
-          i18n_r()$t("RT at derivative maximum"),
-          i18n_r()$t("RT at signal maximum"),
-          i18n_r()$t("RT at final maximum"),
-          i18n_r()$t("RT at peak start"),
-          i18n_r()$t("RT at peak end"),
-          i18n_r()$t("RT at left upslope"),
-          i18n_r()$t("RT at right upslope"),
-          i18n_r()$t("RT at left inflection point"),
-          i18n_r()$t("RT at right inflection point")
+          group = i18n_r()$t("Group ID"),
+          peak = i18n_r()$t("Peak ID"),
+          inf_wd = i18n_r()$t("Inflection width"),
+          top_pa = i18n_r()$t("Area of peak top"),
+          pk_ht = i18n_r()$t("Peak height"),
+          sn_ratio = i18n_r()$t("Signal-to-Noise Ratio"),
+          ptype = i18n_r()$t("Peak type"),
+          lb_type = i18n_r()$t("Left boundary type"),
+          rb_type = i18n_r()$t("Right boundary type"),
+          ind_dermax = i18n_r()$t("Index of derivative maximum"),
+          ind_sigmax = i18n_r()$t("Index of signal maximum"),
+          ind_finmax = i18n_r()$t("Index of final maximum"),
+          ind_starts = i18n_r()$t("Index of peak start"),
+          ind_ends = i18n_r()$t("Index of peak end"),
+          ind_lups = i18n_r()$t("Index of left upslope"),
+          ind_rups = i18n_r()$t("Index of right upslope"),
+          ind_linf = i18n_r()$t("Index of left inflection point"),
+          ind_rinf = i18n_r()$t("Index of right inflection point"),
+          rt_dermax = i18n_r()$t("RT at derivative maximum"),
+          rt_sigmax = i18n_r()$t("RT at signal maximum"),
+          rt_finmax = i18n_r()$t("RT at final maximum"),
+          rt_starts = i18n_r()$t("RT at peak start"),
+          rt_ends = i18n_r()$t("RT at peak end"),
+          rt_lups = i18n_r()$t("RT at left upslope"),
+          rt_rups = i18n_r()$t("RT at right upslope"),
+          rt_linf = i18n_r()$t("RT at left inflection point"),
+          rt_rinf = i18n_r()$t("RT at right inflection point")
         )})
 
         #Table rendering (with excluded peaks highlighted)
@@ -2016,9 +2030,19 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             # Get row indices of excluded peaks (0-based for JS)
             excluded_rows <- which(pe$peak %in% excl) - 1
 
+            # Headers by column name (a column without a pretty name keeps its own);
+            # width, area, height and S/N with a dash where not measured
+            pn <- peak_extents_prettynames()
+            hdr <- ifelse(colnames(pe) %in% names(pn), pn[colnames(pe)], colnames(pe))
+            hdr[colnames(pe) == "peak"] <- i18n_r()$t("Peak")
+            hdr[colnames(pe) == "excluded"] <- i18n_r()$t("Excluded")
+            meas <- which(colnames(pe) %in% c("inf_wd", "top_pa", "pk_ht", "sn_ratio")) - 1
+            pe <- peak_extents_display(pe)
+
             dt <- datatable(pe,
                             extensions = "Buttons",
                 options = list(dom = "Bfrtip", pageLength = 50, language = tablang(),
+                               columnDefs = list(list(className = "dt-right", targets = meas)),
                                buttons = list(
                                  list(extend = "copy", text = i18n_r()$t("Copy"), titleAttr = i18n_r()$t("Copy"),
                                       action = copy_button_no_popup(
@@ -2030,7 +2054,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                                  list(extend = "pdf", filename = generate_filename_with_timestamp("peakdetect"))
                                )),
                 class = "display compact table table-bordered table-striped",
-                colnames = c(i18n_r()$t("Peak"), i18n_r()$t("Excluded"), peak_extents_prettynames()[-1]),
+                colnames = unname(hdr),
                 rownames = FALSE,
             )
 
@@ -2046,8 +2070,8 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             }
 
             dt %>%
-                formatRound(columns = c("top_pa", "sn_ratio", "rt_dermax", "rt_sigmax", "rt_finmax",
-                                        "rt_starts", "rt_ends", "rt_lups", "rt_rups", "rt_linf", "rt_rinf"), digits = 2)
+                formatRound(columns = intersect(c("rt_dermax", "rt_sigmax", "rt_finmax", "rt_starts", "rt_ends",
+                                                  "rt_lups", "rt_rups", "rt_linf", "rt_rinf"), colnames(pe)), digits = 2)
         })
 
         # Display peak parameters (if available)
@@ -2055,27 +2079,12 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             outputs <- sync$peak_detection$outputs
             if (!is.null(outputs) && !is.null(outputs$results$information)) {
 
-              # Gather all method selections - adjust input names as needed
-              method_selections <- list()
-
-              if (!is.null(input$bline_method)) {
-                method_selections$baseline <- get_selected_names(input$bline_method, bline_choices())
-              }
-              if (!is.null(input$smooth_method)) {
-                method_selections$smooth_signal <- get_selected_names(input$smooth_method, smooth_choices())
-                method_selections$smooth_deriv <- get_selected_names(input$smooth_method_deriv, smooth_choices())
-              }
-              if (!is.null(input$amp_thres)) {
-                method_selections$amp_thres <- get_selected_names(input$amp_thres, amp_choices())
-              }
-              if (!is.null(input$der_thres)) {
-                method_selections$der_thres <- get_selected_names(input$der_thres, der_choices())
-              }
-
+              # The methods are named from the codes in the text itself, i.e.
+              # the methods this result was obtained with (not what is
+              # selected in the tabs now)
               html_content <- translate_info(
                 outputs$results$information,
-                i18n_r(),
-                methods = method_selections
+                i18n_r()
               )
 
               # Add excluded peaks statement if any are excluded

@@ -13,9 +13,9 @@ expfit(B, input, y0, x0, A, C)
 
 \item{x0, y0}{Retention time (x-axis) and baseline-corrected signal (y-axis) values at the valley (or other boundary) between parent and child peaks.}
 
-\item{A}{Slope of the baseline of the parent peak.}
+\item{A}{Slope of the baseline of the parent peak (\code{0} in \code{\link{exskim}}, whose signal is already baseline-corrected).}
 
-\item{C}{Offset of the baseline of the parent peak.}
+\item{C}{Offset of the baseline of the parent peak (\code{0} in \code{\link{exskim}}).}
 }
 \value{
 A \code{numeric} vector of the exponential curve equal in length to \code{input}.

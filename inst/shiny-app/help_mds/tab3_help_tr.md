@@ -33,6 +33,9 @@ sayısında kuartik filtre dar piklerin yüksekliğini ve genişliğini daha iyi
 Bu adımı çalıştırmak için **Yumuşatma Uygula** düğmesine (sinyal yöntemi **Seçilmemiş** ise **Atla** düğmesine)
 tıklayın; düğme her iki sekmede de bulunur. Ardından grafikte **Orijinal Sinyal**, **Düzeltilmiş Sinyal** (baz çizgisi
 düzeltmesinden sonra) ve **Yumuşatılmış Sinyal** gösterilir ve **Pik Algılama** sekmesinin (4. sekme) kilidi açılır.
+Pik algılama, bu düğmeyle uygulanan yumuşatma ayarlarını kullanır (sonradan değiştirilen bir ayar ancak yumuşatma
+yeniden uygulandığında etkili olur). Farklı bir yumuşatma uygulamak pik algılama ve sonraki sekmelerin sonuçlarını
+siler; bu adımların yeniden çalıştırılması gerekir.
 <br></br>
 ### Gelişmiş seçenekler
 
@@ -40,7 +43,9 @@ düzeltmesinden sonra) ve **Yumuşatılmış Sinyal** gösterilir ve **Pik Algı
 geçiş sayısı, LCQC için geliştirilen ve ortalama pik genişliğine dayanan yinelemeli bir algoritma ile otomatik olarak
 belirlenir (**Yumuşatma Nokta ve Geçiş Sayısını Otomatik Belirle**); optimizasyona başlamak için tahmini bir nokta ve
 geçiş sayısı sağlanmalıdır (**Otomatik Yumuşatma için Başlangıç Nokta Sayısı**, varsayılan 7, ve **Otomatik Yumuşatma
-için Başlangıç Geçiş Sayısı**, varsayılan 1).
+için Başlangıç Geçiş Sayısı**, varsayılan 1). Bu tahmin için net, düzgün biçimli bir pik bulunamazsa yumuşatma
+yapılmaz ve bir mesaj, otomatik tahmini kapatıp nokta ve geçiş sayılarını kendiniz girmenizi ister. Bu tahmin için gürültü dalgalanmaları değil, yalnızca belirgin pikler (gürültünün belirgin biçimde üzerine
+çıkan maksimumlar) kullanılır; böylece geniş pikler için yumuşatma penceresi de buna uygun olarak genişler. Genişlikler iki kat daha geniş bir deneme yumuşatmasında da kontrol edilir: (yumuşatmanın kendi yaptığı genişleme hesaba katıldığında) hâlâ güçlü biçimde (2,5 kattan fazla) büyüyorlarsa, geniş veya sık örneklenmiş piklerin tepelerindeki gürültü dalgalanmalarından kaynaklanmışlardır ve daha geniş yumuşatma kullanılır.
 
 Otomatik belirleme kapatıldığında, yumuşatma **Noktalar** (pencere genişliği) ve **Geçişler** (filtrenin kaç kez
 uygulanacağı) sayısı doğrudan ayarlanır (varsayılan 3 ve 3). Pencere en az 3 olan tek sayıda noktadan oluşmalıdır

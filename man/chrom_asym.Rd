@@ -39,7 +39,7 @@ relation to Gaussian standard deviation for TPA. Defaults to \code{0.85}. See \s
 
 \item{optmet}{A \code{character} string specifying which method to use for iterative adjustment of the Gaussian model.
 One of \code{"optim"} (\code{\link[stats]{optim}}, method L-BFGS-B, without the constraint described in \strong{Details}) or
-\code{"nlp"} (default; constrained optimization via \code{\link[nloptr]{nloptr}}).}
+\code{"nlp"} (default; constrained optimization via \code{\link[nloptr]{nloptr}}, algorithm ISRES with a fixed seed, so repeated runs give the same result).}
 
 \item{plotset}{A \code{character} string specifying whether results of TPA are visualized/shown via \code{\link{chrom_tpa}}.
 One of \code{"make"} (generates plots without printing; default), \code{"print"} (generates and prints plots), or \code{"none"}.}
@@ -88,8 +88,18 @@ calculated separately for the leading and trailing edges of the peak, providing 
 and tailing. Currently, the TPA procedure is limited by \pkg{lcqc} to only assess baseline-resolved peaks. Each peak is also assessed for
 its suitability for TPA based on residual sums to the left and right of the peak apex. The Gaussian model is supposed to be completely enclosed
 by the original chromatographic peak, but this is seldom the case, resulting in negative residuals where the model lies above the peak.
-If, on either side of the apex, \strong{>50\%} of the residuals are negative and their sum is negative, the peak is considered to be
-unsuitable for TPA.
+If, on either side of the apex, \strong{>50\%} of the residuals are negative, their sum is negative, and the model lies above the peak by
+more than \strong{8\%} of the model's own area on that side (the sum of the negative residuals exceeds 8\% of the sum of the model values
+on that side), the peak is considered to be unsuitable for TPA. The 8\% tolerance keeps rounding errors and noise from making
+well-shaped peaks unsuitable: for a peak that matches the model, the residuals are tiny and about half of them are negative by chance.
+With it, Gaussian peaks and peaks with mild tailing or fronting (\eqn{A_s} of about 0.67-1.5) are suitable. Peaks that are clearly
+steeper than the model on one side (stronger tailing or fronting; both sides are treated alike), flat-topped peaks and peaks with
+two maxima of similar height are unsuitable. A model that misses the apex can make a peak unsuitable too: noise on the peak top shifts
+the apex the model is centred on, so peaks near the limit (\eqn{A_s} of about 1.3-1.5, or about
+0.67-0.77) can come out unsuitable even at ordinary noise levels (S/N of several hundred), and so can noisier peaks and peaks with very
+few data points across them.
+Co-eluting shoulders (up to about 20\% of the peak height) usually leave the model inside the peak and do not make it unsuitable;
+they show up in the fronting and tailing residuals instead.
 }
 \examples{
 \dontrun{

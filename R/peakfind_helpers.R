@@ -18,6 +18,9 @@
 #' @param FD_thres A \code{numeric} vector of length 2 containing minimum and maximum \strong{first} derivative noise ranges (see \code{\link{chrom_derlims}}).
 #' @param SD_thres A \code{numeric} vector of length 2 containing minimum and maximum \strong{second} derivative noise ranges (see \code{\link{chrom_derlims}}).
 #' @param sig_thres A single \code{numeric} value of the signal amplitude limit used for peak detection (see \code{\link{chrom_amplim}}).
+#' @param rel_sig,rel_thres \strong{Optional}: the signal minus its local baseline (a wide running median) and the amplitude limit
+#' for it. When given, a marker passes the amplitude test when the signal exceeds \code{sig_thres} \strong{or} \code{rel_sig}
+#' exceeds \code{rel_thres}, so that small peaks on the low part of a falling baseline are not lost. Defaults: \code{NULL} and \code{NA}.
 #' @param mpts Number of points surveyed on either side to confirm potential maxima and minima.
 #' @param crosspts Number of points surveyed on either side to confirm zero-crossings (upcrosses and downcrosses).
 #' @param sens A \code{numeric} vector of length 3 containing various sensitivity factors for fine-tuning (\code{c(0.1,1,1)} by default. Also see \strong{Details}).
@@ -41,7 +44,7 @@
 #' @seealso \code{\link{chrom_detect}}, \code{\link{chrom_deriv}}, \code{\link{chrom_derlims}}, \code{\link{chrom_amplim}}
 #'
 #' @keywords internal
-peakmark <- function(sig, fder, sder, FD_thres, SD_thres, sig_thres, mpts = 3, crosspts = 2, sens = c(0.1,1,1)) {
+peakmark <- function(sig, fder, sder, FD_thres, SD_thres, sig_thres, mpts = 3, crosspts = 2, sens = c(0.1,1,1), rel_sig = NULL, rel_thres = NA) {
   #Preliminary checks
   if(length(sig_thres)!=1 | !is.numeric(sig_thres)) {
     stop("The 'sig_thres' (the signal amplitude threshold) argument must be a numeric value of length 1!")
@@ -74,12 +77,16 @@ peakmark <- function(sig, fder, sder, FD_thres, SD_thres, sig_thres, mpts = 3, c
   x[max(which(!is.na(x))):length(x)] <- x[max(which(!is.na(x)))]
   return(x)})
 
+  #Amplitude test: above the absolute limit or, when given, above the limit relative to the local baseline
+  above <- sig > sig_thres
+  if(!is.null(rel_sig) && length(rel_sig)==length(sig) && is.finite(rel_thres)) above <- above | (!is.na(rel_sig) & rel_sig > rel_thres)
+
   #Detect SD minima (those adhering to the thresholds/conditions).
   sdres <- find_peaks(-pdata[["SD"]], m = mpts)
   if(length(sdres)==0 | is.null(sdres)) {
     sdout <- NA
   } else {
-    sdout <- sdres[which(sig[sdres]>sig_thres & pdata[["SD"]][sdres]<sens[2]*min(SD_thres))]
+    sdout <- sdres[which(above[sdres] & pdata[["SD"]][sdres]<sens[2]*min(SD_thres))]
   }
   sdout <- sdout[!is.na(sdout)]
 
@@ -100,7 +107,7 @@ peakmark <- function(sig, fder, sder, FD_thres, SD_thres, sig_thres, mpts = 3, c
       if(length(res)==0 | is.null(res)) {
         reslist[[paste0(pref, "_minima")]] <- NA
       } else {
-        reslist[[paste0(pref, "_minima")]] <- if(pref=="sig") res[which(pdata[[i]][res]>sens[1]*sig_thres)] else res[which(sig[res]>sig_thres & pdata[[i]][res]<sens[2]*min(thres))] #Threshold for signal minima is relaxed to 0.1*sig_thres
+        reslist[[paste0(pref, "_minima")]] <- if(pref=="sig") res[which(pdata[[i]][res]>sens[1]*sig_thres)] else res[which(above[res] & pdata[[i]][res]<sens[2]*min(thres))] #Threshold for signal minima is relaxed to 0.1*sig_thres
       }
     }
 
@@ -109,7 +116,7 @@ peakmark <- function(sig, fder, sder, FD_thres, SD_thres, sig_thres, mpts = 3, c
     if(length(res)==0 | is.null(res)) {
       reslist[[paste0(pref, "_maxima")]] <- NA
     } else {
-      reslist[[paste0(pref, "_maxima")]] <- if(pref=="sig") res[which(pdata[[i]][res]>sig_thres & sder[res]<min(SD_thres))] else if(pref=="FD") res[which((pdata[[i]][res]>sens[2]*max(thres) | pdata[[i]][res]<sens[2]*min(thres)))] else if(pref=="SD") res[which((pdata[[i]][res]>sens[3]*max(thres) | pdata[[i]][res]<sens[3]*min(thres)))] #sig[res]>sig_thres &
+      reslist[[paste0(pref, "_maxima")]] <- if(pref=="sig") res[which(above[res] & sder[res]<min(SD_thres))] else if(pref=="FD") res[which((pdata[[i]][res]>sens[2]*max(thres) | pdata[[i]][res]<sens[2]*min(thres)))] else if(pref=="SD") res[which((pdata[[i]][res]>sens[3]*max(thres) | pdata[[i]][res]<sens[3]*min(thres)))] #sig[res]>sig_thres &
     }
 
     #Calculate local upcrosses and downcrosses with reference to pre-calculated SD minima (ONLY FOR DERIVATIVES, NOT SIGNAL!)
@@ -126,9 +133,12 @@ peakmark <- function(sig, fder, sder, FD_thres, SD_thres, sig_thres, mpts = 3, c
         } else {
           crosses <- which(res==cr_nums[j])
           #Guard against empty inputs (sapply() over nothing returns list(), which broke which() and the final data.frame)
-          compchk <- if(length(crosses)==0) integer(0) else which(sapply(crosses, function(x) all(res[(x+1):(x+crosspts)]==0 & res[(x-crosspts):(x-1)]==0)))
+          #(the windows of 'crosspts' points on either side are clipped to the data: near the ends they used to reach
+          #outside it, which stopped the detection for larger 'crosspts')
+          nres <- length(res)
+          compchk <- if(length(crosses)==0) integer(0) else which(sapply(crosses, function(x) all(res[setdiff(max(1, x-crosspts):min(nres, x+crosspts), x)]==0)))
           compres <- crosses[compchk]
-          compres <- if(length(compres)==0) integer(0) else sapply(compres, function(x)  { evalvec <- (x-crosspts):(x+crosspts)
+          compres <- if(length(compres)==0) integer(0) else sapply(compres, function(x)  { evalvec <- max(1, x-crosspts):min(nres, x+crosspts)
           out <- which.min(abs(pdata[[i]][evalvec])) #Which is closest to zero
           out <- evalvec[out]
           return(out)})
@@ -184,30 +194,46 @@ peakmark <- function(sig, fder, sder, FD_thres, SD_thres, sig_thres, mpts = 3, c
 #' The cornerstone of the ApexTrack algorithm. Consult \strong{References} for further details.
 #' @param confirm Positive \code{integer} denoting the number of consecutive points surveyed to confirm baseline expansion termination
 #' after \code{liftoff} and \code{touchdown} criteria are satisfied.
+#' @param noise The noise level of \code{fder} (e.g. its median absolute deviation). The slope-difference thresholds
+#' are never set below it, nor above 1 % of the peak's own slope difference at the inflection point: a \code{liftoff} or
+#' \code{touchdown} of 0 ends where the slope difference merges with the baseline noise (for a small peak, where it falls to 1 % of its
+#' value at the inflection point). Defaults to 0.
+#' @param thr Optional two-column \code{matrix} of fixed slope-difference thresholds (start, end) per peak, e.g. the \code{thr} element of an earlier
+#' result. When given, \code{liftoff} and \code{touchdown} are not used and the expansion starts at \code{str_l} and \code{str_r} themselves
+#' (used by \code{\link{base_fused}} for groups of fused peaks).
 #'
 #' @details
 #' The ApexTrack algorithm published by Waters Corporation (updated in 2017) performs a geometric search for a baseline that best characterizes peak
 #' starting and ending points. First, the inflection points of a peak apex are detected, an initial baseline is drawn between them and characterized by
 #' a slope. Slope differences between this value and slopes of inflection point tangent lines are then calculated. Percentages of this difference,
-#' determined by arguments \code{liftoff} and \code{touchdown} for the left and right peak boundaries, respectively, are set as the final criteria to
-#' terminate baseline expansion. Once the baseline is expanded, the final slope and intercept are recorded to use for subsequent detection of crossing
+#' determined by arguments \code{liftoff} and \code{touchdown} for the left and right peak boundaries, respectively, are set as the thresholds.
+#' The baseline is then expanded point by point, outwards from the inflection points, until the difference between the signal slope at the start
+#' (end) and the slope of the baseline from start to end falls to the start (end) threshold, or until the outer limit is reached. This is the only
+#' stop criterion: a linear drift of the signal changes the signal slope and the baseline slope by the same amount, so the boundaries do not depend on it.
+#' The thresholds are never set below the noise level of the first derivative (\code{noise}): a liftoff or touchdown of 0 expands the
+#' baseline until the slope difference merges with the baseline noise (without this floor, the expansion ran far out along a curved, e.g.
+#' humped, baseline, where the slope difference stays positive). For a peak whose own slope difference at the inflection point is small (low
+#' S/N, or a noise level raised by crowded peaks or a curved baseline), the floor is at most 1 % of that slope difference, so that
+#' such peaks keep their tails. Larger values give narrower peaks.
+#' Once the baseline is expanded, the final slope and intercept are recorded to use for subsequent detection of crossing
 #' baselines characteristic of \strong{fused peaks} (see \code{\link{find_fused}} and \code{\link{base_fused}}).
 #'
 #' @references Waters Corporation (2017), 'Empower Software Data Acquisition and Processing Theory Guide', document 715005481 (Rev. A), available at: \url{https://support.waters.com/KB_Inf/Empower_Breeze/WKB57375_Empower_3_-_How_to_acquire_and_process_data (accessed 19.04.2024)}.
 #'
-#' @return A list of length 5 with the following elements:
+#' @return A list of length 6 with the following elements:
 #' \describe{
 #'  \item{initial}{A \code{data.frame} containing the starting points and maximum expansion limits as given in \code{end_l}, \code{str_l}, \code{str_r}, and \code{end_r}.}
 #'  \item{starts}{A \code{numeric} vector of peak \strong{start} indices determined by ApexTrak expansion.}
 #'  \item{ends}{A \code{numeric} vector of peak \strong{end} indices determined by ApexTrak expansion.}
 #'  \item{slopes}{A \code{numeric} vector of final baseline slopes obtained after expansion.}
 #'  \item{intercepts}{A \code{numeric} vector of y-intercepts corresponding to \code{$slopes}.}
+#'  \item{thr}{A two-column \code{matrix} (\code{fthr}, \code{tthr}) of the start and end slope-difference thresholds used (\code{NA} where the peak was not expanded).}
 #' }
 #'
 #' @seealso \code{\link{chrom_detect}}, \code{\link{base_raw}}, \code{\link{find_fused}}, \code{\link{base_fused}}
 #'
 #' @keywords internal
-apexbnds <- function(end_l, str_l, str_r, end_r, rtime, sig, fder, sder, liftoff = 0, touchdown = 0.5, confirm = 0) {
+apexbnds <- function(end_l, str_l, str_r, end_r, rtime, sig, fder, sder, liftoff = 0, touchdown = 0.1, confirm = 0, thr = NULL, noise = 0) {
 
   #Preliminary checks
   if(!is.numeric(confirm)|length(confirm)!=1|confirm<0) stop("Argument 'confirm' must be a single numeric value above or equal to zero!")
@@ -256,25 +282,33 @@ apexbnds <- function(end_l, str_l, str_r, end_r, rtime, sig, fder, sder, liftoff
   inf_d1 <- setNames(Reduce(rbind.data.frame, inf_d1), c("lfd", "rfd"))
   ld1 <- inf_d1[["lfd"]] #This subsetting works with both vectors AND data.frames (retrieving elements from the former and columns from the latter)
   rd1 <- inf_d1[["rfd"]]
-  #A slope that could not be measured (too few points to interpolate) means that side is not expandable
-  ld1[is.na(ld1)] <- 0
-  rd1[is.na(rd1)] <- 0
 
   #Find the slopes of baselines between inflection points
   bslopes <- (rys-lys)/(rxs-lxs)
 
-  #Calculate expansion slope difference thresholds based on which inflection points are suitable for expansion
+  #Calculate expansion slope difference thresholds: Liftoff % (Touchdown %) of the slope difference between the tangent at the left
+  #(right) inflection point and the baseline between the inflection points. A side whose slope could not be measured (too few points
+  #to interpolate) or whose slope difference is not positive is not expandable and takes the threshold of the other side. The
+  #slope differences, not the signs of the slopes, decide, so that a drift of the signal does not change them
+  dml <- ld1 - bslopes
+  dmr <- bslopes - rd1
+  okl <- !is.na(dml) & dml > 0
+  okr <- !is.na(dmr) & dmr > 0
+  fthr <- ifelse(okl, dml * (liftoff/100), ifelse(okr, dmr * (touchdown/100), NA))
+  tthr <- ifelse(okr, dmr * (touchdown/100), ifelse(okl, dml * (liftoff/100), NA))
+  #A Liftoff (Touchdown) of 0 % ends where the slope difference merges with the baseline noise: the thresholds are never below the
+  #first-derivative noise level. Without this floor, the expansion ran far out along a curved (e.g. humped) baseline, where the slope
+  #difference stays positive (the floor does not depend on a steady drift either). For a peak whose own slope difference is small
+  #(low S/N, or a noise level raised by crowded peaks or a curved baseline), the floor is at most 1 % of that slope difference:
+  #without this cap, such peaks lost their tails (the area of small peaks within 1 % of the truth fell by half)
+  fthr <- pmax(fthr, pmin(noise, 0.01*ifelse(okl, dml, dmr)))
+  tthr <- pmax(tthr, pmin(noise, 0.01*ifelse(okr, dmr, dml)))
   loop_seq <- seq_along(bslopes)
-  fthr <- tthr <- c()
-  for(i in loop_seq) {
-    if(ld1[i] > 0 & rd1[i] < 0) { #Left and right inflection points are both expandable
-      fthr[i] <- (ld1[i] - bslopes[i]) * (liftoff/100)
-      tthr[i] <- (bslopes[i] - rd1[i]) * (touchdown/100)
-    } else if(ld1[i] > 0 & rd1[i] >= 0) { #Only the left inflection point is expandable
-      fthr[i] <- tthr[i] <- (ld1[i] - bslopes[i]) * (liftoff/100)
-    } else if(ld1[i] <= 0 & rd1[i] < 0) { #Only the right inflection point is expandable
-      fthr[i] <- tthr[i] <- (bslopes[i] - rd1[i]) * (touchdown/100)
-    } else fthr[i] <- tthr[i] <- NA #Neither inflection point is expandable...
+  #Fixed thresholds (e.g. those of the first and last peak of a fused group, see base_fused): the expansion then starts at
+  #'str_l'/'str_r' themselves, which need not be inflection points
+  if(!is.null(thr)) {
+    fthr <- thr[,1]; tthr <- thr[,2]
+    lxs <- rtime[str_l]; rxs <- rtime[str_r]; lys <- sig[str_l]; rys <- sig[str_r]
   }
 
   #Carry out baseline expansion for each SUITABLE pair of inflection points
@@ -307,25 +341,35 @@ apexbnds <- function(end_l, str_l, str_r, end_r, rtime, sig, fder, sder, liftoff
     bex_llim <- if(is.na(fder[end_l[i]])) min(fder_nachk) else end_l[i]
     bex_rlim <- if(is.na(fder[end_r[i]])) max(fder_nachk) else end_r[i]
 
-    #Iteratively expand the baseline while several conditions are satisfied
-    #Front and back slope differences are below their respective thresholds
-    #AND the baseline has not expanded past the appropriate outer limit
-    #AND the front and tail first derivatives (slopes) remain >0 and <0, respectively
-    if(!any(is.na(c(fthr[i], tthr[i])))) {
-      while((any(front_diff > fthr[i]) & bex_str > bex_llim & if(!all(is.na(bex_lfd))) any(bex_lfd > 0) else FALSE) |
-            (any(tail_diff > tthr[i]) & bex_end < bex_rlim & if(!all(is.na(bex_rfd))) any(bex_rfd < 0) else FALSE)) {
+    #Iteratively expand the baseline while the front (tail) slope difference is above its threshold AND the baseline has not
+    #expanded past the outer limit. The slope difference is the only stop criterion (as in ApexTrack): a linear drift adds the
+    #same constant to the signal slope and to the baseline slope, so the boundaries do not depend on it
+    go_l <- function() isTRUE(any(front_diff > fthr[i], na.rm = TRUE)) && bex_str > bex_llim
+    go_r <- function() isTRUE(any(tail_diff > tthr[i], na.rm = TRUE)) && bex_end < bex_rlim
+    if(!any(is.na(c(fthr[i], tthr[i]))) && confirm == 0) {
+      #(Same steps, evaluated in blocks: while the sides that move stay the same, the states along that direction are tested
+      #at once and the expansion jumps to the first state at which a side starts or stops moving. On smooth, low-noise signals the
+      #expansion can run over thousands of points)
+      gl <- go_l(); gr <- go_r()
+      while(gl || gr) {
+        k <- seq_len(min(256, if(gl) bex_str - bex_llim else Inf, if(gr) bex_rlim - bex_end else Inf))
+        ss <- bex_str - gl*k; ee <- bex_end + gr*k
+        bsk <- (sig[ee] - sig[ss])/(rtime[ee] - rtime[ss])
+        fdk <- fder[ss] - bsk; tdk <- bsk - fder[ee]
+        glk <- ss > bex_llim & !is.na(fdk) & fdk > fthr[i]
+        grk <- ee < bex_rlim & !is.na(tdk) & tdk > tthr[i]
+        j <- which(glk != gl | grk != gr)[1]
+        if(is.na(j)) j <- length(k)
+        bex_str <- ss[j]; bex_end <- ee[j]; gl <- glk[j]; gr <- grk[j]
+        bslope <- bsk[j]; bintcpt <- sig[bex_str] - bslope*rtime[bex_str]
+      }
+    } else if(!any(is.na(c(fthr[i], tthr[i])))) {
+      while(go_l() || go_r()) {
 
-        #Expand front
-        if(any(front_diff > fthr[i]) & bex_str > bex_llim
-           & if(!all(is.na(bex_lfd))) any(bex_lfd > 0) else FALSE) {
-          bex_str <- bex_str - 1
-        }
-
-        #Expand tail
-        if(any(tail_diff > tthr[i]) & bex_end < bex_rlim
-           & if(!all(is.na(bex_rfd))) any(bex_rfd < 0) else FALSE) {
-          bex_end <- bex_end + 1
-        }
+        #Expand front and tail
+        exp_l <- go_l(); exp_r <- go_r()
+        if(exp_l) bex_str <- bex_str - 1
+        if(exp_r) bex_end <- bex_end + 1
 
         #Prepare variables for updating slopes (VALUES ALSO CALCULATED FOR NEXT POINT TO AVOID SPURIOUS RESULTS)
         bex_strvec <- unique(c(bex_str, bex_str-confirm))
@@ -353,7 +397,7 @@ apexbnds <- function(end_l, str_l, str_r, end_r, rtime, sig, fder, sder, liftoff
     slopes[i] <- bslope
     intercepts[i] <- bintcpt
   }
-  return(list(initial = as.data.frame(bnds), starts = starts, ends = ends, slopes = slopes, intercepts = intercepts))
+  return(list(initial = as.data.frame(bnds), starts = starts, ends = ends, slopes = slopes, intercepts = intercepts, thr = cbind(fthr = fthr, tthr = tthr)))
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -375,6 +419,8 @@ apexbnds <- function(end_l, str_l, str_r, end_r, rtime, sig, fder, sder, liftoff
 #' @param sdmin Indices of second derivative minima along \code{sig}.
 #' @param sigmax Indices of signal maxima along \code{sig}.
 #' @param fdcross,fdcross_nc Indices of compliant and non-compliant (\code{_nc}) first derivative downcrosses.
+#' @param liftoff,touchdown Single percentages (0 to 100) of ApexTrack expansion (see \code{\link{apexbnds}}).
+#' @param noise First-derivative noise level, the lowest slope-difference threshold of the expansion (see \code{\link{apexbnds}}).
 #'
 #' @return Baseline-resolved peak start and end indices alongside other data structured identically to the usual output of \code{\link{apexbnds}}.
 #' @seealso \code{\link{chrom_detect}}, \code{\link{peakfind}}, \code{\link{apexbnds}}, \code{\link{find_fused}}, \code{\link{base_fused}}
@@ -382,14 +428,11 @@ apexbnds <- function(end_l, str_l, str_r, end_r, rtime, sig, fder, sder, liftoff
 #' @keywords internal
 #'
 #' @importFrom stats na.omit
-base_raw <- function(rtime, sig, fder, sder, infs, sdmin, sigmax, fdcross, fdcross_nc) {
+base_raw <- function(rtime, sig, fder, sder, infs, sdmin, sigmax, fdcross, fdcross_nc, liftoff = 0, touchdown = 0.1, noise = 0) {
   #Preliminary checks
   if(length(unique(lengths(list(rtime, sig, fder, sder))))!=1) stop("Vectors 'rtime', 'sig', 'fder', and 'sder' must be of equal length!")
   if(!is.list(infs)|length(unique(lengths(infs)))!=1|!all(sapply(infs, function(x) is.numeric(x)|is.na(x)))) stop("Argument 'infs' must be a list with numeric elements of equal length!")
   if(any(c(na.omit(unlist(infs)), sdmin, sigmax, fdcross, fdcross_nc) > length(rtime))) stop("Some peak markers are out of the data range!")
-
-  #Detect peaks which are likely shoulders or round peaks (SD minima do not have a corresponding sigmax or fdcross)
-  corr_max <- lapply(list(sigmax, fdcross, fdcross_nc), function(x) corresp(sdmin, x, minsim = 3))
 
   #Mark pairs where either inflection point is NOT present
   inf_chk <- Reduce('|', lapply(infs, is.na))
@@ -400,8 +443,8 @@ base_raw <- function(rtime, sig, fder, sder, infs, sdmin, sigmax, fdcross, fdcro
   linfs <- if(!is.null(infs[["left"]])) infs[["left"]] else infs[[1]]
   rinfs <- if(!is.null(infs[["right"]])) infs[["right"]] else infs[[2]]
 
-  #Mark pairs where a corresponding maximum or fdcross is NOT present
-  max_chk <- is.na(corr_max[[1]])|(is.na(corr_max[[1]]) & is.na(corr_max[[2]]) & is.na(corr_max[[3]]))
+  #Detect peaks which are likely shoulders or round peaks: SD minima without a signal maximum of their own (.own_max)
+  max_chk <- is.na(.own_max(sdmin, sigmax, linfs, rinfs, sig))
 
   #Finally, filter all inflection points and peak apices that do not fit at least one of the criteria (likely baseline-resolved and fused peaks)
   bf <- which(!(inf_chk|max_chk))
@@ -409,7 +452,8 @@ base_raw <- function(rtime, sig, fder, sder, infs, sdmin, sigmax, fdcross, fdcro
                                         "signal maximum or an inflection point on one side). Try a wider retention time range, a different ",
                                         "smoothing setting, or lower peak detection sensitivity values."))
 
-  #Carry out ApexTrack expansion on all 'bf' peaks with PRE-SET 0.0 and 0.1 liftoff and touchdown, respectively
+  #Carry out ApexTrack expansion on all 'bf' peaks with the given liftoff and touchdown (preliminary baselines: where those of
+  #neighbouring peaks overlap, the peaks are fused, see find_fused)
   #Compile expansion limits
   #The outer limits come from the neighbouring peaks' inflection points; when the neighbour has none (NA), use the nearest
   #available one further out (or the data limit) instead of passing NA to apexbnds()
@@ -423,7 +467,7 @@ base_raw <- function(rtime, sig, fder, sder, infs, sdmin, sigmax, fdcross, fdcro
   end_r <- c(linfs[bf][-1], if(length(next_l)==0) length(sig) else next_l[1])
 
   #Run ApexTrack (retrieves expanded peak boundaries but also slopes and intercepts of the corresponding linear baselines)
-  res <- apexbnds(end_l, str_l, str_r, end_r, rtime, sig, fder, sder, liftoff = 0, touchdown = 0.1, confirm = 0)
+  res <- apexbnds(end_l, str_l, str_r, end_r, rtime, sig, fder, sder, liftoff = liftoff, touchdown = touchdown, confirm = 0, noise = noise)
   return(res)
 }
 
@@ -514,6 +558,10 @@ find_fused <- function(input, rtime, sdmax, sigmin) {
 #' @param sig A \code{numeric} vector of signal (y-axis) data.
 #' @param fder,sder Both \code{numeric} vectors of first (\code{fder}) and second (\code{sder}) derivatives of \code{sig}.
 #' @param liftoff,touchdown Single \code{numeric} parameters of ApexTrack expansion (see \code{\link{apexbnds}}).
+#' @param thr Optional two-column \code{matrix} of the slope-difference thresholds of the peaks (element \code{thr} of the \code{\link{base_raw}} result).
+#' When given, a group of fused peaks is tested and expanded with the start threshold of its first and the end threshold of its last peak,
+#' i.e. Liftoff % and Touchdown % of the slope differences at their inflection points; otherwise \code{liftoff} and \code{touchdown} are applied
+#' to the slopes at the group's preliminary start and end.
 #'
 #' @return A \code{list} with 2 elements containing the final start (element \code{starts}) and end (element \code{ends})
 #' indices of baseline-resolved peaks along \code{sig}.
@@ -521,7 +569,7 @@ find_fused <- function(input, rtime, sdmax, sigmin) {
 #' @seealso \code{\link{chrom_detect}}, \code{\link{peakfind}}, \code{\link{apexbnds}}, \code{\link{base_raw}}, \code{\link{find_fused}}
 #'
 #' @keywords internal
-base_fused <- function(fused, inds_fused, base_str, base_end, rtime, sig, fder, sder, liftoff, touchdown) {
+base_fused <- function(fused, inds_fused, base_str, base_end, rtime, sig, fder, sder, liftoff, touchdown, thr = NULL) {
   #Preliminary checks
   if(length(fused)!=length(inds_fused)|!is.numeric(inds_fused)) stop("Fused peak indices 'inds_fused' must be a numeric vector equal in length to 'fused'!")
   if(length(unique(lengths(list(rtime, sig, fder, sder))))!=1) stop("Vectors 'rtime', 'sig', 'fder', and 'sder' must be of equal length!")
@@ -553,11 +601,30 @@ base_fused <- function(fused, inds_fused, base_str, base_end, rtime, sig, fder, 
   }
   cur_str <- cur_str[!is.na(cur_str)]
   cur_end <- cur_end[!is.na(cur_end)]
-  apex_fin <- apexbnds(endl_new, strl_new, strr_new, endr_new, rtime, sig, fder, sder, liftoff, touchdown, confirm = 0)
+  #The group baseline runs from the start of its first to the end of its last preliminary baseline. It is tested there against the
+  #thresholds of the first peak's start and the last peak's end (Liftoff % and Touchdown % of the slope differences at their inflection
+  #points) and expanded further only where these are not met
+  gthr <- if(!is.null(thr)) cbind(sapply(new_inds, function(x) thr[min(x), 1]), sapply(new_inds, function(x) thr[max(x)+1, 2]))
+  apex_fin <- apexbnds(endl_new, strl_new, strr_new, endr_new, rtime, sig, fder, sder, liftoff, touchdown, confirm = 0, thr = gthr)
   cur_str <- sort(c(cur_str, apex_fin[["starts"]]))
   cur_end <- sort(c(cur_end, apex_fin[["ends"]]))
   names(cur_str) <- names(cur_end) <- rep("B", unique(length(cur_str),length(cur_end)))
   return(list(starts = cur_str, ends = cur_end))
+}
+
+#Valley drop lines of fused peaks (ApexTrack): each fused boundary is moved to the point of minimum height above the final baseline of
+#its group (the straight line from the group's start to its end), searched between the right inflection point of the peak before
+#and the left inflection point of the peak after it ('lo', 'hi'). Boundaries outside every group are left as they are
+.valley_drop <- function(fused, lo, hi, starts, ends, sig) {
+  for(k in seq_along(fused)) {
+    s <- suppressWarnings(max(starts[starts <= fused[k]])); e <- suppressWarnings(min(ends[ends >= fused[k]]))
+    if(!is.finite(s) || !is.finite(e) || e <= s || is.na(lo[k]) || is.na(hi[k]) || hi[k] < lo[k]) next
+    idx <- seq(max(lo[k], s + 1), min(hi[k], e - 1))
+    if(length(idx) == 0 || idx[1] > idx[length(idx)] || anyNA(sig[c(s, e, idx)])) next
+    h <- sig[idx] - (sig[s] + (sig[e] - sig[s]) * (idx - s) / (e - s))
+    fused[k] <- idx[which.min(h)]
+  }
+  fused
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -568,7 +635,8 @@ base_fused <- function(fused, inds_fused, base_str, base_end, rtime, sig, fder, 
 #' @description \strong{This function is not exported}. Part of the \code{\link{chrom_detect}} workflow, not intended for standalone use.
 #'
 #' The function is designed to be applied after all of \code{\link{base_raw}}, \code{\link{find_fused}}, and \code{\link{base_fused}} and
-#' detects shoulder and round peak boundaries.
+#' detects shoulder and round peak boundaries. A shoulder boundary (two or more inflection points between the apices) is placed
+#' midway between the first and the last of these inflection points, a round-peak boundary midway between the two apices.
 #'
 #' @param bnds \strong{Final} start and end \code{numeric} indices of baseline-resolved peaks.
 #' @param infs A \code{numeric} vector of all inflection point indices.
@@ -600,20 +668,15 @@ find_shld <- function(bnds, infs, sdmin, sdmax, fder, sder, fd_thres, sd_thres) 
       inf_chk <- which(infs %in% wrk_rng)
       if(length(inf_chk)>1) {
         sr_nms <- append(sr_nms, "S")
-        inf_rng <- sort(infs[range(inf_chk)]) #Get earlier and latest inflection points
-        inf_rng <- inf_rng[1]:inf_rng[2]
-        cur_bnd <- if(inf_rng[1] < min(fd_thres) & inf_rng[2] > min(fd_thres)) {
-          inf_rng[which.min(fder[inf_rng] > min(fd_thres))]
-        } else if(inf_rng[1] < max(fd_thres) & inf_rng[2] > max(fd_thres)) {
-          inf_rng[which.max(fder[inf_rng] < max(fd_thres))]
-        } else round(median(inf_rng, na.rm = TRUE),0)
-        sr_bnds <- append(sr_bnds, cur_bnd)
+        #The boundary is the midpoint between the earliest and the latest of these inflection points
+        #(this was the intent of a former search that compared data indices with derivative thresholds, so that it
+        #depended on the signal scale; the point of largest second derivative or of the flattest first derivative
+        #was tried instead, but gave less accurate shoulder areas on synthetic peaks and against LabSolutions)
+        sr_bnds <- append(sr_bnds, round(mean(range(infs[inf_chk])),0))
       } else {
         sr_nms <- append(sr_nms, "R")
-        #Find the most prominent SD maximum between apices (if any)
-        cur_sdmax <- sdmax[which(sdmax %in% wrk_rng & sdmax < 0)]
-        #Find the minimum sdmax (characteristic of round peaks)
-        sr_bnds <- append(sr_bnds, if(length(cur_sdmax)>0) cur_sdmax[which.min(sder[cur_sdmax])] else round(median(wrk_rng, na.rm = TRUE),0))
+        #Round peaks: the midpoint between the two apices
+        sr_bnds <- append(sr_bnds, round(median(wrk_rng, na.rm = TRUE),0))
       }
     }
   }
@@ -713,11 +776,16 @@ markmerge <- function(marks, smooth_marks = NA, max_w = NA, minsim = 3) {
 #' @param sdmin A \code{numeric} vector of SD minima indices.
 #' @param sigmax A \code{numeric} vector of signal maxima indices.
 #' @param input The output of \code{\link{markmerge}} containing all peak markers.
+#' @param sig An \strong{optional} \code{numeric} vector of the (smoothed) signal. When given, a marker that fails the check is kept
+#' when it is the nearest marker of a signal maximum that no kept marker covers (a kept marker covers it when no valley deeper than
+#' 10 times the noise of \code{sig} lies between them) and that rises more than 10 times the noise above the lowest signal towards
+#' the nearest kept marker on either side, so that no clear apex is lost. Defaults to \code{NULL}.
 #'
-#' @return A numeric vector of filtered \code{sdmin} values.
+#' @return A numeric vector of filtered \code{sdmin} values. When markers were removed, their number is given in its attribute
+#' \code{"dropped"}.
 #'
 #' @seealso \code{\link{chrom_detect}}, \code{\link{peakfind}}
-sdmin_infchk <- function(sdmin, sigmax, input) {
+sdmin_infchk <- function(sdmin, sigmax, input, sig = NULL) {
 
   #Preliminary checks
   chkvec <- c(sdmin, sigmax)
@@ -759,9 +827,44 @@ sdmin_infchk <- function(sdmin, sigmax, input) {
     #if(!infchk_rigid|!any(c(infchk_lax, smaxchk))) rmvec <- append(rmvec, i)
   }
 
+  #A real apex is never lost here: the inflection points of the merged markers can be missing (a crossing of the smoothed second
+  #derivative without a match in the unsmoothed one is dropped by markmerge), which removed big, isolated peaks. A signal maximum
+  #whose nearest marker was removed is covered when a kept marker on either side lies on the same peak (no valley deeper than
+  #10 times the noise of 'sig' between them). Otherwise, when it rises more than 10 times the noise above the lowest signal
+  #towards the nearest kept marker (or the end of the data) on either side, the removed marker nearest to it is kept (tallest
+  #maxima first, so that a broad noisy top gets one marker only)
+  if(length(rmvec)>0 && is.numeric(sig) && length(sig) >= max(c(sdmin, sigmax, 1)) && length(sigmax)>0) {
+    sok <- sig[is.finite(sig)]
+    k <- min(21, length(sok) - (1 - length(sok) %% 2))
+    nz <- if(k >= 3) { r <- sok - stats::runmed(sok, k, endrule = "median"); r <- r[r!=0]; if(length(r)>=3) stats::mad(r) else 0 } else 0
+    kept <- sdmin[-rmvec]
+    gone <- sdmin[rmvec]
+    for(m in sigmax[order(-sig[sigmax])]) {
+      if(length(gone)==0) break
+      if(!is.finite(sig[m])) next
+      #only maxima whose nearest marker was removed
+      if(min(abs(gone-m)) >= min(c(Inf, abs(kept-m)))) next
+      kl <- kept[kept < m]
+      kr <- kept[kept > m]
+      vl <- min(sig[(if(length(kl)>0) max(kl) else 1):m], na.rm = TRUE)
+      vr <- min(sig[m:(if(length(kr)>0) min(kr) else length(sig))], na.rm = TRUE)
+      if(length(kl)>0 && !isTRUE(vl < min(sig[max(kl)], sig[m]) - 10*nz)) next
+      if(length(kr)>0 && !isTRUE(vr < min(sig[min(kr)], sig[m]) - 10*nz)) next
+      prom <- sig[m] - max(vl, vr)
+      if(is.finite(prom) && prom > 10*nz && prom > 0) {
+        back <- gone[which.min(abs(gone-m))]
+        kept <- sort(c(kept, back))
+        gone <- gone[gone!=back]
+      }
+    }
+    if(length(gone) < length(rmvec)) cat("\n", length(rmvec)-length(gone), " SD minima peak markers without proximal inflection points were kept: each is the only marker of a clear signal maximum.", sep = "")
+    rmvec <- which(sdmin %in% gone)
+  }
+
   if(length(rmvec)>0) {
     cat("\nA total of ", length(rmvec), " SD minima peak markers were removed based on absence of proximal inflection points.")
     sdmin <- sdmin[-rmvec]
+    attr(sdmin, "dropped") <- length(rmvec)
   }
   return(sdmin)
 }
@@ -777,19 +880,26 @@ sdmin_infchk <- function(sdmin, sigmax, input) {
 #'
 #' @param sdmin A \code{numeric} vector containing data indices of second derivative minima.
 #' @param sigmax A \code{numeric} vector containing data indices of signal maxima.
-#' @param max_w The maximum smooth width (in point indices); 1/4th of this value is used as the similarity threshold for bunching (see \strong{Details}).
+#' @param max_w The average peak width (in point indices, e.g. the width at 5% height estimated by \code{\link{chrom_width}});
+#' 1/4th of this value (at least 10 points) is used as the distance limit for bunching (see \strong{Details}). When \code{NA} (default), the limit is 10 points.
+#' @param sig An \strong{optional} \code{numeric} vector of the (smoothed) signal, used to recognise real valleys between
+#' bunched peaks and to keep the tallest candidate. Defaults to \code{NULL} (no signal: the former rules are used).
 #'
-#' @details The function detects groups of 2 or more second derivative (SD) minima (\code{sdmin}) which are less than \code{0.25*max_w} apart.
-#' Each SD minimum within these groups is tested for proximal signal maxima. If only one peak has a single proximal maximum,
-#' all others within the group are removed as erroneous. If either none or more than one corresponding \code{sigmax} are present, the peak index closest
-#' to the median of all those within a group is taken as the final value, and all other are removed as erroneous.
+#' @details The function detects groups of 2 or more second derivative (SD) minima (\code{sdmin}) which are less than the
+#' distance limit apart. Each SD minimum within these groups is tested for a proximal signal maximum (within 3 points).
+#' Candidates that each have their own signal maximum, with a real valley between the two maxima, are real neighbouring
+#' peaks and are kept apart: the valley must be deeper than 5 times the noise of \code{sig} (the median absolute deviation
+#' of \code{sig} from its running median) and than 5% of the lower maximum's height above the median signal.
+#' Of the candidates that remain bunched together, only the tallest (the highest signal at its own maximum or, without one,
+#' at the SD minimum) is kept. Without \code{sig}, a candidate with the only proximal maximum of its group is kept,
+#' otherwise the one closest to the median of the group.
 #'
 #' @return A numeric vector of filtered \code{sdmin} values.
 #'
 #' @seealso \code{\link{chrom_detect}}, \code{\link{peakfind}}
 #'
 #' @keywords internal
-detect_bunch <- function(sdmin, sigmax, max_w = NA) {
+detect_bunch <- function(sdmin, sigmax, max_w = NA, sig = NULL) {
 
   #Preliminary checks
   chkvec <- c(sdmin, sigmax)
@@ -797,9 +907,14 @@ detect_bunch <- function(sdmin, sigmax, max_w = NA) {
 
   #Processing
   rmvec <- c()
-  wd <- if(is.na(max_w) | max_w/4 <= 10) 10 else round(max_w/4,0)
+  #The limit is the larger of 10 points and a quarter of 'max_w' (about 2.4 standard deviations of a Gaussian peak when 'max_w'
+  #is chrom_width's 'width_5_mean'). (A limit below 10 points for narrow peaks mostly added noise peaks on GC-MS traces;
+  #candidates with their own maxima are kept apart by the valley test below.)
+  wd <- if(length(max_w)!=1 || is.na(max_w) || max_w/4 <= 10) 10 else round(max_w/4,0)
   sdmin_diffs <- diff(sdmin)
   which_prox <- which(sdmin_diffs < wd)
+  use_sig <- is.numeric(sig) && length(sig) >= max(c(sdmin, sigmax, 1)) && sum(is.finite(sig)) >= 3
+  nz <- NULL
 
   if(length(which_prox)>0) {
     prox_grp <- split(which_prox, cumsum(c(1, diff(which_prox) != 1)))
@@ -811,6 +926,7 @@ detect_bunch <- function(sdmin, sigmax, max_w = NA) {
 
       #Check which of the bunched sdmins have a corresponding sigmax
       bnch_sigmax <- sapply(cur_bnch, function(z) {
+        if(length(sigmax)==0) return(NA)
         diffres <- abs(z-sigmax)
         minres <- unique(min(diffres, na.rm = TRUE))
         corres <- which(diffres == minres & diffres <= 3)
@@ -818,12 +934,38 @@ detect_bunch <- function(sdmin, sigmax, max_w = NA) {
       })
       bnchcond_1 <- which(!is.na(bnch_sigmax))
 
-      #If there is either A) No corresponding sigmax or B) More than one sigmax corresponding to the points,
-      #take the median and mark the rest of the sdmins for removal.
-      #Otherwise, simply select the matching sdmin and mark others for removal.
-      if(length(bnchcond_1)==0 | length(bnchcond_1)>1) {
+      if(use_sig) {
+        #Noise of the signal (computed once): median absolute deviation from a running median
+        if(is.null(nz)) {
+          sok <- sig[is.finite(sig)]
+          k <- min(2*wd+1, length(sok) - (1 - length(sok) %% 2))
+          nz <- if(k >= 3) stats::mad(sok - stats::runmed(sok, k, endrule = "median")) else 0
+          med <- stats::median(sok)
+        }
+        #Split the group at real valleys between candidates that each have their own signal maximum
+        cuts <- c()
+        own <- bnchcond_1[!duplicated(bnch_sigmax[bnchcond_1])]
+        for(j in seq_along(own)[-1]) {
+          a <- bnch_sigmax[own[j-1]]; b <- bnch_sigmax[own[j]]
+          if(b <= a + 1) next
+          seg <- sig[a:b]
+          if(any(!is.finite(seg))) next
+          lowmax <- min(sig[a], sig[b])
+          depth <- lowmax - min(seg)
+          if(depth > 5*nz && depth > 0.05*(lowmax - med)) cuts <- c(cuts, a - 1 + which.min(seg))
+        }
+        sub <- findInterval(cur_bnch, sort(cuts)) #candidates on either side of a valley belong to different sub-groups
+        #Keep the tallest candidate of each sub-group
+        tall <- sig[ifelse(is.na(bnch_sigmax), cur_bnch, bnch_sigmax)]
+        tall[!is.finite(tall)] <- -Inf
+        keep <- unlist(lapply(split(seq_along(cur_bnch), sub), function(x) x[which.max(tall[x])]))
+        bnch_rmark <- prox_grp[[i]][-keep]
+      } else if(length(bnchcond_1)==0 | length(bnchcond_1)>1) {
+        #If there is either A) No corresponding sigmax or B) More than one sigmax corresponding to the points,
+        #take the median and mark the rest of the sdmins for removal.
         bnch_rmark <- prox_grp[[i]][!prox_grp[[i]] %in% round(median(prox_grp[[i]], na.rm = TRUE),0)]
       } else {
+        #Otherwise, simply select the matching sdmin and mark others for removal.
         bnch_rmark <- prox_grp[[i]][!prox_grp[[i]] %in% prox_grp[[i]][bnchcond_1]]
       }
       rmvec <- append(rmvec, bnch_rmark)
@@ -930,6 +1072,11 @@ merge_compl_infs <- function(sdmin, linfs, rinfs, sig) {
 #' inflection point area (\code{pa}), and/or S/N ratio (\code{sn}).
 #' @param noise The noise component of the S/N ratio, calculated by the \code{\link{noise_calc}} function.
 #' @param logic The logic used to combine different criteria. One of: \code{"OR"} or \code{"AND"}.
+#' @param pa_vals An \strong{optional} \code{numeric} vector of peak areas (one per apex) to test against \code{crit["pa"]}, e.g. the areas
+#' above the peaks' baselines (\code{top_pa} of \code{\link{peakfind}}). When \code{NULL} (default), the area between the
+#' inflection points is integrated down to zero signal. As for all criteria, an \code{NA} value counts as failing; \code{\link{peakfind}}
+#' passes \code{Inf} for an area that could not be measured (not above the baseline it is measured from), so that such a peak passes.
+#' (In \code{\link{peakfind}}, the height and S/N criteria are tested there, from the baseline of the peak's group, not by this function.)
 #'
 #' @return A list of length 2:
 #' \describe{
@@ -940,7 +1087,7 @@ merge_compl_infs <- function(sdmin, linfs, rinfs, sig) {
 #' @seealso \code{\link{chrom_detect}}, \code{\link{peakfind}}
 #'
 #' @keywords internal
-rej_filter <- function(rtime = NA, sig, apices, linfs = NA, rinfs = NA, crit = c(ht = NA, wd = NA, pa = NA, sn = NA), noise = NA, logic = "OR") {
+rej_filter <- function(rtime = NA, sig, apices, linfs = NA, rinfs = NA, crit = c(ht = NA, wd = NA, pa = NA, sn = NA), noise = NA, logic = "OR", pa_vals = NULL) {
 
   #Preliminary checks
   if(!any(c("OR","AND") %in% logic)) stop("Argument 'logic' must be one of: 'AND', 'OR'!")
@@ -974,7 +1121,7 @@ rej_filter <- function(rtime = NA, sig, apices, linfs = NA, rinfs = NA, crit = c
   snchk <- if(any(names(crit) %in% "sn")) sig[apices]/noise < as.numeric(crit["sn"]) else rep(NA, length(apices))
 
   #Check PA (between inflection points)
-  pachk <- if(any(names(crit) %in% "pa")) sapply(seq_along(apices), function(x) if(!any(is.na(c(linfs[x],rinfs[x])))) integ(cbind.data.frame(x = rtime[linfs[x]:rinfs[x]], y = sig[linfs[x]:rinfs[x]]), slnt = TRUE) < as.numeric(crit["pa"]) else NA) else rep(NA, length(apices))
+  pachk <- if(any(names(crit) %in% "pa") && !is.null(pa_vals)) pa_vals < as.numeric(crit["pa"]) else if(any(names(crit) %in% "pa")) sapply(seq_along(apices), function(x) if(!any(is.na(c(linfs[x],rinfs[x])))) integ(cbind.data.frame(x = rtime[linfs[x]:rinfs[x]], y = sig[linfs[x]:rinfs[x]]), slnt = TRUE) < as.numeric(crit["pa"]) else NA) else rep(NA, length(apices))
 
   #Check peak width (between inflection points)
   wdchk <- if(any(names(crit) %in% "wd")) abs(rinfs-linfs) < as.numeric(crit["wd"]) else rep(NA, length(apices))
@@ -1017,43 +1164,96 @@ rej_filter <- function(rtime = NA, sig, apices, linfs = NA, rinfs = NA, crit = c
 #'
 #' @description \strong{This function is not exported}. Part of the \code{\link{chrom_detect}} workflow, not intended for standalone use.
 #'
-#' Calculates the noise component of the S/N ratio, e.g. for use in \code{\link{rej_filter}}.
+#' Calculates the noise component of the S/N ratio as in the European Pharmacopoeia and the USP (S/N = 2H/h): the peak-to-peak
+#' noise \code{h} of the signal outside the peaks.
 #'
-#' @param sig Signal \code{numeric} vector.
-#' @param sder Second derivatives corresponding to \code{sig}, e.g. obtained via \code{\link{chrom_deriv}}.
-#' @param sig_thres A single \code{numeric} value of the signal amplitude limit (from \code{\link{chrom_amplim}}).
-#' @param sd_thres A \code{numeric} vector of length 2 containing \strong{second derivative} peak detection thresholds (from \code{\link{chrom_derlims}}).
+#' Every part of the signal outside all peaks (outside every start-end range) of at least \code{min_pts} points is taken around the
+#' straight line fitted to it (so that a drift does not count as noise), in pieces of at most 5 times the typical peak width at half
+#' height (1.18 times the median inflection point width; from the peak extents when no inflection points are known). The pieces are
+#' joined and cut into stretches of that length, and the median peak-to-peak range over these stretches is taken (the current
+#' European Pharmacopoeia asks for stretches of at least 5 widths at half height). Joining the pieces lets the short parts between
+#' the peaks of a crowded chromatogram count too: the few long parts there often hold a small peak that was not detected, which used
+#' to double \code{h}. The same median is taken once more with a margin of one typical width at half height left out next to each
+#' peak (the tail of a peak runs on past its end and, in the short parts, raised \code{h} several-fold); \code{h} is the smaller of
+#' the two, since peak tails and missed peaks can only raise it. When no part of the signal outside the peaks is 5 widths long, the longest part (at least \code{min_pts}
+#' points) gives the stretch length. A signal recorded in steps coarser than its noise (most neighbouring points outside the peaks are
+#' equal, and the changes are whole multiples of the smallest one) is flat over most stretches: \code{h} is then one recording step (the smallest change between neighbouring points outside
+#' the peaks), the smallest noise such a signal can show (the mean over the stretches, used before, gave an arbitrary value). A
+#' stretch length does not depend on the sampling rate in time,
+#' so neither does the noise. The value should be computed from the unsmoothed signal (smoothing removes noise).
 #'
-#' @return A single \code{numeric} noise value for \code{sig}.
+#' @param sig Signal \code{numeric} vector (unsmoothed).
+#' @param starts,ends Indices of the start and end of every peak.
+#' @param inf_wd Inflection point widths (in points; \code{NA} where unknown) of the peaks that give the typical peak width
+#' (\code{\link{peakfind}} passes those of the tallest quarter of the peaks, so that small noise peaks do not shorten the stretches).
+#' @param nwd Stretch length in peak widths at half height. Defaults to 5 (the current European Pharmacopoeia asks for at least 5).
+#' @param min_pts Minimum stretch length in points. Defaults to 10.
+#'
+#' @return A single \code{numeric} noise value \code{h} for \code{sig}, with attributes \code{window} (stretch length in points),
+#' \code{nwin} (number of stretches) and \code{stat} (\code{"median"}, or \code{"step"} when most stretches are flat). \code{NA} when the noise cannot be estimated: no stretch of \code{min_pts} points
+#' outside the peaks, or a signal without any noise there (e.g. exactly constant).
 #'
 #' @keywords internal
 #'
-#' @seealso \code{\link{chrom_detect}}, \code{\link{peakfind}}, \code{\link{rej_filter}}, \code{\link{chrom_derlims}},
-#' \code{\link{chrom_deriv}}
-#'
-#' @importFrom stats ecdf
-noise_calc <- function(sig, sder, sig_thres, sd_thres) {
+#' @seealso \code{\link{chrom_detect}}, \code{\link{peakfind}}, \code{\link{rej_filter}}
+noise_calc <- function(sig, starts, ends, inf_wd, nwd = 5, min_pts = 10) {
 
-  #Retrieve all "non-peak" regions based on sd thresholds and signal thresholds
-  # Function ecdf computes the Empirical Cumulative Distribution Function
-  nonpeak <- sig[sder > min(sd_thres) & sder < max(sd_thres) & sig < if(ecdf(sig)(sig_thres)>0.0001) sig_thres else quantile(sig, probs = 0.01, na.rm = TRUE)]
-  if(all(is.na(nonpeak)) | length(nonpeak)/length(sig)*100<0.8) {
-    nonpeak <- sig[sder > min(sd_thres) & sder < max(sd_thres)]
-  }
+  #Points outside all peaks
+  outp <- !is.na(sig)
+  ok <- which(!is.na(starts) & !is.na(ends))
+  for(i in ok) outp[starts[i]:ends[i]] <- FALSE
 
-  #Find local minima and maxima
-  locs <- list(max = find_peaks(nonpeak, m = 0), min = find_peaks(-nonpeak, m = 0))
+  #Stretch length: 'nwd' times the typical width at half height (1.18 times the inflection point width of a Gaussian peak,
+  #or 0.43 times the extent of a peak)
+  whalf <- if(any(!is.na(inf_wd))) 1.18*median(inf_wd, na.rm = TRUE) else if(length(ok)) 0.43*median(ends[ok] - starts[ok]) else NA
+  runs <- rle(outp)
+  run_end <- cumsum(runs$lengths)
+  run_start <- run_end - runs$lengths + 1
+  usable <- which(runs$values & runs$lengths >= min_pts)
+  if(length(usable)==0) return(structure(NA_real_, window = NA_real_, nwin = 0, stat = "median"))
+  wlen <- round(nwd*whalf)
+  if(!is.finite(wlen) || wlen > max(runs$lengths[usable])) wlen <- max(runs$lengths[usable])
+  wlen <- max(wlen, min_pts)
 
-  #Calculate the average of differences between adjacent maxima and minima
-  siglocs <- list(nonpeak[locs[["min"]]], nonpeak[locs[["max"]]])
-  longchk <- which.max(lengths(siglocs))
-  longloc <- siglocs[[longchk]]
-  shortloc <- siglocs[[-longchk]]
-
-  #Calculate the noise component of the S/N ratio
-  #(no local extremes at all, e.g. a noise-free baseline: the noise is unknown, NA, instead of a warning from mean(list()))
-  snoise <- if(length(shortloc)==0) NA_real_ else mean(sapply(seq_along(shortloc), function(x) unique(abs(shortloc[x] - longloc[which(abs(longloc-shortloc[x]) == min(abs(longloc-shortloc[x]), na.rm = TRUE))]))), na.rm = TRUE)
-  return(snoise)
+  #Every part of the signal outside the peaks of at least 'min_pts' points, in pieces of at most 'wlen' points, around the straight
+  #line fitted to each piece (so that a drift does not count as noise); the pieces are joined and cut into stretches of 'wlen'
+  #points, so that the short parts between the peaks of a crowded chromatogram count too (the few long parts there often hold a small
+  #peak that was not detected). The same once more with a margin of one width at half height left out next to each peak (the tail of
+  #a peak runs on past its end: in the short parts, the tails raised h several-fold); h is the smaller of the two medians, since
+  #peak tails or a missed peak can only raise it
+  pieces <- function(mg) unlist(lapply(usable, function(k) {
+    a0 <- run_start[k] + (if(run_start[k] > 1) mg else 0)
+    b0 <- run_end[k] - (if(run_end[k] < length(sig)) mg else 0)
+    if(b0 - a0 + 1 < min_pts) return(NULL)
+    unlist(lapply(seq(a0, b0, by = wlen), function(s) {
+      n <- min(wlen, b0 - s + 1)
+      if(n >= min_pts) {
+        y <- sig[s:(s + n - 1)]; ix <- seq_len(n) - (n + 1)/2
+        y - mean(y) - sum(ix*y)/sum(ix^2)*ix
+      }
+    }))
+  }))
+  #Peak-to-peak noise of each stretch; h is the median over all stretches
+  hset <- function(res) vapply(seq_len(max(1, floor(length(res)/wlen))), function(j) {
+    r <- res[((j - 1)*wlen + 1):min(length(res), j*wlen)]
+    max(r) - min(r)
+  }, numeric(1))
+  hs <- hset(pieces(0))
+  res <- if(is.finite(whalf) && round(whalf) > 0) pieces(round(whalf)) else NULL
+  if(length(res)) { hm <- hset(res); if(median(hm) < median(hs)) hs <- hm }
+  snoise <- median(hs); stat <- "median"
+  #A signal recorded in steps coarser than its noise (most neighbouring points outside the peaks are equal, and the changes are whole
+  #multiples of the smallest one) is flat over most stretches: h is then one recording step (that smallest change), the smallest
+  #noise such a signal can show. A smooth signal without noise (e.g. a drift or a peak tail alone) is not recorded in steps and keeps
+  #its median
+  dif <- abs(diff(sig[outp]))
+  dif <- dif[is.finite(dif)]
+  flat <- dif <= 1e-9*max(abs(sig), na.rm = TRUE)
+  stp <- dif[!flat]
+  quant <- length(stp) && mean(flat) >= 0.5 && stats::median(abs(stp/min(stp) - round(stp/min(stp)))) < 0.1
+  if(quant && is.finite(snoise) && snoise < min(stp)) { snoise <- min(stp); stat <- "step" }
+  #(a noise below the same tolerance, e.g. of a computed signal without noise, is no noise: NA)
+  return(structure(if(is.finite(snoise) && snoise > 1e-9*max(abs(sig), na.rm = TRUE)) snoise else NA_real_, window = wlen, nwin = length(hs), stat = stat))
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1178,6 +1378,25 @@ corresp <- function(peak_val, compvec, minsim = 3) {
   return(finres)
 }
 
+#INTERNAL: the signal maximum (top) of each peak marker (second derivative minimum, 'sdmin'), or NA where the peak has no top of its
+#own (a shoulder or round peak): the tallest of the signal maxima that lie between the peak's inflection points (where one is missing,
+#within 'minsim' points on that side, as do all within 'minsim' points) and are not nearer to another peak marker. A fixed distance of
+#a few points missed the tops of wide, tailing, fronting or flat-topped peaks, whose second derivative minimum lies further from
+#their top: such peaks used to get no type, or no boundaries, and were dropped.
+.own_max <- function(sdmin, sigmax, linfs, rinfs, sig, minsim = 3) {
+  res <- rep(NA_real_, length(sdmin))
+  sigmax <- sigmax[!is.na(sigmax)]
+  if(length(sdmin) == 0 || length(sigmax) == 0) return(res)
+  near <- vapply(sigmax, function(m) which.min(abs(sdmin - m)), integer(1))
+  for(k in seq_along(sdmin)) {
+    lo <- sdmin[k] - max(minsim, sdmin[k] - linfs[k], na.rm = TRUE)
+    hi <- sdmin[k] + max(minsim, rinfs[k] - sdmin[k], na.rm = TRUE)
+    cand <- sigmax[near == k & sigmax >= lo & sigmax <= hi]
+    if(length(cand)) res[k] <- cand[which.max(sig[cand])]
+  }
+  res
+}
+
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #FUNCTION: Check whether peak markers cross when they are not supposed to (e.g. inflection points, upslope points)
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1231,13 +1450,18 @@ markcross_chk <- function(this_mark, next_mark, this_lim, next_lim) {
 #' @param sigmax Indices of signal maxima (\code{numeric}).
 #' @param fdcross Indices of \strong{compliant} first derivative downcrosses (\code{numeric}).
 #' @param fdcross_nc \strong{Non-compliant} equivalent of \code{fdcross}.
+#' @param own_max (\strong{Optional}) the signal maximum of each peak (a \code{numeric} vector as long as \code{sdmin}), \code{NA} for
+#' a peak without a top of its own. When \code{NULL} (default), a signal maximum within 3 points of \code{sdmin} counts.
+#'
+#' @details Every peak gets a type: \code{"B"} when the nearest boundaries on both sides are baseline boundaries, otherwise \code{"F"}
+#' when it has a top of its own, \code{"S"} when it has none but is flanked by inflection points, and \code{"R"} otherwise.
 #'
 #' @return A \code{character} vector of peak apex types including any of: \code{"B"}, \code{"F"}, \code{"S"}, and/or \code{"R"}.
 #'
 #' @seealso \code{\link{chrom_detect}}, \code{\link{peakfind}}
 #'
 #' @keywords internal
-ptype_class <- function(bnds, infs, sdmin, sigmax, fdcross, fdcross_nc) {
+ptype_class <- function(bnds, infs, sdmin, sigmax, fdcross, fdcross_nc, own_max = NULL) {
   #Preliminary checks
   master_list <- list(bnds, infs, sdmin, sigmax, fdcross, fdcross_nc)
   if(!all(sapply(master_list, is.atomic))) stop("All input arguments must be atomic vectors!")
@@ -1249,10 +1473,8 @@ ptype_class <- function(bnds, infs, sdmin, sigmax, fdcross, fdcross_nc) {
 
   #Check for corresponding sigmax and/or fdcross(_nc)
   #First, detect and omit peaks which are likely shoulders or round peaks (SD minima do not have a corresponding sigmax or fdcross)
-  corr_fmax <- lapply(list(sigmax, fdcross, fdcross_nc), function(x) corresp(sdmin, x, minsim = 3))
-
-  #Mark peaks where a corresponding maximum or fdcross IS present
-  fmax_chk <- !(is.na(corr_fmax[[1]])|(is.na(corr_fmax[[1]]) & is.na(corr_fmax[[2]]) & is.na(corr_fmax[[3]])))
+  #Mark peaks where a corresponding (own) signal maximum IS present
+  fmax_chk <- !is.na(if(is.null(own_max)) corresp(sdmin, sigmax, minsim = 3) else own_max)
 
   #Is the closest boundary on both sides "B"?
   base_chk <- sapply(sdmin, function(x) {
@@ -1274,16 +1496,11 @@ ptype_class <- function(bnds, infs, sdmin, sigmax, fdcross, fdcross_nc) {
                   sort(all_marks[rinfchk], decreasing = FALSE)[1]))=="I")}
   })
 
-  #Finally assign classes to peaks
-  type_peak <- unlist(sapply(seq_along(sdmin), function(x) {
-    if(fmax_chk[x] & base_chk[x]) "B"
-    else if(fmax_chk[x] & !base_chk[x] & inf_chk[x]) "F"
-    else if(!fmax_chk[x] & !base_chk[x] & inf_chk[x]) "S"
-    else if(!fmax_chk[x] & !base_chk[x] & !inf_chk[x]) "R"
-    else if(!any(c(fmax_chk[x], base_chk[x], inf_chk[x]))) "R" #NOT SURE ABOUT THIS ONE!
-    else NA
-  }))
-  return(type_peak)
+  #Finally assign classes to peaks. Every peak gets a type: a peak without one (formerly NA: a peak between two baseline boundaries
+  #without a signal maximum found near its marker, or a peak with its own top but a boundary as nearest marker on one side) was
+  #dropped from the results, even the tallest peak of a chromatogram
+  type_peak <- ifelse(base_chk, "B", ifelse(fmax_chk, "F", ifelse(inf_chk, "S", "R")))
+  return(as.character(type_peak))
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1315,6 +1532,14 @@ grp_pks <- function(lbt, rbt, reclass = NA) {
   class_cond <- if(all(is.na(reclass))|!is.data.frame(reclass)) FALSE else TRUE
   if(class_cond & (!all(unlist(reclass) %in% c("B","F","S","R", NA))|!all(colnames(reclass) %in% c("ptype", "lb_type", "rb_type")))) stop("When peak re-classification is required, a data.frame containing peak apex and boundary classes from 'ptype_class' must be provided!")
   if(length(lbt)!=length(rbt)|!all(is.numeric(c(lbt,rbt)))) stop("Both left and round boundaries 'lbt' and 'rbt' must be numeric vectors of equal length!")
+  #The left boundary of the first peak and the right boundary of the last peak are not shared with any other peak: they are
+  #baseline ("B") boundaries, and a peak whose boundaries are both "B" is of type "B" (e.g. a fused or shoulder peak whose
+  #neighbour was removed by the filters is then a baseline-resolved peak, so that its symmetry can be calculated)
+  if(class_cond && nrow(reclass)==length(lbt) && length(lbt)>0) {
+    reclass[1,"lb_type"] <- "B"
+    reclass[nrow(reclass),"rb_type"] <- "B"
+    for(k in unique(c(1, nrow(reclass)))) if(all(reclass[k,c("lb_type", "rb_type")] %in% "B")) reclass[k,"ptype"] <- "B"
+  }
   if(length(lbt)==1) return(list(group = 1, pclass = reclass)) else { #return() takes one value: a single peak used to fail here
     grp_vec <- cur_grp <- 1
     for(i in seq(length(rbt)-1)) {
@@ -1343,6 +1568,115 @@ grp_pks <- function(lbt, rbt, reclass = NA) {
   }
 }
 
+#INTERNAL: the baseline of a peak (start 's', end 'e', apex 'a') as a function of the data index: the straight line between
+#its start and end, or, when the apex does not rise above that line (e.g. a shoulder on the flank of a larger peak), the
+#level of the lower of the two boundaries. Heights and areas measured from it do not depend on a signal offset.
+.pk_base <- function(sig, s, e, a) {
+  if(anyNA(c(s, e, a)) || e <= s || anyNA(sig[c(s, e, a)])) return(function(x) rep(0, length(x)))
+  line <- function(x) sig[s] + (sig[e] - sig[s])*(x - s)/(e - s)
+  if(sig[a] > line(a)) line else { b <- min(sig[s], sig[e]); function(x) rep(b, length(x)) }
+}
+
+#INTERNAL: the baseline of a group of fused peaks (start 's', end 'e') as a function of the data index, from which the height,
+#S/N ratio and area of its shoulder and round peaks are measured: the straight line from the group's start to its end, drawn
+#under the signal. Where the signal dips below that line (e.g. on a drifting signal that was not baseline-corrected), the
+#baseline runs through those lowest points instead (the lower convex hull of the signal, like a string stretched under it),
+#so it never lies above the signal and heights and areas measured from it are not negative.
+.grp_base <- function(sig, s, e) {
+  none <- function(x) rep(NA_real_, length(x))
+  if(anyNA(c(s, e)) || e <= s) return(none)
+  y <- sig[s:e]
+  pts <- which(is.finite(y))
+  if(length(pts) < 2) return(none)
+  h <- integer(length(pts)); k <- 0L
+  for(j in pts) {
+    while(k >= 2L && (h[k] - h[k-1L])*(y[j] - y[h[k-1L]]) - (y[h[k]] - y[h[k-1L]])*(j - h[k-1L]) <= 0) k <- k - 1L
+    k <- k + 1L; h[k] <- j
+  }
+  h <- h[seq_len(k)]
+  function(x) approx(h + s - 1, y[h], xout = x, rule = 2)$y
+}
+
+#INTERNAL: real shoulder evidence. A shoulder or round peak (a second derivative minimum 'sdmin' without a boundary between it and
+#its neighbour) is only split off that neighbour when the signal between the two minima shows a dent: it sinks below the straight
+#line between them by at least 'frac' (1%) of the height of their peak group (between the baseline-resolved or fused boundaries
+#boundaries 'bnds' around them). Smaller wiggles of the derivatives, e.g. on the front of a large fronting (overloaded) peak, used to split such
+#a peak into many 'shoulder' peaks. Returns the marker to drop (of the pair with the smallest dent below 'frac': the one without a top
+#of its own ('own', see .own_max), else the one with the weaker second derivative minimum) followed by the one it is merged into,
+#or integer(0) when there is none.
+.weak_shld <- function(bnds, sdmin, sder, sig, own, frac = 0.01) {
+  n <- length(sdmin)
+  if(n < 2) return(integer(0))
+  bnds <- sort(unique(bnds[!is.na(bnds)]))
+  best <- NA_integer_; best_r <- Inf
+  for(i in seq_len(n - 1)) {
+    a1 <- sdmin[i]; a2 <- sdmin[i+1]
+    if(a2 - a1 < 2 || any(bnds > a1 & bnds < a2) || (!is.na(own[i]) && !is.na(own[i+1]))) next
+    lo <- bnds[bnds < a1]; lo <- if(length(lo)) lo[length(lo)] else 1
+    hi <- bnds[bnds > a2]; hi <- if(length(hi)) hi[1] else length(sig)
+    hg <- suppressWarnings(max(sig[lo:hi], na.rm = TRUE) - min(sig[c(lo, hi)], na.rm = TRUE))
+    k <- a1:a2
+    dent <- suppressWarnings(max(sig[a1] + (sig[a2] - sig[a1])*(k - a1)/(a2 - a1) - sig[k], na.rm = TRUE))
+    if(!is.finite(hg) || hg <= 0 || !is.finite(dent)) next
+    if(dent/hg < frac && dent/hg < best_r) { best <- i; best_r <- dent/hg }
+  }
+  if(is.na(best)) return(integer(0))
+  i <- best
+  d <- if(is.na(own[i]) != is.na(own[i+1])) { if(is.na(own[i])) i else i + 1 } else if(isTRUE(sder[sdmin[i]] > sder[sdmin[i+1]])) i else i + 1
+  c(d, if(d == i) i + 1 else i)
+}
+
+#INTERNAL: neighbouring peaks (tops 'apex') that share a boundary are baseline-resolved when the signal between them comes back to
+#the baseline of their group (.grp_base): the lowest point between their tops lies within 'frac' (5%) of the lower of the two peak
+#heights, within 'nsd' noise standard deviations of the unsmoothed 'noise_sig', or within its peak-to-peak noise 'h' (see noise_calc:
+#on GC data the noise is mostly slower than the sampling, so that the point-to-point differences underestimate it many times),
+#above that baseline. The first peak then ends where its signal first comes back to that level (past its right inflection
+#point, 'rinf', and on while the signal still falls), and the next one starts where the signal last leaves it (before its left
+#inflection point, 'linf'); when they meet, at the lowest point (the next one starts one point later).
+#Returns the new starts and ends, and which pairs (first peak of the pair) were separated.
+.base_sep <- function(sig, apex, bds_l, bds_r, noise_sig = sig, frac = 0.05, nsd = 3, h = NA_real_, linf = NULL, rinf = NULL) {
+  n <- length(apex)
+  res <- list(bds_l = bds_l, bds_r = bds_r, sep = rep(FALSE, n))
+  if(n < 2) return(res)
+  shared <- !is.na(bds_r[-n]) & !is.na(bds_l[-1]) & bds_r[-n] == bds_l[-1]
+  if(!any(shared)) return(res)
+  #(the median absolute deviation of the point-to-point differences: robust to the slopes of the peaks, which on most
+  #chromatograms cover fewer than half of the points; ApexTrack boundaries mostly leave no points outside the peaks)
+  nz <- suppressWarnings(max(nsd*stats::mad(diff(noise_sig), na.rm = TRUE)/sqrt(2), as.numeric(h), na.rm = TRUE))
+  if(!is.finite(nz)) nz <- 0
+  chain <- cumsum(c(TRUE, !shared)) #peaks joined by shared boundaries
+  for(g in unique(chain[c(shared, FALSE)])) {
+    k <- which(chain == g)
+    gs <- bds_l[k[1]]; ge <- bds_r[k[length(k)]]
+    if(anyNA(c(gs, ge)) || ge <= gs) next
+    base <- .grp_base(sig, gs, ge)
+    ht <- sig[apex[k]] - base(apex[k])
+    for(j in seq_len(length(k) - 1)) {
+      a1 <- apex[k[j]]; a2 <- apex[k[j+1]]
+      if(anyNA(c(a1, a2, ht[j], ht[j+1])) || a2 - a1 < 3) next
+      m <- a1 + which.min(sig[a1:a2]) - 1
+      if(length(m) == 0 || m <= a1 || m + 1 >= a2) next
+      v <- sig[m] - base(m)
+      thr <- max(frac*min(ht[j], ht[j+1]), nz)
+      if(is.na(v) || v > thr) next
+      #The first peak ends where its signal first comes back to the baseline (and stops falling), the next one starts where the
+      #signal last leaves it: a long stretch of baseline between them belongs to neither peak (at its lowest point, a noise dip
+      #far from both peaks would set their baselines and inflate their areas)
+      #(never inside the inflection points of the peaks, which would lose them)
+      e1 <- m; s2 <- m + 1
+      lo <- if(length(rinf) && isTRUE(rinf[k[j]] > a1 && rinf[k[j]] < m)) rinf[k[j]] + 1 else a1 + 1
+      hi <- if(length(linf) && isTRUE(linf[k[j+1]] > m && linf[k[j+1]] < a2)) linf[k[j+1]] - 1 else a2 - 1
+      w <- if(ht[j] > thr) which(sig[lo:m] - base(lo:m) <= thr) else integer(0)
+      if(length(w)) { e1 <- lo + w[1] - 1; while(e1 < m && isTRUE(sig[e1+1] < sig[e1])) e1 <- e1 + 1 }
+      w <- if(ht[j+1] > thr) which(sig[m:hi] - base(m:hi) <= thr) else integer(0)
+      if(length(w)) { s2 <- m + w[length(w)] - 1; while(s2 > m && isTRUE(sig[s2-1] < sig[s2])) s2 <- s2 - 1 }
+      if(s2 <= e1) s2 <- e1 + 1
+      res$bds_r[k[j]] <- e1; res$bds_l[k[j+1]] <- s2; res$sep[k[j]] <- TRUE
+    }
+  }
+  res
+}
+
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #FUNCTION: Refine inflection points to see if alternatives closer to the Gaussian theoretical value are available
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1350,7 +1684,9 @@ grp_pks <- function(lbt, rbt, reclass = NA) {
 #'
 #' @description \strong{This function is not exported}. Part of the \code{\link{chrom_detect}} workflow, not intended for standalone use.
 #'
-#' Refines inflection points of peaks to be as close as possible to their Gaussian theoretical values.
+#' Refines inflection points of peaks to be as close as possible to their Gaussian theoretical values: of the candidate
+#' points, the one closest to 60.6% of the peak height is chosen, with heights measured above the peak's own baseline
+#' (the straight line between its start and end, or the level of its lower boundary when the apex does not rise above that line).
 #'
 #' @param sig Signal data (\code{numeric}).
 #' @param sdmin Indices of second derivative minima (\code{numeric}).
@@ -1374,12 +1710,16 @@ inf_refine <- function(sig, sdmin, apex, linfmrk, rinfmrk, orig_l, orig_r, bds_l
   for(i in seq_along(sdmin)) {
     linf_test <- na.omit(linfmrk[linfmrk > bds_l[i] & linfmrk < sdmin[i]])
     rinf_test <- na.omit(rinfmrk[rinfmrk > sdmin[i] & rinfmrk < bds_r[i]])
+    #Heights are measured above the peak's own baseline (see .pk_base), so that a signal
+    #offset does not change the choice (with the absolute signal, 0.606 x apex lay below the whole peak on an offset baseline)
+    s <- bds_l[i]; e <- bds_r[i]
+    bl <- .pk_base(sig, s, e, apex[i])
     if(length(linf_test)>0 & !all(is.na(linf_test))) {
-      res_l <- append(res_l, linf_test[which.min(abs(sig[linf_test]-(sig[apex[i]]*0.606)))])
+      res_l <- append(res_l, linf_test[which.min(abs(sig[linf_test]-bl(linf_test)-(sig[apex[i]]-bl(apex[i]))*0.606))])
       ind_l <- append(ind_l, i)
     }
     if(length(rinf_test)>0 & !all(is.na(rinf_test))) {
-      res_r <- append(res_r, rinf_test[which.min(abs(sig[rinf_test]-(sig[apex[i]]*0.606)))])
+      res_r <- append(res_r, rinf_test[which.min(abs(sig[rinf_test]-bl(rinf_test)-(sig[apex[i]]-bl(apex[i]))*0.606))])
       ind_r <- append(ind_r, i)
     }
   }
@@ -1420,6 +1760,8 @@ find_ups <- function(lbds, rbds, linfs, rinfs, sdmin, upsmrk, sder) {
   ups <- sapply(seq_along(sdmin), function(x) {
     res_l <- na.omit(upsmrk[upsmrk < linfs[x] & upsmrk > lbds[x]])
     res_r <- na.omit(upsmrk[upsmrk > rinfs[x] & upsmrk < rbds[x]])
+    #(no second derivative near the ends of the data: a peak that starts or ends there has no upslope point there)
+    res_l <- res_l[!is.na(sder[res_l])]; res_r <- res_r[!is.na(sder[res_r])]
     res_l <- if(length(res_l)>0) res_l[which.max(sder[res_l])] else NA #res_l[which.min(abs(sig[res_l]-(sig[true_pind[x]]*0.130)))]
     res_r <- if(length(res_r)>0) res_r[which.max(sder[res_r])] else NA #res_r[which.min(abs(sig[res_r]-(sig[true_pind[x]]*0.130)))]
     return(c(res_l, res_r))

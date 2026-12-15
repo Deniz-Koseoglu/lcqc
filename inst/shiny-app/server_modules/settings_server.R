@@ -47,6 +47,70 @@ rej_box_value <- function(config, key) {
   if (length(v) == 1 && is.finite(v)) v else NA_real_
 }
 
+# Method files saved before LCQC 1.0.1 carry no version and no 'fast_chrom_auto'
+# entry in their Peak Detection block. In those versions the FastChrom switch had
+# no effect, and signal smoothing 'None' was not passed on to peak detection,
+# which then smoothed with its own defaults (Triangular, points and passes
+# estimated automatically from 7 points and 1 pass). Such a file is loaded as it
+# worked then: FastChrom off, and 'None' as those defaults. Returns the config,
+# with the attribute 'legacy' TRUE when it is such a file, and 'legacy_changed'
+# naming the modules whose settings were changed ('pdet' only when the file had
+# FastChrom on).
+legacy_method_fix <- function(config) {
+  legacy <- is.list(config) && is.null(config$lcqc_version) && is.list(config$pdet) &&
+    !"fast_chrom_auto" %in% names(config$pdet)
+  if (!legacy) return(config)
+  fc <- config$pdet$enable_fast_chrom
+  changed <- if (isFALSE(as.logical(unlist(if (is.list(fc)) fc$value else fc))[1])) character(0) else "pdet"
+  config$pdet$enable_fast_chrom <- list(value = FALSE)
+  if (is.list(config$smooth) && identical(config$smooth$signal_method, "None")) {
+    config$smooth$signal_method <- "tri"
+    config$smooth$deriv_method <- "tri"
+    config$smooth$autosmooth <- TRUE
+    config$smooth$start_smooth <- list(pts = 7, passes = 1)
+    changed <- c(changed, "smooth")
+  }
+  attr(config, "legacy") <- TRUE
+  attr(config, "legacy_changed") <- changed  # the modules whose settings were changed
+  config
+}
+
+# The note shown when such a file is loaded: one sentence for each change made
+# to the modules loaded ('loaded_modules'); NULL when none of them was changed.
+# tr(text) translates.
+legacy_method_note <- function(config, loaded_modules, tr = function(x) x) {
+  changed <- intersect(attr(config, "legacy_changed"), loaded_modules)
+  if (!isTRUE(attr(config, "legacy")) || !length(changed)) return(NULL)
+  paste(c(tr("This method file was saved with LCQC 1.0.0 or earlier and is loaded as that version used it."),
+          if ("pdet" %in% changed) tr("FastChrom is off."),
+          if ("smooth" %in% changed) tr("Signal smoothing 'None' is loaded as Triangular with automatically estimated points and passes.")),
+        collapse = " ")
+}
+
+# The app's default settings (config/default_settings.json); NULL when they cannot be read
+app_default_settings <- function() {
+  tryCatch(jsonlite::read_json(system.file("shiny-app", "config", "default_settings.json", package = "lcqc")),
+           error = function(e) NULL)
+}
+
+# A setting of a loaded file ('path': the names leading to it, e.g. c("rpr", "metric_USP")), or
+# its default when the file does not hold it. Used for settings that files saved before they
+# existed cannot hold (the USP plate number and the other metrics of the Report tab, the methods
+# of the Theoretical Plates in tab 8): such a file is loaded with the default, as a new session
+# starts. A value the file holds is kept (e.g. a method list without USP, or USP unticked).
+setting_or_default <- function(config, path, defaults = app_default_settings()) {
+  get <- function(x) tryCatch(x[[path]], error = function(e) NULL)
+  v <- if (is.list(config)) get(config) else NULL
+  if (is.null(v) && is.list(defaults)) v <- get(defaults)
+  v
+}
+
+# The modules of 'selected' that 'config' (a loaded settings file) holds settings for
+modules_in_file <- function(config, selected) {
+  if (!is.list(config)) return(character(0))
+  selected[vapply(selected, function(m) is.list(config[[m]]) && length(config[[m]]) > 0, logical(1))]
+}
+
 # Helper function to collect current settings from the UI.
 # 'rt_user' (optional): the RT windows the user actually set, as kept by the
 # Data Import module (list(shim = c(lower, upper), csv = c(lower, upper)),
@@ -54,7 +118,9 @@ rej_box_value <- function(config, key) {
 # app auto-filled for the loaded file is saved as "" (= full chromatogram),
 # so importing the settings later never cuts a different file to that range.
 get_current_settings <- function(main_input, i18n, rt_user = NULL) {
-  config <- list()
+  # The LCQC version the method file is saved with, so that a later version
+  # can load an older file as that version used it (see legacy_method_fix())
+  config <- list(lcqc_version = as.character(utils::packageVersion("lcqc")))
 
   rt_value <- function(input_id, which, side) {
     win <- rt_user[[which]]
@@ -83,7 +149,8 @@ get_current_settings <- function(main_input, i18n, rt_user = NULL) {
     csv_trange_upper = list(value = rt_value('infile-csv_trange_upper', "csv", 2)),
     csvSep = list(selected = main_input[['infile-csvSep']]),
     csvDecsep = list(selected = main_input[['infile-csvDecsep']]),
-    csvHeader = list(value = main_input[['infile-csvHeader']])
+    csvHeader = list(value = main_input[['infile-csvHeader']]),
+    csvTimeUnit = list(selected = main_input[['infile-csvTimeUnit']] %||% "min")
   )
 
   # bline
@@ -283,12 +350,14 @@ get_current_settings <- function(main_input, i18n, rt_user = NULL) {
     add_tpa = main_input[['rep-add_tpa']],
     add_addmets = main_input[['rep-add_addmets']],
     add_asym = main_input[['rep-add_asym']],
+    metric_USP = main_input[['rep-metric_USP']],
     metric_EP = main_input[['rep-metric_EP']],
     metric_AH = main_input[['rep-metric_AH']],
     metric_S5 = main_input[['rep-metric_S5']],
     metric_EMG = main_input[['rep-metric_EMG']],
     metric_As = main_input[['rep-metric_As']],
     metric_Tf = main_input[['rep-metric_Tf']],
+    spec_USP = main_input[['rep-spec_USP']],
     spec_EP = main_input[['rep-spec_EP']],
     spec_AH = main_input[['rep-spec_AH']],
     spec_S5 = main_input[['rep-spec_S5']],
@@ -341,6 +410,7 @@ update_dimp_inputs <- function(session, config, i18n) {
     updateSelectInput(session, "infile-csvSep", selected = config$dimp$csvSep$selected)
     updateSelectInput(session, "infile-csvDecsep", selected = config$dimp$csvDecsep$selected)
     updateCheckboxInput(session, "infile-csvHeader", value = config$dimp$csvHeader$value)
+    updateSelectInput(session, "infile-csvTimeUnit", selected = config$dimp$csvTimeUnit$selected %||% "min")
   }, error = function(e) {
     warning(paste("Error updating dimp inputs:", e$message))
   })
@@ -482,13 +552,13 @@ update_perf_inputs <- function(session, config, i18n) {
     updateTextInput(session, "performance-res_peaks2_manual", value = config$perf$res$peaks2_manual$value)
     updateSelectInput(session, "performance-res_method", selected = config$perf$res$method$selected)
     updateSelectInput(session, "performance-res_t0_mode", selected = config$perf$res$t0_mode$selected)
-    updateNumericInput(session, "performance-res_ks_manual", value = config$perf$res$ks_manual$value)
+    updateNumericInput(session, "performance-res_ks_manual", value = coerce_num(config$perf$res$ks_manual$value))
     updateNumericInput(session, "performance-res_ks_peak_index", value = config$perf$res$ks_peak_index$value)
     updateNumericInput(session, "performance-res_crit_w", value = coerce_num(config$perf$res$crit_w_res$value))
     updateCheckboxInput(session, "performance-auto_crit_width_res", value = config$perf$res$manual_crit_res$value)
 
     updateSelectInput(session, "performance-retf_t0_mode", selected = config$perf$retf$t0_mode$selected)
-    updateNumericInput(session, "performance-retf_t0_manual", value = config$perf$retf$t0_manual$value)
+    updateNumericInput(session, "performance-retf_t0_manual", value = coerce_num(config$perf$retf$t0_manual$value))
     updateNumericInput(session, "performance-retf_t0_peak_index", value = config$perf$retf$t0_peak_index$value)
     updateTextInput(session, "performance-retf_peaks_manual", value = config$perf$retf$peaks_manual$value)
     updateNumericInput(session, "performance-retf_crit_w", value = coerce_num(config$perf$retf$crit_w_retf$value))
@@ -497,12 +567,12 @@ update_perf_inputs <- function(session, config, i18n) {
     updateTextInput(session, "performance-sepf_peaks1_manual", value = config$perf$sepf$peaks1_manual$value)
     updateTextInput(session, "performance-sepf_peaks2_manual", value = config$perf$sepf$peaks2_manual$value)
     updateSelectInput(session, "performance-sepf_t0_mode", selected = config$perf$sepf$t0_mode$selected)
-    updateNumericInput(session, "performance-sepf_ks_manual", value = config$perf$sepf$ks_manual$value)
+    updateNumericInput(session, "performance-sepf_ks_manual", value = coerce_num(config$perf$sepf$ks_manual$value))
     updateNumericInput(session, "performance-sepf_ks_peak_index", value = config$perf$sepf$ks_peak_index$value)
     updateNumericInput(session, "performance-sepf_crit_w", value = coerce_num(config$perf$sepf$crit_w_sepf$value))
     updateCheckboxInput(session, "performance-auto_crit_width_sepf", value = config$perf$sepf$manual_crit_sepf$value)
 
-    updateSelectInput(session, "performance-tplate_method", selected = config$perf$tplate$method$selected)
+    updateSelectInput(session, "performance-tplate_method", selected = setting_or_default(config, c("perf", "tplate", "method", "selected")))
     updateNumericInput(session, "performance-tplate_len", value = config$perf$tplate$len$value)
     updateNumericInput(session, "performance-tplate_dp", value = config$perf$tplate$dp$value)
     updateCheckboxInput(session, "performance-tplate_show_widths", value = config$perf$tplate$show_widths$value)
@@ -511,7 +581,7 @@ update_perf_inputs <- function(session, config, i18n) {
     updateNumericInput(session, "performance-tplate_deltap", value = config$perf$tplate$deltap$value)
     updateNumericInput(session, "performance-tplate_visc", value = config$perf$tplate$visc$value)
     updateSelectInput(session, "performance-tplate_t0_mode", selected = config$perf$tplate$t0_mode$selected)
-    updateNumericInput(session, "performance-tplate_t0_manual", value = config$perf$tplate$t0_manual$value)
+    updateNumericInput(session, "performance-tplate_t0_manual", value = coerce_num(config$perf$tplate$t0_manual$value))
     updateNumericInput(session, "performance-tplate_t0_peak_index", value = config$perf$tplate$t0_peak_index$value)
     updateSelectInput(session, "performance-tplate_imped_met", selected = config$perf$tplate$imped_met$selected)
 
@@ -542,18 +612,21 @@ update_rpr_inputs <- function(session, config, i18n) {
     updateCheckboxInput(session, "rep-add_tpa", value = config$rpr$add_tpa)
     updateCheckboxInput(session, "rep-add_addmets", value = config$rpr$add_addmets)
     updateCheckboxInput(session, "rep-add_asym", value = config$rpr$add_asym)
-    updateCheckboxInput(session, "rep-metric_EP", value = config$rpr$metric_EP)
-    updateCheckboxInput(session, "rep-metric_AH", value = config$rpr$metric_AH)
-    updateCheckboxInput(session, "rep-metric_S5", value = config$rpr$metric_S5)
-    updateCheckboxInput(session, "rep-metric_EMG", value = config$rpr$metric_EMG)
-    updateCheckboxInput(session, "rep-metric_As", value = config$rpr$metric_As)
-    updateCheckboxInput(session, "rep-metric_Tf", value = config$rpr$metric_Tf)
-    updateTextInput(session, "rep-spec_EP", value = config$rpr$spec_EP)
-    updateTextInput(session, "rep-spec_AH", value = config$rpr$spec_AH)
-    updateTextInput(session, "rep-spec_S5", value = config$rpr$spec_S5)
-    updateTextInput(session, "rep-spec_EMG", value = config$rpr$spec_EMG)
-    updateTextInput(session, "rep-spec_As", value = config$rpr$spec_As)
-    updateTextInput(session, "rep-spec_Tf", value = config$rpr$spec_Tf)
+    # The metrics and their specifications: a value the file holds is kept; a
+    # setting the file does not hold gets its default (settings saved before
+    # the USP metric existed have no value for it: USP is then ticked, as in a
+    # new session, with no specification)
+    defs <- app_default_settings()
+    specs <- list()
+    for (m in c("USP", "EP", "AH", "S5", "EMG", "As", "Tf")) {
+      specs[[m]] <- as.character(setting_or_default(config, c("rpr", paste0("spec_", m)), defs) %||% "")
+      updateCheckboxInput(session, paste0("rep-metric_", m), value = isTRUE(setting_or_default(config, c("rpr", paste0("metric_", m)), defs)))
+      updateTextInput(session, paste0("rep-spec_", m), value = specs[[m]])
+    }
+    # (the Report tab restores a specification typed earlier in the session
+    # when its metric is ticked again; the loaded ones replace those)
+    ud <- tryCatch(session$userData, error = function(e) NULL)
+    if (is.environment(ud) && is.function(ud$rpr_set_spec_stash)) ud$rpr_set_spec_stash(specs)
     updateTextInput(session, "rep-peak_indices", value = config$rpr$peak_indices)
     updateTextAreaInput(session, "rep-tpars_dnum", value = config$rpr$tpars_dnum)
     updateTextAreaInput(session, "rep-tpars_oper", value = config$rpr$tpars_oper)
@@ -571,7 +644,11 @@ update_rpr_inputs <- function(session, config, i18n) {
     updateSliderInput(session, "rep-asprat", value = config$rpr$asprat)
     updateSliderInput(session, "rep-asprat_tpa", value = config$rpr$asprat_tpa)
     updateNumericInput(session, "rep-fontsize", value = config$rpr$fontsize)
-    updateTextInput(session, "rep-expath", value = config$rpr$expath)
+    # an empty report folder (as in the defaults) is the home folder, as at
+    # start-up (a file without the entry leaves the folder as it is)
+    expath <- config$rpr$expath
+    if (!is.null(expath) && (!is.character(expath) || length(expath) != 1 || !nzchar(trimws(expath)))) expath <- normalizePath("~")
+    updateTextInput(session, "rep-expath", value = expath)
   }, error = function(e) {
     warning(paste("Error updating rpr inputs:", e$message))
   })
@@ -811,26 +888,45 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
 
       filepath <- import_file$datapath
       tryCatch({
-        imported_config <- jsonlite::read_json(filepath)
+        # (a file of LCQC 1.0.0 or earlier is loaded as it worked then)
+        imported_config <- legacy_method_fix(jsonlite::read_json(filepath))
+
+        # Only the selected modules the file holds settings for are loaded
+        loaded_modules <- modules_in_file(imported_config, selected_modules)
+        if (length(loaded_modules) == 0) {
+          shinyalert(i18n$t("Error"),
+                     i18n$t("The file holds no LCQC settings for the selected modules (it may not be an LCQC method file). Nothing was loaded."),
+                     type = "error")
+          return()
+        }
 
         # Update only selected modules using main_session
-        update_selected_inputs(main_session, imported_config, selected_modules, i18n)
+        update_selected_inputs(main_session, imported_config, loaded_modules, i18n)
 
         # Update status bar
         settings_name <- tools::file_path_sans_ext(basename(import_file$name))
         sync$settings$name <- settings_name
 
-        # Create message showing which modules were imported
-        imported_module_names <- sapply(selected_modules, function(m) {
-          i18n$t(module_names[[m]])
-        })
-        import_message <- paste(
-          i18n$t("Settings imported successfully for:"),
-          paste(imported_module_names, collapse = ", ")
-        )
+        # Create message showing which modules were imported (and which
+        # selected ones the file does not hold)
+        mod_names <- function(ms) paste(vapply(ms, function(m) as.character(i18n$t(module_names[[m]])), character(1)), collapse = ", ")
+        import_message <- paste(i18n$t("Settings imported successfully for:"), mod_names(loaded_modules))
+        missing_modules <- setdiff(selected_modules, loaded_modules)
+        if (length(missing_modules)) {
+          import_message <- paste0(import_message, ". ", i18n$t("Not in the file (left as they were):"), " ", mod_names(missing_modules))
+        }
+        # (said only when a module whose settings were changed is loaded, and
+        # only for the changes in the modules loaded)
+        legacy_note <- legacy_method_note(imported_config, loaded_modules, function(x) as.character(i18n$t(x)))
+        legacy <- !is.null(legacy_note)
+        if (legacy) import_message <- paste0(import_message, ". ", legacy_note)
 
-        shinyalert(i18n$t("Success!"), import_message, type = "success",
-                   timer = 3000, showConfirmButton = FALSE)
+        if (legacy || length(missing_modules)) {
+          shinyalert(i18n$t("Success!"), import_message, type = "success")
+        } else {
+          shinyalert(i18n$t("Success!"), import_message, type = "success",
+                     timer = 3000, showConfirmButton = FALSE)
+        }
         removeModal()
       }, error = function(e) {
         shinyalert(i18n$t("Error"), paste(i18n$t("Failed to import file:"), e$message), type = "error")
@@ -899,7 +995,9 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
           main_input, i18n,
           rt_user = list(shim = isolate(sync$infile$rt_user), csv = isolate(sync$infile$csv_rt_user))
         )
-        jsonlite::write_json(current_settings, file, pretty = TRUE, auto_unbox = TRUE)
+        # digits = NA: numbers are saved in full (the default 4 decimals
+        # turned e.g. a Peak Area filter of 0.00004 into 0)
+        jsonlite::write_json(current_settings, file, pretty = TRUE, auto_unbox = TRUE, digits = NA)
         # Show success notification
         showNotification(
           paste0(i18n$t("Settings exported successfully as "), trimws(input$export_filename)),

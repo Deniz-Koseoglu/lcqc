@@ -24,6 +24,40 @@
   if(.enc_ok(enc)) enc else "latin1"
 }
 
+#' ANSI code page of text 'x' that is not valid UTF-8 (e.g. an export saved on an instrument computer with
+#' another language setting): the code page of this computer, unless that is the Western European (CP1252),
+#' Turkish (CP1254) or Cyrillic (CP1251) one and the text looks like one of the others. Cyrillic text is mostly words
+#' written in letters from the upper half of the code page alone (at least two of them, one a vowel, with no Latin
+#' letter next to them); in Western European or Turkish text such letters stand alone or inside words of Latin
+#' letters (Cyrillic text in Latin letters, if any, has a few). Turkish text holds letters that only CP1254 has in
+#' that position (s-cedilla, g-breve, dotless i and their capitals; thorn, eth and y-acute in CP1252, rare in the
+#' languages written with it).
+#' @noRd
+.ansi_guess <- function(x) {
+  pc <- .ansi_encoding()
+  if(!pc %in% c("CP1252", "CP1254", "CP1251")) return(pc)
+  x <- x[!is.na(x)]
+  x <- x[!validUTF8(x)]
+  b <- as.integer(unlist(lapply(x[seq_len(min(length(x), 2000L))], function(s) c(charToRaw(s), as.raw(10L))),
+                         use.names = FALSE))
+  if(!any(b >= 0x80)) return(pc)
+  #Words of Cyrillic letters (CP1251: 0xC0-0xFF, and 0xA8/0xB8 for the letter 'yo')
+  r <- rle(b >= 0xC0 | b == 0xA8 | b == 0xB8)
+  end <- cumsum(r$lengths); start <- end - r$lengths + 1L
+  latin <- function(i) { v <- c(0L, b, 0L)[i + 1L]; (v >= 0x41 & v <= 0x5A) | (v >= 0x61 & v <= 0x7A) }
+  vowel <- c(0xC0, 0xC5, 0xC8, 0xCE, 0xD3, 0xDB, 0xDD, 0xDE, 0xDF, 0xA8,
+             0xE0, 0xE5, 0xE8, 0xEE, 0xF3, 0xFB, 0xFD, 0xFE, 0xFF, 0xB8)
+  k <- which(r$values)
+  mixed <- latin(start[k] - 1L) | latin(end[k] + 1L)   #(inside words of Latin letters)
+  n_mixed <- sum(r$lengths[k[mixed]])
+  k <- k[!mixed & r$lengths[k] >= 2L]
+  k <- k[vapply(k, function(j) any(b[start[j]:end[j]] %in% vowel), logical(1))]
+  n_hi <- sum(b >= 0x80)
+  if(sum(r$lengths[k]) >= 0.5 * n_hi && n_mixed <= 0.1 * n_hi) return("CP1251")
+  if(pc != "CP1251" && any(b %in% c(0xD0, 0xDD, 0xDE, 0xF0, 0xFD, 0xFE))) return("CP1254")
+  pc
+}
+
 #' @noRd
 .enc_ok <- function(enc) {
   is.character(enc) && length(enc) == 1 && !is.na(enc) && nzchar(enc) &&
@@ -57,6 +91,14 @@
   s
 }
 
+#' Lower and upper limit of a retention-time window 'trange' (minutes): a single value is a lower limit, and a
+#' missing (NA) limit leaves that side open (-Inf / Inf)
+#' @noRd
+.tr_lim <- function(trange) {
+  tr <- suppressWarnings(as.numeric(if(length(trange) == 1) c(trange, NA) else trange[1:2]))
+  c(if(is.na(tr[1])) -Inf else tr[1], if(is.na(tr[2])) Inf else tr[2])
+}
+
 #' Byte-order mark or BOM-less UTF-16 detected from the first bytes of a file:
 #' "UTF-16LE", "UTF-16BE", "UTF-8-BOM" or "" (none)
 #' @noRd
@@ -76,8 +118,8 @@
 }
 
 #' Read a text file as lines of UTF-8 text. With encoding = "auto", a byte-order mark or UTF-16 content is
-#' honoured, valid UTF-8 is read as UTF-8 and anything else is decoded from the ANSI code page of this
-#' computer. The encoding used is returned in attribute "encoding".
+#' honoured, valid UTF-8 is read as UTF-8 and anything else is decoded from an ANSI code page (.ansi_guess(): that of
+#' this computer, or the Turkish or Cyrillic one when the text looks so). The encoding used is returned in attribute "encoding".
 #' @noRd
 .read_text_lines <- function(file, encoding = "auto", n = -1L) {
   bom <- .bom_encoding(readBin(file, "raw", n = 4096))
@@ -92,14 +134,13 @@
     l <- .to_utf8(l, "UTF-8")
     used <- enc
   } else {
-    l <- readLines(file, n = n, warn = FALSE, skipNul = TRUE)
+    l <- readLines(file, n = n, warn = FALSE, skipNul = TRUE, encoding = "UTF-8")   #(iconv() below ignores the mark)
     #Valid UTF-8 is always read as UTF-8 (ANSI text with non-ASCII characters is practically never valid UTF-8);
-    #otherwise the text is decoded from 'encoding' (default: the ANSI code page of this computer)
+    #otherwise the text is decoded from 'encoding' (default: .ansi_guess())
     if(all(validUTF8(l))) {
       used <- "UTF-8"
-      Encoding(l) <- "UTF-8"
     } else {
-      used <- if(auto || enc %in% c("UTF-8", "UTF8", "UTF-8-BOM")) .ansi_encoding() else encoding
+      used <- if(auto || enc %in% c("UTF-8", "UTF8", "UTF-8-BOM")) .ansi_guess(l) else encoding
       l <- iconv(l, used, "UTF-8", sub = "byte")
       Encoding(l) <- "UTF-8"
     }
@@ -160,7 +201,8 @@
          "files (CDF-1/CDF-2, the format of ANDI/AIA exports) can be read: re-save the file as netCDF classic.", call. = FALSE)
   }
   if(!identical(sig, "classic")) stop("'", basename(file), "' is not a netCDF classic file.", call. = FALSE)
-  enc <- .resolve_encoding(encoding)
+  #("auto": the code page is guessed for each text that is not UTF-8, see .ansi_guess())
+  enc <- if(is.null(encoding) || identical(encoding, "auto") || identical(encoding, "")) NULL else .resolve_encoding(encoding)
   raw <- readBin(file, "raw", n = if(header_only) min(sz, 2^20) else sz)
   ver <- as.integer(raw[4])
   corrupt <- function() .nc_damaged(file, "its netCDF header is incomplete or invalid")
@@ -181,7 +223,8 @@
     z <- which(b == as.raw(0))
     if(length(z)) b <- b[seq_len(z[1] - 1)]
     if(!length(b)) return("")
-    .to_utf8(rawToChar(b), enc)
+    s <- rawToChar(b)
+    .to_utf8(s, if(is.null(enc) && !validUTF8(s)) .ansi_guess(s) else enc)
   }
   name <- function() {
     n <- i32()
@@ -355,8 +398,10 @@
 #' @param mz_tol The m/z tolerance (+/- Da) for extracted-ion chromatograms. Defaults to \code{0.5}.
 #' @param encoding The character encoding of text stored in the file (sample, detector and peak names) when it
 #' is not valid UTF-8. The default \code{"auto"} uses the ANSI code page of this computer (e.g. \code{"CP1254"} on a
-#' Turkish Windows PC; \code{"CP1252"} elsewhere). Give e.g. \code{"CP1251"} (Cyrillic) or \code{"CP932"} (Japanese)
-#' for files exported on a computer with a different language setting.
+#' Turkish Windows PC; \code{"CP1252"} elsewhere); on a computer with the Western European, Turkish or Cyrillic code
+#' page, text that looks Turkish or Cyrillic is decoded from \code{"CP1254"} or \code{"CP1251"}. Give e.g.
+#' \code{"CP1251"} (Cyrillic) or \code{"CP932"} (Japanese) for files exported on a computer with a different language
+#' setting.
 #'
 #' @return A named \code{list} with the same structure as the output of \code{\link{read_shim}}.
 #' Retention times are converted to minutes. For chromatography files the chromatogram is named after the detector
@@ -437,7 +482,7 @@ read_andi <- function(file, ptable = TRUE, metadata = TRUE, fix_names = TRUE, tr
   det <- if(!is.null(ga$detector_name) && nzchar(ga$detector_name)) ga$detector_name else "Chromatogram"
   chrom <- data.frame(R.Time = rt, Intensity = as.numeric(y))
   if(!all(is.na(trange))) {
-    tr <- if(length(trange) == 1) c(trange, max(rt, na.rm = TRUE)) else trange
+    tr <- .tr_lim(trange)  #(a missing limit leaves that side open)
     chrom <- chrom[chrom$R.Time >= tr[1] & chrom$R.Time <= tr[2], , drop = FALSE]
     rownames(chrom) <- NULL
   }
@@ -461,7 +506,7 @@ read_andi <- function(file, ptable = TRUE, metadata = TRUE, fix_names = TRUE, tr
                          AH = area / ht, Name = pnm, Area_Percent = area / sum(area, na.rm = TRUE) * 100,
                          stringsAsFactors = FALSE)
         if(!all(is.na(trange))) {
-          tr <- if(length(trange) == 1) c(trange, max(pt$RTime, na.rm = TRUE)) else trange
+          tr <- .tr_lim(trange)  #(a missing limit leaves that side open)
           pt <- pt[!is.na(pt$RTime) & pt$RTime >= tr[1] & pt$RTime <= tr[2], , drop = FALSE]
           #Percentages over the peaks that are kept, as for the ASCII LC/GC-FID path of read_shim()
           pt$Area_Percent <- pt$Area / sum(pt$Area, na.rm = TRUE) * 100
@@ -540,6 +585,11 @@ read_andi <- function(file, ptable = TRUE, metadata = TRUE, fix_names = TRUE, tr
     si <- nc$get("scan_index"); pc <- nc$get("point_count"); iv <- sc("intensity_values")
     if(!is.null(iv) && length(si) == n && length(pc) == n) {
       si[is.na(si)] <- 0; pc[is.na(pc) | pc < 0] <- 0
+      #The memory needed follows the point counts: a corrupt count must not ask for more than the file holds. A scan
+      #cannot reach past the end of 'intensity_values', and counts that still add up to more values than it holds
+      #mean a damaged file
+      pc <- pmin(pc, pmax(0, length(iv) - si))
+      if(sum(as.numeric(pc)) > length(iv)) .nc_damaged(file, "the point counts of the mass spectra do not fit 'intensity_values'")
       idx <- sequence(pc, from = si + 1)
       grp <- rep.int(seq_len(n), pc)
       keep <- idx <= length(iv)
@@ -604,7 +654,7 @@ read_andi <- function(file, ptable = TRUE, metadata = TRUE, fix_names = TRUE, tr
     chromlst[[nm]] <- mk(eic[, j], nm)
   }
   if(!all(is.na(trange))) {
-    tr <- if(length(trange) == 1) c(trange, max(rt, na.rm = TRUE)) else trange
+    tr <- .tr_lim(trange)  #(a missing limit leaves that side open)
     chromlst <- lapply(chromlst, function(x) x[x[, 1] >= tr[1] & x[, 1] <= tr[2], , drop = FALSE])
   }
   chromlst <- lapply(chromlst, function(x) {
@@ -747,6 +797,41 @@ read_andi <- function(file, ptable = TRUE, metadata = TRUE, fix_names = TRUE, tr
   best
 }
 
+#' Column separator and decimal mark of delimited text
+#'
+#' The pair giving the longest block of rows of numbers with a constant field count and at least two columns that are
+#' not text, within the first 1000 non-blank lines of 'l'. Ties go to the pair with fewer text columns, then to the one
+#' with more numeric columns, then to the earlier candidate (tab, ';', ',', blanks; '.' before ','). Blanks do not take
+#' a tie from tab in lines with tabs if the blank split has columns of text itself (e.g. the date '01 Mar 2024' split
+#' into three fields), or unless they give more columns that are not text (an empty or sparse column of a
+#' tab-separated file would otherwise lose the header). 'sep' / 'dec' (NULL: all candidates) limit the candidates.
+#' Returns the block (.delim_run()) with 'sep', 'dec', 'txt', 'ntxt', 'btxt' and the window 'win' (line numbers);
+#' 'len' is 0 when no pair gives such a block.
+#' @noRd
+.delim_guess <- function(l, sep = NULL, dec = NULL) {
+  nb <- which(nzchar(trimws(l)))
+  win <- nb[seq_len(min(length(nb), 1000))]
+  best <- list(len = 0, nf = 0, ntxt = 0)
+  tabs <- any(grepl("\t", l[win], fixed = TRUE))
+  for(s in if(!is.null(sep)) sep else c("\t", ";", ",", " ")) {
+    for(d in if(!is.null(dec)) dec else c(".", ",")) {
+      p <- .delim_parse(l[win], s, d)
+      run <- .delim_run(p)
+      #text columns within the data block: those with text in its rows (not, e.g., an empty column named in the header)
+      bt <- if(run$len) .delim_parse(l[win[run$start + seq_len(run$len) - 1L]], s, d)$txt else integer(0)
+      ntxt <- sum(bt <= run$nf)
+      if(run$nf - ntxt < 2) next
+      keep_tab <- s == " " && identical(best$sep, "\t") && tabs && (ntxt > 0 || run$nf - ntxt <= best$nf - best$ntxt)
+      if(run$len > best$len || (run$len == best$len && !keep_tab && (ntxt < best$ntxt ||
+                                                       (ntxt == best$ntxt && run$nf - ntxt > best$nf - best$ntxt)))) {
+        best <- c(run, list(sep = s, dec = d, txt = p$txt, ntxt = ntxt, btxt = bt))
+      }
+    }
+  }
+  best$win <- win
+  best
+}
+
 #' @noRd
 .read_delim_chrom <- function(file, sep = "auto", decsep = "auto", encoding = "auto", ptable = TRUE, metadata = TRUE,
                               fix_names = TRUE, trange = NA) {
@@ -765,30 +850,8 @@ read_andi <- function(file, ptable = TRUE, metadata = TRUE, fix_names = TRUE, tr
   nb <- which(nzchar(trimws(l)))
   if(length(nb) < 2) stop("'", basename(file), "' does not contain enough lines of data.")
 
-  #Separator and decimal mark: the pair giving the longest block of rows of numbers with a constant field count and
-  #at least two columns that are not text. Ties go to the pair with fewer text columns, then to the one with more
-  #numeric columns, then to the earlier candidate (tab, ';', ',', blanks; '.' before ','). Blanks do not take a tie
-  #from tab in lines with tabs if the blank split has columns of text itself (e.g. the date '01 Mar 2024' split into
-  #three fields), or unless they give more columns that are not text (an empty or sparse column of a
-  #tab-separated file would otherwise lose the header)
-  win <- nb[seq_len(min(length(nb), 1000))]
-  best <- list(len = 0, nf = 0, ntxt = 0)
-  tabs <- any(grepl("\t", l[win], fixed = TRUE))
-  for(s in if(usr_sep) sep else c("\t", ";", ",", " ")) {
-    for(d in if(usr_dec) decsep else c(".", ",")) {
-      p <- .delim_parse(l[win], s, d)
-      run <- .delim_run(p)
-      #text columns within the data block: those with text in its rows (not, e.g., an empty column named in the header)
-      bt <- if(run$len) .delim_parse(l[win[run$start + seq_len(run$len) - 1L]], s, d)$txt else integer(0)
-      ntxt <- sum(bt <= run$nf)
-      if(run$nf - ntxt < 2) next
-      keep_tab <- s == " " && identical(best$sep, "\t") && tabs && (ntxt > 0 || run$nf - ntxt <= best$nf - best$ntxt)
-      if(run$len > best$len || (run$len == best$len && !keep_tab && (ntxt < best$ntxt ||
-                                                       (ntxt == best$ntxt && run$nf - ntxt > best$nf - best$ntxt)))) {
-        best <- c(run, list(sep = s, dec = d, txt = p$txt, ntxt = ntxt, btxt = bt))
-      }
-    }
-  }
+  best <- .delim_guess(l, if(usr_sep) sep, if(usr_dec) decsep)
+  win <- best$win
   if(best$len < 2) {
     stop("Could not find a block of rows with two or more numeric columns (time and signal) in '", basename(file),
          "'. If this is a delimited text file, give its column separator and decimal mark, ",
@@ -872,7 +935,7 @@ read_andi <- function(file, ptable = TRUE, metadata = TRUE, fix_names = TRUE, tr
             "Check the column separator and decimal mark (arguments 'sep' and 'decsep').", call. = FALSE)
   }
   if(!all(is.na(trange))) {
-    tr <- if(length(trange) == 1) c(trange, max(df[, 1], na.rm = TRUE)) else trange
+    tr <- .tr_lim(trange)  #(a missing limit leaves that side open)
     df <- df[!is.na(df[, 1]) & df[, 1] >= tr[1] & df[, 1] <= tr[2], , drop = FALSE]
   }
   rownames(df) <- NULL
@@ -988,7 +1051,7 @@ chrom_format <- function(file) {
   pt <- data.frame(Peak = seq_len(nrow(x)), RTime = rt, ITime = st, FTime = en, Area = area, Height = ht,
                    AH = area / ht, Name = nm, Area_Percent = area / sum(area, na.rm = TRUE) * 100, stringsAsFactors = FALSE)
   if(!all(is.na(trange))) {
-    tr <- if(length(trange) == 1) c(trange, max(pt$RTime, na.rm = TRUE)) else trange
+    tr <- .tr_lim(trange)  #(a missing limit leaves that side open)
     pt <- pt[!is.na(pt$RTime) & pt$RTime >= tr[1] & pt$RTime <= tr[2], , drop = FALSE]
     pt$Area_Percent <- pt$Area / sum(pt$Area, na.rm = TRUE) * 100
   }
@@ -1113,7 +1176,7 @@ chrom_format <- function(file) {
       lab <- if(length(sig) == 1) nm else paste(nm, cn[j])
       df <- stats::setNames(data.frame(rt, as.numeric(col(j))), c("R.Time", paste0("Intensity (", cn[j], ")")))
       if(!all(is.na(trange))) {
-        tr <- if(length(trange) == 1) c(trange, max(rt, na.rm = TRUE)) else trange
+        tr <- .tr_lim(trange)  #(a missing limit leaves that side open)
         df <- df[df[, 1] >= tr[1] & df[, 1] <= tr[2], , drop = FALSE]
       }
       rownames(df) <- NULL

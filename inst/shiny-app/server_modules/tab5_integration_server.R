@@ -172,6 +172,30 @@ integration_server <- function(id, sync, config, i18n) {
       )
     }
 
+    # An integration of all detected peaks without the manually excluded
+    # ones: their rows (areas, maxima) are removed and the plot is drawn
+    # again without their labels and markers. The baselines of groups whose
+    # peaks were all excluded, and the skim lines between two excluded
+    # peaks, are not drawn; the other baselines are kept, as they bound the
+    # kept peaks.
+    hide_excluded_peaks <- function(result, excl) {
+      result$integ_res <- result$integ_res[!result$integ_res$peak %in% excl, , drop = FALSE]
+      result$max_marks <- result$max_marks[!result$max_marks$peak %in% excl, , drop = FALSE]
+      rownames(result$integ_res) <- rownames(result$max_marks) <- NULL
+      if (!is.null(result$grp_bln) && "group" %in% colnames(result$grp_bln)) {
+        result$grp_bln <- result$grp_bln[result$grp_bln$group %in% result$integ_res$group, , drop = FALSE]
+      }
+      if (is.data.frame(result$indiv_bln) && all(c("peak1", "peak2") %in% colnames(result$indiv_bln))) {
+        result$indiv_bln <- result$indiv_bln[!(result$indiv_bln$peak1 %in% excl & result$indiv_bln$peak2 %in% excl), , drop = FALSE]
+      }
+      if (!is.null(result$plot) && nrow(result$max_marks) > 0) {
+        utils::capture.output(result$plot <- lcqc:::integ_plot(result, plot_max = TRUE, txt_max = TRUE, asprat = 0.75))
+      }
+      # (named in the information, which is also written to the export)
+      result$information <- paste0(result$information, "\n", excluded_info_line(excl))
+      result
+    }
+
     # Function for styling progress messages
     incProgress_styling <- function(stage) {
       stage
@@ -289,46 +313,11 @@ integration_server <- function(id, sync, config, i18n) {
 
       detected_peaks <- sync$peak_detection$outputs
 
-      # Filter out excluded peaks from peak detection outputs
+      # Manually excluded peaks are integrated together with all the other
+      # peaks and then left out of the results (see hide_excluded_peaks): the
+      # kept peaks keep the boundaries and baselines of the full peak
+      # detection, so excluding a neighbour never changes their areas.
       excl_peaks <- sync$peak_detection$excluded_peaks
-      original_peak_ids <- NULL
-      if (!is.null(excl_peaks) && length(excl_peaks) > 0 && !is.null(detected_peaks)) {
-        # Create a copy of the outputs with filtered Peak_Extents
-        detected_peaks <- detected_peaks
-        if (!is.null(detected_peaks$results$Peak_Extents)) {
-          pe <- detected_peaks$results$Peak_Extents
-          # Filter to only include non-excluded peaks
-          detected_peaks$results$Peak_Extents <- pe[!pe$peak %in% excl_peaks, ]
-          # Store original peak IDs for mapping back after integration
-          original_peak_ids <- detected_peaks$results$Peak_Extents$peak
-
-          # Also filter and re-index the Peaks list if it exists
-          if (!is.null(detected_peaks$results$Peaks)) {
-            peaks_list <- detected_peaks$results$Peaks
-            # Keep only peaks that were not excluded (names like "peak_1", "peak_3", etc.)
-            kept_peak_names <- paste0("peak_", original_peak_ids)
-            filtered_peaks <- peaks_list[names(peaks_list) %in% kept_peak_names]
-            # Rename to sequential peak IDs (peak_1, peak_2, peak_3, ...)
-            if (length(filtered_peaks) > 0) {
-              names(filtered_peaks) <- paste0("peak_", seq_along(filtered_peaks))
-            }
-            detected_peaks$results$Peaks <- filtered_peaks
-          }
-
-          # Re-index peaks to be sequential (required for chrom_skim)
-          if (nrow(detected_peaks$results$Peak_Extents) > 0) {
-            detected_peaks$results$Peak_Extents$peak <- seq_len(nrow(detected_peaks$results$Peak_Extents))
-          }
-
-          # Also re-index the group column to be sequential (in case entire groups were removed),
-          # and split a fused group where excluded peaks sat between kept peaks: the kept peaks
-          # on either side no longer share a boundary, so they cannot stay in one group
-          if ("group" %in% colnames(detected_peaks$results$Peak_Extents) && length(original_peak_ids) > 0) {
-            old_groups <- pe$group[!pe$peak %in% excl_peaks]
-            detected_peaks$results$Peak_Extents$group <- cumsum(c(TRUE, diff(old_groups) != 0 | diff(original_peak_ids) != 1))
-          }
-        }
-      }
 
       withProgress(message = incProgress_styling(i18n_r()$t("Applying Integration")), value = 0, {
         incProgress(0.2, detail = incProgress_styling(i18n_r()$t("Preparing data")))
@@ -347,38 +336,8 @@ integration_server <- function(id, sync, config, i18n) {
         incProgress(0.8, detail = incProgress_styling(i18n_r()$t("Generating outputs")))
         Sys.sleep(1)
 
-        # Map sequential peak IDs back to original peak IDs if we filtered
-        if (!is.null(result) && !is.null(original_peak_ids)) {
-          # Map integ_res peak IDs with bounds checking
-          if (!is.null(result$integ_res) && "peak" %in% colnames(result$integ_res)) {
-            peak_indices <- result$integ_res$peak
-            if (all(peak_indices >= 1 & peak_indices <= length(original_peak_ids))) {
-              result$integ_res$peak <- original_peak_ids[peak_indices]
-            }
-          }
-          # Map max_marks peak IDs (used for plot labels) with bounds checking
-          if (!is.null(result$max_marks) && "peak" %in% colnames(result$max_marks)) {
-            peak_indices <- result$max_marks$peak
-            if (all(peak_indices >= 1 & peak_indices <= length(original_peak_ids))) {
-              result$max_marks$peak <- original_peak_ids[peak_indices]
-            }
-          }
-          # Update plot layer data to use original peak IDs for text labels
-          if (!is.null(result$plot)) {
-            for (i in seq_along(result$plot$layers)) {
-              if (inherits(result$plot$layers[[i]]$geom, "GeomText")) {
-                layer_data <- result$plot$layers[[i]]$data
-                if (!is.null(layer_data) && "peak" %in% colnames(layer_data)) {
-                  result$plot$layers[[i]]$data$peak <- original_peak_ids[layer_data$peak]
-                }
-                # Also update the static label if present
-                if (!is.null(result$plot$layers[[i]]$aes_params$label)) {
-                  result$plot$layers[[i]]$aes_params$label <- original_peak_ids
-                }
-              }
-            }
-          }
-        }
+        # Leave the excluded peaks out of the results
+        if (!is.null(result) && length(excl_peaks) > 0) result <- hide_excluded_peaks(result, excl_peaks)
 
         # The completion flag is flipped in the click path (the Apply
         # observer above), not in output$integration_plot's renderPlotly,
@@ -472,7 +431,8 @@ integration_server <- function(id, sync, config, i18n) {
       i18n_r()$t("Left Boundary Integration Type"),
       i18n_r()$t("Right Boundary Integration Type"),
       i18n_r()$t("Peak Integration Type"),
-      i18n_r()$t("Peak Area")
+      i18n_r()$t("Peak Area"),
+      i18n_r()$t("Peak Height")
     )
     })
 
@@ -485,17 +445,17 @@ integration_server <- function(id, sync, config, i18n) {
         dt <- DT::datatable(tabdata, extensions = "Buttons", rownames = FALSE, colnames = integ_prettynames(),
                             options = list(dom = "Bfrtip", scrollX = TRUE, language = tablang(),
                                            buttons = list(
-                                             list(extend = "copy", text = i18n_r()$t("Copy"), titleAttr = i18n_r()$t("Copy"),
+                                             list(extend = "copy", text = i18n_r()$t("Copy"), titleAttr = i18n_r()$t("Copy"), exportOptions = list(orthogonal = "export"),
                                                   action = copy_button_no_popup(
                                                     copy_label = i18n_r()$t("Copy"),
                                                     copied_label = i18n_r()$t("Copied!")
                                                   )),
-                                             list(extend = "csv", filename = generate_filename_with_timestamp("integration")),
-                                             list(extend = "excel", filename = generate_filename_with_timestamp("integration")),
+                                             list(extend = "csv", filename = generate_filename_with_timestamp("integration"), exportOptions = list(orthogonal = "export")),
+                                             list(extend = "excel", filename = generate_filename_with_timestamp("integration"), exportOptions = list(orthogonal = "export")),
                                              list(extend = "pdf", filename = generate_filename_with_timestamp("integration"))
                                            )))
         dt %>%
-          formatRound(columns = c("start_rt", "end_rt", "apex_rt", "acc_apex_rt", "pa"), digits = 3)
+          formatRound(columns = intersect(c("start_rt", "end_rt", "apex_rt", "acc_apex_rt", "pa", "pk_ht"), colnames(tabdata)), digits = 3)
       } else {
         return(NULL)
       }
@@ -510,7 +470,7 @@ integration_server <- function(id, sync, config, i18n) {
         selected_skim_names <- get_selected_names(input$skim_method, skim_choices())
 
         html_content <- translate_info(
-          integrated_data()$information,
+          strip_excluded_info(integrated_data()$information),
           i18n_r(),
           methods = list(skim = selected_skim_names)
         )
@@ -525,7 +485,7 @@ integration_server <- function(id, sync, config, i18n) {
           excluded_statement <- sprintf(
             "<p style='color: #856404; background: #fff3cd; padding: 8px; border-radius: 4px; margin-top: 10px;'><strong>%s:</strong> %s</p>",
             i18n_r()$t("Manual Peak Filtering"),
-            sprintf(i18n_r()$t("%d of %d peaks were excluded prior to integration (Peak IDs: %s)."),
+            sprintf(i18n_r()$t("%d of %d peaks were excluded (Peak IDs: %s). They are left out of the results; the other peaks keep the boundaries found with all peaks."),
                     n_excl, n_total, paste(excl, collapse = ", "))
           )
         }

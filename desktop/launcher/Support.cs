@@ -20,7 +20,7 @@ namespace LcqcDesktop
     {
         internal const int ASFW_ANY = -1;
         internal const int SW_RESTORE = 9;
-        internal const int WM_SYSCOMMAND = 0x0112;
+        internal const int WM_SYSCOMMAND = 0x0112, WM_QUERYENDSESSION = 0x0011, WM_ENDSESSION = 0x0016;
         internal const uint MF_STRING = 0x0, MF_UNCHECKED = 0x0, MF_BYCOMMAND = 0x0, MF_CHECKED = 0x8, MF_SEPARATOR = 0x800;
         const uint FLASHW_ALL = 3, FLASHW_TIMERNOFG = 12;
 
@@ -32,6 +32,97 @@ namespace LcqcDesktop
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         internal static extern bool AppendMenu(IntPtr hMenu, uint uFlags, UIntPtr uIDNewItem, string lpNewItem);
         [DllImport("user32.dll")] internal static extern uint CheckMenuItem(IntPtr hMenu, uint uIDCheckItem, uint uCheck);
+
+        delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+        [DllImport("user32.dll")] static extern bool EnumThreadWindows(uint threadId, EnumWindowsProc fn, IntPtr lParam);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr hWnd, StringBuilder name, int max);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hWnd);
+        [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+
+        // A message box (dialog class "#32770") shown by the calling (UI) thread, or IntPtr.Zero.
+        internal static IntPtr MessageBoxOfThisThread()
+        {
+            IntPtr found = IntPtr.Zero;
+            try
+            {
+                EnumThreadWindows(GetCurrentThreadId(), delegate(IntPtr h, IntPtr l)
+                {
+                    StringBuilder c = new StringBuilder(64);
+                    if (IsWindowVisible(h) && GetClassName(h, c, c.Capacity) > 0 && c.ToString() == "#32770") { found = h; return false; }
+                    return true;
+                }, IntPtr.Zero);
+            }
+            catch { }
+            return found;
+        }
+
+        // The 8.3 short form of an existing path (its long form when the volume keeps no short names), or null.
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern uint GetShortPathName(string longPath, StringBuilder shortPath, uint size);
+
+        internal static string ShortPath(string path)
+        {
+            try
+            {
+                StringBuilder sb = new StringBuilder(1024);
+                uint n = GetShortPathName(path, sb, (uint)sb.Capacity);
+                return n > 0 && n < sb.Capacity ? sb.ToString() : null;
+            }
+            catch { return null; }
+        }
+
+        // ---- job object: R and every process it starts end with the launcher, however the launcher ends
+        [StructLayout(LayoutKind.Sequential)]
+        struct JOBOBJECT_BASIC_LIMIT_INFORMATION
+        {
+            public long PerProcessUserTimeLimit, PerJobUserTimeLimit;
+            public uint LimitFlags;
+            public UIntPtr MinimumWorkingSetSize, MaximumWorkingSetSize;
+            public uint ActiveProcessLimit;
+            public UIntPtr Affinity;
+            public uint PriorityClass, SchedulingClass;
+        }
+        [StructLayout(LayoutKind.Sequential)]
+        struct IO_COUNTERS { public ulong ReadOps, WriteOps, OtherOps, ReadBytes, WriteBytes, OtherBytes; }
+        [StructLayout(LayoutKind.Sequential)]
+        struct JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+        {
+            public JOBOBJECT_BASIC_LIMIT_INFORMATION BasicLimitInformation;
+            public IO_COUNTERS IoInfo;
+            public UIntPtr ProcessMemoryLimit, JobMemoryLimit, PeakProcessMemoryUsed, PeakJobMemoryUsed;
+        }
+        const int JobObjectExtendedLimitInformation = 9;
+        const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000;
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateJobObject(IntPtr attributes, string name);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        static extern bool SetInformationJobObject(IntPtr job, int infoClass, ref JOBOBJECT_EXTENDED_LIMIT_INFORMATION info, uint size);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool TerminateJobObject(IntPtr job, uint exitCode);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool CloseHandle(IntPtr handle);
+
+        // A job that kills its processes when its last handle closes. The launcher keeps the handle open until it
+        // exits, so Windows closes it however the launcher ends (Task Manager, crash, sign-out). IntPtr.Zero on failure.
+        internal static IntPtr CreateKillOnCloseJob()
+        {
+            IntPtr job = CreateJobObject(IntPtr.Zero, null);
+            if (job == IntPtr.Zero) throw new System.ComponentModel.Win32Exception();
+            JOBOBJECT_EXTENDED_LIMIT_INFORMATION info = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION();
+            info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation, ref info, (uint)Marshal.SizeOf(typeof(JOBOBJECT_EXTENDED_LIMIT_INFORMATION))))
+            {
+                System.ComponentModel.Win32Exception ex = new System.ComponentModel.Win32Exception();
+                CloseHandle(job);
+                throw ex;
+            }
+            return job;
+        }
+
+        internal static void AssignToJob(IntPtr job, IntPtr process)
+        {
+            if (!AssignProcessToJobObject(job, process)) throw new System.ComponentModel.Win32Exception();
+        }
+
+        internal static bool TerminateJob(IntPtr job) { return job != IntPtr.Zero && TerminateJobObject(job, 1); }
 
         [StructLayout(LayoutKind.Sequential)]
         struct FLASHWINFO { public uint cbSize; public IntPtr hwnd; public uint dwFlags; public uint uCount; public uint dwTimeout; }

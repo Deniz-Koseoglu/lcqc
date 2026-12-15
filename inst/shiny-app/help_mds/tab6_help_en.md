@@ -12,7 +12,7 @@ The options included are described below.
 The workflow currently implements **4 popular ICF models** and offers active selection of the most appropriate model 
 for each examined peak or a group of up to **5 fused peaks**. One or more models can be selected; **All Available**
 (the default) fits all four models. Groups of more than 5 peaks are not modelled: their peaks are integrated as they are
-(model type *none*). The available models are described below.
+(model type *none*), and a message lists these peaks. The available models are described below.
 
 **Simple Gaussian**
 : The simplest model based on the following equation (Nikitas *et al.*, [2001](https://doi.org/10.1016/S0021-9673(01)00524-6)):
@@ -80,18 +80,34 @@ This error metric is used to evaluate model performance and **select the best-su
 ETG: for each peak group, the model and optimizer with the lowest error are kept. The peak areas are then obtained by
 integrating the modelled curves of the peaks with the trapezoidal rule.
 
+A fit is only kept when it is plausible: the maximum of every peak's modelled curve must lie within that peak (its start
+to end, plus about half its width at the inflection points on either side), and every curve must have at least 10% of
+the peak's perpendicular drop area. A fit in which one peak's curve takes over its neighbour or keeps only a small part of its peak is
+rejected even when its error is the lowest; the best of the remaining fits is used. When no fit of any model is
+plausible, the peaks of that group are integrated by **perpendicular drop** instead (model type *none*), and a
+notification and a line in the summary information name them.
+
 #### Other basic options
 
 **Determine critical width automatically**
 : The workflow uses the FastChrom algorithm (Johnsen *et al.*, [2013](https://doi.org/10.1039/c3an36276k)) to build baselines for each peak. The algorithm
 utilizes a critical width parameter, which results in less strict baseline correction rules as it is increased. When the
 checkbox is ticked (default), the smallest inflection-point width (in data points) of the detected peaks is used;
-otherwise the **Critical Width** is set manually (whole number from 1 to one fifth of the number of data points; default **5**).
+otherwise the **Critical Width** is set manually (whole number from 1 to one fifth of the number of data points; default **5**). Keep the automatic value unless you have a reason to change it: a small manual value (such as 5, fewer points than lie between the inflection points of the peaks) lets the baseline follow the dips of the noise between peaks, which raises the areas of small peaks.
 
 **Model baseline-resolved peaks**
 : By default, baseline-resolved peaks are not modelled since this is not necessary for integrating their peak area
 accurately. However, they may be modelled by activating this checkbox. When it is off and all remaining peaks are
 baseline-resolved, **Apply Deconvolution** is disabled.
+
+**Peaks to deconvolve**
+: The peaks whose groups are deconvolved. The box is filled with every peak that can be deconvolved: the fused peaks of
+groups of 2–5 peaks, and also the baseline-resolved peaks when **Model baseline-resolved peaks** is ticked (never the
+peaks excluded with **Manual Peak Filtering**). **Visual Select** opens the same peak picker as in **7. Peak Symmetry**,
+with the group of each peak; peaks that cannot be deconvolved are greyed out. **Include all peaks** fills the box again.
+Fused peaks are fitted together, so choosing one peak of a group models the whole group; groups without a chosen peak
+are integrated as they are (model type **NONE**) and the summary names them. Choosing fewer peaks is the simplest way to
+make a long deconvolution faster.
 <br></br>
 #### Advanced options
 The **Advanced** tab presents additional options:
@@ -110,16 +126,23 @@ Li ([1997](https://www.doi.org/10.1021/ac970481d)). See EMG equations above for 
 The two forms are mathematically identical, so both options give the same curve.
 
 #### Running the deconvolution
-**Apply Deconvolution** runs the fitting in a separate background R process, so the app stays responsive. A dialog shows
-the progress (**Model fit k of N**, one fit per peak group, model and optimization method) and a **Cancel** button that
-stops the deconvolution. With the defaults (all four models and all four optimization methods), each peak group is
-fitted 16 times, which can take a long time for groups of 4–5 fused peaks; selecting fewer models or optimization
-methods makes it faster.
+**Apply Deconvolution** runs the fitting in a separate background R process, so the app stays responsive. Each chosen
+peak group is fitted once per model and optimization method: with the defaults (all four models and all four
+optimization methods) that is 16 fits per group, and one fit of a wide group of 4–5 fused peaks can take several
+seconds. Below the button, the **Estimated time** gives the number of fits and roughly how long they will take on this
+computer (measured on the bundled examples and scaled by a short speed test the first time the app needs the estimate).
+When the estimate is over 2 minutes, **Apply Deconvolution** first offers to **Change settings** (fewer peaks with
+**Visual Select**, or fewer models or optimization methods) or to **Run anyway**. While it runs, a dialog shows the
+progress (**Model fit k of N**) and the time left, and a **Cancel** button stops the deconvolution.
 
 If the fit of a peak group fails, a message says so (with the peaks of that group, where they are known) and suggests
-what to try: other models or optimization methods, a critical width set manually, or excluding some of these peaks with
-**Manual Peak Filtering** in tab **4. Peak Detection**. When the excluded peaks change, the deconvolution results are
-cleared, and the integration has to be applied again before a new deconvolution.
+what to try: other models or optimization methods, or a critical width set manually.
+
+Peaks excluded with **Manual Peak Filtering** in tab **4. Peak Detection** are left out of the results. A group with
+other peaks is still modelled with all its peaks, so the other peaks keep the models found with all peaks (excluding a
+neighbour in a group of unresolved peaks does not change their areas); the excluded peaks are then removed from the table
+and from the plot of the individual models. A group whose peaks are all excluded is not modelled. When the excluded peaks change, the deconvolution results are cleared, and the integration has to be
+applied again before a new deconvolution.
 
 ---
 

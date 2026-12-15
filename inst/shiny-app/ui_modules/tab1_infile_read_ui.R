@@ -104,6 +104,10 @@ csvInputPanelUI <- function(ns, config, i18n) {
           uiOutput(ns("timeColumn_ui"))
         ),
         div(
+          id = ns("csvTimeUnit_div"),
+          uiOutput(ns("csvTimeUnit_ui"))
+        ),
+        div(
           id = ns("intensityColumn_div"),
           uiOutput(ns("intensityColumn_ui"))
         ),

@@ -36,6 +36,11 @@
       "ru": "Площадь Пика"
     },
     {
+      "en": "Peak Height",
+      "tr": "Pik Yüksekliği",
+      "ru": "Высота пика"
+    },
+    {
       "en": "Peak Integration Type",
       "tr": "Pik Entegrasyon Türü",
       "ru": "Тип интеграции пика"

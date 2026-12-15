@@ -29,7 +29,10 @@ Baz çizgisi düzeltmesi, **Seçilmemiş** (varsayılan) seçilerek tamamen atla
 Bu adımı çalıştırmak için **Temel Çizgiyi Hesapla** düğmesine (**Seçilmemiş** seçiliyse **Atla** düğmesine) tıklayın;
 düğme her iki sekmede de bulunur. Ardından grafikte **Orijinal Sinyal**, **Baz Çizgisi** ve **Düzeltilmiş Sinyal**
 (orijinal sinyal eksi baz çizgisi) gösterilir ve **Yumuşatma** sekmesinin (3. sekme) kilidi açılır. Yeniden hesaplamak
-için ayarları değiştirip düğmeye tekrar tıklayın.
+için ayarları değiştirip düğmeye tekrar tıklayın. Pik algılama (4. sekme), burada hesaplanan baz çizgisi düzeltmesini
+hesaplandığı ayarlarla (**Negatifleri Kaldır** dahil) kullanır; sonradan değiştirilen bir ayar ancak baz çizgisi yeniden
+hesaplandığında etkili olur. Farklı bir baz çizgisi hesaplamak yumuşatma, pik algılama ve sonraki sekmelerin sonuçlarını
+siler; bu adımların yeniden çalıştırılması gerekir.
 <br></br>
 #### Gelişmiş seçenekler
 
@@ -38,8 +41,8 @@ ve yönteme özgü seçenekler içerir (varsayılan değerler parantez içindedi
 
 1. **ALS** seçenekleri, üs olarak girilen yumuşatma gücünü (**Lambda**, 6) içerir: kullanılan ikinci türev cezası
 10<sup>Lambda</sup> olduğundan, daha yüksek değerler daha sert ve daha düzgün bir baz çizgisi verir (aralık 0-12). Diğer
-seçenekler pozitif artıkların ağırlığı (**p**, 0,001; aralık 0,001-0,999; negatif pikler için 0,999'a yakın değerler
-kullanın), yakınsamaya ulaşmak için gereken hata toleransı (**Hassasiyet**, 1e-8; aralık 1e-12 ile 1 arası) ve maksimum
+seçenekler pozitif artıkların ağırlığı (**p**, 0,001; aralık 0,001-0,999; LCQC negatif pikleri
+algılamaz, bkz. Pik Tespiti yardımı), yakınsamaya ulaşmak için gereken hata toleransı (**Hassasiyet**, 1e-8; aralık 1e-12 ile 1 arası) ve maksimum
 yineleme sayısıdır (**Maksimum Yineleme**, 50; aralık 1-10000).
 
 2. **Chang Yöntemi** seçenekleri, baz çizgisinin gürültü bileşenine göre konumunu (**Eşik**, 0,5; aralık 0-1: 0,5 baz
@@ -63,7 +66,7 @@ Tüm yöntemler ayrıca düzeltilmiş sinyalden negatif değerlerin kaldırılma
 açık) seçeneğini içerir: hesaplanan baz çizgisinin orijinal sinyalin üstünde kaldığı her yerde baz çizgisi sinyale
 indirilir; böylece baz çizgisi hiçbir zaman orijinal sinyali aşmaz ve düzeltilmiş sinyal hiçbir zaman negatif olmaz.
 
-Her değer siz yazarken kontrol edilir: aralığı dışındaki bir değer işaretlenir ve düzeltilene kadar **Temel Çizgiyi
+Her değer siz yazarken kontrol edilir: aralığı dışındaki bir değer veya boş bir kutu işaretlenir ve düzeltilene kadar **Temel Çizgiyi
 Hesapla** düğmesi devre dışı kalır.
 
 ---

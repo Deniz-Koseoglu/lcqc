@@ -17,16 +17,19 @@ chrom_sepf(
 
 \item{peaks1, peaks2}{Either \code{"all"} (default) or \code{numeric} vectors of \strong{start} and \strong{end} peaks for which to calculate
 separation factors. Each element of \code{peaks1} therefore corresponds to the same element of \code{peaks2}. When set to \code{"all"},
-separation factors are calculated for pairs of successive peaks (e.g. 1:2, 2:3 etc.).}
+separation factors are calculated for pairs of successive peaks (e.g. 1:2, 2:3 etc.). Each pair gives one row of results,
+in the order given (a pair given twice, also once reversed, gives two rows).}
 
 \item{ks}{Used to configure retention factor calculations via \code{\link{chrom_retf}}. Usually a \code{vector} of length 2 specifying
 the \code{character} mode of calculating retention factors (one of \code{"peak"} or \code{"manual"}) and an accompanying
 \code{numeric} value as a parameter. When in \code{"peak"} mode, the accompanying value is the index of a peak
 present in \code{input} data whose retention time is used as dead time \emph{t0} to calculate retention factors from.
-When mode is \code{"manual"}, the accompanying value must simply be the dead time itself (in minutes), e.g. \code{c(0.25, "manual")}.
+When mode is \code{"manual"}, the accompanying value must simply be the dead time itself (in minutes, greater than zero), e.g. \code{c(0.25, "manual")}.
 Defaults to \code{c(1, "peak")}. Alternatively, retention factors may be provided as a \code{numeric} vector with one value for each
-unique peak in \code{peaks1} and \code{peaks2} (in the order of \code{unique(c(peaks1, peaks2))}), in which case \code{\link{chrom_retf}} is not called.
-Pairs whose first peak elutes at or before the dead time are left out.}
+unique peak in \code{peaks1} and \code{peaks2} (in the order of \code{unique(c(peaks1, peaks2))}), in which case \code{\link{chrom_retf}} is not called
+(and the returned \code{t0} is \code{NA}).
+Pairs with a peak that elutes at or before the dead time (or that is the dead-time peak itself) are left out; with the dead time taken
+from a peak, a single pair of later peaks is enough. Each pair gets the retention factors of its own two peaks, in any order of the pairs.}
 
 \item{crit_w}{The critical width parameter to use for baseline calculation via FastChrom (\code{\link{fastchrom_bline}}).
 Defaults to \code{"auto"} or can be set manually as a \code{numeric} (usually equal to the minimum peak width at half height).}

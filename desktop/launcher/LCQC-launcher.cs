@@ -16,7 +16,8 @@
 //      Chrome, else the default browser, with a small start-up window and a tray icon (AppHost.cs);
 //   4. lifetime: closing the window quits - the launcher asks R to stop (/__lcqc/quit), and stops the whole R
 //      process tree if R does not exit in time. In browser mode R stops by itself when the
-//      last browser window has been closed, and the launcher follows.
+//      last browser window has been closed, and the launcher follows. R runs in a job object that ends with the
+//      launcher, so R never outlives a launcher ended in Task Manager (or crashed).
 //
 // Command-line switches (for testing/support):
 //   --smoke-test   start R hidden, load the app in the same kind of window users get (an off-screen WebView2 window,
@@ -41,8 +42,11 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -74,8 +78,12 @@ namespace LcqcDesktop
         // Set by AppHost; called on R's output-reader / exit threads (the host marshals to its UI thread).
         internal static volatile Action<string> SessionErrorHandler;
         internal static volatile Action RExitedHandler;
+        internal static volatile Action<int, bool> SessionCountHandler;   // (open sessions now, true = one opened)
+        static volatile int openSessions;
 
         internal static bool Quitting { get { return quitting; } }
+        // App pages connected to R right now (from R's "Session opened/closed (<n> open)." lines).
+        internal static int OpenSessions { get { return openSessions; } }
         internal static void SetQuitting() { quitting = true; }
 
         [STAThread]
@@ -186,7 +194,8 @@ namespace LcqcDesktop
                     OpenUi(pi.Port, pi.Token);
                     return 0;
                 }
-                // App window (also while it is starting) / browser-mode start-up window: ask it to come forward.
+                // App window (also while it is starting), browser-mode start-up window, or the final error message
+                // of an instance about to exit: ask it to come forward.
                 if (SignalPrimary(pi)) return 0;
 
                 // No answer: the running instance is shutting down (it stops listening first). Wait to take over.
@@ -196,7 +205,7 @@ namespace LcqcDesktop
             // Close our handle first: an open handle keeps the mutex alive, so later launches would believe an
             // instance is still running (and the installer would wait for one) for as long as this box is shown.
             CloseMutex(ref mutex);
-            MessageBox.Show(Tr.T("LCQC is closing. Please try again in a few seconds."),
+            MessageBox.Show(Tr.T("LCQC is already running and may be showing a message. Look for LCQC on the taskbar, or try again in a few seconds."),
                             "LCQC", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 0;
         }
@@ -377,6 +386,7 @@ namespace LcqcDesktop
             {
                 w.WebViewFailed += delegate(string reason) { Log("SMOKE FAIL: WebView2 could not be initialised (" + reason + ")."); abort.Set(); };
                 w.PageFailed += delegate(bool browser) { Log("SMOKE FAIL: the WebView2 " + (browser ? "browser" : "page") + " process failed."); abort.Set(); };
+                w.PageUnresponsive += delegate { Log("SMOKE FAIL: the app page stopped responding."); abort.Set(); };
                 w.Shown += delegate
                 {
                     Thread t = new Thread(delegate()
@@ -522,7 +532,16 @@ namespace LcqcDesktop
             logFile = NewLogName("-selftest");
             log = new StreamWriter(logFile, false, new UTF8Encoding(false));
             log.AutoFlush = true;
+            // The same clear messages as a normal start (zip not extracted, folder path too long, files missing).
+            string problem = CheckInstallLocation();
+            if (problem != null)
+            {
+                Log("Cannot run the self-test: " + problem);
+                if (!quiet) MessageBox.Show(problem, Tr.T("LCQC self-test"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return 1;
+            }
             int code = 1;
+            string why = null;   // what went wrong, for the dialog when R printed no check line at all
             try
             {
                 string script = Path.Combine(installDir, "app", "selftest.R");
@@ -549,6 +568,7 @@ namespace LcqcDesktop
                             p.ErrorDataReceived += delegate(object s, DataReceivedEventArgs e) { OnRLine(e.Data); };
                             p.Start();
                             rProc = p;
+                            AddToJob(p);
                             p.BeginOutputReadLine();
                             p.BeginErrorReadLine();
                         }
@@ -559,11 +579,25 @@ namespace LcqcDesktop
                 if (quiet) run();
                 else WithSplash(Tr.T("Running the self-test\u2026 (this can take a minute or two)"), run);
                 if (quitting) { Log("Self-test cancelled by the user."); KillR(); return 2; }
-                if (startError != null) Log("Self-test could not run: " + startError);
-                else if (!finished) { Log("Self-test timed out."); KillR(); }
-                else { p.WaitForExit(); code = p.ExitCode; }
+                if (startError != null)
+                {
+                    Log("Self-test could not run: " + startError);
+                    why = Tr.F("The R engine could not be started:\n{0}", startError.Message);
+                }
+                else if (!finished) { Log("Self-test timed out."); KillR(); why = Tr.T("The self-test did not finish in time."); }
+                else
+                {
+                    p.WaitForExit();
+                    code = p.ExitCode;
+                    // R's own last words (e.g. "Fatal error: ...") are at the end of the log.
+                    if (code != 0)
+                    {
+                        string tail = LogTail(6);
+                        why = Tr.F("The R engine stopped (exit code {0}).", code) + (tail.Length > 0 ? "\n\n" + Tr.F("Last lines of the log:\n\n{0}", tail) : "");
+                    }
+                }
             }
-            catch (Exception ex) { Log("Self-test could not run: " + ex); }
+            catch (Exception ex) { Log("Self-test could not run: " + ex); why = Tr.F("The self-test could not run:\n\n{0}", ex.Message); }
 
             Log("Self-test exit code " + code);
             if (!quiet)
@@ -582,6 +616,8 @@ namespace LcqcDesktop
                     }
                 }
                 catch { }
+                // No check line: R did not start or stopped before the first check. Say why instead of an empty list.
+                if (code != 0 && sb.ToString().Trim().Length == 0 && why != null) sb.AppendLine(why);
                 MessageBox.Show((code == 0 ? Tr.T("All checks passed.") : Tr.T("Some checks FAILED.")) + "\n\n" + sb.ToString() +
                                 "\n" + Tr.F("Log file:\n{0}", logFile),
                                 Tr.T("LCQC self-test"), MessageBoxButtons.OK, code == 0 ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
@@ -615,6 +651,12 @@ namespace LcqcDesktop
                 // Form.Close() from code also reports CloseReason.UserClosing, so use our own flag:
                 // any close that the worker did not initiate is the user cancelling.
                 splash.FormClosing += delegate(object s, FormClosingEventArgs e) { if (!done) quitting = true; };
+                splash.SessionEnding += delegate
+                {
+                    quitting = true;
+                    Log("Windows is ending the session; stopping R.");
+                    KillR();
+                };
                 Application.Run(splash);
             }
             return !quitting;
@@ -654,6 +696,75 @@ namespace LcqcDesktop
             // (If the window later falls back to the browser, R keeps this longer grace: it then stops 10 minutes after
             // the last tab closed, or at once through the tray's Quit.)
             if (uiMode == "webview") env["LCQC_IDLE_GRACE"] = "600";
+            string rTemp = SpaceFreeTempDir(env);
+            if (rTemp != null) env["TMPDIR"] = rTemp;
+        }
+
+        // R refuses to start when the path of its temporary folder contains a space ("'R_TempDir' contains space").
+        // It first tries the folder's 8.3 short name, but some PCs (often managed ones) keep no short names, and a
+        // user name with a space then puts a space into %TEMP%. In that case R gets a folder without spaces that
+        // the user can write (created if needed). Null when R's own choice is fine.
+        static string SpaceFreeTempDir(System.Collections.Specialized.StringDictionary env)
+        {
+            string cur = null;
+            foreach (string k in new string[] { "TMPDIR", "TMP", "TEMP" })   // R's order: the first existing folder
+            {
+                string v = env.ContainsKey(k) ? env[k] : null;
+                if (!string.IsNullOrEmpty(v) && Directory.Exists(v)) { cur = v; break; }
+            }
+            if (cur == null || !HasSpace(cur)) return null;
+            string sp = Native.ShortPath(cur);
+            if (sp != null && !HasSpace(sp)) return null;   // R finds this short form by itself
+            Log("The temporary folder's path contains a space and has no short form without one: " + cur);
+            string sid = "user";
+            try { sid = WindowsIdentity.GetCurrent().User.Value; } catch { }
+            // 1. In LCQC's data folder (fine unless the user profile path itself has a space);
+            // 2. a folder of this user's own under ProgramData (C:\ProgramData has no space), readable by this user only.
+            string[] cands = { Path.Combine(dataDir, "tmp"),
+                               Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "LCQC", "tmp", sid) };
+            for (int i = 0; i < cands.Length; i++)
+            {
+                try
+                {
+                    string c = cands[i];
+                    if (!Directory.Exists(c))
+                    {
+                        if (i == 0) Directory.CreateDirectory(c);
+                        else CreatePrivateDir(c);
+                    }
+                    string s = HasSpace(c) ? Native.ShortPath(c) : c;
+                    if (s == null || HasSpace(s)) continue;
+                    string probe = Path.Combine(s, "lcqc-write-test.tmp");
+                    File.WriteAllText(probe, "ok");
+                    File.Delete(probe);
+                    Log("R's temporary files go to " + s + " instead.");
+                    return s;
+                }
+                catch (Exception ex) { Log("Cannot use " + cands[i] + " for R's temporary files: " + ex.Message); }
+            }
+            throw new Exception(Tr.F("The path of the Windows folder for temporary files contains a space, which the R calculation engine does not accept, and no folder without spaces could be created instead.\n\nTemporary folder: {0}\n\nPlease ask your IT department to set the TEMP and TMP environment variables to a folder without spaces, for example C:\\Temp.", cur));
+        }
+
+        static bool HasSpace(string s)
+        {
+            foreach (char c in s) if (char.IsWhiteSpace(c)) return true;
+            return false;
+        }
+
+        // A folder only this user (and, as in the user's own profile, SYSTEM and the administrators) can open: R's
+        // temporary files may be copies of the user's chromatograms.
+        static void CreatePrivateDir(string dir)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(dir));
+            InheritanceFlags inh = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
+            DirectorySecurity ds = new DirectorySecurity();
+            ds.SetAccessRuleProtection(true, false);
+            foreach (SecurityIdentifier who in new SecurityIdentifier[] {
+                         WindowsIdentity.GetCurrent().User,
+                         new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
+                         new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null) })
+                ds.AddAccessRule(new FileSystemAccessRule(who, FileSystemRights.FullControl, inh, PropagationFlags.None, AccessControlType.Allow));
+            Directory.CreateDirectory(dir, ds);
         }
 
         // ------------------------------------------------------------------ R process
@@ -684,10 +795,26 @@ namespace LcqcDesktop
                 p.Exited += delegate { OnRProcessExited(); };
                 p.Start();
                 rProc = p;
+                AddToJob(p);
                 p.BeginOutputReadLine();
                 p.BeginErrorReadLine();
                 Log("R started, pid=" + p.Id);
             }
+        }
+
+        // R and everything it starts (the deconvolution worker, ...) run in a job object that ends with the
+        // launcher: ending LCQC.exe in Task Manager, or a crash, never leaves R running and locking the program
+        // folder. Rscript.exe runs R in its own process and starts children only later, so they all join the job.
+        static IntPtr rJob;
+
+        static void AddToJob(Process p)
+        {
+            try
+            {
+                if (rJob == IntPtr.Zero) rJob = Native.CreateKillOnCloseJob();
+                Native.AssignToJob(rJob, p.Handle);
+            }
+            catch (Exception ex) { Log("Could not tie R to the launcher's lifetime (job object): " + ex.Message); }
         }
 
         static void OnRProcessExited()
@@ -726,9 +853,19 @@ namespace LcqcDesktop
                 return;
             }
             if (line.IndexOf(ReadyMarker, StringComparison.Ordinal) >= 0) readyEvent.Set();
-            if (line.IndexOf("Session opened", StringComparison.Ordinal) >= 0) sessionOpened.Set();
+            bool opened = line.IndexOf("Session opened", StringComparison.Ordinal) >= 0;
+            if (opened) sessionOpened.Set();
             if (line.IndexOf("Session closed", StringComparison.Ordinal) >= 0) sessionClosed.Set();
             if (line.IndexOf("Rejected a session", StringComparison.Ordinal) >= 0) { sessionRejected.Set(); sessionClosed.Set(); }
+            // "Session opened/closed (<n> open)." keeps count of the app pages connected to R.
+            Match m = Regex.Match(line, @"^Session (opened|closed) \((\d+) open\)");
+            int n;
+            if (m.Success && int.TryParse(m.Groups[2].Value, out n))
+            {
+                openSessions = n;
+                Action<int, bool> h = SessionCountHandler;
+                if (h != null) { try { h(n, opened); } catch (Exception ex) { Log("SessionCount handler: " + ex.Message); } }
+            }
         }
 
         // Waits for LCQC_READY, then confirms with one request. status (may be null) gets the start-up message
@@ -832,11 +969,16 @@ namespace LcqcDesktop
                 {
                     if (!p.HasExited)
                     {
-                        // /T kills the whole tree: R and any child processes it started.
-                        ProcessStartInfo k = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "taskkill.exe"),
-                                                                  "/PID " + p.Id + " /T /F");
-                        k.UseShellExecute = false; k.CreateNoWindow = true;
-                        using (Process kp = Process.Start(k)) { kp.WaitForExit(15000); }
+                        // The job holds R and every process it started: ending it stops them all at once. Without
+                        // one, taskkill /T stops the whole process tree.
+                        if (Native.TerminateJob(rJob)) p.WaitForExit(5000);
+                        else
+                        {
+                            ProcessStartInfo k = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "taskkill.exe"),
+                                                                      "/PID " + p.Id + " /T /F");
+                            k.UseShellExecute = false; k.CreateNoWindow = true;
+                            using (Process kp = Process.Start(k)) { kp.WaitForExit(15000); }
+                        }
                         if (!p.HasExited) p.Kill();
                         Log("R process tree stopped.");
                     }
@@ -1028,6 +1170,9 @@ namespace LcqcDesktop
             log = new StreamWriter(logFile, false, new UTF8Encoding(false));
             log.AutoFlush = true;
             Log("LCQC launcher " + BuildInfo.Version + " (" + BuildInfo.Commit + ") started. installDir=" + installDir + ", language=" + Tr.Lang);
+            // R uses UTF-8 only from Windows 10 version 1903 (build 18362) on; older builds run it in the ANSI code page.
+            Version os = Environment.OSVersion.Version;
+            Log("Windows " + os + (os.Major == 10 && os.Build < 18362 ? " (older than Windows 10 version 1903: R does not use UTF-8 here)" : "") + ".");
         }
 
         static void CloseLog()
@@ -1125,5 +1270,21 @@ namespace LcqcDesktop
         }
 
         public void SetStatus(string s) { status.Text = s; }
+
+        public event Action SessionEnding;   // Windows is really ending the session (WM_ENDSESSION, wParam TRUE)
+
+        protected override void WndProc(ref Message m)
+        {
+            // As in AppWindow: say yes to WM_QUERYENDSESSION but change nothing (another program may still cancel the
+            // shutdown; not passed on, as WinForms would close the form); act only on WM_ENDSESSION with wParam TRUE.
+            if (m.Msg == Native.WM_QUERYENDSESSION) { m.Result = (IntPtr)1; return; }
+            if (m.Msg == Native.WM_ENDSESSION)
+            {
+                if (m.WParam != IntPtr.Zero && SessionEnding != null) SessionEnding();
+                m.Result = IntPtr.Zero;
+                return;
+            }
+            base.WndProc(ref m);
+        }
     }
 }
