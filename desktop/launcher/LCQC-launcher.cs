@@ -696,6 +696,22 @@ namespace LcqcDesktop
             // (If the window later falls back to the browser, R keeps this longer grace: it then stops 10 minutes after
             // the last tab closed, or at once through the tray's Quit.)
             if (uiMode == "webview") env["LCQC_IDLE_GRACE"] = "600";
+            // R garbles a home folder with non-ASCII letters (user "Türker" -> "T rker"), so give R the 8.3 short form.
+            // PCs without short names keep the long path; the app then leaves the Home root out (lcqc_home in helper.R).
+            try
+            {
+                string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                bool ascii = true;
+                foreach (char ch in docs) if (ch > 127) { ascii = false; break; }
+                if (!ascii && Directory.Exists(docs))
+                {
+                    string sd = Native.ShortPath(docs);
+                    bool sdAscii = sd != null;
+                    if (sdAscii) foreach (char ch in sd) if (ch > 127) { sdAscii = false; break; }
+                    if (sdAscii) { env["R_USER"] = sd; env["HOME"] = sd; Log("R_USER=" + sd + " (home path is not ASCII)."); }
+                }
+            }
+            catch (Exception ex) { Log("Cannot shorten the home path: " + ex.Message); }
             string rTemp = SpaceFreeTempDir(env);
             if (rTemp != null) env["TMPDIR"] = rTemp;
         }

@@ -148,7 +148,7 @@ config <- tryCatch(
 
 # Set default export path to user's home directory for cross-platform compatibility
 if (!is.null(config)) {
-  config$rpr$expath <- normalizePath("~")
+  config$rpr$expath <- as.vector(lcqc_home())
 }
 
 # Shiny's reactive log (reactlog) records every reactive event of a session in memory: a few MB more for each
@@ -549,7 +549,7 @@ server <- function(input, output, session) {
   observeEvent(input$show_about, {
     pkg_version <- tryCatch(
       as.character(utils::packageVersion("lcqc")),
-      error = function(e) "1.1.0"
+      error = function(e) "1.1.1"
     )
     showModal(modalDialog(
       title = tags$div(

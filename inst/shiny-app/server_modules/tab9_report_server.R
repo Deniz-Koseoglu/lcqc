@@ -763,7 +763,7 @@ report_server <- function(id, sync, config, i18n) {
     outputOptions(output, "expath_ui", suspendWhenHidden = FALSE)
 
     #Continue processing
-    volumes <- c(Home = normalizePath("~"), lcqc_get_volumes())
+    volumes <- lcqc_roots()
 
     shinyDirChoose(input, "browse_expath", roots = volumes, session = session)
 
@@ -774,7 +774,7 @@ report_server <- function(id, sync, config, i18n) {
 
     # Reset export directory to the home folder
     observeEvent(input$reset_expath, {
-      updateTextInput(session, "expath", value = normalizePath("~"))
+      updateTextInput(session, "expath", value = as.vector(lcqc_home()))
     })
 
 
@@ -1046,7 +1046,7 @@ report_server <- function(id, sync, config, i18n) {
       # home folder: the app runs in the program folder, where a report would be
       # deleted by the next update or uninstall. The full path is shown in the box.
       if (!grepl("^([A-Za-z]:|[/\\\\~])", current_expath)) {
-        current_expath <- file.path(normalizePath("~", winslash = "/"), current_expath)
+        current_expath <- file.path(as.vector(lcqc_home("/")), current_expath)
       }
       current_expath <- normalizePath(current_expath, winslash = "/", mustWork = FALSE)
       if (!identical(current_expath, input$expath)) updateTextInput(session, "expath", value = current_expath)

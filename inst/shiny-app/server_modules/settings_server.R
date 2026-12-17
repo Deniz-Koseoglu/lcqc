@@ -647,7 +647,7 @@ update_rpr_inputs <- function(session, config, i18n) {
     # an empty report folder (as in the defaults) is the home folder, as at
     # start-up (a file without the entry leaves the folder as it is)
     expath <- config$rpr$expath
-    if (!is.null(expath) && (!is.character(expath) || length(expath) != 1 || !nzchar(trimws(expath)))) expath <- normalizePath("~")
+    if (!is.null(expath) && (!is.character(expath) || length(expath) != 1 || !nzchar(trimws(expath)))) expath <- as.vector(lcqc_home())
     updateTextInput(session, "rep-expath", value = expath)
   }, error = function(e) {
     warning(paste("Error updating rpr inputs:", e$message))

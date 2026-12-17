@@ -36,7 +36,7 @@ export_modal_ui <- function(id,i18n) {
               choices = c("PNG" = "png", "PDF" = "pdf"),
               selected = "png"
             ),
-            textInput(ns("export_path"), i18n$t("Export Directory"), value = normalizePath("~")),
+            textInput(ns("export_path"), i18n$t("Export Directory"), value = as.vector(lcqc_home())),
             tags$div(
               style = "display: flex; gap: 8px; align-items: center;",
               shinyDirButton(

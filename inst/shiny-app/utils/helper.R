@@ -498,6 +498,29 @@ generate_filename_with_timestamp <- function(base_name) {
   paste0(base_name, "_", format(Sys.time(), "%Y-%m-%d_%H-%M-%S"))
 }
 
+# The user's home folder, never fatal. R garbles a home path with non-ASCII letters on some Windows PCs
+# (user "Türker Ayan" -> "C:\Users\T rker Ayan\Documents"), and dir.exists()/normalizePath() on it then throw
+# "file name conversion problem -- name too long?", which closed every session in simdisR 0.1.1. Each candidate
+# is checked in its own tryCatch; the first usable one wins, tempdir() as the last resort (R made that one work).
+# attr(, "home") is FALSE when the result is not the real home folder (the Home picker root is then left out).
+lcqc_home <- function(winslash = "\\") {
+  safe <- function(p) tryCatch({
+    if (is.character(p) && length(p) == 1 && !is.na(p) && nzchar(p) && dir.exists(p))
+      suppressWarnings(normalizePath(p, winslash = winslash, mustWork = FALSE)) else NA_character_
+  }, error = function(e) NA_character_)
+  h <- safe(tryCatch(path.expand("~"), error = function(e) NA_character_))
+  if (!is.na(h)) return(structure(h, home = TRUE))
+  h <- safe(Sys.getenv("USERPROFILE"))
+  if (!is.na(h)) return(structure(h, home = TRUE))
+  structure(normalizePath(tempdir(), winslash = winslash, mustWork = FALSE), home = FALSE)
+}
+
+# shinyFiles directory-picker roots: the home folder (only when R can use it) plus the local drives.
+lcqc_roots <- function() {
+  h <- lcqc_home()
+  if (isTRUE(attr(h, "home"))) c(Home = as.vector(h), lcqc_get_volumes()) else lcqc_get_volumes()
+}
+
 # Hang-proof replacement for shinyFiles::getVolumes()() — builds the shinyFiles directory-picker roots
 # WITHOUT letting a slow drive stall app startup. Every stock enumeration method BLOCKS on this machine:
 # shinyFiles shells out to `wmic logicaldisk get VolumeName`, and probing letters via dir.exists() or asking

@@ -2,11 +2,11 @@ export_server <- function(id, sync, export_button_input, i18n) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
-    current_expath <- reactiveVal(normalizePath("~")) # Initialize reactive value for export path (home folder, never the app folder)
+    current_expath <- reactiveVal(as.vector(lcqc_home())) # Initialize reactive value for export path (home folder, never the app folder)
     restoring_path <- reactiveVal(FALSE)   # Flag to prevent overwriting during restore
 
     # Handle directory selection for export path
-    volumes <- c(Home = normalizePath("~"), lcqc_get_volumes())
+    volumes <- lcqc_roots()
     shinyDirChoose(input, "browse_export_path", roots = volumes, session = session)
 
     observeEvent(input$browse_export_path, {
@@ -30,7 +30,7 @@ export_server <- function(id, sync, export_button_input, i18n) {
 
     # Reset export path to the home folder
     observeEvent(input$reset_export_path, {
-      wd <- normalizePath("~")
+      wd <- as.vector(lcqc_home())
       current_expath(wd)
       updateTextInput(session, "export_path", value = wd)
     }, ignoreInit = TRUE)
@@ -39,7 +39,7 @@ export_server <- function(id, sync, export_button_input, i18n) {
     observe({
       # Normalize paths for comparison (handles trailing slashes, etc.)
       current_path <- normalizePath(current_expath(), winslash = "/", mustWork = FALSE)
-      working_dir <- normalizePath("~", winslash = "/", mustWork = FALSE)
+      working_dir <- as.vector(lcqc_home("/"))
       is_at_wd <- identical(current_path, working_dir)
       shinyjs::toggleState("reset_export_path", condition = !is_at_wd)
     })
@@ -56,7 +56,7 @@ export_server <- function(id, sync, export_button_input, i18n) {
         # Update Reset button state after path is restored
         shinyjs::delay(50, {
           current_path <- normalizePath(current_expath(), winslash = "/", mustWork = FALSE)
-          working_dir <- normalizePath("~", winslash = "/", mustWork = FALSE)
+          working_dir <- as.vector(lcqc_home("/"))
           is_at_wd <- identical(current_path, working_dir)
           shinyjs::toggleState("reset_export_path", condition = !is_at_wd)
         })

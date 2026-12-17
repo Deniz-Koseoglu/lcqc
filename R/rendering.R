@@ -231,9 +231,13 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
       roots <- tolower(normalizePath(roots[nzchar(roots)], winslash = "/", mustWork = FALSE))
       any(p == roots | startsWith(p, paste0(roots, "/")))
     }
-    if(under(getwd(), c(R.home(), system.file("shiny-app", package = "lcqc")))) expath <- file.path(normalizePath("~", winslash = "/"), expath)
+    if(under(getwd(), c(R.home(), system.file("shiny-app", package = "lcqc")))) {
+      # a home folder R garbled (non-ASCII user name) must not end the call here: the dir.exists() check below reports it
+      home <- tryCatch(normalizePath("~", winslash = "/"), error = function(e) NA_character_)
+      if(!is.na(home)) expath <- file.path(home, expath)
+    }
   }
-  if(!dir.exists(expath)) stop("The export directory ('expath') does not exist!")
+  if(!isTRUE(tryCatch(dir.exists(expath), error = function(e) FALSE))) stop("The export directory ('expath') does not exist!")
   expath <- normalizePath(expath, winslash = "/")
   if(any(tpars["tform"] %in% "default")) tpars["tform"] <- format(Sys.time(), "%d-%m-%Y (%H:%M:%S)")
 
