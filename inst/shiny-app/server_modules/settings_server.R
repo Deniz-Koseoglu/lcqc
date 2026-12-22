@@ -87,6 +87,47 @@ legacy_method_note <- function(config, loaded_modules, tr = function(x) x) {
         collapse = " ")
 }
 
+# Plate numbers in method files saved before LCQC 1.2.0 (and files without a
+# version): there 'USP' was the tangent-width plate number, which is now 'TAN',
+# and 'EP' the half-height plate number, which is now 'USP' (the harmonized
+# USP <621> / Ph. Eur. 2.2.46 / JP definition, which 'EP' still gives too).
+# Such a file is loaded as it worked then: in the Theoretical Plates methods and
+# in the metrics of the report, 'USP' becomes 'TAN' and 'EP' becomes 'USP'
+# (with their specifications). Returns the config with the attribute
+# 'plates_changed' naming the modules changed ('perf', 'rpr'), if any.
+plate_keys_fix <- function(config) {
+  if (!is.list(config)) return(config)
+  current <- tryCatch(isTRUE(numeric_version(as.character(unlist(config$lcqc_version))[1]) >= "1.2.0"), error = function(e) FALSE)
+  if (current) return(config)
+  changed <- character(0)
+  m <- unlist(config$perf$tplate$method$selected)
+  if (length(m) && any(m %in% c("USP", "EP"))) {
+    m <- unique(ifelse(m == "USP", "TAN", ifelse(m == "EP", "USP", m)))
+    config$perf$tplate$method$selected <- as.list(m)
+    changed <- c(changed, "perf")
+  }
+  r <- config$rpr
+  if (is.list(r) && any(c("metric_USP", "metric_EP", "spec_USP", "spec_EP") %in% names(r))) {
+    old <- r[c("metric_USP", "spec_USP", "metric_EP", "spec_EP")]
+    r[c("metric_USP", "spec_USP", "metric_EP", "spec_EP")] <- list(NULL)
+    r$metric_TAN <- old$metric_USP %||% FALSE
+    r$spec_TAN <- old$spec_USP %||% ""
+    r$metric_USP <- old$metric_EP %||% FALSE
+    r$spec_USP <- old$spec_EP %||% ""
+    config$rpr <- r
+    if (isTRUE(as.logical(unlist(old$metric_USP))[1]) || isTRUE(as.logical(unlist(old$metric_EP))[1])) changed <- c(changed, "rpr")
+  }
+  attr(config, "plates_changed") <- changed
+  config
+}
+
+# The note shown when plate methods of such a file were renamed in the modules
+# loaded; NULL when none was. tr(text) translates.
+plate_keys_note <- function(config, loaded_modules, tr = function(x) x) {
+  if (!length(intersect(attr(config, "plates_changed"), loaded_modules))) return(NULL)
+  tr("This file was saved with LCQC 1.1 or earlier, where the plate number 'USP' was the tangent method: it is loaded as 'Tangent (USP before 2022)', and the file's 'EP' as 'USP' (the harmonized half-height plate number), so the results stay as they were.")
+}
+
 # The app's default settings (config/default_settings.json); NULL when they cannot be read
 app_default_settings <- function() {
   tryCatch(jsonlite::read_json(system.file("shiny-app", "config", "default_settings.json", package = "lcqc")),
@@ -241,7 +282,8 @@ get_current_settings <- function(main_input, i18n, rt_user = NULL) {
     rej_logic = list(pre = list(selected = main_input[['peak_detect-rej_logic_pre']]),
                      post = list(selected = main_input[['peak_detect-rej_logic_post']])),
     apex_pars = list(liftoff = list(value = main_input[['peak_detect-apex_pars_liftoff']]),
-                     touchdown = list(value = main_input[['peak_detect-apex_pars_touchdown']]))
+                     touchdown = list(value = main_input[['peak_detect-apex_pars_touchdown']])),
+    sn_win = list(value = main_input[['peak_detect-sn_win']] %||% 5)
   )
 
   # integ
@@ -351,14 +393,14 @@ get_current_settings <- function(main_input, i18n, rt_user = NULL) {
     add_addmets = main_input[['rep-add_addmets']],
     add_asym = main_input[['rep-add_asym']],
     metric_USP = main_input[['rep-metric_USP']],
-    metric_EP = main_input[['rep-metric_EP']],
+    metric_TAN = main_input[['rep-metric_TAN']],
     metric_AH = main_input[['rep-metric_AH']],
     metric_S5 = main_input[['rep-metric_S5']],
     metric_EMG = main_input[['rep-metric_EMG']],
     metric_As = main_input[['rep-metric_As']],
     metric_Tf = main_input[['rep-metric_Tf']],
     spec_USP = main_input[['rep-spec_USP']],
-    spec_EP = main_input[['rep-spec_EP']],
+    spec_TAN = main_input[['rep-spec_TAN']],
     spec_AH = main_input[['rep-spec_AH']],
     spec_S5 = main_input[['rep-spec_S5']],
     spec_EMG = main_input[['rep-spec_EMG']],
@@ -496,6 +538,8 @@ update_pdet_inputs <- function(session, config, i18n) {
     updateSelectInput(session, "peak_detect-rej_logic_post", selected = config$pdet$rej_logic$post$selected)
     updateNumericInput(session, "peak_detect-apex_pars_liftoff", value = config$pdet$apex_pars$liftoff$value)
     updateNumericInput(session, "peak_detect-apex_pars_touchdown", value = config$pdet$apex_pars$touchdown$value)
+    # (files saved before LCQC 1.2.0 have no noise window: the default, 5)
+    updateNumericInput(session, "peak_detect-sn_win", value = coerce_num(setting_or_default(config, c("pdet", "sn_win", "value"))) %||% 5)
   }, error = function(e) {
     warning(paste("Error updating pdet inputs:", e$message))
   })
@@ -618,7 +662,7 @@ update_rpr_inputs <- function(session, config, i18n) {
     # new session, with no specification)
     defs <- app_default_settings()
     specs <- list()
-    for (m in c("USP", "EP", "AH", "S5", "EMG", "As", "Tf")) {
+    for (m in c("USP", "TAN", "AH", "S5", "EMG", "As", "Tf")) {
       specs[[m]] <- as.character(setting_or_default(config, c("rpr", paste0("spec_", m)), defs) %||% "")
       updateCheckboxInput(session, paste0("rep-metric_", m), value = isTRUE(setting_or_default(config, c("rpr", paste0("metric_", m)), defs)))
       updateTextInput(session, paste0("rep-spec_", m), value = specs[[m]])
@@ -956,9 +1000,9 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
         # (a file of LCQC 1.0.0 or earlier is loaded as it worked then; an
         # analysis holds the method it was made with)
         imported_config <- if (is_analysis) {
-          lcqc_analysis_read(filepath)$content$settings
+          plate_keys_fix(lcqc_analysis_read(filepath)$content$settings)
         } else {
-          legacy_method_fix(jsonlite::read_json(filepath))
+          plate_keys_fix(legacy_method_fix(jsonlite::read_json(filepath)))
         }
 
         # Only the selected modules the file holds settings for are loaded
@@ -988,6 +1032,8 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
         # (said only when a module whose settings were changed is loaded, and
         # only for the changes in the modules loaded)
         legacy_note <- legacy_method_note(imported_config, loaded_modules, function(x) as.character(i18n$t(x)))
+        plates_note <- plate_keys_note(imported_config, loaded_modules, function(x) as.character(i18n$t(x)))
+        if (!is.null(plates_note)) legacy_note <- paste(c(legacy_note, plates_note), collapse = " ")
         legacy <- !is.null(legacy_note)
         if (legacy) import_message <- paste0(import_message, ". ", legacy_note)
 

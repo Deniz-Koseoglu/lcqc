@@ -8,14 +8,14 @@ is also implemented for **baseline-resolved** peaks.
 The **Basic** tab presents the user with a choice of **Modelling Method** (one or more of the methods below, or
 **All Available**), including:
 
-**Asymmetry Factor $A_s$**
+**Asymmetry Factor $A_s$ (10%)**
 : Calculated as the ratio between peak half-widths at 10% peak height on the **trailing** ($B_{10}$) and **leading** 
 ($A_{10}$) edges of the peak. Thus, values **greater than 1** indicate tailing, values less than one indicate fronting,
 and a value of exactly 1 is characteristic of a perfectly symmetrical peak.
 
 $$ A_s = B_{10}/A_{10} $$
 
-**USP Tailing Factor $T_f$**
+**Symmetry (Tailing) Factor $T_f$ (5%)**: the symmetry factor of USP <621> and Ph. Eur. 2.2.46 (which call it $A_S$)
 : Another common metric which uses half-widths at **5% peak height** (i.e. the peak width at 5% height, $W_{0.05} = A_5+B_5$,
 divided by twice the leading half-width).
 

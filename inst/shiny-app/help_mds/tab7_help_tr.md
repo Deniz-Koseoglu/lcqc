@@ -4,12 +4,12 @@ Kromatografik veriler için Birleşik Devletler Farmakopesi (USP)/Avrupa Farmako
 
 **Temel** sekmesi, kullanıcıya aşağıdakileri içeren bir **Modelleme Yöntemi** seçimi sunar (aşağıdaki yöntemlerden biri veya birkaçı ya da **Tüm yöntemler**):
 
-**Asimetri Faktörü $A_s$**
+**Asimetri Faktörü $A_s$ (%10)**
 : Pikin **arka** ($B_{10}$) ve **ön** ($A_{10}$) kenarlarında %10 pik yüksekliğindeki yarı genişliklerin oranı olarak hesaplanır. Bu nedenle, **1'den büyük** değerler kuyruklanmayı (tailing), 1'den küçük değerler önden yayılmayı (fronting) gösterir; tam olarak 1 olan bir değer ise mükemmel simetrik bir pikin özelliğidir.
 
 $$ A_s = B_{10}/A_{10} $$
 
-**USP Kuyruklama Faktörü $T_f$**
+**Simetri (Kuyruklama) Faktörü $T_f$ (%5)**: USP <621> ve Ph. Eur. 2.2.46'nın simetri faktörü (orada $A_S$ olarak gösterilir)
 : **%5 pik yüksekliğindeki** yarı genişlikleri kullanan başka bir yaygın metriktir (yani %5 yükseklikteki pik genişliği $W_{0.05} = A_5+B_5$, ön yarı genişliğin iki katına bölünür).
 
 $$ T_f = \frac{(A_5+B_5)}{2A_5} $$

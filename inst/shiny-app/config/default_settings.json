@@ -115,7 +115,8 @@
     "apex_pars": {
       "liftoff": { "value": 0 },
       "touchdown": { "value": 0.1 }
-    }
+    },
+    "sn_win": { "value": 5 }
   },
 
   "integ": {
@@ -177,7 +178,7 @@
       "crit_w_sepf": { "value": 5 }
     },
     "tplate": {
-      "method": { "selected": ["USP", "EP", "S5", "AH", "EMG"] },
+      "method": { "selected": ["USP", "TAN", "S5", "AH", "EMG"] },
       "len": { "value": 120 },
       "dp": { "value": 5 },
       "show_widths": { "value": false },
@@ -216,14 +217,14 @@
     "add_addmets":false,
     "add_asym":false,
     "metric_USP":true,
-    "metric_EP":false,
+    "metric_TAN":false,
     "metric_AH":false,
     "metric_S5":false,
     "metric_EMG":false,
     "metric_As":false,
     "metric_Tf":false,
     "spec_USP":"",
-    "spec_EP":"",
+    "spec_TAN":"",
     "spec_AH":"",
     "spec_S5":"",
     "spec_EMG":"",

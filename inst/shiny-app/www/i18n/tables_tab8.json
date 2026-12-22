@@ -344,6 +344,26 @@
       "en": "E (USP)",
       "ru": "E (USP)",
       "tr": "E (USP)"
+    },
+    {
+      "en": "N (tangent)",
+      "ru": "N (по касат.)",
+      "tr": "N (teğet)"
+    },
+    {
+      "en": "HETP (tangent)",
+      "ru": "HETP (по касат.)",
+      "tr": "HETP (teğet)"
+    },
+    {
+      "en": "h (tangent)",
+      "ru": "h (по касат.)",
+      "tr": "h (teğet)"
+    },
+    {
+      "en": "E (tangent)",
+      "ru": "E (по касат.)",
+      "tr": "E (teğet)"
     }
   ]
 }

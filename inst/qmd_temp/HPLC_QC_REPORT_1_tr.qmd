@@ -113,7 +113,7 @@ library(knitr)
 spec_label <- "Spesifikasyon"
 page_text_width <- 7.32    #A4 (210 mm) less the margins of 12 mm on each side
 gap_fraction <- 0.02       #gap between the two tables side by side
-plate_mets <- c("USP", "EP", "AH", "S5", "EMG")
+plate_mets <- c("USP", "TAN", "EP", "AH", "S5", "EMG")
 fmt_met <- function(x, m) vapply(x, function(y) if (is.na(y)) "" else if (m %in% plate_mets) format(round(y), big.mark = ",", scientific = FALSE, trim = TRUE) else formatC(y, format = "f", digits = 2), character(1))
 obstbl <- data.frame(c(list(as.character(mainmets[[1]])), Map(fmt_met, mainmets[-1], names(mainmets)[-1])), check.names = FALSE)
 names(obstbl) <- names(mainmets)

@@ -210,6 +210,95 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             help = input_help(i18n_r()$t("Signal-to-noise threshold below which peaks are discarded. S/N = 2H/h as in the European Pharmacopoeia and the USP: H is the peak height above the peak's baseline (see Minimum Height), so a signal offset does not inflate it, and h the peak-to-peak noise of the signal outside the peaks (see the help); the S/N column of the peak table shows the same value. A dash in that column means that the S/N ratio could not be measured: if the Peak height column shows a dash too, the top of the peak is not above its baseline, and this filter never removes the peak; otherwise the noise of the chromatogram could not be estimated, and this filter is not applied. Like all four filters, it is applied once the peak boundaries and types are known. Leave blank or at 0 to disable. Typical chromatographic cutoffs are around 3-10. Combined with the Minimum Height filter using the Height/S-N Logic dropdown."), title = i18n_r()$t("Signal/Noise")))
         })
 
+        # ---- S/N noise: window and optional blank injection ----------------
+        output$sn_win_ui <- renderUI({
+          current <- isolate(input$sn_win)
+          val <- if (!is.null(current)) current else (config$pdet$sn_win$value %||% 5)
+          numericInput(ns("sn_win"),
+            label = label_tooltip_help(
+              i18n_r()$t("Noise Window (× W½)"),
+              i18n_r()$t("Length of the noise window of the S/N ratio, in peak widths at half height"),
+              i18n_r()$t("The noise h of the S/N ratio is measured over this many peak widths at half height. USP <621> and Ph. Eur. 2.2.46 ask for at least 5 (the default)."),
+              i18n_r()$t("Noise Window (× W½)")),
+            value = val, min = 1, step = 1)
+        })
+        output$blank_file_ui <- renderUI({
+          tagList(
+            fileInput(ns("blank_file"),
+              label = label_with_tooltip(i18n_r()$t("Blank Injection (optional)"),
+                i18n_r()$t("A chromatogram of a blank injection, recorded like the sample. When given, the noise h of each peak is the peak-to-peak range of the blank over the noise window centred where the peak elutes, as USP <621> and Ph. Eur. 2.2.46 define it.")),
+              accept = c(".txt", ".lcd", ".gcd", ".qgd", ".cdf", ".csv"),
+              buttonLabel = i18n_r()$t("Browse"), placeholder = i18n_r()$t("No file selected")),
+            actionButton(ns("blank_clear"), i18n_r()$t("Remove Blank"), icon = icon("xmark"), class = "btn-default btn-sm",
+                         style = "margin-top: -10px;")
+          )
+        })
+        outputOptions(output, "sn_win_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "blank_file_ui", suspendWhenHidden = FALSE)
+
+        # The blank injection in use: list(name, file (bytes, as kept in a saved
+        # analysis), data (time and signal), channel), or NULL
+        blank_state <- reactiveVal(NULL)
+        # Its chromatogram: the channel named like the sample's (Data Import),
+        # else the sample's time and intensity columns, else the first one
+        blank_pick <- function(rd, prefer = NULL) {
+          ch <- rd$chromatogram
+          if (is.data.frame(ch)) ch <- list(Chromatogram = ch)
+          if (!is.list(ch) || !length(ch)) stop("The file holds no chromatogram.")
+          want <- prefer %||% main_input[["infile-chromatogramChoice"]]
+          cols <- c(main_input[["infile-timeColumn"]], main_input[["infile-intensityColumn"]])
+          nm <- if (length(want) == 1 && want %in% names(ch)) want else names(ch)[1]
+          d <- ch[[nm]]
+          if (length(cols) == 2 && all(nzchar(cols)) && all(cols %in% names(d))) d <- d[, cols] else d <- d[, 1:2]
+          d <- d[is.finite(suppressWarnings(as.numeric(d[[1]]))) & is.finite(suppressWarnings(as.numeric(d[[2]]))), , drop = FALSE]
+          if (nrow(d) < 10) stop("The blank injection holds fewer than 10 data points.")
+          list(data = data.frame(Time = as.numeric(d[[1]]), Signal = as.numeric(d[[2]])), channel = nm)
+        }
+        read_blank <- function(entry, prefer = NULL) {
+          f <- lcqc_file_staged(entry)
+          on.exit(unlink(f$datapath))
+          rd <- suppressMessages(suppressWarnings(read_chrom(f$datapath)))
+          c(list(name = entry$name, file = entry), blank_pick(rd, prefer))
+        }
+        observeEvent(input$blank_file, {
+          f <- input$blank_file
+          req(f)
+          b <- tryCatch(read_blank(lcqc_file_entry(list(name = f$name, type = f$type, datapath = f$datapath), "upload")),
+                        error = function(e) e)
+          if (inherits(b, "error")) {
+            showNotification(paste(i18n_r()$t("The blank injection could not be read:"), conditionMessage(b)), type = "error", duration = 8)
+            return()
+          }
+          blank_state(b)
+          showNotification(i18n_r()$t("Blank injection loaded. Apply peak detection again to use it for the S/N ratios."), type = "message", duration = 5)
+        })
+        observeEvent(input$blank_clear, {
+          if (is.null(blank_state())) return()
+          blank_state(NULL)
+          showNotification(i18n_r()$t("Blank injection removed. Apply peak detection again to measure the noise on the sample."), type = "message", duration = 5)
+        })
+        output$blank_status_ui <- renderUI({
+          b <- blank_state()
+          if (is.null(b)) {
+            return(tags$p(style = "font-size: 12px; color: #666;",
+                          i18n_r()$t("No blank injection: the noise is measured on the sample, outside its peaks.")))
+          }
+          rng <- range(b$data$Time)
+          tags$div(style = "padding: 6px; background-color: #e8f5e9; border-radius: 4px; font-size: 12px;",
+            icon("vial", style = "color: #2e7d32; margin-right: 6px;"),
+            tags$strong(b$name), " — ", b$channel, " — ",
+            sprintf("%.3f–%.3f min", rng[1], rng[2]))
+        })
+        outputOptions(output, "blank_status_ui", suspendWhenHidden = FALSE)
+        # (a saved analysis keeps the blank with its file: utils/session_state.R)
+        lcqc_state_register("peak_detect.blank",
+          get = function() { b <- isolate(blank_state()); if (is.null(b)) NULL else b[c("name", "file", "channel")] },
+          set = function(v) {
+            if (is.null(v)) { blank_state(NULL); return() }
+            b <- tryCatch(read_blank(v$file, v$channel), error = function(e) NULL)
+            blank_state(b)
+          })
+
         output$rej_ht_ui <- renderUI({
           current <- isolate(input$rej_ht)
           val <- if (!is.null(current)) current else config$pdet$rej$ht$value
@@ -949,7 +1038,9 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                     rej_logic = c(input$rej_logic_pre, input$rej_logic_post),
                     zscore_pars = zscore_pars_param,
                     plot_corr = TRUE,
-                    plotset = "make"
+                    plotset = "make",
+                    sn_win = if (isTRUE(is.finite(input$sn_win) && input$sn_win > 0)) input$sn_win else 5,
+                    blank = if (!is.null(blank_state())) blank_state()$data else NULL
                 )
 
                 params$smooth <- smoothing_temp$smooth

@@ -202,6 +202,13 @@ translate_info_line <- function(line, i18n, methods = NULL) {
 
   # "S/N ratios were calculated as 2H/h (...). The noise h of X is ... over stretches of Y points without peaks (number of stretches: Z)."
   if (grepl("^S/N ratios were calculated as 2H/h", line)) {
+    # (with a blank injection: "..., with h the peak-to-peak range of the blank injection over X widths at half height centred on each peak (USP <621>, Ph. Eur. 2.2.46).")
+    if (grepl("range of the blank injection over", line, fixed = TRUE)) {
+      win <- sub("^.*range of the blank injection over ([0-9.]+) widths.*$", "\\1", line)
+      if (grepl("does not cover the peaks", line, fixed = TRUE))
+        return(sprintf(i18n$t("S/N ratios were calculated as 2H/h (H: peak height; h: noise), with h the peak-to-peak range of the blank injection over %s widths at half height centred on each peak (USP <621>, Ph. Eur. 2.2.46); the blank does not cover the peaks (or is flat there), so the S/N ratios are left empty (NA) and the S/N filter is not applied."), win))
+      return(sprintf(i18n$t("S/N ratios were calculated as 2H/h (H: peak height; h: noise), with h the peak-to-peak range of the blank injection over %s widths at half height centred on each peak (USP <621>, Ph. Eur. 2.2.46)."), win))
+    }
     nums <- extract_numbers(sub("^S/N ratios were calculated as 2H/h", "", line))
     if (grepl(" is one recording step of the unsmoothed signal", line, fixed = TRUE))
       return(sprintf(i18n$t("S/N ratios were calculated as 2H/h (H: peak height; h: noise). The noise h of %s is one recording step of the unsmoothed signal, which is flat over most stretches of %s points without peaks (number of stretches: %s)."), nums[1], nums[2], nums[3]))
@@ -526,14 +533,15 @@ translate_info_line <- function(line, i18n, methods = NULL) {
   # CHROM_RES patterns
   # ============================================================
   
-  # "No USP tangent width (NA) for peak(s) 3, 5 (no inflection point on one side); 7 (tangents that do not meet the baseline)." (chrom_tplate, chrom_res)
-  tan_na_rx <- "^No USP tangent width \\(NA\\) for peak\\(s\\) (.+)\\.$"
+  # "No tangent width (NA) for peak(s) 3, 5 (no inflection point on one side); 7 (tangents that do not meet the baseline)." (chrom_tplate, chrom_res)
+  line <- sub("^No USP tangent width", "No tangent width", line)  # (the wording of LCQC 1.1 and earlier)
+  tan_na_rx <- "^No tangent width \\(NA\\) for peak\\(s\\) (.+)\\.$"
   if (grepl(tan_na_rx, line)) {
     item_rx <- "^(.+) \\((no inflection point on one side|tangents that do not meet the baseline)\\)$"
     items <- strsplit(sub(tan_na_rx, "\\1", line), "; ", fixed = TRUE)[[1]]
     items <- vapply(items, function(it) if (grepl(item_rx, it)) paste0(sub(item_rx, "\\1", it), " (", i18n$t(sub(item_rx, "\\2", it)), ")") else it,
                     character(1), USE.NAMES = FALSE)
-    return(sprintf(i18n$t("No USP tangent width (NA) for peak(s) %s."), paste(items, collapse = "; ")))
+    return(sprintf(i18n$t("No tangent width (NA) for peak(s) %s."), paste(items, collapse = "; ")))
   }
 
   # "Resolution was calculated via the X ('Y') methods."

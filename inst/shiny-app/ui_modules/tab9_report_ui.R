@@ -252,8 +252,8 @@ report_ui <- function(id, config, i18n) {
               spec_input("spec_USP", !isFALSE(config$rpr$metric_USP), config$rpr$spec_USP %||% "", ">10000")
             ),
             metric_row(
-              uiOutput(ns("metric_EP_ui")),
-              spec_input("spec_EP", config$rpr$metric_EP, config$rpr$spec_EP, ">10000")
+              uiOutput(ns("metric_TAN_ui")),
+              spec_input("spec_TAN", config$rpr$metric_TAN, config$rpr$spec_TAN, ">10000")
             ),
             metric_row(
               uiOutput(ns("metric_AH_ui")),

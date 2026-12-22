@@ -223,7 +223,34 @@ lcqc_analysis_read <- function(file) {
     stop("This analysis was saved by a later version of LCQC. Update LCQC to open it.", call. = FALSE)
   content <- unserialize(obj$payload)
   if (!is.list(content) || !is.list(content$state)) stop("The analysis file holds no analysis.", call. = FALSE)
-  list(header = obj$header, content = content)
+  lcqc_analysis_upgrade(list(header = obj$header, content = content))
+}
+
+# An analysis saved before LCQC 1.2.0, where the plate number 'USP' was the
+# tangent method (now 'TAN') and 'EP' the half-height one (now 'USP'): its
+# settings and inputs are renamed accordingly (as plate_keys_fix() does for
+# method files), and its results are not restored ('results_outdated'), since
+# they were calculated with the earlier meanings.
+lcqc_analysis_upgrade <- function(a) {
+  current <- tryCatch(isTRUE(numeric_version(as.character(a$header$lcqc_version)[1]) >= "1.2.0"), error = function(e) FALSE)
+  if (current) return(a)
+  a$header$results_outdated <- TRUE
+  inp <- a$content$inputs
+  m <- inp[["performance-tplate_method"]]
+  if (length(m)) inp[["performance-tplate_method"]] <- unique(ifelse(m == "USP", "TAN", ifelse(m == "EP", "USP", m)))
+  old <- inp[c("rep-metric_USP", "rep-spec_USP", "rep-metric_EP", "rep-spec_EP")]
+  inp[c("rep-metric_USP", "rep-spec_USP", "rep-metric_EP", "rep-spec_EP")] <- NULL
+  inp[["rep-metric_TAN"]] <- old[["rep-metric_USP"]]
+  inp[["rep-spec_TAN"]] <- old[["rep-spec_USP"]]
+  inp[["rep-metric_USP"]] <- old[["rep-metric_EP"]]
+  inp[["rep-spec_USP"]] <- old[["rep-spec_EP"]]
+  a$content$inputs <- inp
+  if (is.list(a$content$settings)) {
+    a$content$settings <- plate_keys_fix(a$content$settings)
+    attr(a$content$settings, "plates_changed") <- NULL
+    a$content$settings$lcqc_version <- "1.2.0"  # (renamed: not to be renamed again when loaded)
+  }
+  a
 }
 
 # TRUE when 'file' is an analysis file (by its content, not its name).
@@ -323,6 +350,8 @@ lcqc_analysis_server <- function(input, session, sync, i18n) {
     } else if (stage == 3L) {
       # 4. the results, when the chromatogram is the one they were made from
       job$data_ok <- identical(shiny::isolate(sync$infile$chromatogram), cont$sync$infile$chromatogram)
+      job$outdated <- isTRUE(a$header$results_outdated)
+      if (job$outdated) job$data_ok <- FALSE
       if (isTRUE(job$data_ok)) {
         session$userData$lcqc_restoring <- TRUE
         reg <- session$userData$lcqc_state
@@ -355,6 +384,8 @@ lcqc_analysis_server <- function(input, session, sync, i18n) {
       when <- paste0(tr("Saved"), " ", h$saved_at %||% "?", " (LCQC ", h$lcqc_version %||% "?", ")")
       if (isTRUE(job$data_ok)) {
         finish(TRUE, paste0(tr("The analysis was opened as it was saved."), " ", when, "."))
+      } else if (isTRUE(job$outdated)) {
+        finish(FALSE, paste0(tr("This analysis was saved with an LCQC version before 1.2.0, where the plate numbers had other names, so the results of the steps were not restored. The chromatogram and all settings were: run the steps again."), " ", when, "."))
       } else {
         finish(FALSE, paste0(tr("The chromatogram was read differently from when the analysis was saved (another LCQC version?), so the results of the steps were not restored. The chromatogram and all settings were: run the steps again."), " ", when, "."))
       }

@@ -29,7 +29,9 @@ chrom_detect(
   plot_corr = FALSE,
   plotset = "make",
   fchrom = NA,
-  rm_neg = TRUE
+  rm_neg = TRUE,
+  blank = NULL,
+  sn_win = 5
 )
 }
 \arguments{
@@ -130,6 +132,10 @@ see \code{\link{noise_calc}}). The \code{information} gives h, the stretch lengt
 only one or two).
 When the noise cannot be estimated (no part of the signal outside the peaks is at least 10 points long, or it has no noise),
 the S/N ratios are \code{NA} and the S/N filter is not applied; the \code{information} says so.
+The stretch length is \code{sn_win} (5 by default) widths at half height. With a \code{blank} injection, h is instead measured as
+the harmonized USP <621> / Ph. Eur. 2.2.46 / JP 2.00 chapters define it: the peak-to-peak range of the blank signal over \code{sn_win}
+widths at half height of each peak, centred on its retention time (see \code{\link{blank_noise}}); each peak then has its own h, and
+a peak whose window the blank does not cover gets \code{NA}. The S/N filter uses these values.
 Round peaks (type R) mostly have no inflection points: their width and area cannot be measured (\code{NA}), and the width and
 area filters never remove them. Other peaks without both inflection points fail these filters.
 Heights, S/N ratios and areas are measured as in Empower and the pharmacopoeias: from the baseline of the peak's group (cluster) of
@@ -178,6 +184,13 @@ Applies to resolved peaks only. See \code{\link{fastchrom_bline}} for details.}
 \item{rm_neg}{A \code{logical} switch passed to \code{\link{chrom_bline}} (also in \code{\link{chrom_width}}): should baseline points
 lying above the signal be lowered to the signal, so that the corrected signal does not go below zero? Defaults to \code{TRUE}.
 Has no effect when \code{bline_method} is \code{"none"}.}
+
+\item{blank}{\strong{Optional} chromatogram of a blank injection (a \code{data.frame}; the columns named in \code{vars}, or else its
+first two columns, are taken as time and signal, in the time unit of \code{chrom}). When given, the noise h of the S/N ratios is
+measured on it (see \code{rej}). Defaults to \code{NULL} (the noise of \code{chrom} itself).}
+
+\item{sn_win}{The length of the noise window of the S/N ratios, in peak widths at half height (at least 5 in the pharmacopoeias).
+Defaults to 5.}
 }
 \value{
 A \strong{list of lists} containing named elements \code{results} and \code{plots}.

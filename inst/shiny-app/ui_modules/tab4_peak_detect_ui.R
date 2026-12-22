@@ -118,6 +118,17 @@ peak_detect_ui <- function(id, config,i18n) {
               )
             )
           ),
+          # The noise h of the S/N ratios: the noise window (in widths at half
+          # height) and an optional blank injection (USP <621>, Ph. Eur. 2.2.46)
+          div(
+            id = ns("sn_noise_div"),
+            h5(i18n$t("Signal-to-Noise: Noise"), style = "font-weight: bold;"),
+            fluidRow(
+              column(6, uiOutput(ns("sn_win_ui"))),
+              column(6, uiOutput(ns("blank_file_ui")))
+            ),
+            uiOutput(ns("blank_status_ui"))
+          ),
           hr(style = "border-top:1px solid #000000;"),
           div(
             id = ns("manual_peak_filtering_div"),

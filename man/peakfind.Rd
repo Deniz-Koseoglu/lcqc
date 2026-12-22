@@ -27,7 +27,9 @@ peakfind(
   fchrom = NA,
   noise_sig = sig,
   fd_noise = 0,
-  ht_sig = sig
+  ht_sig = sig,
+  blank = NULL,
+  sn_win = 5
 )
 }
 \arguments{
@@ -97,6 +99,9 @@ Defaults to 0 (no floor).}
 
 \item{ht_sig}{The \strong{unsmoothed} signal after baseline correction from which peak heights and areas are measured (\code{numeric},
 of equal length to \code{sig}; defaults to \code{sig}). Smoothing lowers the tops of narrow peaks.}
+
+\item{blank, sn_win}{The blank injection (a \code{data.frame} of time and signal, or \code{NULL}) and the noise window in widths at
+half height for the S/N ratios, as in \code{\link{chrom_detect}}.}
 }
 \value{
 A list of length 2 containing the following elements:

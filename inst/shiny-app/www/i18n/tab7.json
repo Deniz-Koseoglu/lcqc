@@ -229,6 +229,21 @@
       "en": "Quasi-Newton (L-BFGS-B)",
       "tr": "Yarı-Newton (L-BFGS-B)",
       "ru": "Квазиньютоновский метод (L-BFGS-B)"
+    },
+    {
+      "en": "Symmetry (Tailing) Factor at 5% (Tf)",
+      "ru": "Коэффициент симметрии (хвостования) на 5% (Tf)",
+      "tr": "%5'te Simetri (Kuyruklama) Faktörü (Tf)"
+    },
+    {
+      "en": "Asymmetry Factor at 10% (As)",
+      "ru": "Коэффициент асимметрии на 10% (As)",
+      "tr": "%10'da Asimetri Faktörü (As)"
+    },
+    {
+      "en": "Select the method(s) for calculating peak asymmetry, such as the symmetry (tailing) factor at 5% of peak height of USP <621> and Ph. Eur. 2.2.46 (Tf), the asymmetry factor at 10% (As), or Total Peak Analysis (TPA).",
+      "ru": "Выберите метод(ы) расчёта асимметрии пика: коэффициент симметрии (хвостования) на 5% высоты пика по USP <621> и Ph. Eur. 2.2.46 (Tf), коэффициент асимметрии на 10% (As) или полный анализ пиков (TPA).",
+      "tr": "Pik asimetrisini hesaplama yöntem(ler)ini seçin: USP <621> ve Ph. Eur. 2.2.46'ya göre pik yüksekliğinin %5'indeki simetri (kuyruklama) faktörü (Tf), %10'daki asimetri faktörü (As) veya Toplam Pik Analizi (TPA)."
     }
   ]
 }

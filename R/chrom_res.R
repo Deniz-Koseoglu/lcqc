@@ -2,14 +2,14 @@
 #FUNCTION: Calculation of Resolution between adjacent peaks only
 #Five different methods are included:
 #Full Peak Width Method: (tr2-tr1)/(0.5*(W1+W2))
-#USP Tangent Width Method: 2*(tr2-tr1)/(Wtan1+Wtan2)
-#Half Peak Width Method #1: 1.18*((tr2-tr1)/(W50_1+W50_2))
+#Tangent Width Method (USP before 2022): 2*(tr2-tr1)/(Wtan1+Wtan2)
+#Half Peak Width Method #1 (harmonized USP/EP/JP): 1.18*((tr2-tr1)/(W50_1+W50_2))
 #Half Peak Width Method #2: (tr2-tr1)/(1.7*0.5*(W50_1+W50_2))
 #Theoretical Plate, Separation & Retention Factor Method: 0.25*sqrt(N)*((a-1)/a)*(k/(1+k))
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #' @title Calculate HPLC chromatographic resolution using various methods
 #'
-#' @description Calculates chromatographic resolution using the full width, USP tangent width, width at 50%, and separation factor methods (see \strong{Details}).
+#' @description Calculates chromatographic resolution using the full width, width at 50% (the harmonized USP/EP/JP method), tangent width (USP before 2022), and separation factor methods (see \strong{Details}).
 #'
 #' @param input The output \code{list} from \code{\link{chrom_detect}}.
 #' @param peaks1,peaks2 Either \code{"all"} (default) or \code{numeric} vectors of \strong{start} and \strong{end} peaks for which to calculate
@@ -19,7 +19,8 @@
 #' A pair given in reverse order (\code{peaks2} eluting before \code{peaks1}) is swapped, as in \code{\link{chrom_sepf}}.
 #' Each pair gives one row of results, in the order given (a pair given twice, also once reversed, gives two rows).
 #' @param method A \code{character} vector specifying the method(s) to use for the calculations. One or more of: \code{"all"} (default),
-#' \code{"W0"} (full width), \code{"Wtan"} (USP tangent width), \code{"W50_1"} (50% width, variant 1), \code{"W50_2"} (50% width, variant 2),
+#' \code{"W0"} (full width), \code{"Wtan"} (tangent width, USP before 2022), \code{"W50_1"} (50% width, variant 1: the harmonized
+#' USP/EP/JP resolution), \code{"W50_2"} (50% width, variant 2),
 #' and/or \code{"sepret"} (separation factor and theoretical plate method).
 #' @param ks Used to configure retention factor calculations, as in \code{\link{chrom_sepf}}: a \code{vector} of length 2 giving
 #' a value and the mode \code{"peak"} or \code{"manual"}. In \code{"peak"} mode (default, \code{c(1, "peak")}) the value is the index of
@@ -54,18 +55,21 @@
 #' \eqn{7.4\sigma} rather than the tangent base width of \eqn{4\sigma} for which the equation was derived; \code{res_W0} values are
 #' therefore lower than those from the half-height methods (about 0.54 times for a Gaussian peak, and less for tailing peaks).
 #' \deqn{R = (t_{R2}-t_{R1})/(0.5\times(W_1+W_2))}
-#' The \strong{USP} resolution (United States Pharmacopeia <621>; the 'USP resolution' of chromatography data systems) uses the
-#' same equation with the tangent widths \eqn{W_{tan}} of the two peaks: the distance between the points where the tangents drawn
-#' through the inflection points of a peak meet its baseline (see \code{\link{chrom_tplate}}, method \code{"USP"}). A pair with a
+#' The \strong{tangent} resolution (\code{"Wtan"}; the USP resolution before harmonization, the 'USP resolution' of older chromatography
+#' data systems) uses the same equation with the tangent widths \eqn{W_{tan}} of the two peaks: the distance between the points where the tangents drawn
+#' through the inflection points of a peak meet its baseline (see \code{\link{chrom_tplate}}, method \code{"TAN"}). A pair with a
 #' peak without an inflection point on a side, or whose tangents do not slope down to the baseline, gets \code{NA} (method \code{"Wtan"}).
 #' \deqn{R = 2(t_{R2}-t_{R1})/(W_{tan1}+W_{tan2})}
-#' \deqn{R = 1.176\times[(t_{R2}-t_{R1})/(W_{0.5h1}+W_{0.5h2})]}
+#' The first of the two half-height equations (\code{"W50_1"}) is the resolution of the harmonized chromatography chapters of the
+#' United States, European and Japanese Pharmacopoeias (USP <621>, Ph. Eur. 2.2.46, JP 2.00, official since December 2022), with the
+#' coefficient 1.18 as the pharmacopoeias give it (the exact Gaussian value is \eqn{\sqrt{2\ln 2} = 1.177}{sqrt(2 ln 2) = 1.177}).
+#' \deqn{R = 1.18\times[(t_{R2}-t_{R1})/(W_{0.5h1}+W_{0.5h2})]}
 #' \deqn{R = (t_{R2}-t_{R1})/[1.7\times 0.5\times(W_{0.5h1}+W_{0.5h2})]}
 #' \strong{For isocratic separations}, where the number of theoretical plates between adjacent peaks should largely be the same, the value
 #' of \eqn{R} may also be related to peak retention factors (\eqn{k_1} and \eqn{k_2}), separation factor \eqn{\alpha}, and average number of
 #' theoretical plates \eqn{\overline{N}} by the following equation (sometimes referred to as the fundamental resolution equation):
 #' \deqn{R = (\sqrt{\overline{N}}/4)\times[(\alpha-1)/\alpha]\times[k_2/(1+k_2)]}
-#' In \code{method} \code{"sepret"}, \eqn{\overline{N}} is the mean of the plate numbers (European Pharmacopoeia, half-height width)
+#' In \code{method} \code{"sepret"}, \eqn{\overline{N}} is the mean of the plate numbers (USP/EP/JP, half-height width, see \code{\link{chrom_tplate}})
 #' of the two peaks of each pair (Meyer, 2010). When one of the two plate numbers is unavailable, the other is used.
 #'
 #' @references
@@ -214,12 +218,12 @@ chrom_res <- function(input, peaks1 = "all", peaks2 = "all", method = "all", ks 
     } else if(i=="Wtan") {
       output[,"res_Wtan"] <- 2*(tr2-tr1)/(output[,"Wtan_1"]+output[,"Wtan_2"])
     } else if(i=="W50_1") {
-      output[,"res_W50_1"] <- 1.176*((tr2-tr1)/(wh1+wh2))
+      output[,"res_W50_1"] <- 1.18*((tr2-tr1)/(wh1+wh2)) #(harmonized USP <621> / Ph. Eur. 2.2.46 / JP 2.00, with their coefficient)
     } else if(i=="W50_2") {
       output[,"res_W50_2"] <- (tr2-tr1)/((1.7*0.5*(wh1+wh2)))
     } else if(i=="sepret") {
-      n1 <- 5.545*(tr1/wh1)^2
-      n2 <- 5.545*(tr2/wh2)^2
+      n1 <- 5.54*(tr1/wh1)^2
+      n2 <- 5.54*(tr2/wh2)^2
       #(a zero or missing half-height width gives no usable plate number: NA, not Inf)
       n1[!is.finite(n1) | n1 <= 0] <- NA
       n2[!is.finite(n2) | n2 <= 0] <- NA
@@ -240,7 +244,7 @@ chrom_res <- function(input, peaks1 = "all", peaks2 = "all", method = "all", ks 
                                                                                   output))
 
   #Compile information about function
-  metnms <- c(W0 = "Full-Width", Wtan = "USP Tangent Width", W50_1 = "Half-Width (variant 1)", W50_2 = "Half-Width (variant 2)", sepret = "Separation/Retention Factor")
+  metnms <- c(W0 = "Full-Width", Wtan = "Tangent Width (USP before 2022)", W50_1 = "Half-Height Width (USP/EP/JP)", W50_2 = "Half-Width (variant 2)", sepret = "Separation/Retention Factor")
   information <- paste0("Resolution was calculated via the ", paste0(metnms[method], " ('", method, "')", collapse = ", "), " methods.",
                         .tan_info(tan_na, unique(c(peaks1, peaks2)), "Wtan" %in% method),
                         "\n", sepres[["information"]])

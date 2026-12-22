@@ -12,7 +12,7 @@
            bn = "Batch Number:", mp = "Mobile Phase:", bp = "Back Pressure:", flow = "Flow Rate:",
            temp = "Temperature:", inj = "Injection Volume:", tmix = "Test Mix:", obs = "Observed Values",
            spec = "Specification", colmets = "Column-Specific Metrics", tpa = "Total Peak Analysis (TPA)",
-           page = "Page %d of %d", cont = "continued", peak = "Peak", gen = "Generated with LCQC %s"),
+           page = "Page %d of %d", cont = "continued", peak = "Peak", gen = "Generated with LCQC %s", tan = "tangent"),
     ru = c(
            title1 = "\u041e\u0442\u0447\u0451\u0442 \u043e \u043f\u0440\u043e\u0438\u0437\u0432\u043e\u0434\u0438\u0442\u0435\u043b\u044c\u043d\u043e\u0441\u0442\u0438",
            title2 = "\u0416\u0425-\u043a\u043e\u043b\u043e\u043d\u043a\u0438",
@@ -37,7 +37,8 @@
            tpa = "\u041f\u043e\u043b\u043d\u044b\u0439 \u0430\u043d\u0430\u043b\u0438\u0437 \u043f\u0438\u043a\u043e\u0432 (TPA)",
            page = "\u0421\u0442\u0440\u0430\u043d\u0438\u0446\u0430 %d \u0438\u0437 %d",
            cont = "\u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0435\u043d\u0438\u0435", peak = "\u041f\u0438\u043a",
-           gen = "\u0421\u043e\u0437\u0434\u0430\u043d\u043e \u0432 LCQC %s"),
+           gen = "\u0421\u043e\u0437\u0434\u0430\u043d\u043e \u0432 LCQC %s",
+           tan = "\u043a\u0430\u0441\u0430\u0442."),
     tr = c(title1 = "LC Kolon", title2 = "Performans Raporu", oper = "Operat\u00f6r:",
            shipped = "Bu kolon \u015fu ortamda g\u00f6nderilmektedir:", docnum = "Belge Numaras\u0131:",
            prod = "\u00dcr\u00fcn Bilgileri", method = "Analitik Y\u00f6ntem", sn = "Seri Numaras\u0131:",
@@ -46,7 +47,7 @@
            temp = "S\u0131cakl\u0131k:", inj = "Enjeksiyon Hacmi:", tmix = "Test Kar\u0131\u015f\u0131m\u0131:",
            obs = "G\u00f6zlemlenen De\u011ferler", spec = "Spesifikasyon",
            colmets = "Kolona \u00d6zg\u00fc Metrikler", tpa = "Toplam Pik Analizi (TPA)", page = "Sayfa %d / %d",
-           cont = "devam", peak = "Pik", gen = "LCQC %s ile olu\u015fturulmu\u015ftur"))
+           cont = "devam", peak = "Pik", gen = "LCQC %s ile olu\u015fturulmu\u015ftur", tan = "te\u011fet"))
   if(!lang %in% names(L)) lang <- "en"
   L[[lang]]
 }
@@ -604,7 +605,9 @@
 
   #Observed values, one row per peak, and their specification
   obs <- res$obs; spec <- res$spec
-  hd <- function(m) if(m %in% c("USP", "EP", "AH", "S5", "EMG")) bquote(italic(N)~"("*.(m)*")") else bquote(italic(.(m)))
+  #(the tangent plate number is named so; the asymmetry metrics with the peak height they are measured at)
+  hd <- function(m) if(m == "TAN") bquote(italic(N)~"("*.(lab[["tan"]])*")") else if(m %in% c("USP", "EP", "AH", "S5", "EMG")) bquote(italic(N)~"("*.(m)*")")
+    else if(m == "Tf") bquote(italic(T)[f]~"(5%)") else if(m == "As") bquote(italic(A)[s]~"(10%)") else bquote(italic(.(m)))
   obs_head <- c(list(if(is.null(nametag) || nametag %in% c("Peak", "Name")) lab[["peak"]] else nametag), lapply(names(obs), hd))
   obs_body <- cbind(res$names, do.call(cbind, obs))
   tab <- .rpt_results_layout(obs_body, obs_head, if(length(spec)) do.call(cbind, spec), lapply(names(spec), hd),

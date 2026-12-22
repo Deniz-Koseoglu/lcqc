@@ -25,7 +25,8 @@ A pair given in reverse order (\code{peaks2} eluting before \code{peaks1}) is sw
 Each pair gives one row of results, in the order given (a pair given twice, also once reversed, gives two rows).}
 
 \item{method}{A \code{character} vector specifying the method(s) to use for the calculations. One or more of: \code{"all"} (default),
-\code{"W0"} (full width), \code{"Wtan"} (USP tangent width), \code{"W50_1"} (50\% width, variant 1), \code{"W50_2"} (50\% width, variant 2),
+\code{"W0"} (full width), \code{"Wtan"} (tangent width, USP before 2022), \code{"W50_1"} (50\% width, variant 1: the harmonized
+USP/EP/JP resolution), \code{"W50_2"} (50\% width, variant 2),
 and/or \code{"sepret"} (separation factor and theoretical plate method).}
 
 \item{ks}{Used to configure retention factor calculations, as in \code{\link{chrom_sepf}}: a \code{vector} of length 2 giving
@@ -52,7 +53,7 @@ Also included is the dead time \code{t0}, a \code{character} string of various \
 and the function \code{call} as separate list elements.
 }
 \description{
-Calculates chromatographic resolution using the full width, USP tangent width, width at 50\%, and separation factor methods (see \strong{Details}).
+Calculates chromatographic resolution using the full width, width at 50\% (the harmonized USP/EP/JP method), tangent width (USP before 2022), and separation factor methods (see \strong{Details}).
 }
 \details{
 Chromatographic resolution \eqn{R} may be calculated between two neighbouring peaks using various approaches which incorporate, in one
@@ -67,18 +68,21 @@ by other methods. Note that \pkg{lcqc} measures the base width \eqn{W} at 0.1\% 
 \eqn{7.4\sigma} rather than the tangent base width of \eqn{4\sigma} for which the equation was derived; \code{res_W0} values are
 therefore lower than those from the half-height methods (about 0.54 times for a Gaussian peak, and less for tailing peaks).
 \deqn{R = (t_{R2}-t_{R1})/(0.5\times(W_1+W_2))}
-The \strong{USP} resolution (United States Pharmacopeia <621>; the 'USP resolution' of chromatography data systems) uses the
-same equation with the tangent widths \eqn{W_{tan}} of the two peaks: the distance between the points where the tangents drawn
-through the inflection points of a peak meet its baseline (see \code{\link{chrom_tplate}}, method \code{"USP"}). A pair with a
+The \strong{tangent} resolution (\code{"Wtan"}; the USP resolution before harmonization, the 'USP resolution' of older chromatography
+data systems) uses the same equation with the tangent widths \eqn{W_{tan}} of the two peaks: the distance between the points where the tangents drawn
+through the inflection points of a peak meet its baseline (see \code{\link{chrom_tplate}}, method \code{"TAN"}). A pair with a
 peak without an inflection point on a side, or whose tangents do not slope down to the baseline, gets \code{NA} (method \code{"Wtan"}).
 \deqn{R = 2(t_{R2}-t_{R1})/(W_{tan1}+W_{tan2})}
-\deqn{R = 1.176\times[(t_{R2}-t_{R1})/(W_{0.5h1}+W_{0.5h2})]}
+The first of the two half-height equations (\code{"W50_1"}) is the resolution of the harmonized chromatography chapters of the
+United States, European and Japanese Pharmacopoeias (USP <621>, Ph. Eur. 2.2.46, JP 2.00, official since December 2022), with the
+coefficient 1.18 as the pharmacopoeias give it (the exact Gaussian value is \eqn{\sqrt{2\ln 2} = 1.177}{sqrt(2 ln 2) = 1.177}).
+\deqn{R = 1.18\times[(t_{R2}-t_{R1})/(W_{0.5h1}+W_{0.5h2})]}
 \deqn{R = (t_{R2}-t_{R1})/[1.7\times 0.5\times(W_{0.5h1}+W_{0.5h2})]}
 \strong{For isocratic separations}, where the number of theoretical plates between adjacent peaks should largely be the same, the value
 of \eqn{R} may also be related to peak retention factors (\eqn{k_1} and \eqn{k_2}), separation factor \eqn{\alpha}, and average number of
 theoretical plates \eqn{\overline{N}} by the following equation (sometimes referred to as the fundamental resolution equation):
 \deqn{R = (\sqrt{\overline{N}}/4)\times[(\alpha-1)/\alpha]\times[k_2/(1+k_2)]}
-In \code{method} \code{"sepret"}, \eqn{\overline{N}} is the mean of the plate numbers (European Pharmacopoeia, half-height width)
+In \code{method} \code{"sepret"}, \eqn{\overline{N}} is the mean of the plate numbers (USP/EP/JP, half-height width, see \code{\link{chrom_tplate}})
 of the two peaks of each pair (Meyer, 2010). When one of the two plate numbers is unavailable, the other is used.
 }
 \examples{

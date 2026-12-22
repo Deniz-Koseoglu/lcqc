@@ -52,6 +52,8 @@
 #' Defaults to 0 (no floor).
 #' @param ht_sig The \strong{unsmoothed} signal after baseline correction from which peak heights and areas are measured (\code{numeric},
 #' of equal length to \code{sig}; defaults to \code{sig}). Smoothing lowers the tops of narrow peaks.
+#' @param blank,sn_win The blank injection (a \code{data.frame} of time and signal, or \code{NULL}) and the noise window in widths at
+#' half height for the S/N ratios, as in \code{\link{chrom_detect}}.
 #' @param refine_infs A \code{logical} indicating whether detected inflection points should be refined to be as close as possible to their Gaussian theoretical values
 #' (see \code{\link{inf_refine}}).
 #'
@@ -74,7 +76,8 @@
 #'
 #' @importFrom stats na.omit
 peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = NA, liftoff = 0, touchdown = 0.1, sig_thres, fd_thres, sd_thres,
-                     min_ht = NA, w_rej = NA, pa_rej = NA, sn_rej = NA, rej_logic = rep("OR",2), bnch = TRUE, refine_infs = TRUE, fchrom = NA, noise_sig = sig, fd_noise = 0, ht_sig = sig) { #fder and sder denote SMOOTHED first and second derivatives
+                     min_ht = NA, w_rej = NA, pa_rej = NA, sn_rej = NA, rej_logic = rep("OR",2), bnch = TRUE, refine_infs = TRUE, fchrom = NA, noise_sig = sig, fd_noise = 0, ht_sig = sig,
+                     blank = NULL, sn_win = 5) { #fder and sder denote SMOOTHED first and second derivatives
 
   #Preliminary checks
   if(length(fchrom) != 1 || is.na(fchrom)) fchrom <- 0
@@ -390,9 +393,23 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   #When it cannot be estimated, the S/N ratios are NA and the S/N filter is not applied
   #(the typical peak width is taken from the tallest quarter of the peaks, so that small noise peaks do not shorten the stretches)
   tall <- !is.na(pk_ht) & pk_ht >= suppressWarnings(quantile(pk_ht, 0.75, na.rm = TRUE, names = FALSE))
-  snoise <- noise_calc(noise_sig, bds_l, bds_r, if(any(tall & !is.na(inf_width))) inf_width[tall] else inf_width)
-  sn_ratio <- 2*pk_ht/as.numeric(snoise)
-  information <- paste0(information, if(is.na(snoise)) paste0("\nThe noise of the chromatogram could not be estimated (no stretch of at least 10 points without peaks, ",
+  snoise <- noise_calc(noise_sig, bds_l, bds_r, if(any(tall & !is.na(inf_width))) inf_width[tall] else inf_width, nwd = sn_win)
+  #With a blank injection, h is the peak-to-peak range of the blank over 'sn_win' widths at half height centred on each peak (the
+  #harmonized USP/EP/JP definition; blank_noise): one h per peak. The width at half height is 1.18 times the inflection point width
+  #(exact for a Gaussian peak), or 0.43 times the extent of a peak without both inflection points. The noise of the sample itself
+  #(snoise) is still used for the detection (which peaks lie below the noise)
+  whalf_t <- function(il, ir, bl, br) {
+    w <- 1.18*abs(rtime[ir] - rtime[il])
+    fb <- 0.43*abs(rtime[br] - rtime[bl])
+    ifelse(is.finite(w) & w > 0, w, fb)
+  }
+  use_blank <- is.data.frame(blank)
+  sn_h <- if(use_blank) blank_noise(blank, rtime[true_pind], whalf_t(inf_l, inf_r, bds_l, bds_r), nwd = sn_win) else as.numeric(snoise)
+  sn_ratio <- 2*pk_ht/sn_h
+  information <- paste0(information, if(use_blank) paste0("\nS/N ratios were calculated as 2H/h (H: peak height; h: noise), with h the peak-to-peak range of the blank injection over ",
+                                                           .info_num(sn_win), " widths at half height centred on each peak (USP <621>, Ph. Eur. 2.2.46)",
+                                                           if(all(is.na(sn_h))) "; the blank does not cover the peaks (or is flat there), so the S/N ratios are left empty (NA) and the S/N filter is not applied." else ".") else
+                        if(is.na(snoise)) paste0("\nThe noise of the chromatogram could not be estimated (no stretch of at least 10 points without peaks, ",
                                                                "or no noise there), so the S/N ratios are left empty (NA) and the S/N filter is not applied.") else
     paste0("\nS/N ratios were calculated as 2H/h (H: peak height; h: noise). The noise h of ", .info_num(snoise),
            if(identical(attr(snoise, "stat"), "step")) " is one recording step of the unsmoothed signal, which is flat over most stretches of " else
@@ -429,7 +446,7 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   # 'rej_vec2' holds one flag per candidate peak ('sdmin'): drop the flags of the peaks removed above, so the flags match the rows
   #Height and S/N filters (combined with the first logic), measured from the baseline of the peak's group; a height that could not be
   #measured ('ht_free') passes both
-  hs_chk <- list(ht = if(!is.na(min_ht)) pk_ht < as.numeric(min_ht), sn = if(!is.na(sn_rej) && !is.na(snoise)) sn_ratio < as.numeric(sn_rej))
+  hs_chk <- list(ht = if(!is.na(min_ht)) pk_ht < as.numeric(min_ht), sn = if(!is.na(sn_rej) && any(!is.na(sn_h))) sn_ratio < as.numeric(sn_rej))
   hs_chk <- Filter(Negate(is.null), hs_chk)
   rej_hs <- if(length(hs_chk)) {
     cat("\nFiltering peaks based on height and S/N ratio (measured from the peak baseline)...")
@@ -522,7 +539,9 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
                  peak_idres[,"ind_finmax"])
   n_free <- c(ht = sum(is.na(pkm[["ht"]]) | pkm[["ht"]] <= 0), pa = sum(!is.na(pkm[["pa"]]) & pkm[["pa"]] <= 0))
   pkm <- lapply(pkm, function(v) replace(v, !is.na(v) & v <= 0, NA_real_))
-  peak_idres[,"pk_ht"] <- pkm[["ht"]]; peak_idres[,"top_pa"] <- pkm[["pa"]]; peak_idres[,"sn_ratio"] <- 2*pkm[["ht"]]/as.numeric(snoise)
+  sn_h_fin <- if(use_blank) blank_noise(blank, rtime[peak_idres[,"ind_finmax"]],
+                                         whalf_t(peak_idres[,"ind_linf"], peak_idres[,"ind_rinf"], peak_idres[,"ind_starts"], peak_idres[,"ind_ends"]), nwd = sn_win) else as.numeric(snoise)
+  peak_idres[,"pk_ht"] <- pkm[["ht"]]; peak_idres[,"top_pa"] <- pkm[["pa"]]; peak_idres[,"sn_ratio"] <- 2*pkm[["ht"]]/sn_h_fin
   n_inf <- sum(peak_idres[,".inf_free"])
   if(any(n_free > 0)) information <- paste0(information, "\nThe height (and S/N ratio) of ", n_free["ht"], " peaks and the area of ", n_free["pa"],
                                             " peaks are not above the baseline they are measured from, so they could not be measured and are left empty (NA); ",

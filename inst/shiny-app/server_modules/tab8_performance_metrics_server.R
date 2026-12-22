@@ -456,12 +456,12 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     #Update Dropdown lists
     #Theoretical plate method
     tplate_choices <- reactive({
-      setNames(c("all", "USP", "FW", "S5", "EP", "inf", "AH", "EMG"),
+      setNames(c("all", "USP", "TAN", "FW", "S5", "inf", "AH", "EMG"),
                i18n_r()$t(c("All",
-                            "USP Tangent Width (USP)",
+                            "Half-Height Width, USP/EP/JP (USP)",
+                            "Tangent Width, USP before 2022 (TAN)",
                             "Full Width (FW)",
                             "5-Sigma (S5)",
-                            "European Pharmacopoeia (EP)",
                             "Inflection Point Width (inf)",
                             "Area-Height (AH)",
                             "Exponentially-Modified Gaussian")))
@@ -474,7 +474,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
                   label = label_tooltip_help(
                     i18n_r()$t("Calculation Method"),
                     i18n_r()$t("Theoretical plates calculation algorithm"),
-                    i18n_r()$t("Select the method(s) for calculating theoretical plates: USP tangent width, full peak width, half-width variants, or EMG-based."),
+                    i18n_r()$t("Select the method(s) for calculating theoretical plates: the half-height width of the harmonized USP/EP/JP (USP), the tangent width of the USP before 2022 (TAN), full peak width, 5-sigma, inflection point, area-height, or EMG-based."),
                     i18n_r()$t("Calculation Method")),
                   choices = tplate_choices(), selected = sel, multiple = TRUE)
     })
@@ -504,8 +504,8 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       setNames(c("all", "W0", "Wtan", "W50_1", "W50_2", "sepret"),
                i18n_r()$t(c("All",
                             "Full Width",
-                            "USP Tangent Width (USP)",
-                            "Half-Width (variant 1)",
+                            "Tangent Width, USP before 2022",
+                            "Half-Height Width, USP/EP/JP",
                             "Half-Width (variant 2)",
                             "Fundamental Resolution Equation")))
     })
@@ -517,7 +517,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
                   label = label_tooltip_help(
                     i18n_r()$t("Calculation Method"),
                     i18n_r()$t("Resolution calculation algorithm"),
-                    i18n_r()$t("Select the method(s) for calculating resolution: full width, USP tangent width, half-width variants, or the fundamental resolution equation."),
+                    i18n_r()$t("Select the method(s) for calculating resolution: full width, the half-height width of the harmonized USP/EP/JP, the tangent width of the USP before 2022, a second half-width variant, or the fundamental resolution equation."),
                     i18n_r()$t("Calculation Method")),
                   choices = res_choices(), selected = sel, multiple = TRUE)
     })
@@ -2266,6 +2266,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
           i18n_r()$t("A (60%)"),
           i18n_r()$t("B (60%)"),
           i18n_r()$t("N (USP)"),
+          i18n_r()$t("N (tangent)"),
           i18n_r()$t("N (FW)"),
           i18n_r()$t("N (S5)"),
           i18n_r()$t("N (EP)"),
@@ -2273,6 +2274,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
           i18n_r()$t("N (AH)"),
           i18n_r()$t("N (EMG)"),
           i18n_r()$t("HETP (USP)"),
+          i18n_r()$t("HETP (tangent)"),
           i18n_r()$t("HETP (FW)"),
           i18n_r()$t("HETP (S5)"),
           i18n_r()$t("HETP (EP)"),
@@ -2280,6 +2282,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
           i18n_r()$t("HETP (AH)"),
           i18n_r()$t("HETP (EMG)"),
           i18n_r()$t("h (USP)"),
+          i18n_r()$t("h (tangent)"),
           i18n_r()$t("h (FW)"),
           i18n_r()$t("h (S5)"),
           i18n_r()$t("h (EP)"),
@@ -2287,6 +2290,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
           i18n_r()$t("h (AH)"),
           i18n_r()$t("h (EMG)"),
           i18n_r()$t("E (USP)"),
+          i18n_r()$t("E (tangent)"),
           i18n_r()$t("E (FW)"),
           i18n_r()$t("E (S5)"),
           i18n_r()$t("E (EP)"),
@@ -2309,10 +2313,10 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         cols_imped <- grep("^E(_|$)", cn, value = TRUE)
         cols_whole <- grep("^N_|^group$|^peak$", cn, value = TRUE)
         cols_all <- c("group", "peak", "W044", "W10", "W13", "W50", "W60", "Wtan", "A044", "B044", "A10", "B10", "A13", "B13", "A50", "B50", "A60", "B60",
-                      "N_USP", "N_FW", "N_S5", "N_EP", "N_inf", "N_AH", "N_EMG",
-                      "HETP_USP", "HETP_FW", "HETP_S5", "HETP_EP", "HETP_inf", "HETP_AH", "HETP_EMG",
-                      "h_USP", "h_FW", "h_S5", "h_EP", "h_inf", "h_AH", "h_EMG",
-                      "E_USP", "E_FW", "E_S5", "E_EP", "E_inf", "E_AH", "E_EMG", "E")
+                      "N_USP", "N_TAN", "N_FW", "N_S5", "N_EP", "N_inf", "N_AH", "N_EMG",
+                      "HETP_USP", "HETP_TAN", "HETP_FW", "HETP_S5", "HETP_EP", "HETP_inf", "HETP_AH", "HETP_EMG",
+                      "h_USP", "h_TAN", "h_FW", "h_S5", "h_EP", "h_inf", "h_AH", "h_EMG",
+                      "E_USP", "E_TAN", "E_FW", "E_S5", "E_EP", "E_inf", "E_AH", "E_EMG", "E")
         names(cols_all) <- tplate_prettynames()
         cols_present <- cols_all[which(cols_all %in% colnames(dt_data))]
         # (chrom_tplate gives HETP_<method>, h_<method> per method in the order
@@ -2925,7 +2929,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     observe({
       res <- if (isTRUE(rv$tplate_calculated)) sync$metrics$tplate_outputs$results else NULL
       used <- sub("^N_", "", grep("^N_", colnames(res), value = TRUE))
-      for (tpmet in c("USP", "FW", "S5", "EP", "inf", "AH", "EMG")) sync$metrics[[paste0("is_", tpmet)]] <- if (tpmet %in% used) TRUE else NULL
+      for (tpmet in c("USP", "TAN", "FW", "S5", "EP", "inf", "AH", "EMG")) sync$metrics[[paste0("is_", tpmet)]] <- if (tpmet %in% used) TRUE else NULL
     })
     addmets_used <- reactiveVal(character(0))   # metrics of the column-metric results shown now
     observe({

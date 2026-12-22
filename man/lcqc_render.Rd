@@ -74,9 +74,10 @@ is made without a logo.}
 \item{ext}{\strong{Optional} additional column-specific metrics output from function \code{\link{chrom_addmets}}.}
 
 \item{mets}{A \code{character} vector of theoretical plate (\emph{N}) and asymmetry metrics to display in the report.
-Possible metrics are: USP tangent-width \emph{N} (\code{"USP"}), European Pharmacopoeia \emph{N} (\code{"EP"}), Area-Height \emph{N} (\code{"AH"}),
-sigma-5 \emph{N} (\code{"S5"}), Exponentially-Modified Gaussian \emph{N} (\code{"EMG"}), Asymmetry Factor (\code{"As"}),
-and/or USP/EP Tailing Factor (\code{"Tf"}), or \code{"all"}. A metric that is missing from \code{tpl} or \code{sym}
+Possible metrics are: the harmonized USP/EP/JP half-height \emph{N} (\code{"USP"}), the tangent-width \emph{N} of the USP before
+2022 (\code{"TAN"}), European Pharmacopoeia \emph{N} (\code{"EP"}, the same equation as \code{"USP"}), Area-Height \emph{N} (\code{"AH"}),
+sigma-5 \emph{N} (\code{"S5"}), Exponentially-Modified Gaussian \emph{N} (\code{"EMG"}), the asymmetry factor at 10\% height
+(\code{"As"}, \eqn{b/a}), and/or the USP/EP symmetry (tailing) factor at 5\% height (\code{"Tf"}), or \code{"all"}. A metric that is missing from \code{tpl} or \code{sym}
 for every reported peak is left out of the table (\code{"Tf"} and \code{"As"} always when \code{sym} is not given).
 When none of the chosen metrics is available, the function stops with an error of class \code{"lcqc_report_no_metrics"}.}
 

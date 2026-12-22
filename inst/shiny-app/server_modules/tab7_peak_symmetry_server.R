@@ -51,8 +51,8 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
     symm_choices <- reactive({
       setNames(c("all", "Tf", "As", "tpa"),
                i18n_r()$t(c("All Available",
-               "USP Tailing Factor (Tf)",
-               "Asymmetry Factor (As)",
+               "Symmetry (Tailing) Factor at 5% (Tf)",
+               "Asymmetry Factor at 10% (As)",
                "Total Peak Analysis (TPA)")))
     })
 
@@ -173,7 +173,7 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
                   label = label_tooltip_help(
                     i18n_r()$t("Modelling Method"),
                     i18n_r()$t("Peak asymmetry calculation method"),
-                    i18n_r()$t("Select the method(s) for calculating peak asymmetry, such as USP Tailing Factor (Tf), Asymmetry Factor (As), or Total Peak Analysis (TPA)."),
+                    i18n_r()$t("Select the method(s) for calculating peak asymmetry, such as the symmetry (tailing) factor at 5% of peak height of USP <621> and Ph. Eur. 2.2.46 (Tf), the asymmetry factor at 10% (As), or Total Peak Analysis (TPA)."),
                     i18n_r()$t("Modelling Method")),
                   choices = symm_choices(), selected = sel, multiple = TRUE)
     })
@@ -720,8 +720,8 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
         i18n_r()$t("Width B at 10%"),
         i18n_r()$t("Width A at 85%"),
         i18n_r()$t("Width B at 85%"),
-        i18n_r()$t("USP Tailing Factor"),
-        i18n_r()$t("Asymmetry Factor"),
+        i18n_r()$t("Tailing Factor Tf (5%)"),
+        i18n_r()$t("Asymmetry Factor As (10%)"),
         i18n_r()$t("Full Width at 85%"),
         i18n_r()$t("Sigma (Gaussian Model)"),
         i18n_r()$t("TPA Residual Sum (Total)"),

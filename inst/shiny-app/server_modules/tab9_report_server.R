@@ -355,7 +355,7 @@ report_server <- function(id, sync, config, i18n) {
     #       had rendered).
     spec_stash <- reactiveValues(
       metric_USP = config$rpr$spec_USP,
-      metric_EP  = config$rpr$spec_EP,
+      metric_TAN  = config$rpr$spec_TAN,
       metric_AH  = config$rpr$spec_AH,
       metric_S5  = config$rpr$spec_S5,
       metric_EMG = config$rpr$spec_EMG,
@@ -377,7 +377,7 @@ report_server <- function(id, sync, config, i18n) {
     local({
       pairs <- list(
         c(metric = "metric_USP", spec = "spec_USP"),
-        c(metric = "metric_EP",  spec = "spec_EP"),
+        c(metric = "metric_TAN",  spec = "spec_TAN"),
         c(metric = "metric_AH",  spec = "spec_AH"),
         c(metric = "metric_S5",  spec = "spec_S5"),
         c(metric = "metric_EMG", spec = "spec_EMG"),
@@ -594,14 +594,14 @@ report_server <- function(id, sync, config, i18n) {
       # (on by default, also when the settings hold no value for it)
       val <- if (!is.null(current)) current else !isFALSE(config$rpr$metric_USP)
       metric_checkbox_server("metric_USP", "USP", val,
-        i18n_r()$t("USP — USP plate count. N = 16 × (tR / Wtan)², using the tangent width Wtan: the distance between the points where the tangents at the inflection points meet the baseline."))
+        i18n_r()$t("USP — plate number of the harmonized USP <621>, Ph. Eur. 2.2.46 and JP (the same as EP). N = 5.54 × (tR / W½)², using the peak width at half height."))
     })
 
-    output$metric_EP_ui <- renderUI({
-      current <- isolate(input$metric_EP)
-      val <- if (!is.null(current)) current else config$rpr$metric_EP
-      metric_checkbox_server("metric_EP", "EP", val,
-        i18n_r()$t("EP — European Pharmacopoeia plate count. N = 5.54 × (tR / W½)² using the peak width at half height."))
+    output$metric_TAN_ui <- renderUI({
+      current <- isolate(input$metric_TAN)
+      val <- if (!is.null(current)) current else config$rpr$metric_TAN
+      metric_checkbox_server("metric_TAN", i18n_r()$t("Tangent"), val,
+        i18n_r()$t("Tangent — plate number of the USP before 2022. N = 16 × (tR / Wtan)², using the tangent width Wtan: the distance between the points where the tangents at the inflection points meet the baseline."))
     })
 
     output$metric_AH_ui <- renderUI({
@@ -628,15 +628,15 @@ report_server <- function(id, sync, config, i18n) {
     output$metric_As_ui <- renderUI({
       current <- isolate(input$metric_As)
       val <- if (!is.null(current)) current else config$rpr$metric_As
-      metric_checkbox_server("metric_As", HTML("<i>A<sub>s</sub></i>"), val,
-        i18n_r()$t("As — Asymmetry factor. b / a, measured at 10% peak height. Ideal range: 0.8 – 1.2."))
+      metric_checkbox_server("metric_As", HTML("<i>A<sub>s</sub></i> (10%)"), val,
+        i18n_r()$t("As (10%) — asymmetry factor at 10% of peak height: b / a. Often quoted on column test certificates."))
     })
 
     output$metric_Tf_ui <- renderUI({
       current <- isolate(input$metric_Tf)
       val <- if (!is.null(current)) current else config$rpr$metric_Tf
-      metric_checkbox_server("metric_Tf", HTML("<i>T<sub>f</sub></i>"), val,
-        i18n_r()$t("Tf — USP tailing factor. (a + b) / 2a, measured at 5% peak height by USP <621>. Ideal range: 0.8 – 1.2."))
+      metric_checkbox_server("metric_Tf", HTML("<i>T<sub>f</sub></i> (5%)"), val,
+        i18n_r()$t("Tf (5%) — symmetry (tailing) factor of USP <621> and Ph. Eur. 2.2.46: (a + b) / 2a, at 5% of peak height. Default pharmacopoeia limits: 0.8 – 1.8."))
     })
 
     output$add_tpa_ui <- renderUI({
@@ -750,7 +750,7 @@ report_server <- function(id, sync, config, i18n) {
     outputOptions(output, "metric_header_row_tplate_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "metric_header_row_asym_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "metric_USP_ui", suspendWhenHidden = FALSE)
-    outputOptions(output, "metric_EP_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_TAN_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "metric_AH_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "metric_S5_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "metric_EMG_ui", suspendWhenHidden = FALSE)
@@ -890,9 +890,9 @@ report_server <- function(id, sync, config, i18n) {
     # Reactive for selected theoretical plate and asymmetry metrics (`mets`)
     selected_metrics <- reactive({
       # (one flag per metric, FALSE for a box not drawn yet, so the flags stay in step with the names)
-      c("USP", "EP", "AH", "S5", "EMG", "As", "Tf")[
+      c("USP", "TAN", "AH", "S5", "EMG", "As", "Tf")[
         vapply(list(
-          input$metric_USP, input$metric_EP, input$metric_AH, input$metric_S5,
+          input$metric_USP, input$metric_TAN, input$metric_AH, input$metric_S5,
           input$metric_EMG, input$metric_As, input$metric_Tf
         ), isTRUE, logical(1))
       ]
@@ -937,7 +937,7 @@ report_server <- function(id, sync, config, i18n) {
       }
 
       if ("USP" %in% mets) specs$USP <- process_metric_input(input$spec_USP)
-      if ("EP" %in% mets) specs$EP <- process_metric_input(input$spec_EP)
+      if ("TAN" %in% mets) specs$TAN <- process_metric_input(input$spec_TAN)
       if ("AH" %in% mets) specs$AH <- process_metric_input(input$spec_AH)
       if ("S5" %in% mets) specs$S5 <- process_metric_input(input$spec_S5)
       if ("EMG" %in% mets) specs$EMG <- process_metric_input(input$spec_EMG)
@@ -1381,7 +1381,7 @@ report_server <- function(id, sync, config, i18n) {
       if (is.null(sync$metrics$addmets_outputs)) shinyjs::disable("add_addmets") else shinyjs::enable("add_addmets")
     })
     observe({
-      metlst <- c(metrics = "USP", metrics = "EP", metrics = "AH", metrics = "S5", metrics = "EMG",
+      metlst <- c(metrics = "USP", metrics = "TAN", metrics = "AH", metrics = "S5", metrics = "EMG",
                   symmetry = "As", symmetry = "Tf", symmetry = "tpa")
 
       for(curind in seq_along(metlst)) {

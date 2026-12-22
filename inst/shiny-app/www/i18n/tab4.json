@@ -1089,6 +1089,46 @@
       "en": "ApexTrack touchdown (%): starting at the right inflection point, the peak end is moved outwards until the slope at the boundary differs from the baseline slope by less than this percentage of the difference between the inflection-point slope and the initial baseline slope. Higher values stop the expansion earlier — narrower peaks, more conservative. At 0% the boundary is expanded until the slope difference merges with the baseline noise: the criterion is never below the noise level of the slope, except that it is at most 1% of the peak's own slope difference, so values below about 1% often change nothing. It applies to every peak (for a group of fused peaks, to the end of its last peak); a steady drift of the signal does not affect this search. Used alongside Liftoff to control how far ApexTrack expands the peak boundaries.",
       "ru": "ApexTrack touchdown (%): начиная от правой точки перегиба, конец пика сдвигается наружу, пока наклон на границе не будет отличаться от наклона базовой линии меньше чем на этот процент от разности между наклоном в точке перегиба и исходным наклоном базовой линии. Большие значения раньше останавливают расширение — пики уже, более консервативно. При 0% граница расширяется, пока разность наклонов не сольётся с шумом базовой линии: критерий никогда не ниже уровня шума наклона, но не больше 1% собственной разности наклонов пика, поэтому значения ниже примерно 1% часто ничего не меняют. Применяется к каждому пику (для группы слившихся пиков — к концу её последнего пика); равномерный дрейф сигнала не влияет на этот поиск. Используется вместе с Liftoff для управления тем, насколько далеко ApexTrack расширяет границы пика.",
       "tr": "ApexTrack touchdown (%): sağ dönüm noktasından başlayarak pik sonu, sınırdaki eğim taban çizgisi eğiminden, dönüm noktasındaki eğim ile başlangıçtaki taban çizgisi eğimi arasındaki farkın bu yüzdesinden daha az farklı olana kadar dışarı doğru kaydırılır. Daha yüksek değerler genişletmeyi daha erken durdurur — daha dar pikler, daha muhafazakar. %0'da sınır, eğim farkı taban çizgisi gürültüsüne karışana kadar genişletilir: ölçüt hiçbir zaman eğimin gürültü düzeyinin altında değildir, ancak pikin kendi eğim farkının en fazla %1'idir; bu nedenle yaklaşık %1'in altındaki değerler çoğu zaman hiçbir şeyi değiştirmez. Her pike uygulanır (birleşik pik grubunda son pikin sonuna); sinyalin düzgün kayması bu aramayı etkilemez. ApexTrack'in pik sınırlarını ne kadar genişleteceğini kontrol etmek için Liftoff ile birlikte kullanılır."
+    },
+    {
+      "en": "Signal-to-Noise: Noise",
+      "ru": "Отношение сигнал/шум: шум",
+      "tr": "Sinyal/Gürültü: Gürültü"
+    },
+    {
+      "en": "Noise Window (× W½)",
+      "ru": "Окно шума (× W½)",
+      "tr": "Gürültü Penceresi (× W½)"
+    },
+    {
+      "en": "Length of the noise window of the S/N ratio, in peak widths at half height",
+      "ru": "Длина окна шума для отношения S/N в ширинах пика на полувысоте",
+      "tr": "S/N oranının gürültü penceresinin uzunluğu, yarı yükseklikteki pik genişliği cinsinden"
+    },
+    {
+      "en": "The noise h of the S/N ratio is measured over this many peak widths at half height. USP <621> and Ph. Eur. 2.2.46 ask for at least 5 (the default).",
+      "ru": "Шум h отношения S/N измеряется на таком числе ширин пика на полувысоте. USP <621> и Ph. Eur. 2.2.46 требуют не менее 5 (по умолчанию).",
+      "tr": "S/N oranının gürültüsü h, yarı yükseklikteki bu sayıda pik genişliği üzerinden ölçülür. USP <621> ve Ph. Eur. 2.2.46 en az 5 ister (varsayılan)."
+    },
+    {
+      "en": "Blank Injection (optional)",
+      "ru": "Холостая инжекция (необязательно)",
+      "tr": "Kör Enjeksiyon (isteğe bağlı)"
+    },
+    {
+      "en": "A chromatogram of a blank injection, recorded like the sample. When given, the noise h of each peak is the peak-to-peak range of the blank over the noise window centred where the peak elutes, as USP <621> and Ph. Eur. 2.2.46 define it.",
+      "ru": "Хроматограмма холостой инжекции, записанная так же, как образец. Если она задана, шум h каждого пика — это размах сигнала холостой пробы в окне шума с центром в месте элюирования пика, как это определяют USP <621> и Ph. Eur. 2.2.46.",
+      "tr": "Numuneyle aynı şekilde kaydedilmiş bir kör enjeksiyon kromatogramı. Verildiğinde, her pikin gürültüsü h, USP <621> ve Ph. Eur. 2.2.46'nın tanımladığı gibi, pikin çıktığı yere ortalanmış gürültü penceresi üzerinde kör numunenin tepeden tepeye aralığıdır."
+    },
+    {
+      "en": "Remove Blank",
+      "ru": "Удалить холостую пробу",
+      "tr": "Körü Kaldır"
+    },
+    {
+      "en": "No blank injection: the noise is measured on the sample, outside its peaks.",
+      "ru": "Холостая инжекция не задана: шум измеряется на образце вне его пиков.",
+      "tr": "Kör enjeksiyon yok: gürültü numune üzerinde, piklerin dışında ölçülür."
     }
   ]
 }

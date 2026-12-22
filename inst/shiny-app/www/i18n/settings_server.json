@@ -239,6 +239,16 @@
       "en": "The chromatogram was read differently from when the analysis was saved (another LCQC version?), so the results of the steps were not restored. The chromatogram and all settings were: run the steps again.",
       "ru": "Хроматограмма прочитана иначе, чем при сохранении анализа (другая версия LCQC?), поэтому результаты шагов не восстановлены. Хроматограмма и все настройки восстановлены: выполните шаги снова.",
       "tr": "Kromatogram, analiz kaydedildiğindekinden farklı okundu (başka bir LCQC sürümü?), bu yüzden adımların sonuçları geri yüklenmedi. Kromatogram ve tüm ayarlar geri yüklendi: adımları yeniden çalıştırın."
+    },
+    {
+      "en": "This file was saved with LCQC 1.1 or earlier, where the plate number 'USP' was the tangent method: it is loaded as 'Tangent (USP before 2022)', and the file's 'EP' as 'USP' (the harmonized half-height plate number), so the results stay as they were.",
+      "ru": "Этот файл сохранён в LCQC 1.1 или более ранней версии, где число тарелок 'USP' было методом по касательным: оно загружается как 'по касательным (USP до 2022 г.)', а 'EP' файла — как 'USP' (гармонизированное число тарелок на полувысоте), поэтому результаты остаются прежними.",
+      "tr": "Bu dosya, 'USP' plaka sayısının teğet yöntemi olduğu LCQC 1.1 veya daha eski bir sürümle kaydedilmiştir: 'Teğet (2022 öncesi USP)' olarak, dosyanın 'EP'si ise 'USP' (uyumlaştırılmış yarı yükseklik plaka sayısı) olarak yüklenir; böylece sonuçlar aynı kalır."
+    },
+    {
+      "en": "This analysis was saved with an LCQC version before 1.2.0, where the plate numbers had other names, so the results of the steps were not restored. The chromatogram and all settings were: run the steps again.",
+      "ru": "Этот анализ сохранён в версии LCQC до 1.2.0, где числа тарелок назывались иначе, поэтому результаты шагов не восстановлены. Хроматограмма и все настройки восстановлены: выполните шаги снова.",
+      "tr": "Bu analiz, plaka sayılarının başka adlar taşıdığı 1.2.0 öncesi bir LCQC sürümüyle kaydedilmiştir, bu nedenle adımların sonuçları geri yüklenmedi. Kromatogram ve tüm ayarlar geri yüklendi: adımları yeniden çalıştırın."
     }
   ]
 }

@@ -1197,6 +1197,7 @@ rej_filter <- function(rtime = NA, sig, apices, linfs = NA, rinfs = NA, crit = c
 #'
 #' @seealso \code{\link{chrom_detect}}, \code{\link{peakfind}}, \code{\link{rej_filter}}
 noise_calc <- function(sig, starts, ends, inf_wd, nwd = 5, min_pts = 10) {
+  if(!isTRUE(is.finite(nwd) && nwd > 0)) nwd <- 5
 
   #Points outside all peaks
   outp <- !is.na(sig)
@@ -1768,4 +1769,42 @@ find_ups <- function(lbds, rbds, linfs, rinfs, sdmin, upsmrk, sder) {
   })
   ups <- setNames(split(ups, row(ups)), c("left","right"))
   return(ups)
+}
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#HELPER: Noise of each peak from a blank injection
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#' @title Noise h of each peak from a blank injection
+#'
+#' @description The noise \code{h} of the signal-to-noise ratio as the harmonized chromatography chapters define it (USP <621>,
+#' Ph. Eur. 2.2.46, JP 2.00): the range (peak-to-peak) of the background noise in a chromatogram of a blank injection, over a window of
+#' at least 5 times the peak width at half height, centred where the peak elutes. Used by \code{\link{peakfind}} when
+#' \code{\link{chrom_detect}} is given a \code{blank}.
+#'
+#' @param blank A \code{data.frame} whose first two columns are the time and the signal of the blank injection (in the time unit of
+#' the sample, usually minutes).
+#' @param apex The retention times of the peaks.
+#' @param whalf The widths at half height of the peaks (in time units).
+#' @param nwd The window length in widths at half height. Defaults to 5.
+#' @param min_pts The fewest points of the blank a window must hold. Defaults to 10.
+#'
+#' @return A \code{numeric} vector of \code{h}, one per peak: the range of the blank signal over the window. \code{NA} for a peak
+#' whose window holds fewer than \code{min_pts} points of the blank (e.g. it lies outside the time range of the blank) or whose width
+#' is unknown, or when the blank is flat there.
+#'
+#' @keywords internal
+#'
+#' @seealso \code{\link{chrom_detect}}, \code{\link{noise_calc}}
+blank_noise <- function(blank, apex, whalf, nwd = 5, min_pts = 10) {
+  bt <- suppressWarnings(as.numeric(blank[[1]]))
+  bs <- suppressWarnings(as.numeric(blank[[2]]))
+  ok <- is.finite(bt) & is.finite(bs)
+  bt <- bt[ok]; bs <- bs[ok]
+  vapply(seq_along(apex), function(i) {
+    if(!isTRUE(is.finite(apex[i]) && is.finite(whalf[i]) && whalf[i] > 0)) return(NA_real_)
+    w <- which(bt >= apex[i] - nwd*whalf[i]/2 & bt <= apex[i] + nwd*whalf[i]/2)
+    if(length(w) < min_pts) return(NA_real_)
+    r <- max(bs[w]) - min(bs[w])
+    if(r > 0) r else NA_real_
+  }, numeric(1))
 }

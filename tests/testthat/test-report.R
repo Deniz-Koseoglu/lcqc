@@ -35,7 +35,7 @@ rep_inputs <- local({
       ints <- rep_q(chrom_skim(det))
       cache <<- list(
         resolved = resolved, plot = ints$plot, det = det,
-        tpl = rep_q(chrom_tplate(det, method = c("USP", "EP", "AH", "S5", "EMG"), pa = ints$integ_res$pa, len = 250, dp = 5, t0 = 1, t0_mode = "manual")),
+        tpl = rep_q(chrom_tplate(det, method = c("USP", "TAN", "EP", "AH", "S5", "EMG"), pa = ints$integ_res$pa, len = 250, dp = 5, t0 = 1, t0_mode = "manual")),
         asym = rep_q(chrom_asym(det, method = c("As", "Tf", "tpa"), which_peaks = resolved)),
         asym_notpa = rep_q(chrom_asym(det, method = c("As", "Tf"), which_peaks = resolved)),
         perf = rep_q(chrom_addmets(t0 = 1, len = 250, flow = 1, id = 4.6, deltap = 126, visc = 0.9, dp = 5)))
@@ -234,6 +234,8 @@ rep_overlaps <- function(p) {
 
 rep_all7 <- c("USP", "EP", "AH", "S5", "EMG", "As", "Tf")
 rep_spec7 <- list(USP = ">10000", EP = ">10000", AH = ">10000", S5 = ">10000", EMG = ">10000", As = "0.8-1.2", Tf = "0.8-1.2")
+rep_spec_app7 <- c(rep_spec7, list(TAN = ">10000"))
+rep_app7 <- c("USP", "TAN", "AH", "S5", "EMG", "As", "Tf")   #the metrics of the app's Report tab (EP is the same equation as USP since LCQC 1.2.0)
 rep_long <- c("1,2-Dichlorobenzene-d4 (internal standard)", "2,4,6-Trichlorophenol methyl ether", "Benzo[a]pyrene-d12 surrogate standard",
               "Dibenz[a,h]anthracene", "4-Hydroxy-3-methoxybenzaldehyde", "Ethyl 4-hydroxybenzoate", "N,N-Dimethylformamide")
 
@@ -329,7 +331,7 @@ test_that("Visual Select always rewrites the peak names and concentrations, and 
   rep_q(shiny::testServer(e$report_server, args = list(sync = sync, config = cfg, i18n = list(t = function(x, ...) x)), {
     l <- list(which_chart = "Peak Integration", peak_indices = "", pnms = "", pconcs = "", tpars_unitc = "ppm", add_addmets = FALSE,
               add_tpa = FALSE, asprat = 0.4, asprat_tpa = 0.55, fontsize = 10, expath = d)
-    for (m in c("EP", "AH", "S5", "EMG", "As", "Tf")) { l[[paste0("metric_", m)]] <- m %in% c("EP", "AH"); l[[paste0("spec_", m)]] <- "" }
+    for (m in c("TAN", "AH", "S5", "EMG", "As", "Tf")) { l[[paste0("metric_", m)]] <- m %in% c("TAN", "AH"); l[[paste0("spec_", m)]] <- "" }
     for (t in c("dnum", "oper", "sn", "pn", "desc", "bn", "mp", "sp", "bp", "flow", "temp", "inj")) l[[paste0("tpars_", t)]] <- ""
     do.call(session$setInputs, l)
     echo <- function() for (k in 1:5) { session$flushReact(); if (!length(e$upd)) break; u <- e$upd; e$upd <- list(); do.call(session$setInputs, u) }
@@ -395,10 +397,10 @@ test_that("Defaults: tab 8 calculates all five plate numbers, the report ticks U
   for (p in c("shiny", "jsonlite")) skip_if_not_installed(p)
   dir <- system.file("shiny-app", package = "lcqc"); skip_if(!nzchar(dir), "Shiny app files not found")
   cfg <- jsonlite::read_json(file.path(dir, "config", "default_settings.json"))
-  expect_setequal(unlist(cfg$perf$tplate$method$selected), c("USP", "EP", "S5", "AH", "EMG"))
-  ticked <- vapply(rep_all7, function(m) isTRUE(cfg$rpr[[paste0("metric_", m)]]), logical(1))
+  expect_setequal(unlist(cfg$perf$tplate$method$selected), c("USP", "TAN", "S5", "AH", "EMG"))
+  ticked <- vapply(rep_app7, function(m) isTRUE(cfg$rpr[[paste0("metric_", m)]]), logical(1))
   expect_identical(names(ticked)[ticked], "USP")
-  expect_true(all(vapply(rep_all7, function(m) identical(cfg$rpr[[paste0("spec_", m)]], ""), logical(1))))   #no specification
+  expect_true(all(vapply(rep_app7, function(m) identical(cfg$rpr[[paste0("spec_", m)]], ""), logical(1))))   #no specification
   #The settings loader, with the updates of the inputs recorded
   suppressPackageStartupMessages(library(shiny))
   e <- new.env(parent = globalenv())
@@ -407,22 +409,37 @@ test_that("Defaults: tab 8 calculates all five plate numbers, the report ticks U
   e$upd <- list()
   rec <- function(session, inputId, label = NULL, value = NULL, selected = NULL, ...) { e$upd[inputId] <- list(if (is.null(selected)) value else selected); invisible() }
   for (fn in c("updateCheckboxInput", "updateTextInput", "updateTextAreaInput", "updateSelectInput", "updateNumericInput", "updateSliderInput")) assign(fn, rec, envir = e)
-  #A file saved before USP existed (EP and AH ticked with a specification; tab 8 without USP): USP gets its default, the rest is kept
+  #A file of LCQC 1.1 or earlier (no version), saved before USP existed (EP and AH ticked with a specification; tab 8 without USP):
+  #its EP is the half-height plate number, now 'USP'; the tangent metric 'TAN' is unticked, the rest is kept
   old <- list(rpr = list(metric_EP = TRUE, metric_AH = TRUE, metric_S5 = FALSE, metric_EMG = FALSE, metric_As = FALSE, metric_Tf = FALSE,
                          spec_EP = ">5000", spec_AH = ">5000", spec_S5 = "", spec_EMG = "", spec_As = "", spec_Tf = ""),
               perf = list(tplate = list(method = list(selected = list("EP", "S5", "AH", "EMG")))))
+  old <- e$plate_keys_fix(old)
+  expect_setequal(attr(old, "plates_changed"), c("perf", "rpr"))
   expect_no_warning(e$update_rpr_inputs(NULL, old, NULL))
-  expect_true(e$upd[["rep-metric_USP"]]); expect_identical(e$upd[["rep-spec_USP"]], "")
-  expect_true(e$upd[["rep-metric_EP"]]); expect_true(e$upd[["rep-metric_AH"]]); expect_false(e$upd[["rep-metric_S5"]])
-  expect_identical(e$upd[["rep-spec_EP"]], ">5000")
+  expect_true(e$upd[["rep-metric_USP"]]); expect_identical(e$upd[["rep-spec_USP"]], ">5000")
+  expect_false(e$upd[["rep-metric_TAN"]]); expect_true(e$upd[["rep-metric_AH"]]); expect_false(e$upd[["rep-metric_S5"]])
+  expect_identical(e$upd[["rep-spec_TAN"]], "")
   expect_no_warning(e$update_perf_inputs(NULL, old, NULL))
-  expect_identical(unlist(e$upd[["performance-tplate_method"]]), c("EP", "S5", "AH", "EMG"))
+  expect_identical(unlist(e$upd[["performance-tplate_method"]]), c("USP", "S5", "AH", "EMG"))
+  #A file of LCQC 1.1 with the old defaults (USP ticked, tab 8 USP and EP): loaded as it worked, USP as the tangent metric
+  e$upd <- list()
+  old11 <- e$plate_keys_fix(list(lcqc_version = "1.1.1", rpr = list(metric_USP = TRUE, spec_USP = ">9000", metric_EP = FALSE, spec_EP = ""),
+                                 perf = list(tplate = list(method = list(selected = list("USP", "EP", "S5", "AH", "EMG"))))))
+  e$update_rpr_inputs(NULL, old11, NULL); e$update_perf_inputs(NULL, old11, NULL)
+  expect_true(e$upd[["rep-metric_TAN"]]); expect_identical(e$upd[["rep-spec_TAN"]], ">9000"); expect_false(e$upd[["rep-metric_USP"]])
+  expect_identical(unlist(e$upd[["performance-tplate_method"]]), c("TAN", "USP", "S5", "AH", "EMG"))
+  expect_match(e$plate_keys_note(old11, c("perf", "rpr")), "Tangent", fixed = TRUE)
+  expect_null(e$plate_keys_note(old11, "bline"))
+  #A file of LCQC 1.2.0 or later is not changed
+  new <- list(lcqc_version = "1.2.0", rpr = list(metric_USP = TRUE, metric_TAN = FALSE), perf = list(tplate = list(method = list(selected = list("USP")))))
+  expect_identical(e$plate_keys_fix(new)[c("rpr", "perf")], new[c("rpr", "perf")])
   #A file with USP unticked keeps it unticked; a metric or a method list the file does not hold gets its default
   e$upd <- list()
-  e$update_rpr_inputs(NULL, list(rpr = list(metric_USP = FALSE, metric_EP = TRUE)), NULL)
-  expect_false(e$upd[["rep-metric_USP"]]); expect_true(e$upd[["rep-metric_EP"]]); expect_false(e$upd[["rep-metric_AH"]])
+  e$update_rpr_inputs(NULL, list(lcqc_version = "1.2.0", rpr = list(metric_USP = FALSE, metric_TAN = TRUE)), NULL)
+  expect_false(e$upd[["rep-metric_USP"]]); expect_true(e$upd[["rep-metric_TAN"]]); expect_false(e$upd[["rep-metric_AH"]])
   e$update_perf_inputs(NULL, list(perf = list(tplate = list(len = list(value = 100)))), NULL)
-  expect_setequal(unlist(e$upd[["performance-tplate_method"]]), c("USP", "EP", "S5", "AH", "EMG"))
+  expect_setequal(unlist(e$upd[["performance-tplate_method"]]), c("USP", "TAN", "S5", "AH", "EMG"))
 })
 
 test_that("Any number of plate metrics can be ticked: none is unticked, no warning, and the report shows them all (app)", {
@@ -442,26 +459,26 @@ test_that("Any number of plate metrics can be ticked: none is unticked, no warni
     #the boxes start as the defaults: USP alone
     session$flushReact()
     expect_match(paste(as.character(output$metric_USP_ui$html), collapse = ""), "checked", fixed = TRUE)
-    for (m in c("EP", "AH", "S5", "EMG")) expect_false(grepl("checked", paste(as.character(output[[paste0("metric_", m, "_ui")]]$html), collapse = ""), fixed = TRUE))
+    for (m in c("TAN", "AH", "S5", "EMG")) expect_false(grepl("checked", paste(as.character(output[[paste0("metric_", m, "_ui")]]$html), collapse = ""), fixed = TRUE))
     l <- list(which_chart = "Peak Integration", peak_indices = paste(pk, collapse = ","), pnms = "", pconcs = "", tpars_unitc = "ppm",
               add_addmets = FALSE, add_tpa = FALSE, asprat = 0.4, asprat_tpa = 0.55, fontsize = 10, expath = d)
     for (t in c("dnum", "oper", "sn", "pn", "desc", "bn", "mp", "sp", "bp", "flow", "temp", "inj")) l[[paste0("tpars_", t)]] <- ""
-    for (m in rep_all7) { l[[paste0("metric_", m)]] <- FALSE; l[[paste0("spec_", m)]] <- "" }
+    for (m in rep_app7) { l[[paste0("metric_", m)]] <- FALSE; l[[paste0("spec_", m)]] <- "" }
     do.call(session$setInputs, l)
     #tick the plate metrics one after the other, and the symmetry metrics, each with a specification
-    for (m in rep_all7) {
+    for (m in rep_app7) {
       do.call(session$setInputs, setNames(list(TRUE), paste0("metric_", m)))
-      do.call(session$setInputs, setNames(list(rep_spec7[[m]]), paste0("spec_", m)))
+      do.call(session$setInputs, setNames(list(rep_spec_app7[[m]]), paste0("spec_", m)))
     }
     session$flushReact()
     expect_identical(e$unticked[grepl("^metric_", e$unticked)], character(0))
     expect_false(any(grepl("Maximum|at most", e$notes)))
-    expect_identical(selected_metrics(), rep_all7)
-    expect_identical(names(metrics_spec()), rep_all7)
+    expect_identical(selected_metrics(), rep_app7)
+    expect_identical(names(metrics_spec()), rep_app7)
     session$setInputs(generate_report = 1L)
     f <- list.files(d, full.names = TRUE); expect_length(f, 1)
     tx <- gsub("[[:space:]]+", " ", paste(pdftools::pdf_text(f[1]), collapse = " "))
-    for (m in c("(USP)", "(EP)", "(AH)", "(S5)", "(EMG)", "Specification")) expect_match(tx, m, fixed = TRUE)
+    for (m in c("(USP)", "(tangent)", "(AH)", "(S5)", "(EMG)", "Specification")) expect_match(tx, m, fixed = TRUE)
   }))
 })
 
@@ -478,27 +495,27 @@ test_that("Specifications: a thousands separator and spaces are read as typed, a
   rep_q(shiny::testServer(e$report_server, args = list(sync = sync, config = cfg, i18n = list(t = function(x, ...) x)), {
     session$flushReact()
     l <- list(peak_indices = paste(pk, collapse = ","))
-    for (m in rep_all7) { l[[paste0("metric_", m)]] <- TRUE; l[[paste0("spec_", m)]] <- "" }
-    l$spec_USP <- ">10,000"; l$spec_EP <- "5000, 6000"; l$spec_AH <- " >5000 "; l$spec_S5 <- "10,000, 12,000"; l$spec_EMG <- ">1,000,000"
+    for (m in rep_app7) { l[[paste0("metric_", m)]] <- TRUE; l[[paste0("spec_", m)]] <- "" }
+    l$spec_USP <- ">10,000"; l$spec_TAN <- "5000, 6000"; l$spec_AH <- " >5000 "; l$spec_S5 <- "10,000, 12,000"; l$spec_EMG <- ">1,000,000"
     l$spec_As <- "0.8-1.2,0.9-1.5"
     e$notes <- character(0)
     do.call(session$setInputs, l)
     s <- metrics_spec()
-    expect_identical(s$USP, c(">10,000", ">10,000")); expect_identical(s$EP, c("5000", "6000")); expect_identical(s$AH, c(">5000", ">5000"))
+    expect_identical(s$USP, c(">10,000", ">10,000")); expect_identical(s$TAN, c("5000", "6000")); expect_identical(s$AH, c(">5000", ">5000"))
     expect_identical(s$S5, c("10,000", "12,000")); expect_identical(s$EMG, c(">1,000,000", ">1,000,000")); expect_identical(s$As, c("0.8-1.2", "0.9-1.5"))
     expect_null(s$Tf)
     expect_false(any(grepl("does not match", e$notes, fixed = TRUE)))
     #A specification typed and unticked is stashed, and comes back when the box is ticked again (the field was cleared)
-    session$setInputs(metric_EP = TRUE, spec_EP = ">2000"); session$setInputs(metric_EP = FALSE)
-    expect_identical(e$upd[["spec_EP"]], ""); session$setInputs(spec_EP = "")
-    session$setInputs(metric_EP = TRUE); expect_identical(e$upd[["spec_EP"]], ">2000")
+    session$setInputs(metric_TAN = TRUE, spec_TAN = ">2000"); session$setInputs(metric_TAN = FALSE)
+    expect_identical(e$upd[["spec_TAN"]], ""); session$setInputs(spec_TAN = "")
+    session$setInputs(metric_TAN = TRUE); expect_identical(e$upd[["spec_TAN"]], ">2000")
     #A loaded settings file ticks the box with its own specification: that is kept
-    session$setInputs(metric_EP = FALSE); session$setInputs(spec_EP = ""); e$upd[["spec_EP"]] <- NULL
-    session$setInputs(metric_EP = TRUE, spec_EP = ">5000"); expect_null(e$upd[["spec_EP"]])
+    session$setInputs(metric_TAN = FALSE); session$setInputs(spec_TAN = ""); e$upd[["spec_TAN"]] <- NULL
+    session$setInputs(metric_TAN = TRUE, spec_TAN = ">5000"); expect_null(e$upd[["spec_TAN"]])
     #... also when the file has no specification: the loader replaces the stash (update_rpr_inputs in settings_server.R)
-    session$setInputs(spec_EP = ">2000"); session$setInputs(metric_EP = FALSE); session$setInputs(spec_EP = ""); e$upd[["spec_EP"]] <- NULL
+    session$setInputs(spec_TAN = ">2000"); session$setInputs(metric_TAN = FALSE); session$setInputs(spec_TAN = ""); e$upd[["spec_TAN"]] <- NULL
     expect_true(is.function(session$userData$rpr_set_spec_stash))
-    session$userData$rpr_set_spec_stash(list(EP = ""))
-    session$setInputs(metric_EP = TRUE, spec_EP = ""); expect_null(e$upd[["spec_EP"]])
+    session$userData$rpr_set_spec_stash(list(TAN = ""))
+    session$setInputs(metric_TAN = TRUE, spec_TAN = ""); expect_null(e$upd[["spec_TAN"]])
   }))
 })

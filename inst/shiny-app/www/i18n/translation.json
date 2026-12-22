@@ -8460,6 +8460,186 @@
       "en": "Saves the method (settings only) or the complete analysis (chromatogram, settings and results), and opens them again later.",
       "ru": "Сохраняет метод (только настройки) или весь анализ (хроматограмму, настройки и результаты) и позже открывает их снова.",
       "tr": "Yöntemi (yalnızca ayarlar) veya analizin tamamını (kromatogram, ayarlar ve sonuçlar) kaydeder ve daha sonra yeniden açar."
+    },
+    {
+      "en": "Half-Height Width, USP/EP/JP (USP)",
+      "ru": "Ширина на полувысоте, USP/EP/JP (USP)",
+      "tr": "Yarı Yükseklik Genişliği, USP/EP/JP (USP)"
+    },
+    {
+      "en": "Tangent Width, USP before 2022 (TAN)",
+      "ru": "Ширина по касательным, USP до 2022 г. (TAN)",
+      "tr": "Teğet Genişliği, 2022 öncesi USP (TAN)"
+    },
+    {
+      "en": "Select the method(s) for calculating theoretical plates: the half-height width of the harmonized USP/EP/JP (USP), the tangent width of the USP before 2022 (TAN), full peak width, 5-sigma, inflection point, area-height, or EMG-based.",
+      "ru": "Выберите метод(ы) расчёта числа теоретических тарелок: ширина на полувысоте гармонизированных USP/EP/JP (USP), ширина по касательным USP до 2022 г. (TAN), полная ширина пика, 5-сигма, точка перегиба, площадь-высота или на основе EMG.",
+      "tr": "Teorik plaka hesaplama yöntem(ler)ini seçin: uyumlaştırılmış USP/EP/JP'nin yarı yükseklik genişliği (USP), 2022 öncesi USP'nin teğet genişliği (TAN), tam pik genişliği, 5-sigma, dönüm noktası, alan-yükseklik veya EMG tabanlı."
+    },
+    {
+      "en": "Tangent Width, USP before 2022",
+      "ru": "Ширина по касательным, USP до 2022 г.",
+      "tr": "Teğet Genişliği, 2022 öncesi USP"
+    },
+    {
+      "en": "Half-Height Width, USP/EP/JP",
+      "ru": "Ширина на полувысоте, USP/EP/JP",
+      "tr": "Yarı Yükseklik Genişliği, USP/EP/JP"
+    },
+    {
+      "en": "Select the method(s) for calculating resolution: full width, the half-height width of the harmonized USP/EP/JP, the tangent width of the USP before 2022, a second half-width variant, or the fundamental resolution equation.",
+      "ru": "Выберите метод(ы) расчёта разрешения: полная ширина, ширина на полувысоте гармонизированных USP/EP/JP, ширина по касательным USP до 2022 г., второй вариант полуширины или фундаментальное уравнение разрешения.",
+      "tr": "Çözünürlük hesaplama yöntem(ler)ini seçin: tam genişlik, uyumlaştırılmış USP/EP/JP'nin yarı yükseklik genişliği, 2022 öncesi USP'nin teğet genişliği, ikinci bir yarı genişlik varyantı veya temel çözünürlük denklemi."
+    },
+    {
+      "en": "N (tangent)",
+      "ru": "N (по касат.)",
+      "tr": "N (teğet)"
+    },
+    {
+      "en": "HETP (tangent)",
+      "ru": "HETP (по касат.)",
+      "tr": "HETP (teğet)"
+    },
+    {
+      "en": "h (tangent)",
+      "ru": "h (по касат.)",
+      "tr": "h (teğet)"
+    },
+    {
+      "en": "E (tangent)",
+      "ru": "E (по касат.)",
+      "tr": "E (teğet)"
+    },
+    {
+      "en": "Tangent",
+      "ru": "По касательным",
+      "tr": "Teğet"
+    },
+    {
+      "en": "USP — plate number of the harmonized USP <621>, Ph. Eur. 2.2.46 and JP (the same as EP). N = 5.54 × (tR / W½)², using the peak width at half height.",
+      "ru": "USP — число тарелок гармонизированных USP <621>, Ph. Eur. 2.2.46 и JP (то же, что EP). N = 5.54 × (tR / W½)², по ширине пика на полувысоте.",
+      "tr": "USP — uyumlaştırılmış USP <621>, Ph. Eur. 2.2.46 ve JP'nin plaka sayısı (EP ile aynı). N = 5.54 × (tR / W½)², yarı yükseklikteki pik genişliği kullanılarak."
+    },
+    {
+      "en": "Tangent — plate number of the USP before 2022. N = 16 × (tR / Wtan)², using the tangent width Wtan: the distance between the points where the tangents at the inflection points meet the baseline.",
+      "ru": "По касательным — число тарелок USP до 2022 г. N = 16 × (tR / Wtan)², по ширине по касательным Wtan: расстоянию между точками, в которых касательные в точках перегиба пересекают базовую линию.",
+      "tr": "Teğet — 2022 öncesi USP'nin plaka sayısı. N = 16 × (tR / Wtan)², teğet genişliği Wtan kullanılarak: dönüm noktalarındaki teğetlerin taban çizgisini kestiği noktalar arasındaki uzaklık."
+    },
+    {
+      "en": "As (10%) — asymmetry factor at 10% of peak height: b / a. Often quoted on column test certificates.",
+      "ru": "As (10%) — коэффициент асимметрии на 10% высоты пика: b / a. Часто приводится в сертификатах испытаний колонок.",
+      "tr": "As (%10) — pik yüksekliğinin %10'undaki asimetri faktörü: b / a. Kolon test sertifikalarında sıkça verilir."
+    },
+    {
+      "en": "Tf (5%) — symmetry (tailing) factor of USP <621> and Ph. Eur. 2.2.46: (a + b) / 2a, at 5% of peak height. Default pharmacopoeia limits: 0.8 – 1.8.",
+      "ru": "Tf (5%) — коэффициент симметрии (хвостования) USP <621> и Ph. Eur. 2.2.46: (a + b) / 2a на 5% высоты пика. Фармакопейные пределы по умолчанию: 0.8 – 1.8.",
+      "tr": "Tf (%5) — USP <621> ve Ph. Eur. 2.2.46'nın simetri (kuyruklama) faktörü: pik yüksekliğinin %5'inde (a + b) / 2a. Varsayılan farmakope sınırları: 0.8 – 1.8."
+    },
+    {
+      "en": "Symmetry (Tailing) Factor at 5% (Tf)",
+      "ru": "Коэффициент симметрии (хвостования) на 5% (Tf)",
+      "tr": "%5'te Simetri (Kuyruklama) Faktörü (Tf)"
+    },
+    {
+      "en": "Asymmetry Factor at 10% (As)",
+      "ru": "Коэффициент асимметрии на 10% (As)",
+      "tr": "%10'da Asimetri Faktörü (As)"
+    },
+    {
+      "en": "Select the method(s) for calculating peak asymmetry, such as the symmetry (tailing) factor at 5% of peak height of USP <621> and Ph. Eur. 2.2.46 (Tf), the asymmetry factor at 10% (As), or Total Peak Analysis (TPA).",
+      "ru": "Выберите метод(ы) расчёта асимметрии пика: коэффициент симметрии (хвостования) на 5% высоты пика по USP <621> и Ph. Eur. 2.2.46 (Tf), коэффициент асимметрии на 10% (As) или полный анализ пиков (TPA).",
+      "tr": "Pik asimetrisini hesaplama yöntem(ler)ini seçin: USP <621> ve Ph. Eur. 2.2.46'ya göre pik yüksekliğinin %5'indeki simetri (kuyruklama) faktörü (Tf), %10'daki asimetri faktörü (As) veya Toplam Pik Analizi (TPA)."
+    },
+    {
+      "en": "Tailing Factor Tf (5%)",
+      "ru": "Коэффициент хвостования Tf (5%)",
+      "tr": "Kuyruklama Faktörü Tf (%5)"
+    },
+    {
+      "en": "Asymmetry Factor As (10%)",
+      "ru": "Коэффициент асимметрии As (10%)",
+      "tr": "Asimetri Faktörü As (%10)"
+    },
+    {
+      "en": "No tangent width (NA) for peak(s) %s.",
+      "ru": "Нет ширины по касательным (NA) для пика(ов) %s.",
+      "tr": "%s numaralı pik(ler) için teğet genişliği yok (NA)."
+    },
+    {
+      "en": "This file was saved with LCQC 1.1 or earlier, where the plate number 'USP' was the tangent method: it is loaded as 'Tangent (USP before 2022)', and the file's 'EP' as 'USP' (the harmonized half-height plate number), so the results stay as they were.",
+      "ru": "Этот файл сохранён в LCQC 1.1 или более ранней версии, где число тарелок 'USP' было методом по касательным: оно загружается как 'по касательным (USP до 2022 г.)', а 'EP' файла — как 'USP' (гармонизированное число тарелок на полувысоте), поэтому результаты остаются прежними.",
+      "tr": "Bu dosya, 'USP' plaka sayısının teğet yöntemi olduğu LCQC 1.1 veya daha eski bir sürümle kaydedilmiştir: 'Teğet (2022 öncesi USP)' olarak, dosyanın 'EP'si ise 'USP' (uyumlaştırılmış yarı yükseklik plaka sayısı) olarak yüklenir; böylece sonuçlar aynı kalır."
+    },
+    {
+      "en": "This analysis was saved with an LCQC version before 1.2.0, where the plate numbers had other names, so the results of the steps were not restored. The chromatogram and all settings were: run the steps again.",
+      "ru": "Этот анализ сохранён в версии LCQC до 1.2.0, где числа тарелок назывались иначе, поэтому результаты шагов не восстановлены. Хроматограмма и все настройки восстановлены: выполните шаги снова.",
+      "tr": "Bu analiz, plaka sayılarının başka adlar taşıdığı 1.2.0 öncesi bir LCQC sürümüyle kaydedilmiştir, bu nedenle adımların sonuçları geri yüklenmedi. Kromatogram ve tüm ayarlar geri yüklendi: adımları yeniden çalıştırın."
+    },
+    {
+      "en": "Signal-to-Noise: Noise",
+      "ru": "Отношение сигнал/шум: шум",
+      "tr": "Sinyal/Gürültü: Gürültü"
+    },
+    {
+      "en": "Noise Window (× W½)",
+      "ru": "Окно шума (× W½)",
+      "tr": "Gürültü Penceresi (× W½)"
+    },
+    {
+      "en": "Length of the noise window of the S/N ratio, in peak widths at half height",
+      "ru": "Длина окна шума для отношения S/N в ширинах пика на полувысоте",
+      "tr": "S/N oranının gürültü penceresinin uzunluğu, yarı yükseklikteki pik genişliği cinsinden"
+    },
+    {
+      "en": "The noise h of the S/N ratio is measured over this many peak widths at half height. USP <621> and Ph. Eur. 2.2.46 ask for at least 5 (the default).",
+      "ru": "Шум h отношения S/N измеряется на таком числе ширин пика на полувысоте. USP <621> и Ph. Eur. 2.2.46 требуют не менее 5 (по умолчанию).",
+      "tr": "S/N oranının gürültüsü h, yarı yükseklikteki bu sayıda pik genişliği üzerinden ölçülür. USP <621> ve Ph. Eur. 2.2.46 en az 5 ister (varsayılan)."
+    },
+    {
+      "en": "Blank Injection (optional)",
+      "ru": "Холостая инжекция (необязательно)",
+      "tr": "Kör Enjeksiyon (isteğe bağlı)"
+    },
+    {
+      "en": "A chromatogram of a blank injection, recorded like the sample. When given, the noise h of each peak is the peak-to-peak range of the blank over the noise window centred where the peak elutes, as USP <621> and Ph. Eur. 2.2.46 define it.",
+      "ru": "Хроматограмма холостой инжекции, записанная так же, как образец. Если она задана, шум h каждого пика — это размах сигнала холостой пробы в окне шума с центром в месте элюирования пика, как это определяют USP <621> и Ph. Eur. 2.2.46.",
+      "tr": "Numuneyle aynı şekilde kaydedilmiş bir kör enjeksiyon kromatogramı. Verildiğinde, her pikin gürültüsü h, USP <621> ve Ph. Eur. 2.2.46'nın tanımladığı gibi, pikin çıktığı yere ortalanmış gürültü penceresi üzerinde kör numunenin tepeden tepeye aralığıdır."
+    },
+    {
+      "en": "Remove Blank",
+      "ru": "Удалить холостую пробу",
+      "tr": "Körü Kaldır"
+    },
+    {
+      "en": "No blank injection: the noise is measured on the sample, outside its peaks.",
+      "ru": "Холостая инжекция не задана: шум измеряется на образце вне его пиков.",
+      "tr": "Kör enjeksiyon yok: gürültü numune üzerinde, piklerin dışında ölçülür."
+    },
+    {
+      "en": "The blank injection could not be read:",
+      "ru": "Не удалось прочитать холостую инжекцию:",
+      "tr": "Kör enjeksiyon okunamadı:"
+    },
+    {
+      "en": "Blank injection loaded. Apply peak detection again to use it for the S/N ratios.",
+      "ru": "Холостая инжекция загружена. Примените обнаружение пиков снова, чтобы использовать её для отношений S/N.",
+      "tr": "Kör enjeksiyon yüklendi. S/N oranlarında kullanmak için pik tespitini yeniden uygulayın."
+    },
+    {
+      "en": "Blank injection removed. Apply peak detection again to measure the noise on the sample.",
+      "ru": "Холостая инжекция удалена. Примените обнаружение пиков снова, чтобы измерить шум на образце.",
+      "tr": "Kör enjeksiyon kaldırıldı. Gürültüyü numune üzerinde ölçmek için pik tespitini yeniden uygulayın."
+    },
+    {
+      "en": "S/N ratios were calculated as 2H/h (H: peak height; h: noise), with h the peak-to-peak range of the blank injection over %s widths at half height centred on each peak (USP <621>, Ph. Eur. 2.2.46).",
+      "ru": "Отношения S/N рассчитаны как 2H/h (H: высота пика; h: шум), где h — размах сигнала холостой инжекции в окне из %s ширин на полувысоте с центром на каждом пике (USP <621>, Ph. Eur. 2.2.46).",
+      "tr": "S/N oranları 2H/h olarak hesaplandı (H: pik yüksekliği; h: gürültü); h, her pike ortalanmış %s yarı yükseklik genişliği üzerinde kör enjeksiyonun tepeden tepeye aralığıdır (USP <621>, Ph. Eur. 2.2.46)."
+    },
+    {
+      "en": "S/N ratios were calculated as 2H/h (H: peak height; h: noise), with h the peak-to-peak range of the blank injection over %s widths at half height centred on each peak (USP <621>, Ph. Eur. 2.2.46); the blank does not cover the peaks (or is flat there), so the S/N ratios are left empty (NA) and the S/N filter is not applied.",
+      "ru": "Отношения S/N рассчитаны как 2H/h (H: высота пика; h: шум), где h — размах сигнала холостой инжекции в окне из %s ширин на полувысоте с центром на каждом пике (USP <621>, Ph. Eur. 2.2.46); холостая проба не охватывает пики (или там плоская), поэтому отношения S/N оставлены пустыми (NA), а фильтр S/N не применяется.",
+      "tr": "S/N oranları 2H/h olarak hesaplandı (H: pik yüksekliği; h: gürültü); h, her pike ortalanmış %s yarı yükseklik genişliği üzerinde kör enjeksiyonun tepeden tepeye aralığıdır (USP <621>, Ph. Eur. 2.2.46); kör numune pikleri kapsamıyor (veya orada düz), bu nedenle S/N oranları boş (NA) bırakıldı ve S/N filtresi uygulanmadı."
     }
   ]
 }

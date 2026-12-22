@@ -25,9 +25,11 @@ chrom_tplate(
 \arguments{
 \item{input}{The output of function \code{\link{chrom_detect}}.}
 
-\item{method}{The method(s) to use for the calculation of \emph{N}. One or more of: USP tangent width (\code{"USP"}), full-width (\code{"FW"}), 5-sigma (\code{"S5"}),
-European Pharmacopoeia (\code{"EP"}), inflection point width (\code{"inf"}), Area-Height (\code{"AH"}),
-Exponentially-Modified Gaussian (\code{"EMG"}), or \code{"all"} (default).}
+\item{method}{The method(s) to use for the calculation of \emph{N}. One or more of: the harmonized USP/EP/JP half-height width
+(\code{"USP"}), the tangent width of the USP before 2022 (\code{"TAN"}), full-width (\code{"FW"}), 5-sigma (\code{"S5"}),
+inflection point width (\code{"inf"}), Area-Height (\code{"AH"}), Exponentially-Modified Gaussian (\code{"EMG"}), or \code{"all"}
+(default: all of these). \code{"EP"} is also accepted: it is the same half-height equation as \code{"USP"} (column \code{N_EP}),
+and is not part of \code{"all"}. Up to \pkg{lcqc} 1.1, \code{"USP"} was the tangent width method now called \code{"TAN"}.}
 
 \item{pa}{\strong{Optional} \code{numeric} vector of peak areas of length equal to the examined number of peaks. Required if \code{method}
 includes \code{"AH"}. A peak whose area is missing (\code{NA}), not finite, zero or negative gets \code{NA} for the AH values.}
@@ -75,42 +77,44 @@ above the group baseline. A peak whose height is zero or negative gets \code{NA}
 A named \code{list} of length 3 containing the \code{data.frame} of results for each examined peak (\code{results}),
 a \code{character} string of various information about the results (\code{information}), and the function call (\code{call}).
 The results hold the group and peak numbers, the peak widths (\code{W044}, \code{W10}, \code{W13}, \code{W50}, \code{W60}, at
-4.4, 10, 13.4, 50 and 60.7\% of peak height, and the USP tangent width \code{Wtan}) and leading/trailing half-widths (\code{A...}, \code{B...}) when \code{show_widths}
+4.4, 10, 13.4, 50 and 60.7\% of peak height, and the tangent width \code{Wtan}) and leading/trailing half-widths (\code{A...}, \code{B...}) when \code{show_widths}
 is \code{TRUE}, the plate numbers \code{N_<method>}, and, when the required inputs are given, \code{HETP_<method>} (in the units
 of \code{len}), \code{h_<method>}, \code{E_<method>} (\code{"indiv"}) and \code{E} (\code{"univ"}). A degenerate peak (zero height
 or width, or no usable area for \code{"AH"}) gets \code{NA} instead of a plate number, as does a peak without a tangent width
-for \code{"USP"} (the \code{information} names these peaks and the reason).
+for \code{"TAN"} (the \code{information} names these peaks and the reason).
 }
 \description{
 Calculates the theoretical plate number \emph{N}, Height Equivalent to a Theoretical Plate (HETP),
-reduced plate height \emph{h}, and separation impedance \emph{E} using various methods such as the USP tangent width (USP), 5-sigma (S5),
-European/British Pharmacopoeia (EP), Area-Height (AH), and Exponentially-Modified Gaussian (EMG). See \strong{Details} for further
-information.
+reduced plate height \emph{h}, and separation impedance \emph{E} using various methods such as the harmonized pharmacopoeial
+half-height width (USP, the same as EP and JP), the tangent width of the USP before 2022 (TAN), 5-sigma (S5), Area-Height (AH),
+and Exponentially-Modified Gaussian (EMG). See \strong{Details} for further information.
 }
 \details{
 The number of theoretical plates \eqn{N} is a widely-used column performance index where a higher number of theoretical plates
-represents better column efficiency. Several methods of calculation are implemented in \pkg{lcqc}. The \strong{USP} method
-uses the tangent width \eqn{W_{tan}} (United States Pharmacopeia <621>; the 'USP plate count' of chromatography data systems):
+represents better column efficiency. Several methods of calculation are implemented in \pkg{lcqc}.
+The \strong{USP} method is the plate number of the harmonized chromatography chapters of the United States, European and Japanese
+Pharmacopoeias (USP <621>, Ph. Eur. 2.2.46 and JP 2.00, official since December 2022): the peak width at half height
+\eqn{W_{50}} with retention time \eqn{t_R}, and the coefficient 5.54 as the pharmacopoeias give it (the exact Gaussian value
+is \eqn{8\ln 2 = 5.545}{8 ln 2 = 5.545}). The \strong{EP} method is the same equation and gives the same values.
+\deqn{N_{USP} = N_{EP} = 5.54(t_R/W_{50})^2}
+The \strong{tangent} (TAN) method is the plate number of the USP before harmonization (the 'USP plate count' of older
+chromatography data systems, and the \code{"USP"} method of \pkg{lcqc} up to version 1.1). It uses the tangent width \eqn{W_{tan}}:
 the distance between the points where the tangents drawn through the two inflection points of the peak meet its baseline.
 Each inflection point is found on the baseline-corrected signal as the steepest point of its side of the peak (between the apex
 and 5\% of peak height, or the end of a fused peak), and the tangent's position and slope come from a local cubic fit there; the
 baseline is the one under the peak (the straight start-end line of a baseline-resolved peak, the common baseline of a group of
 fused peaks). A peak without an inflection point on a side (e.g. a shoulder riding on the flank of another peak), or whose
-tangents do not slope down to the baseline, gets \code{NA} (method \code{"USP"}).
-\deqn{N_{USP} = 16(t_R/W_{tan})^2}
+tangents do not slope down to the baseline, gets \code{NA} (method \code{"TAN"}).
+\deqn{N_{TAN} = 16(t_R/W_{tan})^2}
 The \strong{full-width} (FW) method uses the same equation with the width \eqn{W_b} at \strong{13.4\% peak height}, where a
 Gaussian peak is \eqn{4\sigma} wide, as wide as its tangent width. This holds only for Gaussian peaks: a tailing peak is wider
-at 13.4\% height than its tangent width, so \eqn{N_{FW}} is lower than \eqn{N_{USP}} (for an exponentially-modified Gaussian
+at 13.4\% height than its tangent width, so \eqn{N_{FW}} is lower than \eqn{N_{TAN}} (for an exponentially-modified Gaussian
 peak by about 10\% when the exponential time constant equals \eqn{\sigma}, and by about 27\% when it is \eqn{2\sigma}).
 \deqn{N_{FW} = 16(t_R/W_b)^2}
 The \strong{5-sigma} method utilises the fact that a perfectly Gaussian peak is exactly 5-sigma (i.e. 5 standard deviations)
 wide at a 4.4\% height (Bidlingmeyer & Warren Jr., 1984; Villalon, 2023) and uses the 5-sigma measure to determine width.
 This helps cope with tailing often encountered in chromatography, which distorts the peak from its Gaussian shape.
 \deqn{N_{5\sigma} = 25(t_R/W_{5\sigma})^2}
-The European Pharmacopoeia (EP) method is perhaps the most popular and uses the peak width at half-height (\eqn{W_{50}}) along
-with retention time \eqn{t_R}. The exact coefficient is \eqn{8\ln 2 = 5.545}{8 ln 2 = 5.545}, which the pharmacopoeias round
-to 5.54 (European, British and United States Pharmacopoeias) or 5.55 (Japanese Pharmacopoeia); the exact value 5.545 is used herein.
-\deqn{N_{EP} = 5.545(t_R/W_{50})^2}
 An alternative equation uses the theoretical Gaussian inflection point width (\eqn{2\sigma}) at ca. 60.7\% peak height.
 \deqn{N_{inf} = 4(t_R/w_{60.7})^2}
 True to its name, the Area-Height (AH) method utilizes peak area \eqn{A} and height \eqn{H} to calculate \eqn{N}.
@@ -178,8 +182,10 @@ Jarmalavičienė, R., Kornyšova, O., Westerlund, D., Maruška, A. (2003), 'Non-
 
 Meyer, V.R. (2010), \emph{Practical High-Performance Liquid Chromatography}, John Wiley & Sons, Chichester, United Kingdom.
 
-The United States Pharmacopeial Convention (2021), \emph{Physical Tests/<621> Chromatography} (USP 40-NF 35), available at:
+The United States Pharmacopeial Convention (2022), \emph{<621> Chromatography} (harmonized text, official 1 December 2022), available at:
 \url{https://www.usp.org/harmonization-standards/pdg/excipients/chromatography} (accessed 24.04.2024).
+
+European Directorate for the Quality of Medicines & HealthCare (2023), \emph{European Pharmacopoeia 11.0, 2.2.46 Chromatographic separation techniques}.
 
 Villalon, G.C. (2023), 'Characterization of Chromatographic Peaks with Excel', \emph{Journal of Chemical Education} \strong{100}, pp. 928-932, DOI: \url{https://doi.org/10.1021/acs.jchemed.2c00588}.
 }

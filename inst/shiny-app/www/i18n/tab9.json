@@ -424,6 +424,31 @@
       "en": "Name and surname",
       "ru": "Имя и фамилия",
       "tr": "Ad ve soyad"
+    },
+    {
+      "en": "Tangent",
+      "ru": "По касательным",
+      "tr": "Teğet"
+    },
+    {
+      "en": "USP — plate number of the harmonized USP <621>, Ph. Eur. 2.2.46 and JP (the same as EP). N = 5.54 × (tR / W½)², using the peak width at half height.",
+      "ru": "USP — число тарелок гармонизированных USP <621>, Ph. Eur. 2.2.46 и JP (то же, что EP). N = 5.54 × (tR / W½)², по ширине пика на полувысоте.",
+      "tr": "USP — uyumlaştırılmış USP <621>, Ph. Eur. 2.2.46 ve JP'nin plaka sayısı (EP ile aynı). N = 5.54 × (tR / W½)², yarı yükseklikteki pik genişliği kullanılarak."
+    },
+    {
+      "en": "Tangent — plate number of the USP before 2022. N = 16 × (tR / Wtan)², using the tangent width Wtan: the distance between the points where the tangents at the inflection points meet the baseline.",
+      "ru": "По касательным — число тарелок USP до 2022 г. N = 16 × (tR / Wtan)², по ширине по касательным Wtan: расстоянию между точками, в которых касательные в точках перегиба пересекают базовую линию.",
+      "tr": "Teğet — 2022 öncesi USP'nin plaka sayısı. N = 16 × (tR / Wtan)², teğet genişliği Wtan kullanılarak: dönüm noktalarındaki teğetlerin taban çizgisini kestiği noktalar arasındaki uzaklık."
+    },
+    {
+      "en": "As (10%) — asymmetry factor at 10% of peak height: b / a. Often quoted on column test certificates.",
+      "ru": "As (10%) — коэффициент асимметрии на 10% высоты пика: b / a. Часто приводится в сертификатах испытаний колонок.",
+      "tr": "As (%10) — pik yüksekliğinin %10'undaki asimetri faktörü: b / a. Kolon test sertifikalarında sıkça verilir."
+    },
+    {
+      "en": "Tf (5%) — symmetry (tailing) factor of USP <621> and Ph. Eur. 2.2.46: (a + b) / 2a, at 5% of peak height. Default pharmacopoeia limits: 0.8 – 1.8.",
+      "ru": "Tf (5%) — коэффициент симметрии (хвостования) USP <621> и Ph. Eur. 2.2.46: (a + b) / 2a на 5% высоты пика. Фармакопейные пределы по умолчанию: 0.8 – 1.8.",
+      "tr": "Tf (%5) — USP <621> ve Ph. Eur. 2.2.46'nın simetri (kuyruklama) faktörü: pik yüksekliğinin %5'inde (a + b) / 2a. Varsayılan farmakope sınırları: 0.8 – 1.8."
     }
   ]
 }

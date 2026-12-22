@@ -131,6 +131,12 @@ the peaks shown), so that a useful limit is easy to pick.
   one recording step, the smallest noise such a signal can show. The **Information** tab gives h, the stretch length and
   the number of stretches, and warns when h rests on only one or two stretches. The **S/N** column of the peak table
   shows the same value.
+  **Noise Window (× W½)** sets the stretch length in peak widths at half height (5 by default: USP <621> and Ph. Eur. 2.2.46
+  ask for at least 5). With a **Blank Injection** (a chromatogram of a blank, recorded like the sample), h is measured as the
+  pharmacopoeias define it: for each peak, the peak-to-peak range of the blank over the noise window centred where the peak
+  elutes (its width at half height is taken as 1.18 times its inflection point width). The blank uses the channel with the
+  sample's name (else the sample's time and intensity columns, else its first chromatogram); a peak whose window the blank does
+  not cover gets no S/N ratio. The blank is kept in a saved analysis; apply peak detection again after loading or removing it.
 - **Minimum Height**: the height of the peak apex above the baseline, in the units of the chromatogram (the **Peak
   height** column of the peak table), measured on the signal after baseline correction but before smoothing (smoothing
   lowers the tops of narrow peaks). For every peak type, the baseline is that of the peak's group (cluster) of fused

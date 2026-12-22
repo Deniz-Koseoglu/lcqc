@@ -35,7 +35,8 @@ The user may select which theoretical plate metrics to include in the report in 
 (e.g. **>5000**; the field is enabled when the metric is ticked): one value for all peaks, or one value per selected peak separated
 by commas (e.g. **>5000, >8000**); a comma inside a number, as in **>10,000**, is read as a thousands separator.
 Metrics from 5 different methods are available:
-**USP Tangent Width (USP)**, **European Pharmacopoeia (EP)**, **Area-Height (AH)**, **5-Sigma (S5)**, and/or **Exponentially-Modified Gaussian (EMG)**.
+**USP** (the half-height plate number of the harmonized USP/EP/JP), **Tangent** (the tangent-width plate number of the USP before 2022),
+**Area-Height (AH)**, **5-Sigma (S5)**, and/or **Exponentially-Modified Gaussian (EMG)**.
 Only **USP** is ticked by default: one plate number is usually enough for a column report. Any number of them can be ticked;
 all five are calculated by default in module **8. Performance Metrics**, from which the data are taken, so another one can be
 added here without going back to that module. A specification is printed only when one is entered. When the observed values and
@@ -46,7 +47,9 @@ a message says so and no report is made.
 <br></br>
 #### Asymmetry Metrics
 Similarly to the previous section, asymmetry metrics to be included are chosen here, together with their specifications
-(e.g. **0.8-1.2**): the **Asymmetry Factor (As)** and/or the **USP Tailing Factor (Tf)**. **Include TPA Plots** adds the
+(e.g. **0.8-1.8**): the **Asymmetry Factor As (10%)**, $b/a$ at 10% of peak height, often quoted on column test certificates,
+and/or the **Symmetry (Tailing) Factor Tf (5%)** of USP <621> and Ph. Eur. 2.2.46, $(a+b)/2a$ at 5% of peak height (default
+pharmacopoeia limits 0.8-1.8). **Include TPA Plots** adds the
 **Total Peak Analysis (TPA)** plots of the selected peaks after the results, two per row, on as many pages as they need. If no TPA plots
 are available for the selected peaks (TPA has not been run in module **7. Peak Symmetry**, or the peaks could not be modelled),
 a warning is shown and the report is made without them. Data are taken from module **7. Peak Symmetry**.

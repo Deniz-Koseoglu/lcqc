@@ -141,6 +141,10 @@ addnms <- function(x, nms, whichpks = NA) {
 #' only one or two).
 #' When the noise cannot be estimated (no part of the signal outside the peaks is at least 10 points long, or it has no noise),
 #' the S/N ratios are \code{NA} and the S/N filter is not applied; the \code{information} says so.
+#' The stretch length is \code{sn_win} (5 by default) widths at half height. With a \code{blank} injection, h is instead measured as
+#' the harmonized USP <621> / Ph. Eur. 2.2.46 / JP 2.00 chapters define it: the peak-to-peak range of the blank signal over \code{sn_win}
+#' widths at half height of each peak, centred on its retention time (see \code{\link{blank_noise}}); each peak then has its own h, and
+#' a peak whose window the blank does not cover gets \code{NA}. The S/N filter uses these values.
 #' Round peaks (type R) mostly have no inflection points: their width and area cannot be measured (\code{NA}), and the width and
 #' area filters never remove them. Other peaks without both inflection points fail these filters.
 #' Heights, S/N ratios and areas are measured as in Empower and the pharmacopoeias: from the baseline of the peak's group (cluster) of
@@ -175,6 +179,11 @@ addnms <- function(x, nms, whichpks = NA) {
 #' the data points and thresholds of 1 to 6 (the Shiny app uses 9 runs around the lag and threshold set in it).
 #' @param fchrom Either \code{NA} (default; no FastChrom correction), \code{"auto"} (the critical width is the narrowest inflection-point width of the detected peaks), or a \code{numeric} critical width (in data points) to use for FastChrom baseline correction of the peak boundaries. Boundaries only move inwards, never past a peak apex.
 #' Applies to resolved peaks only. See \code{\link{fastchrom_bline}} for details.
+#' @param blank \strong{Optional} chromatogram of a blank injection (a \code{data.frame}; the columns named in \code{vars}, or else its
+#' first two columns, are taken as time and signal, in the time unit of \code{chrom}). When given, the noise h of the S/N ratios is
+#' measured on it (see \code{rej}). Defaults to \code{NULL} (the noise of \code{chrom} itself).
+#' @param sn_win The length of the noise window of the S/N ratios, in peak widths at half height (at least 5 in the pharmacopoeias).
+#' Defaults to 5.
 #' @param plot_corr A \code{logical} switch. Should the baseline-corrected signal be plotted?
 #' When \code{FALSE} (default), the original signal is plotted instead.
 #' @param plotset A \code{character} string specifying whether data is visualized/shown.
@@ -247,7 +256,7 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
                          ma_pts = c("auto",7), ma_passes = c("auto",1), sens = c(2,1,3), amp_thres = "zscore", ampfrac = 0.05,
                          der_thres = c("ncore", "iqr"), apex_pars = c(0,0.1), rej = c(wd = NA, pa = NA, sn = NA, ht = NA),
                          asprat = 0.71, rej_logic = rep("OR",2), zscore_pars = "default", plot_corr = FALSE, plotset = "make",
-                         fchrom = NA, rm_neg = TRUE) {
+                         fchrom = NA, rm_neg = TRUE, blank = NULL, sn_win = 5) {
 
   #Generate function call
   cl_rec <- match.call()
@@ -270,6 +279,13 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   }
 
   if(!is.logical(plot_corr)) stop("Argument 'plot_corr' must be logical!")
+  if(!isTRUE(is.numeric(sn_win) && length(sn_win) == 1 && is.finite(sn_win) && sn_win > 0)) stop("Argument 'sn_win' must be a positive number!")
+  if(!is.null(blank)) {
+    if(!is.data.frame(blank) || ncol(blank) < 2) stop("Argument 'blank' must be a data.frame holding the time and the signal of the blank injection!")
+    blank <- if(all(vars %in% colnames(blank))) blank[, vars] else blank[, 1:2]
+    blank <- blank[is.finite(suppressWarnings(as.numeric(blank[[1]]))) & is.finite(suppressWarnings(as.numeric(blank[[2]]))), , drop = FALSE]
+    if(nrow(blank) < 10) stop("The blank injection holds fewer than 10 data points!")
+  }
   if(!is.logical(rm_neg) || length(rm_neg)!=1 || is.na(rm_neg)) stop("Argument 'rm_neg' must be TRUE or FALSE!")
 
   if((!length(zscore_pars) %in% 3:4 & is.list(zscore_pars)) | (length(zscore_pars)!=2 & is.atomic(zscore_pars)) | (!is.atomic(zscore_pars) & !is.list(zscore_pars))) {
@@ -642,7 +658,8 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   peak_idres <- peakfind(marks = orig_df, smooth_marks = smooth_df, rtime = rtime, sig = ssig, fder = fder_smooth, sder = sder_smooth,
                          sig_thres = amplim, fd_thres = TFD, sd_thres = TSD, max_w = if(any(c(ma_pts, ma_passes) %in% "auto")) autowd[3] else NA, liftoff = apex_pars[1],
                          touchdown = apex_pars[2], min_ht = ht_rej, w_rej = w_rej, pa_rej = pa_rej, sn_rej = sn_rej, rej_logic = rej_logic,
-                         bnch = det_bunch, fchrom = fchrom, refine_infs = TRUE, noise_sig = sig, fd_noise = fd_noise, ht_sig = csig)
+                         bnch = det_bunch, fchrom = fchrom, refine_infs = TRUE, noise_sig = sig, fd_noise = fd_noise, ht_sig = csig,
+                         blank = blank, sn_win = sn_win)
 
   #Information about the peak detection
   information <- paste0(information, peak_idres[["information"]])

@@ -1,18 +1,20 @@
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #FUNCTION: Calculate Theoretical Plate Number, Height Equivalent to a Theoretical Plate (HETP), Reduced Plate Height h, and/or Separation Impedance E
-#USP tangent, EP/BP/DAB, Area Height, and EMG (Exponentially-Modified Gaussian) methods included
+#USP/EP/JP half-height (harmonized), tangent (pre-2022 USP), Area Height, and EMG (Exponentially-Modified Gaussian) methods included
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #' @title Number of Theoretical Plates and related metrics for LC columns
 #'
 #' @description Calculates the theoretical plate number \emph{N}, Height Equivalent to a Theoretical Plate (HETP),
-#' reduced plate height \emph{h}, and separation impedance \emph{E} using various methods such as the USP tangent width (USP), 5-sigma (S5),
-#' European/British Pharmacopoeia (EP), Area-Height (AH), and Exponentially-Modified Gaussian (EMG). See \strong{Details} for further
-#' information.
+#' reduced plate height \emph{h}, and separation impedance \emph{E} using various methods such as the harmonized pharmacopoeial
+#' half-height width (USP, the same as EP and JP), the tangent width of the USP before 2022 (TAN), 5-sigma (S5), Area-Height (AH),
+#' and Exponentially-Modified Gaussian (EMG). See \strong{Details} for further information.
 #'
 #' @param input The output of function \code{\link{chrom_detect}}.
-#' @param method The method(s) to use for the calculation of \emph{N}. One or more of: USP tangent width (\code{"USP"}), full-width (\code{"FW"}), 5-sigma (\code{"S5"}),
-#' European Pharmacopoeia (\code{"EP"}), inflection point width (\code{"inf"}), Area-Height (\code{"AH"}),
-#' Exponentially-Modified Gaussian (\code{"EMG"}), or \code{"all"} (default).
+#' @param method The method(s) to use for the calculation of \emph{N}. One or more of: the harmonized USP/EP/JP half-height width
+#' (\code{"USP"}), the tangent width of the USP before 2022 (\code{"TAN"}), full-width (\code{"FW"}), 5-sigma (\code{"S5"}),
+#' inflection point width (\code{"inf"}), Area-Height (\code{"AH"}), Exponentially-Modified Gaussian (\code{"EMG"}), or \code{"all"}
+#' (default: all of these). \code{"EP"} is also accepted: it is the same half-height equation as \code{"USP"} (column \code{N_EP}),
+#' and is not part of \code{"all"}. Up to \pkg{lcqc} 1.1, \code{"USP"} was the tangent width method now called \code{"TAN"}.
 #' @param pa \strong{Optional} \code{numeric} vector of peak areas of length equal to the examined number of peaks. Required if \code{method}
 #' includes \code{"AH"}. A peak whose area is missing (\code{NA}), not finite, zero or negative gets \code{NA} for the AH values.
 #' @param ph,prt \strong{Optional} \code{numeric} vectors of peak heights and retention times for the AH method, given like \code{pa}
@@ -47,38 +49,40 @@
 #' @return A named \code{list} of length 3 containing the \code{data.frame} of results for each examined peak (\code{results}),
 #' a \code{character} string of various information about the results (\code{information}), and the function call (\code{call}).
 #' The results hold the group and peak numbers, the peak widths (\code{W044}, \code{W10}, \code{W13}, \code{W50}, \code{W60}, at
-#' 4.4, 10, 13.4, 50 and 60.7% of peak height, and the USP tangent width \code{Wtan}) and leading/trailing half-widths (\code{A...}, \code{B...}) when \code{show_widths}
+#' 4.4, 10, 13.4, 50 and 60.7% of peak height, and the tangent width \code{Wtan}) and leading/trailing half-widths (\code{A...}, \code{B...}) when \code{show_widths}
 #' is \code{TRUE}, the plate numbers \code{N_<method>}, and, when the required inputs are given, \code{HETP_<method>} (in the units
 #' of \code{len}), \code{h_<method>}, \code{E_<method>} (\code{"indiv"}) and \code{E} (\code{"univ"}). A degenerate peak (zero height
 #' or width, or no usable area for \code{"AH"}) gets \code{NA} instead of a plate number, as does a peak without a tangent width
-#' for \code{"USP"} (the \code{information} names these peaks and the reason).
+#' for \code{"TAN"} (the \code{information} names these peaks and the reason).
 #'
 #' @export
 #'
 #' @details
 #' The number of theoretical plates \eqn{N} is a widely-used column performance index where a higher number of theoretical plates
-#' represents better column efficiency. Several methods of calculation are implemented in \pkg{lcqc}. The \strong{USP} method
-#' uses the tangent width \eqn{W_{tan}} (United States Pharmacopeia <621>; the 'USP plate count' of chromatography data systems):
+#' represents better column efficiency. Several methods of calculation are implemented in \pkg{lcqc}.
+#' The \strong{USP} method is the plate number of the harmonized chromatography chapters of the United States, European and Japanese
+#' Pharmacopoeias (USP <621>, Ph. Eur. 2.2.46 and JP 2.00, official since December 2022): the peak width at half height
+#' \eqn{W_{50}} with retention time \eqn{t_R}, and the coefficient 5.54 as the pharmacopoeias give it (the exact Gaussian value
+#' is \eqn{8\ln 2 = 5.545}{8 ln 2 = 5.545}). The \strong{EP} method is the same equation and gives the same values.
+#' \deqn{N_{USP} = N_{EP} = 5.54(t_R/W_{50})^2}
+#' The \strong{tangent} (TAN) method is the plate number of the USP before harmonization (the 'USP plate count' of older
+#' chromatography data systems, and the \code{"USP"} method of \pkg{lcqc} up to version 1.1). It uses the tangent width \eqn{W_{tan}}:
 #' the distance between the points where the tangents drawn through the two inflection points of the peak meet its baseline.
 #' Each inflection point is found on the baseline-corrected signal as the steepest point of its side of the peak (between the apex
 #' and 5% of peak height, or the end of a fused peak), and the tangent's position and slope come from a local cubic fit there; the
 #' baseline is the one under the peak (the straight start-end line of a baseline-resolved peak, the common baseline of a group of
 #' fused peaks). A peak without an inflection point on a side (e.g. a shoulder riding on the flank of another peak), or whose
-#' tangents do not slope down to the baseline, gets \code{NA} (method \code{"USP"}).
-#' \deqn{N_{USP} = 16(t_R/W_{tan})^2}
+#' tangents do not slope down to the baseline, gets \code{NA} (method \code{"TAN"}).
+#' \deqn{N_{TAN} = 16(t_R/W_{tan})^2}
 #' The \strong{full-width} (FW) method uses the same equation with the width \eqn{W_b} at \strong{13.4% peak height}, where a
 #' Gaussian peak is \eqn{4\sigma} wide, as wide as its tangent width. This holds only for Gaussian peaks: a tailing peak is wider
-#' at 13.4% height than its tangent width, so \eqn{N_{FW}} is lower than \eqn{N_{USP}} (for an exponentially-modified Gaussian
+#' at 13.4% height than its tangent width, so \eqn{N_{FW}} is lower than \eqn{N_{TAN}} (for an exponentially-modified Gaussian
 #' peak by about 10% when the exponential time constant equals \eqn{\sigma}, and by about 27% when it is \eqn{2\sigma}).
 #' \deqn{N_{FW} = 16(t_R/W_b)^2}
 #' The \strong{5-sigma} method utilises the fact that a perfectly Gaussian peak is exactly 5-sigma (i.e. 5 standard deviations)
 #' wide at a 4.4% height (Bidlingmeyer & Warren Jr., 1984; Villalon, 2023) and uses the 5-sigma measure to determine width.
 #' This helps cope with tailing often encountered in chromatography, which distorts the peak from its Gaussian shape.
 #' \deqn{N_{5\sigma} = 25(t_R/W_{5\sigma})^2}
-#' The European Pharmacopoeia (EP) method is perhaps the most popular and uses the peak width at half-height (\eqn{W_{50}}) along
-#' with retention time \eqn{t_R}. The exact coefficient is \eqn{8\ln 2 = 5.545}{8 ln 2 = 5.545}, which the pharmacopoeias round
-#' to 5.54 (European, British and United States Pharmacopoeias) or 5.55 (Japanese Pharmacopoeia); the exact value 5.545 is used herein.
-#' \deqn{N_{EP} = 5.545(t_R/W_{50})^2}
 #' An alternative equation uses the theoretical Gaussian inflection point width (\eqn{2\sigma}) at ca. 60.7% peak height.
 #' \deqn{N_{inf} = 4(t_R/w_{60.7})^2}
 #' True to its name, the Area-Height (AH) method utilizes peak area \eqn{A} and height \eqn{H} to calculate \eqn{N}.
@@ -125,8 +129,10 @@
 #'
 #' Meyer, V.R. (2010), \emph{Practical High-Performance Liquid Chromatography}, John Wiley & Sons, Chichester, United Kingdom.
 #'
-#' The United States Pharmacopeial Convention (2021), \emph{Physical Tests/<621> Chromatography} (USP 40-NF 35), available at:
+#' The United States Pharmacopeial Convention (2022), \emph{<621> Chromatography} (harmonized text, official 1 December 2022), available at:
 #' \url{https://www.usp.org/harmonization-standards/pdg/excipients/chromatography} (accessed 24.04.2024).
+#'
+#' European Directorate for the Quality of Medicines & HealthCare (2023), \emph{European Pharmacopoeia 11.0, 2.2.46 Chromatographic separation techniques}.
 #'
 #' Villalon, G.C. (2023), 'Characterization of Chromatographic Peaks with Excel', \emph{Journal of Chemical Education} \strong{100}, pp. 928-932, DOI: \url{https://doi.org/10.1021/acs.jchemed.2c00588}.
 #'
@@ -158,9 +164,10 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
 
   if(!any(c("all", "indiv","univ") %in% imped_met)) stop("Argument 'imped_met' must be one of: 'all', 'indiv' or 'univ'!")
   if(any(imped_met %in% "all")) imped_met <- c("indiv","univ")
-  metacc <- c("all", "USP", "FW", "S5", "EP", "inf", "AH", "EMG")
+  metacc <- c("all", "USP", "TAN", "FW", "S5", "EP", "inf", "AH", "EMG")
   if(!any(metacc %in% method)) stop(paste0("Method must be one or more of: ", paste0("'", metacc, "'", collapse = ", "), "!"))
-  if(any(method %in% "all")) method <- metacc[!metacc %in% "all"]
+  #('EP' is the same equation as 'USP': not part of 'all')
+  if(any(method %in% "all")) method <- unique(c(metacc[!metacc %in% c("all", "EP")], method[method %in% "EP"]))
   if(any(method %in% "AH") & all(is.na(pa))) stop("Peak Areas ('pa') must be provided if method 'AH' is selected!")
   if(!all(is.na(pa)) & length(pa)!=nrow(input[["Peak_Extents"]])) stop("If a vector of peak areas ('pa') is provided, its length must equal the number of peaks!")
   if((!all(is.na(ph)) & length(ph)!=nrow(input[["Peak_Extents"]])) | (!all(is.na(prt)) & length(prt)!=nrow(input[["Peak_Extents"]]))) stop("If peak heights ('ph') or retention times ('prt') are provided, their length must equal the number of peaks!")
@@ -197,7 +204,7 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
 
   #Output list
   output <- list()
-  tan_na <- list(noinf = c(), tangent = c()) #Peaks without a USP tangent width, by reason
+  tan_na <- list(noinf = c(), tangent = c()) #Peaks without a tangent width, by reason
   #outdf <- as.data.frame(matrix(NA, nrow = length(ptypes), ncol = 2))
   #outdf[,c("group","peak")] <- acc[,c("group","peak")]
 
@@ -219,7 +226,7 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
     W13 <- hws[3,"W"]
     W50 <- hws[4,"W"]
     W60 <- hws[5,"W"]
-    #USP tangent width: between the baseline intercepts of the tangents through the inflection points
+    #Tangent width: between the baseline intercepts of the tangents through the inflection points
     Wtan <- .tan_width(pklst[[i]], tr, H, acc[i,"rt_linf"], acc[i,"rt_rinf"])
     if(!is.null(attr(Wtan, "reason"))) tan_na[[attr(Wtan, "reason")]] <- c(tan_na[[attr(Wtan, "reason")]], i)
     A044 <- hws[1,"A"]
@@ -243,10 +250,10 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
     for(j in method) {
       #Calculate N values
       ns[paste0("N_",j)] <- n_temp <-
-        if(j=="USP") 16*(tr/as.numeric(Wtan))^2
+        if(j %in% c("USP", "EP")) 5.54*(tr/W50)^2 #(harmonized USP <621> / Ph. Eur. 2.2.46 / JP 2.00, with their coefficient)
+        else if(j=="TAN") 16*(tr/as.numeric(Wtan))^2
         else if(j=="FW") 16*(tr/W13)^2
         else if(j=="S5") 25*(tr/W044)^2
-      else if(j=="EP") 5.545*(tr/W50)^2
       else if(j=="inf") 4*(tr/W60)^2
       else if(j=="AH") { if(isTRUE(is.finite(pa[i]) && pa[i] > 0 && H_ah > 0)) 2*pi*((tr_ah*H_ah/pa[i]))^2 else NA } #(no usable area or height: NA, not Inf)
       else if(j=="EMG") 41.7*((tr/W10)^2/((B10/A10)+1.25))
@@ -282,7 +289,7 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
   if(is.list(output)) output <- as.data.frame(output) #For cases where only one peak is present!
 
   #Compile information about function
-  metnms <- c(USP = "USP Tangent Width", FW = "Full Width", S5 = "5-sigma", EP = "European Pharmacopoeia", inf = "Inflection Point", AH = "Area-Height", EMG = "Exponentially-Modified Gaussian")
+  metnms <- c(USP = "USP/EP/JP Half-Height Width", TAN = "Tangent Width (USP before 2022)", FW = "Full Width", S5 = "5-sigma", EP = "European Pharmacopoeia Half-Height Width", inf = "Inflection Point", AH = "Area-Height", EMG = "Exponentially-Modified Gaussian")
   parnms <- c(len = "Column Length", dp = "Particle Size", deltap = "Back Pressure", visc = "Dynamic Viscosity")
   parlst <- setNames(c(len, dp, deltap, round(visc,3)), names(parnms))
   parunits <- setNames(c("mm", "microns", "bar", "mPas"), names(parnms))
@@ -296,7 +303,7 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
                         ifelse(is.numeric(pa), " Peak areas were also provided.", ""),
                         ifelse(!any(is.na(c(len,dp))), "\nHeight Equivalents to a Theoretical Plate (HETP) and reduced plate heights (h) were calculated.", ""),
                         ifelse(!any(is.na(c(deltap, visc, t0))), "\nSeparation Impedance (E) was calculated.", ""),
-                        .tan_info(tan_na, if(is.numeric(which_peaks)) which_peaks else seq_along(pklst), "USP" %in% method))
+                        .tan_info(tan_na, if(is.numeric(which_peaks)) which_peaks else seq_along(pklst), "TAN" %in% method))
 
   #Add compound names (optional)
   if(any(colnames(acc) %in% "Compound")) output <- cbind.data.frame(Compound = acc[,"Compound"], output)
@@ -307,7 +314,7 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-#HELPER: USP tangent width of a peak
+#HELPER: Tangent width of a peak (USP plate number before 2022)
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #The distance between the points where the tangents through the peak's two inflection points meet the peak's baseline, where
 #the baseline-corrected signal is zero (the straight start-end line of a baseline-resolved peak, the group baseline under fused
@@ -367,11 +374,11 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
   wtan
 }
 
-#Information line naming the reported peaks without a USP tangent width (empty when there are none or 'used' is FALSE)
+#Information line naming the reported peaks without a tangent width (empty when there are none or 'used' is FALSE)
 .tan_info <- function(tan_na, pks, used = TRUE) {
   tan_na <- lapply(tan_na, function(p) p[p %in% pks])
   if(!used || length(unlist(tan_na)) == 0) return("")
   why <- c(noinf = "no inflection point on one side", tangent = "tangents that do not meet the baseline")
-  paste0("\nNo USP tangent width (NA) for peak(s) ", paste0(sapply(names(why)[lengths(tan_na[names(why)]) > 0], function(r)
+  paste0("\nNo tangent width (NA) for peak(s) ", paste0(sapply(names(why)[lengths(tan_na[names(why)]) > 0], function(r)
     paste0(paste0(tan_na[[r]], collapse = ", "), " (", why[[r]], ")")), collapse = "; "), ".")
 }

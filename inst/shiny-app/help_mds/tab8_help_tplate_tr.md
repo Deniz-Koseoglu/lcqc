@@ -1,24 +1,26 @@
 ### Teorik Plakalar
 
-Bu modül, **USP teğet genişliği** (**USP**), **5-sigma** (**S5**), **Avrupa/İngiliz Farmakopesi** (**EP**), Alan-Yükseklik (**AH**) ve **Üstel Modifiye Gauss** (**EMG**) gibi çeşitli yöntemler kullanarak teorik plaka sayısı $N$, **Teorik Plakaya Eşdeğer Yükseklik ($HETP$)**, indirgenmiş plaka yüksekliği $h$ ve ayırma empedansı $E$'yi hesaplar.
+Bu modül, uyumlaştırılmış **USP/EP/JP**'nin **yarı yükseklik genişliği** (**USP**), 2022 öncesi USP'nin **teğet genişliği** (**TAN**), **5-sigma** (**S5**), Alan-Yükseklik (**AH**) ve **Üstel Modifiye Gauss** (**EMG**) gibi çeşitli yöntemler kullanarak teorik plaka sayısı $N$, **Teorik Plakaya Eşdeğer Yükseklik ($HETP$)**, indirgenmiş plaka yüksekliği $h$ ve ayırma empedansı $E$'yi hesaplar.
 
-Teorik plaka sayısı $N$, daha yüksek teorik plaka sayısının daha iyi kolon verimliliğini temsil ettiği yaygın olarak kullanılan bir kolon performans indeksidir. LCQC'de birkaç hesaplama yöntemi uygulanmaktadır. **USP** yöntemi (ABD Farmakopesi <621>; kromatografi veri sistemlerindeki "USP plaka sayısı") **teğet genişliğini** $W_{tan}$ kullanır: pikin iki **dönüm noktasından** (yükselen ve alçalan kenarlarının en dik noktaları) teğetler çizilir ve $W_{tan}$, bu teğetlerin pikin taban çizgisini kestiği noktalar arasındaki uzaklıktır (taban çizgisinden ayrılmış bir pik için başlangıçtan bitişe düz çizgi, kaynaşmış bir pik grubu için grubun ortak taban çizgisi).
+Teorik plaka sayısı $N$, daha yüksek teorik plaka sayısının daha iyi kolon verimliliğini temsil ettiği yaygın olarak kullanılan bir kolon performans indeksidir. LCQC'de birkaç hesaplama yöntemi uygulanmaktadır.
 
-$$ N_{USP} = 16(t_R/W_{tan})^2 $$
+**USP** yöntemi, ABD, Avrupa ve Japon Farmakopelerinin uyumlaştırılmış kromatografi bölümlerinin (USP <621>, Ph. Eur. 2.2.46 ve JP 2.00; Aralık 2022'den beri yürürlükte) plaka sayısıdır. Yarı yükseklikteki pik genişliğini ($W_{50}$) ve alıkonma süresi $t_R$'yi, farmakopelerin verdiği **5.54** katsayısıyla kullanır (tam Gauss değeri $8\ln 2 = 5.545$'tir). Avrupa Farmakopesi (EP) plaka sayısıyla ve güncel kromatografi veri sistemlerinin "USP plaka sayısı" ile aynıdır.
 
-Bir tarafında dönüm noktası olmayan (örneğin daha büyük bir pikin yamacındaki omuz) ya da teğetleri taban çizgisini kesmeyen bir pikin teğet genişliği yoktur: $N_{USP}$ değeri boş (NA) bırakılır ve sonuçların altındaki bilgi bu piki ve nedenini belirtir.
+$$ N_{USP} = 5.54(t_R/W_{50})^2 $$
 
-**Tam Genişlik (FW)** yöntemi aynı denklemi **%13.4 pik yüksekliğindeki** pik genişliği $W_b$ ile kullanır; mükemmel bir Gauss piki bu yükseklikte tam olarak teğet genişliği ($4\sigma$) kadar geniştir. **Bu yalnızca Gauss pikleri için geçerlidir**: kuyruklanan bir pik %13.4 yükseklikte teğet genişliğinden daha geniştir, bu nedenle $N_{FW}$ USP değerinden düşüktür (üstel modifiye Gauss piki için, üstel zaman sabiti standart sapmaya eşitken yaklaşık %10, iki katıyken yaklaşık %27). Diğer kromatografi yazılımlarının USP plaka sayısıyla karşılaştırmak için **USP** yöntemini kullanın.
+**Teğet (TAN)** yöntemi, **2022 öncesi** USP'nin plaka sayısıdır (eski kromatografi veri sistemlerinin "USP plaka sayısı" ve LCQC'nin 1.1 sürümüne kadarki **USP** yöntemi). **Teğet genişliğini** $W_{tan}$ kullanır: pikin iki **dönüm noktasından** (yükselen ve alçalan kenarlarının en dik noktaları) teğetler çizilir ve $W_{tan}$, bu teğetlerin pikin taban çizgisini kestiği noktalar arasındaki uzaklıktır (taban çizgisinden ayrılmış bir pik için başlangıçtan bitişe düz çizgi, kaynaşmış bir pik grubu için grubun ortak taban çizgisi).
+
+$$ N_{TAN} = 16(t_R/W_{tan})^2 $$
+
+Bir tarafında dönüm noktası olmayan (örneğin daha büyük bir pikin yamacındaki omuz) ya da teğetleri taban çizgisini kesmeyen bir pikin teğet genişliği yoktur: $N_{TAN}$ değeri boş (NA) bırakılır ve sonuçların altındaki bilgi bu piki ve nedenini belirtir.
+
+**Tam Genişlik (FW)** yöntemi aynı denklemi **%13.4 pik yüksekliğindeki** pik genişliği $W_b$ ile kullanır; mükemmel bir Gauss piki bu yükseklikte tam olarak teğet genişliği ($4\sigma$) kadar geniştir. **Bu yalnızca Gauss pikleri için geçerlidir**: kuyruklanan bir pik %13.4 yükseklikte teğet genişliğinden daha geniştir, bu nedenle $N_{FW}$ teğet değerinden düşüktür (üstel modifiye Gauss piki için, üstel zaman sabiti standart sapmaya eşitken yaklaşık %10, iki katıyken yaklaşık %27). Eski kromatografi yazılımlarının teğet plaka sayısıyla karşılaştırmak için **TAN** yöntemini kullanın.
 
 $$ N_{FW} = 16(t_R/W_b)^2 $$
 
 **5-sigma (S5)** yöntemi, mükemmel bir Gauss pikin **%4.4 yükseklikte** tam olarak 5-sigma (yani 5 standart sapma) genişliğinde olduğu gerçeğini kullanır (Bidlingmeyer & Warren Jr., [1984](https://www.doi.org/10.1021/ac00278a002); Villalon, [2023](https://doi.org/10.1021/acs.jchemed.2c00588)) ve genişliği belirlemek için 5-sigma ölçüsünü kullanır. Bu, kromatografide sıkça karşılaşılan ve piki Gauss şeklinden bozan tailing ile başa çıkmaya yardımcı olur.
 
 $$ N_{5\sigma} = 25(t_R/W_{5\sigma})^2 $$
-
-**Avrupa Farmakopesi (EP)** yöntemi muhtemelen en popüler olanıdır ve yarı yükseklikteki pik genişliğini ($W_{50}$) alıkonma süresi $t_R$ ile birlikte kullanır. Katsayının tam değeri $8\ln 2 = 5.545$'tir; farmakopeler bunu **5.54**'e (Avrupa (EP), İngiliz (BP) ve ABD (USP) Farmakopeleri) veya **5.55**'e (Japon Farmakopesi) yuvarlar; burada tam değer (**5.545**) kullanılmıştır.
-
-$$ N_{EP} = 5.545(t_R/W_{50})^2 $$
 
 Alternatif bir denklem, *yaklaşık* **%60.7** pik yüksekliğindeki teorik Gauss dönüm noktası genişliğini kullanır.
 

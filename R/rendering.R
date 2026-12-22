@@ -63,9 +63,10 @@ render_defs <- function() {
 #' the columns do not fit side by side at a readable size (e.g. all seven metrics with a specification), it is printed below
 #' them in the same columns: as a last row when every peak has the same specification, otherwise as a table of its own.
 #' @param mets A \code{character} vector of theoretical plate (\emph{N}) and asymmetry metrics to display in the report.
-#' Possible metrics are: USP tangent-width \emph{N} (\code{"USP"}), European Pharmacopoeia \emph{N} (\code{"EP"}), Area-Height \emph{N} (\code{"AH"}),
-#' sigma-5 \emph{N} (\code{"S5"}), Exponentially-Modified Gaussian \emph{N} (\code{"EMG"}), Asymmetry Factor (\code{"As"}),
-#' and/or USP/EP Tailing Factor (\code{"Tf"}), or \code{"all"}. A metric that is missing from \code{tpl} or \code{sym}
+#' Possible metrics are: the harmonized USP/EP/JP half-height \emph{N} (\code{"USP"}), the tangent-width \emph{N} of the USP before
+#' 2022 (\code{"TAN"}), European Pharmacopoeia \emph{N} (\code{"EP"}, the same equation as \code{"USP"}), Area-Height \emph{N} (\code{"AH"}),
+#' sigma-5 \emph{N} (\code{"S5"}), Exponentially-Modified Gaussian \emph{N} (\code{"EMG"}), the asymmetry factor at 10% height
+#' (\code{"As"}, \eqn{b/a}), and/or the USP/EP symmetry (tailing) factor at 5% height (\code{"Tf"}), or \code{"all"}. A metric that is missing from \code{tpl} or \code{sym}
 #' for every reported peak is left out of the table (\code{"Tf"} and \code{"As"} always when \code{sym} is not given).
 #' When none of the chosen metrics is available, the function stops with an error of class \code{"lcqc_report_no_metrics"}.
 #' @param exmets \strong{Optional} \code{character} vector of \strong{additional} column-specific metrics to display
@@ -261,7 +262,7 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
   #Test mix: 'name (concentration unit)', or the name alone when the concentration is not given
   unitc <- if(.rpt_blank(tpars[["unitc"]])) "" else paste0(" ", trimws(tpars[["unitc"]]))
   tmix_all <- ifelse(noname(pconcs), pnms, paste0(pnms, " (", trimws(as.character(pconcs)), unitc, ")"))
-  metnms <- c("USP", "EP", "AH", "S5", "EMG", "Tf", "As")
+  metnms <- c("USP", "TAN", "EP", "AH", "S5", "EMG", "Tf", "As")
   exmetnms <- c("Linear Velocity", "Packing Porosity", "Flow Resistance", "Permeability")
   if(any(mets %in% "all")) mets <- metnms
   if(any(exmets %in% "all")) exmets <- exmetnms
@@ -349,8 +350,8 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
 
   #Compile data for the results table: the peak names and one vector per metric
   mainres <- c(list(pnms), lapply(mets, function(x) {
-    cn <- if(x %in% c("USP", "EP", "AH", "S5", "EMG")) paste0("N_", x) else x
-    src <- if(x %in% c("USP", "EP", "AH", "S5", "EMG")) input[["tpl"]] else input[["sym"]]
+    cn <- if(x %in% c("USP", "TAN", "EP", "AH", "S5", "EMG")) paste0("N_", x) else x
+    src <- if(x %in% c("USP", "TAN", "EP", "AH", "S5", "EMG")) input[["tpl"]] else input[["sym"]]
     if(is.data.frame(src) && cn %in% colnames(src)) suppressWarnings(as.numeric(as.character(src[,cn]))) else rep(NA_real_, npk)
   }))
   names(mainres) <- c(addpars[["nametag"]], mets)
@@ -380,7 +381,7 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
   if(engine == "grid") {
     dash <- "\u2013"
     fmt <- function(x, m) {
-      out <- if(m %in% c("USP", "EP", "AH", "S5", "EMG")) format(round(x), big.mark = ",", trim = TRUE, scientific = FALSE)
+      out <- if(m %in% c("USP", "TAN", "EP", "AH", "S5", "EMG")) format(round(x), big.mark = ",", trim = TRUE, scientific = FALSE)
       else formatC(x, format = "f", digits = 2)
       out[is.na(x) | !is.finite(x)] <- dash
       out

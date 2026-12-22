@@ -154,6 +154,21 @@
       "en": "Peaks removed because their start or end could not be found: %s. Their retention times are listed in the peak detection information.",
       "ru": "Удалено пиков, у которых не удалось найти начало или конец: %s. Их времена удерживания приведены в информации об обнаружении пиков.",
       "tr": "Başlangıcı veya bitişi bulunamadığı için kaldırılan pikler: %s. Alıkonma süreleri pik tespiti bilgilerinde listelenmiştir."
+    },
+    {
+      "en": "The blank injection could not be read:",
+      "ru": "Не удалось прочитать холостую инжекцию:",
+      "tr": "Kör enjeksiyon okunamadı:"
+    },
+    {
+      "en": "Blank injection loaded. Apply peak detection again to use it for the S/N ratios.",
+      "ru": "Холостая инжекция загружена. Примените обнаружение пиков снова, чтобы использовать её для отношений S/N.",
+      "tr": "Kör enjeksiyon yüklendi. S/N oranlarında kullanmak için pik tespitini yeniden uygulayın."
+    },
+    {
+      "en": "Blank injection removed. Apply peak detection again to measure the noise on the sample.",
+      "ru": "Холостая инжекция удалена. Примените обнаружение пиков снова, чтобы измерить шум на образце.",
+      "tr": "Kör enjeksiyon kaldırıldı. Gürültüyü numune üzerinde ölçmek için pik tespitini yeniden uygulayın."
     }
   ]
 }

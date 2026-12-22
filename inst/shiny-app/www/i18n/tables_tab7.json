@@ -74,6 +74,16 @@
       "en": "Percent Tailing",
       "tr": "Tailing yüzdesi",
       "ru": "Процент хвостования"
+    },
+    {
+      "en": "Tailing Factor Tf (5%)",
+      "ru": "Коэффициент хвостования Tf (5%)",
+      "tr": "Kuyruklama Faktörü Tf (%5)"
+    },
+    {
+      "en": "Asymmetry Factor As (10%)",
+      "ru": "Коэффициент асимметрии As (10%)",
+      "tr": "Asimetri Faktörü As (%10)"
     }
   ]
 }

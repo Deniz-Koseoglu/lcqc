@@ -405,3 +405,26 @@ test_that("heights of all peak types come from the group baseline on the unsmoot
   expect_gt(r$Peak_Extents$rt_ends, 1.2 + 6*sigma)
   expect_match(r$information, "were merged into their neighbouring peak or removed")
 })
+
+test_that("chrom_detect() S/N from a blank injection: the peak-to-peak range of the blank over sn_win widths at half height around each peak", {
+  q <- function(e) suppressWarnings(suppressMessages({ out <- NULL; invisible(utils::capture.output(out <- e)); out }))
+  set.seed(2); t <- seq(0, 10, by = 0.01)
+  d <- data.frame(Time = t, Signal = 100*exp(-0.5*((t - 3)/0.05)^2) + 60*exp(-0.5*((t - 6)/0.06)^2) + stats::rnorm(length(t), 0, 0.2))
+  bl <- data.frame(Time = t, Signal = stats::rnorm(length(t), 0, 0.5))
+  own <- q(chrom_detect(d, plotset = "none"))$results$Peak_Extents
+  b <- q(chrom_detect(d, plotset = "none", blank = bl))$results
+  pb <- b$Peak_Extents
+  expect_equal(nrow(pb), 2)
+  for (i in 1:2) {
+    w <- 5*2*sqrt(2*log(2))*c(0.05, 0.06)[i]          #5 widths at half height of the Gaussian peak
+    h <- diff(range(bl$Signal[abs(bl$Time - pb$rt_finmax[i]) <= w/2]))
+    expect_equal(2*pb$pk_ht[i]/pb$sn_ratio[i], h, tolerance = 0.02)
+  }
+  expect_true(all(pb$sn_ratio < own$sn_ratio))            #a noisier blank gives lower S/N
+  expect_match(b$information, "range of the blank injection over 5 widths at half height", fixed = TRUE)
+  #a longer window of the sample's own noise, and a blank that does not cover the peaks
+  expect_false(isTRUE(all.equal(q(chrom_detect(d, plotset = "none", sn_win = 10))$results$Peak_Extents$sn_ratio, own$sn_ratio)))
+  expect_true(all(is.na(q(chrom_detect(d, plotset = "none", blank = data.frame(Time = 20:40, Signal = stats::rnorm(21))))$results$Peak_Extents$sn_ratio)))
+  expect_error(chrom_detect(d, plotset = "none", sn_win = 0), "sn_win")
+  expect_error(chrom_detect(d, plotset = "none", blank = data.frame(Time = 1:3, Signal = 1:3)), "fewer than 10")
+})

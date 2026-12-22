@@ -134,6 +134,7 @@ pikler (böyle bir tespit yoksa gösterilen pikler) arasındaki aralığını g�
   zaman bir kayıt basamağıdır, böyle bir sinyalin gösterebileceği en küçük gürültü. **Bilgi** sekmesi h'yi, dilim
   uzunluğunu ve dilim sayısını verir ve h yalnızca bir veya iki dilime dayandığında uyarır. Pik tablosundaki **S/N**
   sütunu aynı değeri gösterir.
+  **Gürültü Penceresi (× W½)**, parça uzunluğunu yarı yükseklikteki pik genişliği cinsinden belirler (varsayılan 5: USP <621> ve Ph. Eur. 2.2.46 en az 5 ister). Bir **Kör Enjeksiyon** (numuneyle aynı şekilde kaydedilmiş bir kör kromatogramı) verildiğinde h, farmakopelerin tanımladığı gibi ölçülür: her pik için, pikin çıktığı yere ortalanmış gürültü penceresi üzerinde körün tepeden tepeye aralığı (pikin yarı yükseklik genişliği, dönüm noktası genişliğinin 1.18 katı olarak alınır). Kör, numuneyle aynı adlı kanalı kullanır (yoksa numunenin zaman ve yoğunluk sütunlarını, yoksa ilk kromatogramını); penceresini körün kapsamadığı bir pikin S/N oranı olmaz. Kör, kaydedilmiş bir analizde saklanır; yükledikten veya kaldırdıktan sonra pik tespitini yeniden uygulayın.
 - **Minimum Yükseklik**: pik tepesinin taban çizgisi üzerindeki yüksekliği, kromatogramın birimlerinde (pik tablosunun
   **Pik yüksekliği** sütunu); taban çizgisi düzeltmesinden sonraki, ancak yumuşatmadan önceki sinyal üzerinde ölçülür
   (yumuşatma dar piklerin tepelerini alçaltır). Her pik tipinde taban çizgisi, Empower ve farmakopelerdeki gibi, pikin

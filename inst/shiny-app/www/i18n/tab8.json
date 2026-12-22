@@ -519,6 +519,36 @@
       "en": "USP Tangent Width (USP)",
       "ru": "Ширина по касательным USP (USP)",
       "tr": "USP Teğet Genişliği (USP)"
+    },
+    {
+      "en": "Half-Height Width, USP/EP/JP (USP)",
+      "ru": "Ширина на полувысоте, USP/EP/JP (USP)",
+      "tr": "Yarı Yükseklik Genişliği, USP/EP/JP (USP)"
+    },
+    {
+      "en": "Tangent Width, USP before 2022 (TAN)",
+      "ru": "Ширина по касательным, USP до 2022 г. (TAN)",
+      "tr": "Teğet Genişliği, 2022 öncesi USP (TAN)"
+    },
+    {
+      "en": "Select the method(s) for calculating theoretical plates: the half-height width of the harmonized USP/EP/JP (USP), the tangent width of the USP before 2022 (TAN), full peak width, 5-sigma, inflection point, area-height, or EMG-based.",
+      "ru": "Выберите метод(ы) расчёта числа теоретических тарелок: ширина на полувысоте гармонизированных USP/EP/JP (USP), ширина по касательным USP до 2022 г. (TAN), полная ширина пика, 5-сигма, точка перегиба, площадь-высота или на основе EMG.",
+      "tr": "Teorik plaka hesaplama yöntem(ler)ini seçin: uyumlaştırılmış USP/EP/JP'nin yarı yükseklik genişliği (USP), 2022 öncesi USP'nin teğet genişliği (TAN), tam pik genişliği, 5-sigma, dönüm noktası, alan-yükseklik veya EMG tabanlı."
+    },
+    {
+      "en": "Tangent Width, USP before 2022",
+      "ru": "Ширина по касательным, USP до 2022 г.",
+      "tr": "Teğet Genişliği, 2022 öncesi USP"
+    },
+    {
+      "en": "Half-Height Width, USP/EP/JP",
+      "ru": "Ширина на полувысоте, USP/EP/JP",
+      "tr": "Yarı Yükseklik Genişliği, USP/EP/JP"
+    },
+    {
+      "en": "Select the method(s) for calculating resolution: full width, the half-height width of the harmonized USP/EP/JP, the tangent width of the USP before 2022, a second half-width variant, or the fundamental resolution equation.",
+      "ru": "Выберите метод(ы) расчёта разрешения: полная ширина, ширина на полувысоте гармонизированных USP/EP/JP, ширина по касательным USP до 2022 г., второй вариант полуширины или фундаментальное уравнение разрешения.",
+      "tr": "Çözünürlük hesaplama yöntem(ler)ini seçin: tam genişlik, uyumlaştırılmış USP/EP/JP'nin yarı yükseklik genişliği, 2022 öncesi USP'nin teğet genişliği, ikinci bir yarı genişlik varyantı veya temel çözünürlük denklemi."
     }
   ]
 }

@@ -1,27 +1,38 @@
 ### Theoretical Plates
 
 This module calculates the theoretical plate number $N$, **Height Equivalent to a Theoretical Plate ($HETP$)**,
-reduced plate height $h$, and separation impedance $E$ using various methods such as **USP tangent width** (**USP**), **5-sigma** (**S5**),
-**European/British Pharmacopoeia** (**EP**), Area-Height (**AH**), and **Exponentially-Modified Gaussian** (**EMG**).
+reduced plate height $h$, and separation impedance $E$ using various methods such as the **half-height width** of the harmonized
+**USP/EP/JP** (**USP**), the **tangent width** of the USP before 2022 (**TAN**), **5-sigma** (**S5**), Area-Height (**AH**), and
+**Exponentially-Modified Gaussian** (**EMG**).
 
 The number of theoretical plates $N$ is a widely-used column performance index where a higher number of theoretical plates
-represents better column efficiency. Several methods of calculation are implemented in LCQC. The **USP** method (United States
-Pharmacopeia <621>; the "USP plate count" of chromatography data systems) uses the **tangent width** $W_{tan}$: tangents are
+represents better column efficiency. Several methods of calculation are implemented in LCQC.
+
+The **USP** method is the plate number of the harmonized chromatography chapters of the United States, European and Japanese
+Pharmacopoeias (USP <621>, Ph. Eur. 2.2.46 and JP 2.00, official since December 2022). It uses the peak width at half height
+($W_{50}$) and the retention time $t_R$, with the coefficient **5.54** as the pharmacopoeias give it (the exact Gaussian value is
+$8\ln 2 = 5.545$). It is the same as the European Pharmacopoeia (EP) plate number, and the "USP plate count" of current
+chromatography data systems.
+
+$$ N_{USP} = 5.54(t_R/W_{50})^2 $$
+
+The **Tangent (TAN)** method is the plate number of the USP **before 2022** (the "USP plate count" of older chromatography data
+systems, and the **USP** method of LCQC up to version 1.1). It uses the **tangent width** $W_{tan}$: tangents are
 drawn through the two **inflection points** of the peak (the steepest points of its rising and falling sides), and $W_{tan}$
 is the distance between the points where they meet the peak's baseline (the straight start-end line of a baseline-resolved
 peak, or the common baseline of a group of fused peaks).
 
-$$ N_{USP} = 16(t_R/W_{tan})^2 $$
+$$ N_{TAN} = 16(t_R/W_{tan})^2 $$
 
 A peak without an inflection point on one side (for example a shoulder riding on the flank of a larger peak), or whose
-tangents do not meet the baseline, has no tangent width: its $N_{USP}$ is left empty (NA), and the information below the
+tangents do not meet the baseline, has no tangent width: its $N_{TAN}$ is left empty (NA), and the information below the
 results names the peak and the reason.
 
 The **Full Width (FW)** method uses the same equation with the peak width $W_b$ at **13.4% peak height**, where a perfect
 Gaussian peak is exactly as wide as its tangent width ($4\sigma$). **This holds only for Gaussian peaks**: a tailing peak is
-wider at 13.4% height than its tangent width, so $N_{FW}$ is lower than the USP value (for an exponentially-modified Gaussian
+wider at 13.4% height than its tangent width, so $N_{FW}$ is lower than the tangent value (for an exponentially-modified Gaussian
 peak by about 10% when its exponential time constant equals its standard deviation, and by about 27% when it is twice as
-large). To compare with the USP plate count of other chromatography software, use **USP**.
+large). To compare with the tangent plate count of older chromatography software, use **TAN**.
 
 $$ N_{FW} = 16(t_R/W_b)^2 $$
 
@@ -32,11 +43,6 @@ This helps cope with tailing often encountered in chromatography, which distorts
 
 $$ N_{5\sigma} = 25(t_R/W_{5\sigma})^2 $$
 
-The **European Pharmacopoeia (EP)** method is perhaps the most popular and uses the peak width at half-height ($W_{50}$) along
-with retention time $t_R$. The exact coefficient is $8\ln 2 = 5.545$, which the pharmacopoeias round to **5.54** (European (EP),
-British (BP) and United States (USP) Pharmacopoeias) or **5.55** (Japanese Pharmacopoeia); the exact value (**5.545**) is used herein.
-
-$$ N_{EP} = 5.545(t_R/W_{50})^2 $$
 
 An alternative equation uses the theoretical Gaussian inflection point width at ca. **60.7%** peak height.
 
