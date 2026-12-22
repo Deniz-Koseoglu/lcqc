@@ -889,6 +889,31 @@
       "en": "Target peaks: the peak table holds %s peaks, but %s were selected; check the result.",
       "ru": "Целевые пики: число пиков в таблице пиков (%s) не совпадает с числом отобранных пиков (%s); проверьте результат.",
       "tr": "Hedef pikler: pik tablosunda %s pik var, ancak %s pik seçildi; sonucu kontrol edin."
+    },
+    {
+      "en": "Relative retention was calculated against the reference peak %s (%s min): r = (tR - tM)/(tRst - tM) and the unadjusted rG = tR/tRst (USP <621>, Ph. Eur. 2.2.46, JP 2.00).",
+      "ru": "Относительное удерживание рассчитано относительно пика сравнения %s (%s мин): r = (tR - tM)/(tRst - tM) и нескорректированное rG = tR/tRst (USP <621>, Ph. Eur. 2.2.46, JP 2.00).",
+      "tr": "Bağıl alıkonma %s referans pikine göre hesaplandı (%s dk): r = (tR - tM)/(tRst - tM) ve düzeltilmemiş rG = tR/tRst (USP <621>, Ph. Eur. 2.2.46, JP 2.00)."
+    },
+    {
+      "en": "Peak-to-valley ratios (p/v = Hp/Hv; USP <621>, Ph. Eur. 2.2.46, JP 2.00) were calculated for %s out of %s peak pair(s). Hp is the height of the minor (smaller) peak of the pair and Hv the height of the lowest point of the signal between the two apices, both above the baseline of the peaks' group.",
+      "ru": "Отношения пик/впадина (p/v = Hp/Hv; USP <621>, Ph. Eur. 2.2.46, JP 2.00) рассчитаны для %s из %s пар(ы) пиков. Hp — высота меньшего пика пары, Hv — высота самой низкой точки сигнала между двумя вершинами, обе над базовой линией группы пиков.",
+      "tr": "Pik/vadi oranları (p/v = Hp/Hv; USP <621>, Ph. Eur. 2.2.46, JP 2.00) %s / %s pik çifti için hesaplandı. Hp, çiftin küçük pikinin yüksekliği, Hv ise iki tepe arasındaki sinyalin en alçak noktasının yüksekliğidir; ikisi de pik grubunun taban çizgisinin üzerinden ölçülür."
+    },
+    {
+      "en": "The following peak pair(s) are baseline-resolved, so the peak-to-valley ratio does not apply (NA): %s.",
+      "ru": "Следующие пары пиков разделены до базовой линии, поэтому отношение пик/впадина неприменимо (NA): %s.",
+      "tr": "Aşağıdaki pik çiftleri taban çizgisine kadar ayrılmıştır, bu nedenle pik/vadi oranı uygulanmaz (NA): %s."
+    },
+    {
+      "en": "The minor peak of the following peak pair(s) has no height above the baseline, so the ratio is left empty (NA): %s.",
+      "ru": "Меньший пик следующих пар пиков не имеет высоты над базовой линией, поэтому отношение оставлено пустым (NA): %s.",
+      "tr": "Aşağıdaki pik çiftlerinin küçük pikinin taban çizgisi üzerinde yüksekliği yoktur, bu nedenle oran boş bırakıldı (NA): %s."
+    },
+    {
+      "en": "The following peak pair(s) are in separate peak groups whose baselines meet at the valley between them, so they count as baseline-separated and the peak-to-valley ratio does not apply (NA): %s.",
+      "ru": "Следующие пары пиков находятся в разных группах пиков, базовые линии которых сходятся во впадине между ними, поэтому они считаются разделёнными до базовой линии и отношение пик/впадина неприменимо (NA): %s.",
+      "tr": "Aşağıdaki pik çiftleri, taban çizgileri aralarındaki vadide birleşen ayrı pik gruplarındadır; bu nedenle taban çizgisine kadar ayrılmış sayılır ve pik/vadi oranı uygulanmaz (NA): %s."
     }
   ]
 }

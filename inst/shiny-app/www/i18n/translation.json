@@ -8965,6 +8965,181 @@
       "en": "How many peaks to keep. Peak detection runs with the default settings and without peak filters; each candidate peak is then measured above the straight line between its own start and end, and the candidates are ranked by that area or height. Candidates below an S/N ratio of 3 (the detection limit) or with fewer than 5 data points are not ranked. The largest candidates are kept; a removed shoulder or fused peak is merged into its kept neighbour, and other removed peaks become part of the baseline. If fewer candidates than the target are found, detection is repeated once with higher sensitivity. Count every compound of the test mixture, including the void marker (e.g. uracil) if it should be reported. Valid range: 1-20.",
       "ru": "Сколько пиков сохранить. Обнаружение пиков выполняется с настройками по умолчанию и без фильтров пиков; затем каждый кандидат в пики измеряется над прямой между его собственными началом и концом, и кандидаты ранжируются по этой площади или высоте. Кандидаты с отношением S/N ниже 3 (предел обнаружения) или менее чем с 5 точками данных не ранжируются. Сохраняются наибольшие кандидаты; удалённый плечевой или слитый пик объединяется с сохранённым соседним пиком, а остальные удалённые пики становятся частью базовой линии. Если найдено меньше кандидатов, чем задано, обнаружение один раз повторяется с более высокой чувствительностью. Учитывайте каждый компонент тестовой смеси, включая маркер мёртвого времени (например, урацил), если его нужно указать в отчёте. Допустимый диапазон: 1-20.",
       "tr": "Kaç pikin tutulacağı. Pik tespiti varsayılan ayarlarla ve pik filtreleri olmadan çalışır; ardından her pik adayı kendi başlangıcı ile bitişi arasındaki düz çizginin üzerinde ölçülür ve adaylar bu alana veya yüksekliğe göre sıralanır. S/N oranı 3'ün (tespit sınırı) altında kalan veya 5'ten az veri noktası olan adaylar sıralanmaz. En büyük adaylar tutulur; çıkarılan bir omuz veya kaynaşık pik, tutulan komşu pikle birleştirilir, çıkarılan diğer pikler ise taban çizgisinin parçası olur. Hedeften az aday bulunursa tespit, daha yüksek duyarlılıkla bir kez tekrarlanır. Raporlanması gerekiyorsa ölü zaman işaretçisi (ör. urasil) dahil, test karışımının her bileşenini sayın. Geçerli aralık: 1-20."
+    },
+    {
+      "en": "Peak-to-Valley Ratio",
+      "ru": "Отношение пик/впадина",
+      "tr": "Pik/Vadi Oranı"
+    },
+    {
+      "en": "First peak in each peak-to-valley pair. Use Visual Select or Auto-generate pairs to choose peaks.",
+      "ru": "Первый пик в каждой паре для отношения пик/впадина. Используйте визуальный выбор или авто-генерацию пар для выбора пиков.",
+      "tr": "Her pik/vadi çiftindeki ilk pik. Pikleri seçmek için Görsel Seç veya Çiftleri Otomatik Oluştur seçeneğini kullanın."
+    },
+    {
+      "en": "First peak in each peak-to-valley pair. Use Visual Select or Auto-generate pairs buttons to choose peaks.",
+      "ru": "Первый пик в каждой паре для отношения пик/впадина. Используйте кнопки «Визуальный выбор» или «Авто-создание пар» для выбора пиков.",
+      "tr": "Her pik/vadi çiftindeki ilk pik. Pikleri seçmek için Görsel Seç veya Çiftleri Otomatik Oluştur düğmelerini kullanın."
+    },
+    {
+      "en": "Second peak in each peak-to-valley pair. Use Visual Select or Auto-generate pairs to choose peaks.",
+      "ru": "Второй пик в каждой паре для отношения пик/впадина. Используйте визуальный выбор или авто-генерацию пар для выбора пиков.",
+      "tr": "Her pik/vadi çiftindeki ikinci pik. Pikleri seçmek için Görsel Seç veya Çiftleri Otomatik Oluştur seçeneğini kullanın."
+    },
+    {
+      "en": "Second peak in each peak-to-valley pair. Use Visual Select or Auto-generate pairs buttons to choose peaks.",
+      "ru": "Второй пик в каждой паре для отношения пик/впадина. Используйте кнопки «Визуальный выбор» или «Авто-создание пар» для выбора пиков.",
+      "tr": "Her pik/vadi çiftindeki ikinci pik. Pikleri seçmek için Görsel Seç veya Çiftleri Otomatik Oluştur düğmelerini kullanın."
+    },
+    {
+      "en": "Choose whether the critical width used for the Peak-to-Valley Ratio should be determined automatically or entered manually.",
+      "ru": "Выберите, определять критическую ширину для расчёта отношения пик/впадина автоматически или вручную.",
+      "tr": "Pik/vadi oranı için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
+    },
+    {
+      "en": "Select Peaks for Peak-to-Valley Ratio",
+      "ru": "Выберите пики для определения отношения пик/впадина",
+      "tr": "Pik/vadi oranı için pik seçin"
+    },
+    {
+      "en": "Reference Peak (Relative Retention)",
+      "ru": "Пик сравнения (относительное удерживание)",
+      "tr": "Referans Pik (Bağıl Alıkonma)"
+    },
+    {
+      "en": "Peak to which the relative retention is calculated",
+      "ru": "Пик, относительно которого рассчитывается относительное удерживание",
+      "tr": "Bağıl alıkonmanın göre hesaplandığı pik"
+    },
+    {
+      "en": "Optional. The reference (standard) peak of the relative retention. When a peak is chosen, the results also give the relative retention r = (tR - tM) / (tRst - tM) and the unadjusted relative retention rG = tR / tRst of each peak (USP <621>, Ph. Eur. 2.2.46). The reference peak must elute after the dead time.",
+      "ru": "Необязательно. Пик сравнения (стандарта) для относительного удерживания. Если пик выбран, результаты также дают относительное удерживание r = (tR - tM) / (tRst - tM) и нескорректированное относительное удерживание rG = tR / tRst каждого пика (USP <621>, Ph. Eur. 2.2.46). Пик сравнения должен элюироваться после мёртвого времени.",
+      "tr": "İsteğe bağlı. Bağıl alıkonmanın referans (standart) piki. Bir pik seçildiğinde sonuçlar her pikin bağıl alıkonmasını r = (tR - tM) / (tRst - tM) ve düzeltilmemiş bağıl alıkonmasını rG = tR / tRst de verir (USP <621>, Ph. Eur. 2.2.46). Referans pik ölü zamandan sonra çıkmalıdır."
+    },
+    {
+      "en": "Calculating Peak-to-Valley Ratios",
+      "ru": "Расчет отношений пик/впадина",
+      "tr": "Pik/Vadi Oranları Hesaplanıyor"
+    },
+    {
+      "en": "Error calculating peak-to-valley ratios:",
+      "ru": "Ошибка при расчете отношений пик/впадина:",
+      "tr": "Pik/vadi oranı hesaplama hatası:"
+    },
+    {
+      "en": "Peak-to-Valley Ratio Summary Information",
+      "ru": "Сводная информация об отношении пик/впадина",
+      "tr": "Pik/Vadi Oranı Özet Bilgisi"
+    },
+    {
+      "en": "Compound 1",
+      "ru": "Соединение 1",
+      "tr": "Bileşik 1"
+    },
+    {
+      "en": "Compound 2",
+      "ru": "Соединение 2",
+      "tr": "Bileşik 2"
+    },
+    {
+      "en": "Minor Peak",
+      "ru": "Меньший пик",
+      "tr": "Küçük Pik"
+    },
+    {
+      "en": "Hp (minor peak height)",
+      "ru": "Hp (высота меньшего пика)",
+      "tr": "Hp (küçük pik yüksekliği)"
+    },
+    {
+      "en": "Hv (valley height)",
+      "ru": "Hv (высота впадины)",
+      "tr": "Hv (vadi yüksekliği)"
+    },
+    {
+      "en": "p/v",
+      "ru": "p/v",
+      "tr": "p/v"
+    },
+    {
+      "en": "Rel. Retention (r)",
+      "ru": "Отн. удерживание (r)",
+      "tr": "Bağıl Alıkonma (r)"
+    },
+    {
+      "en": "Unadj. Rel. Retention (rG)",
+      "ru": "Нескорр. отн. удерживание (rG)",
+      "tr": "Düzeltilmemiş Bağıl Alıkonma (rG)"
+    },
+    {
+      "en": "Relative retention was calculated against the reference peak %s (%s min): r = (tR - tM)/(tRst - tM) and the unadjusted rG = tR/tRst (USP <621>, Ph. Eur. 2.2.46, JP 2.00).",
+      "ru": "Относительное удерживание рассчитано относительно пика сравнения %s (%s мин): r = (tR - tM)/(tRst - tM) и нескорректированное rG = tR/tRst (USP <621>, Ph. Eur. 2.2.46, JP 2.00).",
+      "tr": "Bağıl alıkonma %s referans pikine göre hesaplandı (%s dk): r = (tR - tM)/(tRst - tM) ve düzeltilmemiş rG = tR/tRst (USP <621>, Ph. Eur. 2.2.46, JP 2.00)."
+    },
+    {
+      "en": "Peak-to-valley ratios (p/v = Hp/Hv; USP <621>, Ph. Eur. 2.2.46, JP 2.00) were calculated for %s out of %s peak pair(s). Hp is the height of the minor (smaller) peak of the pair and Hv the height of the lowest point of the signal between the two apices, both above the baseline of the peaks' group.",
+      "ru": "Отношения пик/впадина (p/v = Hp/Hv; USP <621>, Ph. Eur. 2.2.46, JP 2.00) рассчитаны для %s из %s пар(ы) пиков. Hp — высота меньшего пика пары, Hv — высота самой низкой точки сигнала между двумя вершинами, обе над базовой линией группы пиков.",
+      "tr": "Pik/vadi oranları (p/v = Hp/Hv; USP <621>, Ph. Eur. 2.2.46, JP 2.00) %s / %s pik çifti için hesaplandı. Hp, çiftin küçük pikinin yüksekliği, Hv ise iki tepe arasındaki sinyalin en alçak noktasının yüksekliğidir; ikisi de pik grubunun taban çizgisinin üzerinden ölçülür."
+    },
+    {
+      "en": "The following peak pair(s) are baseline-resolved, so the peak-to-valley ratio does not apply (NA): %s.",
+      "ru": "Следующие пары пиков разделены до базовой линии, поэтому отношение пик/впадина неприменимо (NA): %s.",
+      "tr": "Aşağıdaki pik çiftleri taban çizgisine kadar ayrılmıştır, bu nedenle pik/vadi oranı uygulanmaz (NA): %s."
+    },
+    {
+      "en": "The minor peak of the following peak pair(s) has no height above the baseline, so the ratio is left empty (NA): %s.",
+      "ru": "Меньший пик следующих пар пиков не имеет высоты над базовой линией, поэтому отношение оставлено пустым (NA): %s.",
+      "tr": "Aşağıdaki pik çiftlerinin küçük pikinin taban çizgisi üzerinde yüksekliği yoktur, bu nedenle oran boş bırakıldı (NA): %s."
+    },
+    {
+      "en": "Other Metrics",
+      "ru": "Другие метрики",
+      "tr": "Diğer Metrikler"
+    },
+    {
+      "en": "S/N — signal-to-noise ratio of USP <621> and Ph. Eur. 2.2.46: S/N = 2H/h, with H the peak height and h the peak-to-peak noise. h is measured on the blank injection over the noise window (Peak Detection), or on the sample outside the peaks when no blank injection was given. A note under the results table of the report says which.",
+      "ru": "S/N — отношение сигнал/шум USP <621> и Ph. Eur. 2.2.46: S/N = 2H/h, где H — высота пика, h — размах шума. h измеряется на холостой инжекции в окне шума (Обнаружение пиков) или на образце вне пиков, если холостая инжекция не задана. Примечание под таблицей результатов отчёта указывает, как именно.",
+      "tr": "S/N — USP <621> ve Ph. Eur. 2.2.46'nın sinyal/gürültü oranı: S/N = 2H/h; H pik yüksekliği, h tepeden tepeye gürültüdür. h, kör enjeksiyonda gürültü penceresi üzerinde (Pik Algılama) ya da kör enjeksiyon verilmediyse numunede, piklerin dışında ölçülür. Raporun sonuç tablosunun altındaki not hangisi olduğunu belirtir."
+    },
+    {
+      "en": "N/m (USP) — plates per metre: N/m = N / L = 1000 / HETP, from the USP half-height plate number and the column length L (in mm) of the Theoretical Plates in Performance Metrics.",
+      "ru": "N/m (USP) — число тарелок на метр: N/m = N / L = 1000 / ВЭТТ, по числу тарелок USP (ширина на полувысоте) и длине колонки L (в мм) из раздела «Теоретические тарелки» в Показателях производительности.",
+      "tr": "N/m (USP) — metre başına plaka sayısı: N/m = N / L = 1000 / HETP; Performans Metrikleri'ndeki Teorik Plakalar'ın USP yarı yükseklik plaka sayısından ve kolon uzunluğu L'den (mm) hesaplanır."
+    },
+    {
+      "en": "RRT — unadjusted relative retention of USP <621> and Ph. Eur. 2.2.46: rG = tR / tRst, the retention time of the peak divided by that of the reference peak. Choose the reference peak in Performance Metrics (Retention Factor) and calculate the retention factors.",
+      "ru": "RRT — нескорректированное относительное удерживание USP <621> и Ph. Eur. 2.2.46: rG = tR / tRst, время удерживания пика, делённое на время удерживания пика сравнения. Выберите пик сравнения в Показателях производительности (Фактор удерживания) и рассчитайте факторы удерживания.",
+      "tr": "RRT — USP <621> ve Ph. Eur. 2.2.46'nın düzeltilmemiş bağıl alıkonması: rG = tR / tRst, pikin alıkonma süresinin referans pikin alıkonma süresine bölümü. Referans piki Performans Metrikleri'nde (Alıkonma Faktörü) seçin ve alıkonma faktörlerini hesaplayın."
+    },
+    {
+      "en": "Reference peak of the RRT: peak %s (set in Performance Metrics).",
+      "ru": "Пик сравнения для RRT: пик %s (задан в Показателях производительности).",
+      "tr": "RRT'nin referans piki: pik %s (Performans Metrikleri'nde ayarlandı)."
+    },
+    {
+      "en": "S/N = 2H/h; h measured on the blank injection over %s × W½",
+      "ru": "S/N = 2H/h; h измерен по холостой пробе в окне %s × W½",
+      "tr": "S/N = 2H/h; h, kör enjeksiyonda %s × W½ aralığında ölçüldü"
+    },
+    {
+      "en": "S/N = 2H/h; h measured on the sample, outside the peaks (no blank injection)",
+      "ru": "S/N = 2H/h; h измерен по образцу, вне пиков (без холостой пробы)",
+      "tr": "S/N = 2H/h; h, numunede, piklerin dışında ölçüldü (kör enjeksiyon yok)"
+    },
+    {
+      "en": "The RRT needs a reference peak: choose a Reference Peak in Performance Metrics (Retention Factor) and click Calculate.",
+      "ru": "Для RRT нужен пик сравнения: выберите пик сравнения в Показателях производительности (Фактор удерживания) и нажмите «Рассчитать».",
+      "tr": "RRT için bir referans pik gerekir: Performans Metrikleri'nde (Alıkonma Faktörü) bir Referans Pik seçin ve Hesapla'ya tıklayın."
+    },
+    {
+      "en": "tab8_help_pv_en",
+      "ru": "tab8_help_pv_ru",
+      "tr": "tab8_help_pv_tr"
+    },
+    {
+      "en": "The following peak pair(s) are in separate peak groups whose baselines meet at the valley between them, so they count as baseline-separated and the peak-to-valley ratio does not apply (NA): %s.",
+      "ru": "Следующие пары пиков находятся в разных группах пиков, базовые линии которых сходятся во впадине между ними, поэтому они считаются разделёнными до базовой линии и отношение пик/впадина неприменимо (NA): %s.",
+      "tr": "Aşağıdaki pik çiftleri, taban çizgileri aralarındaki vadide birleşen ayrı pik gruplarındadır; bu nedenle taban çizgisine kadar ayrılmış sayılır ve pik/vadi oranı uygulanmaz (NA): %s."
     }
   ]
 }

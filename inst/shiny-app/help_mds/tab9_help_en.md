@@ -56,6 +56,20 @@ a warning is shown and the report is made without them. Data are taken from modu
 The report grows with the number of peaks: the results table continues on the following pages with its header repeated, and a long
 test mix is printed as wrapped text.
 <br></br>
+#### Other Metrics
+Three more per-peak metrics can be added to the results table, each with its own **Specification**:
+
+- **S/N**: the signal-to-noise ratio of USP <621> and Ph. Eur. 2.2.46, $S/N = 2H/h$, with $H$ the peak height and $h$ the
+  peak-to-peak noise, as shown in the peak table of module **4. Peak Detection**. When a **Blank Injection** was given there, $h$ is
+  measured on the blank over the noise window (5 × $W_{0.5h}$ by default), as the pharmacopoeias define it; otherwise it is measured
+  on the sample, outside the peaks. A note under the results table of the report says which.
+- **N/m**: plates per metre, $N/L = 1000/HETP$ ($L$ in mm), from the **USP** (half-height) plate number and the **Column Length** of
+  the Theoretical Plates in module **8. Performance Metrics**. Without them, the column stays empty and a note says why.
+- **RRT**: the unadjusted relative retention of USP <621> and Ph. Eur. 2.2.46, $r_G = t_{Ri}/t_{Rst}$, the retention time of each
+  peak divided by that of the reference peak. Choose the **Reference Peak (Relative Retention)** in module **8. Performance Metrics**
+  (Retention Factor) and click **Calculate** there; a note under the results table names the reference peak. Without a reference
+  peak, a message says so and the report is made without the RRT.
+<br></br>
 #### Column-Specific Metrics
 The checkbox allows optional inclusion of column-specific additional metrics from module **8. Performance Metrics**. It is available
 once any of them has been calculated there; the metrics that were calculated are included.

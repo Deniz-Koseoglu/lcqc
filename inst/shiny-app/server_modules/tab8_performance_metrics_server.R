@@ -127,6 +127,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     register_help_buttons(output, i18n_r, list(
       tab8_tplate_HELP  = "tab8_help_tplate_en",
       tab8_res_HELP     = "tab8_help_res_en",
+      tab8_pv_HELP      = "tab8_help_pv_en",
       tab8_retf_HELP    = "tab8_help_retf_en",
       tab8_sepf_HELP    = "tab8_help_sepf_en",
       tab8_addmets_HELP = "tab8_help_addmets_en",
@@ -238,6 +239,8 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       list(id = "res_ks_manual",       min = 0.001, max = penultimate_peak_rt, label = "Dead Time (minutes)"),
       list(id = "res_ks_peak_index",   min = 1,     max = n_peaks_minus_1,     label = "Dead Time Peak"),
       list(id = "res_crit_w",          min = 1,     max = crit_w_perf_max,     label = "Critical Width"),
+      # --- Peak-to-Valley Ratio inputs ---
+      list(id = "pv_crit_w",           min = 1,     max = crit_w_perf_max,     label = "Critical Width"),
       # --- Retention Factor inputs ---
       list(id = "retf_t0_manual",      min = 0.001, max = penultimate_peak_rt, label = "Dead Time (minutes)"),
       list(id = "retf_t0_peak_index",  min = 1,     max = n_peaks_minus_1,     label = "Dead Time Peak"),
@@ -279,6 +282,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     is_res_ks_manual_valid      <- range_validity$is_res_ks_manual_valid
     is_res_ks_peak_idx_valid    <- range_validity$is_res_ks_peak_index_valid
     is_res_crit_w_valid         <- range_validity$is_res_crit_w_valid
+    is_pv_crit_w_valid          <- range_validity$is_pv_crit_w_valid
     is_retf_t0_manual_valid     <- range_validity$is_retf_t0_manual_valid
     is_retf_t0_peak_idx_valid   <- range_validity$is_retf_t0_peak_index_valid
     is_retf_crit_w_valid        <- range_validity$is_retf_crit_w_valid
@@ -321,6 +325,10 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     register_peak_indices_badge(input, output, session,
       "res_peaks2_manual",  n_peaks = n_peaks, i18n_r = i18n_r, n_available = n_available)
     register_peak_indices_badge(input, output, session,
+      "pv_peaks1_manual",   n_peaks = n_peaks, i18n_r = i18n_r, n_available = n_available)
+    register_peak_indices_badge(input, output, session,
+      "pv_peaks2_manual",   n_peaks = n_peaks, i18n_r = i18n_r, n_available = n_available)
+    register_peak_indices_badge(input, output, session,
       "retf_peaks_manual",  n_peaks = n_peaks, i18n_r = i18n_r, n_available = n_available)
     register_peak_indices_badge(input, output, session,
       "sepf_peaks1_manual", n_peaks = n_peaks, i18n_r = i18n_r, n_available = n_available)
@@ -332,6 +340,8 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     observe({
       shinyjs::disable("res_peaks1_manual")
       shinyjs::disable("res_peaks2_manual")
+      shinyjs::disable("pv_peaks1_manual")
+      shinyjs::disable("pv_peaks2_manual")
       shinyjs::disable("retf_peaks_manual")
       shinyjs::disable("sepf_peaks1_manual")
       shinyjs::disable("sepf_peaks2_manual")
@@ -419,6 +429,10 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       crit_ok <- if (isTRUE(input$auto_crit_width_res)) TRUE else isTRUE(is_res_crit_w_valid())
       t0_ok && crit_ok
     })
+    # (the peak-to-valley ratio needs no dead time)
+    pv_inputs_valid <- reactive({
+      if (isTRUE(input$auto_crit_width_pv)) TRUE else isTRUE(is_pv_crit_w_valid())
+    })
     retf_inputs_valid <- reactive({
       mode <- input$retf_t0_mode
       t0_ok <- if (identical(mode, "manual")) isTRUE(is_retf_t0_manual_valid()) else
@@ -447,6 +461,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     observe({
       shinyjs::toggleState("apply_tplate",            condition = isTRUE(tplate_inputs_valid()))
       shinyjs::toggleState("apply_resolution",        condition = isTRUE(res_inputs_valid()))
+      shinyjs::toggleState("apply_pv",                condition = isTRUE(pv_inputs_valid()))
       shinyjs::toggleState("apply_retention_factor",  condition = isTRUE(retf_inputs_valid()))
       shinyjs::toggleState("apply_separation_factor", condition = isTRUE(sepf_inputs_valid()))
       shinyjs::toggleState("apply_addmets",           condition = isTRUE(addmets_inputs_valid()))
@@ -846,7 +861,109 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       )
     })
 
+    # --- Server-rendered inputs for i18n support (Peak-to-Valley Ratio) ---
+
+    output$pv_peaks1_manual_ui <- renderUI({
+      current <- isolate(input$pv_peaks1_manual)
+      val <- if (!is.null(current)) current else ""
+      peak_indices_input(
+        ns = ns, input_id = "pv_peaks1_manual",
+        label_text = i18n_r()$t("Peaks 1"),
+        value = val,
+        placeholder = i18n_r()$t("Use Visual Select or Auto-generate"),
+        tooltip = i18n_r()$t("First peak in each peak-to-valley pair. Use Visual Select or Auto-generate pairs to choose peaks."),
+        help = input_help(i18n_r()$t("First peak in each peak-to-valley pair. Use Visual Select or Auto-generate pairs buttons to choose peaks."), title = i18n_r()$t("Peaks 1"))
+      )
+    })
+
+    output$pv_peaks2_manual_ui <- renderUI({
+      current <- isolate(input$pv_peaks2_manual)
+      val <- if (!is.null(current)) current else ""
+      peak_indices_input(
+        ns = ns, input_id = "pv_peaks2_manual",
+        label_text = i18n_r()$t("Peaks 2"),
+        value = val,
+        placeholder = i18n_r()$t("Use Visual Select or Auto-generate"),
+        tooltip = i18n_r()$t("Second peak in each peak-to-valley pair. Use Visual Select or Auto-generate pairs to choose peaks."),
+        help = input_help(i18n_r()$t("Second peak in each peak-to-valley pair. Use Visual Select or Auto-generate pairs buttons to choose peaks."), title = i18n_r()$t("Peaks 2"))
+      )
+    })
+
+    output$auto_crit_width_pv_ui <- renderUI({
+      current <- isolate(input$auto_crit_width_pv)
+      val <- if (!is.null(current)) current else !isFALSE(config$perf$pv$manual_crit_pv$value)
+      checkboxInput(ns("auto_crit_width_pv"),
+                    label = label_with_tooltip(
+                      i18n_r()$t("Determine critical width automatically"),
+                      i18n_r()$t("Choose whether the critical width used for the Peak-to-Valley Ratio should be determined automatically or entered manually.")
+                    ),
+                    value = val)
+    })
+
+    output$pv_crit_w_ui <- renderUI({
+      current <- isolate(input$pv_crit_w)
+      val <- if (!is.null(current)) current else (config$perf$pv$crit_w_pv$value %||% 5)
+      range_badge_input(
+        ns = ns, input_id = "pv_crit_w",
+        label_text = i18n_r()$t("Critical Width"),
+        value = val,
+        min_val = 1, max_val = crit_w_perf_max(),
+        step = 1,
+        tooltip = i18n_r()$t("Critical Width — minimum number of consecutive points where the signal lies below the FastChrom baseline that makes the baseline be fitted again. Valid range: 1 to the largest inflection-point width in the Peak Table."),
+        help = input_help(i18n_r()$t("Manual value for the critical width of the FastChrom baselines (whole number of data points). When it is determined automatically, the smallest inflection-point width of the detected peaks is used."), title = i18n_r()$t("Critical Width"))
+      )
+    })
+
     # --- Server-rendered inputs for i18n support (Retention Factor) ---
+
+    # Reference peak of the relative retention: "none" (no relative
+    # retention) or one of the available peaks. Its choices follow the
+    # peaks; the peak wanted (chosen here, or loaded from a method file
+    # before the peaks were detected) is selected again whenever it is
+    # one of them.
+    retf_ref_wanted <- reactiveVal({
+      v <- as.character(unlist(config$perf$retf$ref$selected))
+      if (length(v) == 1 && nzchar(v)) v else "none"
+    })
+    # (only a value that is one of the choices is taken: the select sends ""
+    # when it is asked to select a peak it does not offer, so a peak that
+    # is not offered yet, e.g. from a method file loaded before the peaks
+    # are detected, is shown as "none" and kept for the next choices; the
+    # "none" that the select then sends is not taken as a choice)
+    retf_ref_hold <- FALSE
+    observeEvent(input$retf_ref, {
+      v <- input$retf_ref
+      hold <- retf_ref_hold
+      retf_ref_hold <<- FALSE
+      if (hold && identical(v, "none")) return()
+      if (length(v) == 1 && nzchar(v) && v %in% isolate(retf_ref_choices())) retf_ref_wanted(v)
+    }, ignoreInit = TRUE)
+    session$userData$perf_set_retf_ref <- function(v) {
+      v <- as.character(unlist(v))
+      v <- if (length(v) == 1 && !is.na(v) && nzchar(v)) v else "none"
+      retf_ref_wanted(v)
+      offered <- v %in% isolate(retf_ref_choices())
+      retf_ref_hold <<- !offered
+      updateSelectInput(session, "retf_ref", selected = if (offered) v else "none")
+    }
+    # (the method file saves the peak wanted, also before the peaks are detected)
+    session$userData$perf_get_retf_ref <- function() isolate(retf_ref_wanted())
+    retf_ref_choices <- reactive({
+      ids <- .all_peak_ids()
+      c(setNames("none", i18n_r()$t("None")), setNames(as.character(ids), as.character(ids)))
+    })
+    output$retf_ref_ui <- renderUI({
+      ch <- retf_ref_choices()
+      want <- isolate(retf_ref_wanted())
+      selectInput(ns("retf_ref"),
+        label = label_tooltip_help(
+          i18n_r()$t("Reference Peak (Relative Retention)"),
+          i18n_r()$t("Peak to which the relative retention is calculated"),
+          i18n_r()$t("Optional. The reference (standard) peak of the relative retention. When a peak is chosen, the results also give the relative retention r = (tR - tM) / (tRst - tM) and the unadjusted relative retention rG = tR / tRst of each peak (USP <621>, Ph. Eur. 2.2.46). The reference peak must elute after the dead time."),
+          i18n_r()$t("Reference Peak (Relative Retention)")),
+        choices = ch, selected = if (want %in% ch) want else "none")
+    })
+
 
     output$retf_t0_manual_ui <- renderUI({
       current <- isolate(input$retf_t0_manual)
@@ -1108,6 +1225,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     #Prevent Lazy-Loading (needed for saved settings to load correctly)
     outputOptions(output, "tab8_tplate_HELP", suspendWhenHidden = FALSE)
     outputOptions(output, "tab8_res_HELP", suspendWhenHidden = FALSE)
+    outputOptions(output, "tab8_pv_HELP", suspendWhenHidden = FALSE)
     outputOptions(output, "tab8_retf_HELP", suspendWhenHidden = FALSE)
     outputOptions(output, "tab8_sepf_HELP", suspendWhenHidden = FALSE)
     outputOptions(output, "tab8_addmets_HELP", suspendWhenHidden = FALSE)
@@ -1141,6 +1259,11 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     outputOptions(output, "res_ks_peak_index_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "auto_crit_width_res_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "res_crit_w_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "pv_peaks1_manual_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "pv_peaks2_manual_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "auto_crit_width_pv_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "pv_crit_w_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "retf_ref_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "retf_t0_manual_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "retf_t0_peak_index_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "retf_peaks_manual_ui", suspendWhenHidden = FALSE)
@@ -1319,6 +1442,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         p1 <- paste(ids[-length(ids)], collapse = ",")
         p2 <- paste(ids[-1],           collapse = ",")
         for (id_pair in list(c("res_peaks1_manual", "res_peaks2_manual"),
+                             c("pv_peaks1_manual", "pv_peaks2_manual"),
                              c("sepf_peaks1_manual", "sepf_peaks2_manual"))) {
           cur1 <- input[[id_pair[1]]]; cur2 <- input[[id_pair[2]]]
           stale1 <- is.null(cur1) || !nzchar(cur1) || identical(trimws(cur1), "all")
@@ -1351,8 +1475,8 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       # This maintains the proper pair relationship: peaks1[i] pairs with peaks2[i]
       p1 <- if (length(ids) >= 2) paste(ids[-length(ids)], collapse = ",") else ""
       p2 <- if (length(ids) >= 2) paste(ids[-1],           collapse = ",") else ""
-      for (fid in c("res_peaks1_manual", "sepf_peaks1_manual")) updateTextInput(session, fid, value = p1)
-      for (fid in c("res_peaks2_manual", "sepf_peaks2_manual")) updateTextInput(session, fid, value = p2)
+      for (fid in c("res_peaks1_manual", "pv_peaks1_manual", "sepf_peaks1_manual")) updateTextInput(session, fid, value = p1)
+      for (fid in c("res_peaks2_manual", "pv_peaks2_manual", "sepf_peaks2_manual")) updateTextInput(session, fid, value = p2)
     }, ignoreInit = FALSE, ignoreNULL = FALSE, priority = -1)
 
     # Run a function that may emit a "peaks removed due to eluting earlier
@@ -1546,6 +1670,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       # path (NOT inside the render bodies — those get suspended by
       # the conditionalPanel and would deadlock the flag-flip).
       res_calculated = FALSE,
+      pv_calculated = FALSE,
       retf_calculated = FALSE,
       sepf_calculated = FALSE,
       visc_calculated = FALSE
@@ -1561,12 +1686,14 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     # ----------------------------------------------------------------
     output$tplate_ready  <- reactive({ isTRUE(rv$tplate_calculated)  })
     output$res_ready     <- reactive({ isTRUE(rv$res_calculated)     })
+    output$pv_ready      <- reactive({ isTRUE(rv$pv_calculated)      })
     output$retf_ready    <- reactive({ isTRUE(rv$retf_calculated)    })
     output$sepf_ready    <- reactive({ isTRUE(rv$sepf_calculated)    })
     output$addmets_ready <- reactive({ isTRUE(rv$addmets_calculated) })
     output$visc_ready    <- reactive({ isTRUE(rv$visc_calculated)    })
     outputOptions(output, "tplate_ready",  suspendWhenHidden = FALSE)
     outputOptions(output, "res_ready",     suspendWhenHidden = FALSE)
+    outputOptions(output, "pv_ready",      suspendWhenHidden = FALSE)
     outputOptions(output, "retf_ready",    suspendWhenHidden = FALSE)
     outputOptions(output, "sepf_ready",    suspendWhenHidden = FALSE)
     outputOptions(output, "addmets_ready", suspendWhenHidden = FALSE)
@@ -1581,9 +1708,10 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     clear_peak_metrics <- function() {
       rv$tplate_calculated <- FALSE
       rv$res_calculated <- FALSE
+      rv$pv_calculated <- FALSE
       rv$retf_calculated <- FALSE
       rv$sepf_calculated <- FALSE
-      for (nm in c("tplate_outputs", "res_outputs", "retf_outputs", "sepf_outputs")) sync$metrics[[nm]] <- NULL
+      for (nm in c("tplate_outputs", "res_outputs", "pv_outputs", "retf_outputs", "sepf_outputs")) sync$metrics[[nm]] <- NULL
       # (the report flags is_<method> follow the results: see the flag observers below)
     }
     observeEvent(sync$peak_detection$outputs, {
@@ -1593,8 +1721,8 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       updateTextInput(session, "retf_peaks_manual", value = paste(ids, collapse = ","))
       p1 <- if (length(ids) >= 2) paste(ids[-length(ids)], collapse = ",") else ""
       p2 <- if (length(ids) >= 2) paste(ids[-1], collapse = ",") else ""
-      for (fid in c("res_peaks1_manual", "sepf_peaks1_manual")) updateTextInput(session, fid, value = p1)
-      for (fid in c("res_peaks2_manual", "sepf_peaks2_manual")) updateTextInput(session, fid, value = p2)
+      for (fid in c("res_peaks1_manual", "pv_peaks1_manual", "sepf_peaks1_manual")) updateTextInput(session, fid, value = p1)
+      for (fid in c("res_peaks2_manual", "pv_peaks2_manual", "sepf_peaks2_manual")) updateTextInput(session, fid, value = p2)
     }, ignoreNULL = FALSE, ignoreInit = TRUE, priority = -1)
 
     # Results cleared elsewhere (e.g. when another file is loaded): hide them
@@ -1610,6 +1738,9 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     }, ignoreInit = TRUE)
     observeEvent(sync$metrics$res_outputs, {
       if (is.null(sync$metrics$res_outputs)) rv$res_calculated <- FALSE
+    }, ignoreNULL = FALSE, ignoreInit = TRUE)
+    observeEvent(sync$metrics$pv_outputs, {
+      if (is.null(sync$metrics$pv_outputs)) rv$pv_calculated <- FALSE
     }, ignoreNULL = FALSE, ignoreInit = TRUE)
     observeEvent(sync$metrics$retf_outputs, {
       if (is.null(sync$metrics$retf_outputs)) rv$retf_calculated <- FALSE
@@ -1631,6 +1762,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     # Reading the result here (no-op assignment) keeps the
     # eventReactive active independently of render visibility.
     observe({ invisible(res_results())     })
+    observe({ invisible(pv_results())      })
     observe({ invisible(retf_results())    })
     observe({ invisible(sepf_results())    })
     observe({ invisible(addmets_results()) })
@@ -1785,6 +1917,108 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       formatRound(columns = cols_to_round, digits = 0)
     })
 
+    # Peak-to-valley ratio p/v = Hp / Hv (USP <621>, Ph. Eur. 2.2.46) of
+    # pairs of peaks, chosen as for Resolution (no dead time is needed).
+    pv_rst <- lcqc_event_restore("metrics.pv", function() input$apply_pv)
+    pv_results <- eventReactive(pv_rst$event(), if (pv_rst$hit()) pv_rst$value() else run_safely(function() {
+      req(sync$peak_detection$outputs)
+
+      input_data <- sync$peak_detection$outputs
+      max_peaks <- nrow(sync$peak_detection$outputs$results$Peak_Extents)
+
+      pv_peaks1_val <- tryCatch(
+        parse_peak_indices(input$pv_peaks1_manual, max_peaks, keep_order = TRUE, tr = function(x) i18n_r()$t(x)),
+        error = function(e) {
+          showNotification(paste(i18n_r()$t("Peaks 1 error:"), e$message), type = "error")
+          req(FALSE)
+        }
+      )
+      pv_peaks2_val <- tryCatch(
+        parse_peak_indices(input$pv_peaks2_manual, max_peaks, keep_order = TRUE, tr = function(x) i18n_r()$t(x)),
+        error = function(e) {
+          showNotification(paste(i18n_r()$t("Peaks 2 error:"), e$message), type = "error")
+          req(FALSE)
+        }
+      )
+      if (length(pv_peaks1_val) != length(pv_peaks2_val)) {
+        showNotification(i18n_r()$t("Peaks 1 and Peaks 2 must have equal length!"), type = "error")
+        req(FALSE)
+      }
+      pv_crit_w_val <- if (isTRUE(input$auto_crit_width_pv)) "auto" else as.numeric(input$pv_crit_w)
+
+      # (an error reaches run_safely below, which shows it and clears the old results)
+      withProgress(message = i18n_r()$t("Calculating Peak-to-Valley Ratios"), value = 0, {
+        incProgress(0.2, detail = i18n_r()$t("Preparing inputs"))
+        incProgress(0.5, detail = i18n_r()$t("Performing calculation"))
+        result <- NULL
+        utils::capture.output(result <- chrom_pv(
+          input = input_data,
+          peaks1 = pv_peaks1_val,
+          peaks2 = pv_peaks2_val,
+          crit_w = pv_crit_w_val
+        ))
+        incProgress(0.8, detail = i18n_r()$t("Formatting results"))
+        sync$metrics$pv_outputs <- result
+        if (!is.null(result)) rv$pv_calculated <- TRUE
+        result
+      })
+    }, "Error calculating peak-to-valley ratios:", on_error = function() {
+      rv$pv_calculated <- FALSE
+      sync$metrics$pv_outputs <- NULL
+    }))
+
+    output$pv_information_text <- renderUI({
+      req(pv_results())
+      html_content <- translate_info(pv_results()$information, i18n_r())
+
+      # Add excluded peaks statement if any are excluded
+      excl <- sync$peak_detection$excluded_peaks
+      excluded_statement <- ""
+      if (!is.null(excl) && length(excl) > 0) {
+        pe <- sync$peak_detection$outputs$results$Peak_Extents
+        n_total <- if (!is.null(pe)) nrow(pe) else 0
+        excluded_statement <- sprintf(
+          "<p style='color: #856404; background: #fff3cd; padding: 8px; border-radius: 4px; margin-top: 10px;'><strong>%s:</strong> %s</p>",
+          i18n_r()$t("Manual Peak Filtering"),
+          sprintf(i18n_r()$t("%d of %d peaks were excluded (Peak IDs: %s)."),
+                  length(excl), n_total, paste(excl, collapse = ", "))
+        )
+      }
+
+      HTML(paste0("<h4>", i18n_r()$t("Peak-to-Valley Ratio Summary Information"), "</h4><hr>", html_content, excluded_statement))
+    })
+
+    # Column headings of the peak-to-valley table, by result column
+    pv_prettynames <- reactive({
+      c(Compound1 = i18n_r()$t("Compound 1"),
+        Compound2 = i18n_r()$t("Compound 2"),
+        peak1 = i18n_r()$t("Peak ID 1"),
+        peak2 = i18n_r()$t("Peak ID 2"),
+        minor = i18n_r()$t("Minor Peak"),
+        rt1 = i18n_r()$t("Ret. Time 1 (min)"),
+        rt2 = i18n_r()$t("Ret. Time 2 (min)"),
+        Hp = i18n_r()$t("Hp (minor peak height)"),
+        Hv = i18n_r()$t("Hv (valley height)"),
+        pv = i18n_r()$t("p/v"))
+    })
+
+    output$pv_results_table <- DT::renderDataTable({
+      req(pv_results())
+      dt_data <- pv_results()$results
+      pn <- pv_prettynames()
+      cn <- colnames(dt_data)
+      new_colnames <- ifelse(cn %in% names(pn), pn[cn], cn)
+      DT::datatable(dt_data, extensions = "Buttons",
+                    options = list(dom = "Bfrtip", scrollX = TRUE, language = tablang(),
+                                   buttons = .dt_buttons("peak-to-valley")),
+                    colnames = unname(new_colnames), rownames = FALSE
+                    ) %>%
+        formatRound(columns = intersect(c("rt1", "rt2"), cn), digits = 3) %>%
+        formatSignif(columns = intersect(c("Hp", "Hv"), cn), digits = 4) %>%
+        formatRound(columns = intersect("pv", cn), digits = 2) %>%
+        formatRound(columns = intersect(c("peak1", "peak2", "minor"), cn), digits = 0)
+    })
+
 
     retf_rst <- lcqc_event_restore("metrics.retf", function() input$apply_retention_factor)
     retf_results <- eventReactive(retf_rst$event(), if (retf_rst$hit()) retf_rst$value() else run_safely(function() {
@@ -1816,6 +2050,10 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       # Prepare crit_w input
       retf_crit_w_val <- if (isTRUE(input$auto_crit_width_retf)) "auto" else as.numeric(input$retf_crit_w)
 
+      # Reference peak of the relative retention (none: no relative retention)
+      retf_ref_val <- suppressWarnings(as.integer(input$retf_ref))
+      if (length(retf_ref_val) != 1 || is.na(retf_ref_val)) retf_ref_val <- NULL
+
       # Too few peaks: one plain message instead of the calculation's own
       if (!is.null(.too_few_peaks("retf", retf_peaks_val, NULL, input$retf_t0_mode, retf_t0_val))) {
         rv$retf_calculated <- FALSE
@@ -1832,7 +2070,8 @@ performance_metrics_server <- function(id, sync, config, i18n) {
           t0_mode = input$retf_t0_mode,
           t0 = retf_t0_val,
           peaks = retf_peaks_val,
-          crit_w = retf_crit_w_val
+          crit_w = retf_crit_w_val,
+          ref = retf_ref_val
         )))
         incProgress(0.8, detail = i18n_r()$t("Formatting results"))
         sync$metrics$retf_outputs <- result
@@ -1873,7 +2112,9 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         i18n_r()$t("Peak Type"),
         i18n_r()$t("Ret. Time (min)"),
         i18n_r()$t("Dead Time t0 (min)"),
-        i18n_r()$t("Ret. Factor (k)"))
+        i18n_r()$t("Ret. Factor (k)"),
+        i18n_r()$t("Rel. Retention (r)"),
+        i18n_r()$t("Unadj. Rel. Retention (rG)"))
     })
 
     #Render table
@@ -1883,7 +2124,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
 
       cols_to_round <- c("id")
       cols_to_exclude <- c(cols_to_round, "type")
-      cols_all <- c("id", "type", "rt", "t0", "k")
+      cols_all <- c("id", "type", "rt", "t0", "k", "r", "rG")
       names(cols_all) <- retf_prettynames()
       cols_present <- cols_all[which(cols_all %in% colnames(dt_data))]
       new_colnames <- names(cols_present)
@@ -2763,6 +3004,44 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     })
 
 
+    # Peak-to-Valley Ratio Modal Observer — delegates to the shared helper.
+    observeEvent(input$pv_peaks_modal_btn, {
+      req(sync$peak_detection$outputs)
+      peak_data <- sync$peak_detection$outputs$results$Peak_Extents
+      max_peaks <- if (is.null(peak_data)) 0 else nrow(peak_data)
+
+      current_p1 <- tryCatch(parse_peak_indices(input$pv_peaks1_manual, max_peaks, keep_order = TRUE),
+                              error = function(e) integer(0))
+      current_p2 <- tryCatch(parse_peak_indices(input$pv_peaks2_manual, max_peaks, keep_order = TRUE),
+                              error = function(e) integer(0))
+
+      excluded_rows <- integer(0)
+      excl <- sync$peak_detection$excluded_peaks
+      if (!is.null(excl) && length(excl) > 0 && !is.null(peak_data)) {
+        excluded_rows <- which(peak_data$peak %in% excl)
+      }
+
+      peak_picker_modal(
+        session = session, input = input, output = output,
+        i18n_r = i18n_r, tablang = tablang,
+        ns = ns,
+        title = i18n_r()$t("Select Peaks for Peak-to-Valley Ratio"),
+        peak_data = peak_data,
+        chromatogram_data = sync$peak_detection$outputs$results$Chromatogram,
+        mode = "paired",
+        current = list(peaks1 = current_p1, peaks2 = current_p2),
+        excluded_rows = excluded_rows,
+        on_apply = function(peaks1, peaks2) {
+          updateTextInput(session, "pv_peaks1_manual",
+                          value = paste(peaks1, collapse = ","))
+          updateTextInput(session, "pv_peaks2_manual",
+                          value = paste(peaks2, collapse = ","))
+        },
+        picker_id_suffix = "pvratio"
+      )
+    })
+
+
     # Separation Factor Modal Observer — delegates to the shared helper.
     observeEvent(input$sepf_peaks_modal_btn, {
       req(sync$peak_detection$outputs)
@@ -2866,6 +3145,27 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       )
     })
 
+    observeEvent(input$pv_auto_pairs_btn, {
+      req(sync$peak_detection$outputs)
+      ids <- .all_peak_ids()
+      n <- length(ids)
+      if (n < 2) {
+        showNotification(
+          i18n_r()$t("Need at least two peaks to auto-generate pairs."),
+          type = "warning"
+        )
+        return()
+      }
+      updateTextInput(session, "pv_peaks1_manual",
+                      value = paste(ids[-length(ids)], collapse = ","))
+      updateTextInput(session, "pv_peaks2_manual",
+                      value = paste(ids[-1], collapse = ","))
+      showNotification(
+        sprintf(i18n_r()$t("Auto-generated %d sequential peak pairs."), n - 1),
+        type = "message", duration = 3
+      )
+    })
+
     observeEvent(input$sepf_auto_pairs_btn, {
       req(sync$peak_detection$outputs)
       ids <- .all_peak_ids()
@@ -2896,6 +3196,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         disable("sepf_peaks_modal_btn")
         disable("res_auto_pairs_btn")
         disable("sepf_auto_pairs_btn")
+        disable("pv_peaks_modal_btn"); disable("pv_auto_pairs_btn")
         disable("retf_peaks_resolved_btn"); disable("retf_peaks_all_btn")
       } else {
         enable("res_peaks_modal_btn")
@@ -2903,6 +3204,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         enable("sepf_peaks_modal_btn")
         enable("res_auto_pairs_btn")
         enable("sepf_auto_pairs_btn")
+        enable("pv_peaks_modal_btn"); enable("pv_auto_pairs_btn")
         enable("retf_peaks_resolved_btn"); enable("retf_peaks_all_btn")
       }
     })
@@ -2953,6 +3255,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
 
     # A saved analysis keeps these results (utils/session_state.R)
     res_rst$register(res_results)
+    pv_rst$register(pv_results)
     retf_rst$register(retf_results)
     sepf_rst$register(sepf_results)
     addmets_rst$register(addmets_results)

@@ -65,3 +65,62 @@ test_that("Signal-to-noise: S/N = 2H/h with h the peak-to-peak noise of a blank 
   h <- diff(range(bl$Signal[abs(bl$Time - 5) <= 5*pharm_w50(0.04)/2]))
   expect_equal(pe$sn_ratio[i], 2*100/h, tolerance = 0.03)          # H = 100; the window width from 1.18 x the inflection width
 })
+
+test_that("Plates per metre: N/m = N/L = 1000/HETP (L in mm) from the USP plate number", {
+  det <- pharm_q(chrom_detect(pharm_gauss(), plotset = "none", rej = pharm_norej))
+  tp <- pharm_q(chrom_tplate(det, method = "USP", len = 150))$results
+  tr <- c(1, 5, 5.6); s <- c(0.02, 0.04, 0.05)
+  expect_equal(1000/tp$HETP_USP, tp$N_USP/0.150)                          # N/L with L = 150 mm = 0.150 m
+  expect_equal(1000/tp$HETP_USP, 5.54*(tr/pharm_w50(s))^2/0.150, tolerance = 0.002)
+})
+
+# Two overlapping Gaussian peaks (heights 100 and 40, sigma 0.05 min, 0.25 min apart) after a resolved dead-time marker
+pharm_pair <- function(t) 100*exp(-0.5*((t - 1)/0.02)^2) + 100*exp(-0.5*((t - 5)/0.05)^2) + 40*exp(-0.5*((t - 5.25)/0.05)^2)
+
+test_that("Peak-to-valley ratio: p/v = Hp/Hv (minor peak height over valley height) on overlapping Gaussian peaks; NA for a baseline-resolved pair", {
+  t <- seq(0, 12, by = 0.002)
+  det <- pharm_q(chrom_detect(data.frame(Time = t, Signal = pharm_pair(t)), plotset = "none", rej = pharm_norej))
+  pv <- pharm_q(chrom_pv(det))
+  r <- pv$results
+  expect_equal(nrow(r), 2)
+  # Hp and Hv measured directly on the noise-free model curve (baseline zero)
+  tt <- seq(4.9, 5.4, by = 1e-6); y <- pharm_pair(tt)
+  hp <- max(y[tt > 5.15]); hv <- min(y[tt > 5 & tt < 5.25])
+  expect_equal(r$minor[2], 3)
+  expect_equal(r$Hp[2], hp, tolerance = 0.005)
+  expect_equal(r$Hv[2], hv, tolerance = 0.005)
+  expect_equal(r$pv[2], hp/hv, tolerance = 0.005)
+  # the dead-time marker and the first peak are baseline-resolved: p/v does not apply
+  expect_equal(r$Hv[1], 0); expect_true(is.na(r$pv[1]))
+  expect_match(pv$information, "baseline-resolved, so the peak-to-valley ratio does not apply (NA): 1-2.", fixed = TRUE)
+})
+
+test_that("Relative retention: r = (tRi - tM)/(tRst - tM) = k_i/k_st and rG = tRi/tRst with the reference peak 3", {
+  det <- pharm_q(chrom_detect(pharm_gauss(), plotset = "none", rej = pharm_norej))
+  rr <- pharm_q(chrom_retf(det, t0_mode = "peak", t0 = 1, ref = 3))
+  r <- rr$results
+  expect_equal(r$id, c(2, 3))
+  expect_equal(r$r, r$k/r$k[r$id == 3])                                   # r = k_i/k_st
+  expect_equal(r$r, c(4/4.6, 1), tolerance = 1e-3)
+  expect_equal(r$rG, c(5/5.6, 1), tolerance = 1e-3)
+  expect_identical(r$r[2], 1); expect_identical(r$rG[2], 1)               # the reference peak itself
+  expect_equal(rr$ref, 3); expect_equal(rr$ref_rt, 5.6, tolerance = 1e-3)
+  expect_match(rr$information, "reference peak 3", fixed = TRUE)
+})
+
+test_that("The formula specification cites existing conformance tests, and each of its tables is one block", {
+  f <- system.file("validation", "formula_specification.md", package = "lcqc")
+  skip_if(f == "", "formula specification not found")
+  spec <- readLines(f, warn = FALSE, encoding = "UTF-8")
+  # every test cited in a 'Test' row (in italics, ending with an ellipsis) starts the name of a test
+  cited <- unlist(regmatches(spec[startsWith(spec, "| Test |")], gregexpr("[*][^*]+ \u2026[*]", spec[startsWith(spec, "| Test |")])))
+  cited <- sub(" \u2026[*]$", "", sub("^[*]", "", cited))
+  expect_gt(length(cited), 5)
+  src <- unlist(lapply(list.files(test_path(), pattern = "^test-.*[.]R$", full.names = TRUE), readLines, warn = FALSE, encoding = "UTF-8"))
+  names_t <- unlist(regmatches(src, regexpr("(?<=test_that[(]\")[^\"]+", src, perl = TRUE)))
+  for (k in cited) expect_true(any(startsWith(names_t, k)), info = k)
+  # a table row after an empty line must be a header row (followed by the '| --- |' line), else it is not part of a table
+  rows <- which(startsWith(spec, "|"))
+  after_blank <- rows[rows > 1 & !nzchar(trimws(spec[pmax(rows - 1, 1)]))]
+  for (i in after_blank) expect_match(spec[i + 1], "^[|] *-", info = spec[i])
+})

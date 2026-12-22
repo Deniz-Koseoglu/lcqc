@@ -360,7 +360,10 @@ report_server <- function(id, sync, config, i18n) {
       metric_S5  = config$rpr$spec_S5,
       metric_EMG = config$rpr$spec_EMG,
       metric_As  = config$rpr$spec_As,
-      metric_Tf  = config$rpr$spec_Tf
+      metric_Tf  = config$rpr$spec_Tf,
+      metric_SN  = config$rpr$spec_SN,
+      metric_NM  = config$rpr$spec_NM,
+      metric_RRT = config$rpr$spec_RRT
     )
     # Loading a settings file or the defaults (update_rpr_inputs() in
     # settings_server.R) replaces the stash with the loaded specifications,
@@ -382,7 +385,10 @@ report_server <- function(id, sync, config, i18n) {
         c(metric = "metric_S5",  spec = "spec_S5"),
         c(metric = "metric_EMG", spec = "spec_EMG"),
         c(metric = "metric_As",  spec = "spec_As"),
-        c(metric = "metric_Tf",  spec = "spec_Tf")
+        c(metric = "metric_Tf",  spec = "spec_Tf"),
+        c(metric = "metric_SN",  spec = "spec_SN"),
+        c(metric = "metric_NM",  spec = "spec_NM"),
+        c(metric = "metric_RRT", spec = "spec_RRT")
       )
       for (p in pairs) {
         local({
@@ -589,6 +595,63 @@ report_server <- function(id, sync, config, i18n) {
       )
     })
 
+    output$metric_header_row_other_ui <- renderUI({
+      div(
+        style = "display: flex; align-items: center; gap: 10px; margin-bottom: 4px;",
+        div(style = "width: 60px; flex-shrink: 0;", tags$strong(i18n_r()$t("Metric"))),
+        div(style = "flex: 1;", tags$strong(i18n_r()$t("Specification")))
+      )
+    })
+
+    output$metric_SN_ui <- renderUI({
+      current <- isolate(input$metric_SN)
+      val <- if (!is.null(current)) current else isTRUE(config$rpr$metric_SN)
+      metric_checkbox_server("metric_SN", "S/N", val,
+        i18n_r()$t("S/N — signal-to-noise ratio of USP <621> and Ph. Eur. 2.2.46: S/N = 2H/h, with H the peak height and h the peak-to-peak noise. h is measured on the blank injection over the noise window (Peak Detection), or on the sample outside the peaks when no blank injection was given. A note under the results table of the report says which."))
+    })
+
+    output$metric_NM_ui <- renderUI({
+      current <- isolate(input$metric_NM)
+      val <- if (!is.null(current)) current else isTRUE(config$rpr$metric_NM)
+      metric_checkbox_server("metric_NM", "N/m", val,
+        i18n_r()$t("N/m (USP) — plates per metre: N/m = N / L = 1000 / HETP, from the USP half-height plate number and the column length L (in mm) of the Theoretical Plates in Performance Metrics."))
+    })
+
+    output$metric_RRT_ui <- renderUI({
+      current <- isolate(input$metric_RRT)
+      val <- if (!is.null(current)) current else isTRUE(config$rpr$metric_RRT)
+      metric_checkbox_server("metric_RRT", "RRT", val,
+        i18n_r()$t("RRT — unadjusted relative retention of USP <621> and Ph. Eur. 2.2.46: rG = tR / tRst, the retention time of the peak divided by that of the reference peak. Choose the reference peak in Performance Metrics (Retention Factor) and calculate the retention factors."))
+    })
+
+    # The reference peak of the relative retention: that of the retention
+    # factors calculated in Performance Metrics (NULL when they were
+    # calculated without one, or not at all)
+    rrt_ref <- reactive({
+      r <- sync$metrics$retf_outputs
+      if (is.list(r) && length(r$ref) == 1 && !is.na(r$ref) && "rG" %in% colnames(r$results)) r$ref else NULL
+    })
+    rrt_missing_msg <- function() i18n_r()$t("The RRT needs a reference peak: choose a Reference Peak in Performance Metrics (Retention Factor) and click Calculate.")
+    output$rrt_note_ui <- renderUI({
+      if (!isTRUE(input$metric_RRT)) return(NULL)
+      txt <- if (is.null(rrt_ref())) rrt_missing_msg() else
+        sprintf(i18n_r()$t("Reference peak of the RRT: peak %s (set in Performance Metrics)."), rrt_ref())
+      tags$p(class = if (is.null(rrt_ref())) "text-warning" else "text-muted",
+             style = "font-size: 12px; margin: 2px 0 6px 0;", txt)
+    })
+
+    # How the noise h of the S/N ratios was measured, in the report language:
+    # on the blank injection over the noise window, or on the sample
+    # (as the peak detection used, read from its information)
+    sn_note_text <- function() {
+      det <- sync$peak_detection$outputs
+      inf <- det$results$information %||% det$information
+      inf <- if (is.character(inf)) paste(inf, collapse = "\n") else ""
+      win <- regmatches(inf, regexec("range of the blank injection over ([^ ]+) widths at half height", inf))[[1]]
+      if (length(win) == 2) sprintf(i18n_r()$t("S/N = 2H/h; h measured on the blank injection over %s × W½"), win[2])
+      else i18n_r()$t("S/N = 2H/h; h measured on the sample, outside the peaks (no blank injection)")
+    }
+
     output$metric_USP_ui <- renderUI({
       current <- isolate(input$metric_USP)
       # (on by default, also when the settings hold no value for it)
@@ -756,6 +819,10 @@ report_server <- function(id, sync, config, i18n) {
     outputOptions(output, "metric_EMG_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "metric_As_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "metric_Tf_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_header_row_other_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_SN_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_NM_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_RRT_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "add_tpa_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "add_addmets_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "asprat_ui", suspendWhenHidden = FALSE)
@@ -890,10 +957,11 @@ report_server <- function(id, sync, config, i18n) {
     # Reactive for selected theoretical plate and asymmetry metrics (`mets`)
     selected_metrics <- reactive({
       # (one flag per metric, FALSE for a box not drawn yet, so the flags stay in step with the names)
-      c("USP", "TAN", "AH", "S5", "EMG", "As", "Tf")[
+      c("USP", "TAN", "AH", "S5", "EMG", "As", "Tf", "SN", "NM", "RRT")[
         vapply(list(
           input$metric_USP, input$metric_TAN, input$metric_AH, input$metric_S5,
-          input$metric_EMG, input$metric_As, input$metric_Tf
+          input$metric_EMG, input$metric_As, input$metric_Tf,
+          input$metric_SN, input$metric_NM, input$metric_RRT
         ), isTRUE, logical(1))
       ]
     })
@@ -943,6 +1011,9 @@ report_server <- function(id, sync, config, i18n) {
       if ("EMG" %in% mets) specs$EMG <- process_metric_input(input$spec_EMG)
       if ("As" %in% mets) specs$As <- process_metric_input(input$spec_As)
       if ("Tf" %in% mets) specs$Tf <- process_metric_input(input$spec_Tf)
+      if ("SN" %in% mets) specs$SN <- process_metric_input(input$spec_SN)
+      if ("NM" %in% mets) specs$NM <- process_metric_input(input$spec_NM)
+      if ("RRT" %in% mets) specs$RRT <- process_metric_input(input$spec_RRT)
 
       if (length(specs) == 0) {
         return(NULL)
@@ -1106,6 +1177,21 @@ report_server <- function(id, sync, config, i18n) {
                                     y = i18n_r()$t("Signal")))
       )
 
+      # ---- S/N, plates per metre and relative retention ---------------------------
+      # (the RRT needs the retention factors calculated with a reference peak:
+      # without one it is left out, with a message saying where to choose it)
+      if ("RRT" %in% render_args$mets && is.null(rrt_ref())) {
+        showNotification(rrt_missing_msg(), type = "warning", duration = 15)
+        render_args$mets <- setdiff(render_args$mets, "RRT")
+        render_args$spec$RRT <- NULL
+        if (!length(render_args$spec)) render_args$spec <- NULL
+      }
+      if ("SN" %in% render_args$mets) {
+        render_args$det <- sync$peak_detection$outputs
+        render_args$addpars$sn_note <- sn_note_text()
+      }
+      if ("RRT" %in% render_args$mets) render_args$rrt <- sync$metrics$retf_outputs
+
       # ---- Validate peak selection ------------------------------------------------
       if (is.null(render_args$which_pks) || length(render_args$which_pks) == 0) {
         showNotification(
@@ -1215,6 +1301,8 @@ report_server <- function(id, sync, config, i18n) {
 
 
             final_render_args$fontsize <- render_args$fontsize
+            if (!is.null(render_args$det)) final_render_args$det <- render_args$det
+            if (!is.null(render_args$rrt)) final_render_args$rrt <- render_args$rrt
 
             incProgress(0.4, detail = i18n_r()$t("Rendering..."))
 
@@ -1379,6 +1467,20 @@ report_server <- function(id, sync, config, i18n) {
     # column-metric results exist, whichever of them were calculated)
     observe({
       if (is.null(sync$metrics$addmets_outputs)) shinyjs::disable("add_addmets") else shinyjs::enable("add_addmets")
+    })
+    # (S/N, plates per metre and RRT come with the plate numbers' results:
+    # the S/N from the peak detection, N/m from the USP plate number, the
+    # RRT from the retention factors; see the notes under the metrics)
+    observe({
+      no_results <- is.null(sync$metrics$tplate_outputs)
+      for (m in c("SN", "NM", "RRT")) {
+        if (no_results) {
+          shinyjs::disable(paste0("metric_", m)); shinyjs::disable(paste0("spec_", m))
+        } else {
+          shinyjs::enable(paste0("metric_", m))
+          if (isTRUE(input[[paste0("metric_", m)]])) shinyjs::enable(paste0("spec_", m))
+        }
+      }
     })
     observe({
       metlst <- c(metrics = "USP", metrics = "TAN", metrics = "AH", metrics = "S5", metrics = "EMG",

@@ -234,6 +234,65 @@ performance_metrics_ui <- function(id, config, i18n) {
         )
       ),
 
+      # Inputs for chrom_pv (peak-to-valley ratio; the same pairs of peaks
+      # as Resolution, without a dead time)
+      conditionalPanel(
+        condition = paste0("input['", ns("navlist"), "'] == 'pv'"),
+
+        # Display the tab title and HELP icon
+        div(id = "tab8_title_pv_div",
+             style = "display:flex; align-items:center; gap:8px; margin-bottom:10px;",
+             h3(i18n$t("Peak-to-Valley Ratio"), style = "margin:0; line-height:1;"),
+             uiOutput(ns("tab8_pv_HELP"), inline = TRUE)),
+        h4(""),
+        div(
+          id = ns("pv_peaks1_manual_div"),
+          fluidRow(
+            # Empty default — server observer auto-populates with sequential
+            # pairs of peaks once detection completes.
+            column(12, uiOutput(ns("pv_peaks1_manual_ui")))
+          )
+        ),
+        div(
+          id = ns("pv_peaks2_manual_div"),
+          fluidRow(
+            column(12, uiOutput(ns("pv_peaks2_manual_ui")))
+          )
+        ),
+        div(
+          id = ns("pv_peaks_modal_btn_div"),
+          div(
+            style = "display: flex; gap: 6px;",
+            actionButton(ns("pv_peaks_modal_btn"),
+                         i18n$t("Visual Select"),
+                         icon = icon("list-ul"),
+                         class = "btn-sm btn-success",
+                         style = "flex: 1;"),
+            actionButton(ns("pv_auto_pairs_btn"),
+                         i18n$t("Auto-generate pairs"),
+                         icon = icon("magic"),
+                         class = "btn-sm btn-success",
+                         style = "flex: 1;")
+          )
+        ),
+        hr(),
+        div(
+          id = ns("auto_crit_width_pv_div"),
+          uiOutput(ns("auto_crit_width_pv_ui"))
+        ),
+        conditionalPanel(
+          condition = "!input['performance-auto_crit_width_pv']",
+          div(
+            id = ns("pv_crit_w_div"),
+            uiOutput(ns("pv_crit_w_ui"))
+          )
+        ),
+        div(
+          id = ns("apply_pv_div"),
+          actionButton(ns("apply_pv"), i18n$t("Calculate"), icon = icon("play"), class = "btn-primary")
+        )
+      ),
+
       # Inputs for chrom_retf
       conditionalPanel(
         condition = paste0("input['", ns("navlist"), "'] == 'retf'"),
@@ -294,6 +353,11 @@ performance_metrics_ui <- function(id, config, i18n) {
                          class = "btn-sm btn-success",
                          style = "flex: 1;")
           )
+        ),
+        div(
+          id = ns("retf_ref_div"),
+          style = "margin-top: 15px;",
+          uiOutput(ns("retf_ref_ui"))
         ),
         hr(),
         div(
@@ -572,6 +636,17 @@ performance_metrics_ui <- function(id, config, i18n) {
           conditionalPanel(condition = "output.res_ready", ns = ns,
             htmlOutput(ns("res_information_text")),
             dataTableOutput(ns("res_results_table")))
+        ),
+        tabPanel(
+          i18n$t("Peak-to-Valley Ratio"),
+          value = "pv",
+          conditionalPanel(condition = "!output.pv_ready", ns = ns,
+            empty_state_div("table",
+              i18n$t("Output data will appear here"),
+              i18n$t("Click \"Calculate\" to generate output."))),
+          conditionalPanel(condition = "output.pv_ready", ns = ns,
+            htmlOutput(ns("pv_information_text")),
+            dataTableOutput(ns("pv_results_table")))
         ),
         tabPanel(
           i18n$t("Retention Factor (k)"),

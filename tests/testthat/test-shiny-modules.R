@@ -742,3 +742,49 @@ test_that("The detection mode, target number of peaks and ranking measure are sa
     expect_identical(got[["peak_detect-target_by"]], "area")
   }
 })
+
+test_that("Method files: the peak-to-valley pairs, the reference peak and the S/N, N/m and RRT report metrics are saved and loaded; older files load them off", {
+  skip_if(shiny_app_dir == "", "Shiny app directory not found")
+  e <- detect_app_env("server_modules/settings_server.R")
+  got <- list()
+  rec <- function(session, inputId, label = NULL, value = NULL, selected = NULL, ...) { got[inputId] <<- list(if (is.null(selected)) value else selected); invisible() }
+  for (fn in c("updateCheckboxInput", "updateTextInput", "updateTextAreaInput", "updateSelectInput", "updateNumericInput", "updateSliderInput")) assign(fn, rec, envir = e)
+  inp <- list(`performance-pv_peaks1_manual` = "2,4", `performance-pv_peaks2_manual` = "3,5", `performance-auto_crit_width_pv` = FALSE,
+              `performance-pv_crit_w` = 7, `performance-retf_ref` = "3",
+              `rep-metric_SN` = TRUE, `rep-metric_NM` = TRUE, `rep-metric_RRT` = TRUE,
+              `rep-spec_SN` = ">10", `rep-spec_NM` = ">50000", `rep-spec_RRT` = "0.9-1.1")
+  cfg <- e$get_current_settings(inp, list(t = identity))
+  js <- tempfile(fileext = ".json"); on.exit(unlink(js))
+  jsonlite::write_json(cfg, js, pretty = TRUE, auto_unbox = TRUE)
+  back <- jsonlite::read_json(js)
+  expect_identical(back$perf$pv$peaks1_manual$value, "2,4"); expect_identical(back$perf$retf$ref$selected, "3")
+  expect_no_warning(e$update_perf_inputs(NULL, back, NULL))
+  expect_no_warning(e$update_rpr_inputs(NULL, back, NULL))
+  expect_identical(got[["performance-pv_peaks1_manual"]], "2,4"); expect_identical(got[["performance-pv_peaks2_manual"]], "3,5")
+  expect_false(got[["performance-auto_crit_width_pv"]]); expect_equal(got[["performance-pv_crit_w"]], 7)
+  expect_identical(got[["performance-retf_ref"]], "3")
+  for (m in c("SN", "NM", "RRT")) expect_true(got[[paste0("rep-metric_", m)]], info = m)
+  expect_identical(c(got[["rep-spec_SN"]], got[["rep-spec_NM"]], got[["rep-spec_RRT"]]), c(">10", ">50000", "0.9-1.1"))
+  # the defaults: no reference peak, automatic critical width, the three metrics off without a specification
+  dflt <- jsonlite::read_json(file.path(shiny_app_dir, "config", "default_settings.json"))
+  expect_identical(dflt$perf$retf$ref$selected, "none")
+  expect_true(dflt$perf$pv$manual_crit_pv$value)
+  for (m in c("SN", "NM", "RRT")) { expect_false(dflt$rpr[[paste0("metric_", m)]]); expect_identical(dflt$rpr[[paste0("spec_", m)]], "") }
+  # a file saved before these settings existed: they load off, with the defaults
+  old <- back
+  old$perf$pv <- NULL; old$perf$retf$ref <- NULL
+  old$rpr[c("metric_SN", "metric_NM", "metric_RRT", "spec_SN", "spec_NM", "spec_RRT")] <- NULL
+  got <- list()
+  expect_no_warning(e$update_perf_inputs(NULL, old, NULL))
+  expect_no_warning(e$update_rpr_inputs(NULL, old, NULL))
+  expect_identical(got[["performance-retf_ref"]], "none")
+  expect_identical(got[["performance-pv_peaks1_manual"]], "all")
+  expect_true(got[["performance-auto_crit_width_pv"]]); expect_equal(got[["performance-pv_crit_w"]], 5)
+  for (m in c("SN", "NM", "RRT")) { expect_false(got[[paste0("rep-metric_", m)]], info = m); expect_identical(got[[paste0("rep-spec_", m)]], "", info = m) }
+  # the reference peak is handed to tab 8 when it is open (it is selected once it is one of the peaks)
+  handed <- NULL
+  sess <- list(userData = list2env(list(perf_set_retf_ref = function(v) handed <<- v)))
+  got <- list()
+  e$update_perf_inputs(sess, back, NULL)
+  expect_identical(handed, "3"); expect_null(got[["performance-retf_ref"]])
+})

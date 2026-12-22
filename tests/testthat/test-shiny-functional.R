@@ -579,3 +579,132 @@ test_that("the sentences about the target number of peaks are translated with th
   # a sentence with an unexpected wording is shown as it is
   expect_identical(e$translate_info_line("Target peaks: something new.", mark), "Target peaks: something new.")
 })
+
+# =============================================================================
+# TAB 8: PEAK-TO-VALLEY RATIO AND RELATIVE RETENTION
+# =============================================================================
+
+test_that("tab 8: peak-to-valley pairs are filled like Resolution, calculated, shown and cleared; the reference peak gives r and rG", {
+  det <- fn_detect()
+  e8 <- fn_module_env("server_modules/tab8_performance_metrics_server.R")
+  a8 <- fn_args(); s <- a8$sync
+  expect_identical(a8$config$perf$retf$ref$selected, "none")
+  expect_true(isTRUE(a8$config$perf$pv$manual_crit_pv$value))
+  fn_q(shiny::testServer(e8$performance_metrics_server, args = a8, {
+    session$setInputs(auto_crit_width_pv = TRUE, retf_t0_mode = "peak", retf_t0_peak_index = 1, auto_crit_width_retf = TRUE)
+    s$peak_detection$outputs <- det; fn_echo(e8, session)
+    # pairs of neighbouring peaks, as for Resolution
+    expect_identical(input$pv_peaks1_manual, "1,2,3,4"); expect_identical(input$pv_peaks2_manual, "2,3,4,5")
+    expect_true(pv_inputs_valid())
+    session$setInputs(apply_pv = 1)
+    r <- s$metrics$pv_outputs$results
+    expect_equal(as.numeric(r$peak1), 1:4)
+    expect_true(is.na(r$pv[1]))                           # peaks 1 and 2 are baseline-resolved
+    expect_equal(as.numeric(r$minor[4]), 5)               # the small peak 5 on the flank of peak 4
+    expect_true(r$pv[4] > 1); expect_equal(r$pv[4], r$Hp[4] / r$Hv[4])
+    expect_true(rv$pv_calculated)
+    tbl <- output$pv_results_table
+    for (h in c("Minor Peak", "Hp (minor peak height)", "Hv (valley height)", "p/v")) expect_match(tbl, h, fixed = TRUE)
+    expect_match(tbl, "peak-to-valley", fixed = TRUE)   # the export file name
+    expect_match(paste(as.character(output$pv_information_text$html), collapse = ""), "baseline-resolved", fixed = TRUE)
+    # a manual critical width must be in range
+    session$setInputs(auto_crit_width_pv = FALSE, pv_crit_w = 0); expect_false(pv_inputs_valid())
+    session$setInputs(auto_crit_width_pv = TRUE)
+    # the reference peak: 'none' and the peaks are offered; r and rG are added to the retention factors
+    expect_identical(unname(retf_ref_choices()), c("none", as.character(1:5)))
+    session$setInputs(retf_ref = "4", retf_peaks_manual = "2,3,4,5", apply_retention_factor = 1)
+    k <- s$metrics$retf_outputs
+    expect_true(all(c("r", "rG") %in% colnames(k$results)))
+    expect_equal(k$results$rG[k$results$id == 4], 1)
+    expect_equal(k$results$r, k$results$k / k$results$k[k$results$id == 4])
+    rt <- output$retf_results_table
+    for (h in c("Rel. Retention (r)", "Unadj. Rel. Retention (rG)")) expect_match(rt, h, fixed = TRUE)
+    expect_match(paste(as.character(output$retf_information_text$html), collapse = ""), "reference peak 4", fixed = TRUE)
+    # without a reference peak, the retention factors are as before
+    session$setInputs(retf_ref = "none", apply_retention_factor = 2)
+    expect_false(any(c("r", "rG") %in% colnames(s$metrics$retf_outputs$results)))
+    # a reference peak loaded from a method file is kept for the peaks (selected once it is one of them)
+    session$userData$perf_set_retf_ref("3"); expect_identical(retf_ref_wanted(), "3")
+    session$userData$perf_set_retf_ref(NULL); expect_identical(retf_ref_wanted(), "none")
+    # other excluded peaks: the results are cleared and the pairs rebuilt from the peaks left
+    s$peak_detection$excluded_peaks <- 3L; fn_echo(e8, session)
+    expect_null(s$metrics$pv_outputs); expect_false(rv$pv_calculated)
+    expect_identical(input$pv_peaks1_manual, "1,2,4"); expect_identical(input$pv_peaks2_manual, "2,4,5")
+    expect_false("3" %in% retf_ref_choices())
+  }))
+})
+
+test_that("the information lines of the peak-to-valley ratio and the relative retention are translated with their values", {
+  skip_if(shiny_app_dir == "", "Shiny app directory not found")
+  e <- new.env(); sys.source(file.path(shiny_app_dir, "utils", "info_translator.R"), envir = e)
+  rd <- function(f) jsonlite::fromJSON(file.path(shiny_app_dir, "www", "i18n", f))$translation
+  info <- rd("info_lines.json"); merged <- rd("translation.json")
+  det <- fn_detect()
+  pv <- fn_q(lcqc::chrom_pv(det))
+  rr <- fn_q(lcqc::chrom_retf(det, t0_mode = "peak", t0 = 1, ref = 4))
+  lines <- c(strsplit(pv$information, "\n")[[1]], strsplit(rr$information, "\n")[[1]][3])
+  expect_length(lines, 3)
+  for (line in lines) {
+    keys <- character(0)
+    e$translate_info_line(line, list(t = function(s) { keys <<- c(keys, s); s }))
+    expect_length(keys, 1)                                                # a pattern matched
+    key <- keys[1]
+    row <- info[info$en == key, ]
+    expect_equal(nrow(row), 1, info = key)
+    expect_true(key %in% merged$en, info = key)
+    n <- lengths(gregexpr("%s", key, fixed = TRUE))
+    for (l in c("ru", "tr")) {
+      expect_equal(lengths(gregexpr("%s", row[[l]], fixed = TRUE)), n, info = paste(l, key))
+      tl <- list(t = function(s) { j <- match(s, info$en); if (is.na(j)) s else info[[l]][j] })
+      tx <- e$translate_info_line(line, tl)
+      expect_false(identical(tx, line), info = paste(l, key))
+    }
+  }
+  # the values are kept: the pairs, the counts, the reference peak and its time
+  expect_identical(e$translate_info_line(lines[1], list(t = function(s) s)), lines[1])
+  expect_identical(e$translate_info_line(lines[2], list(t = function(s) s)), lines[2])
+  expect_identical(e$translate_info_line(lines[3], list(t = function(s) s)), lines[3])
+  named <- sub("reference peak 4 ", "reference peak 4 (Caffeine (anhydrous)) ", lines[3], fixed = TRUE)
+  expect_identical(e$translate_info_line(named, list(t = function(s) s)), named)
+  # pairs in touching peak groups (their baselines meet at the valley) have a sentence of their own
+  key <- "The following peak pair(s) are in separate peak groups whose baselines meet at the valley between them, so they count as baseline-separated and the peak-to-valley ratio does not apply (NA): %s."
+  line <- sprintf(key, "2-3, 5-6")
+  keys <- character(0)
+  expect_identical(e$translate_info_line(line, list(t = function(s) { keys <<- c(keys, s); s })), line)
+  expect_identical(keys, key)
+  row <- info[info$en == key, ]
+  expect_equal(nrow(row), 1); expect_true(key %in% merged$en)
+  for (l in c("ru", "tr")) expect_identical(e$translate_info_line(line, list(t = function(s) if (identical(s, key)) row[[l]] else s)), sprintf(row[[l]], "2-3, 5-6"))
+})
+
+test_that("tab 8: a reference peak loaded from a method file before the peaks are detected is selected once it is one of the peaks", {
+  det <- fn_detect()
+  e8 <- fn_module_env("server_modules/tab8_performance_metrics_server.R")
+  a8 <- fn_args(); s <- a8$sync
+  sel_opt <- function(html) sub('^<option value="([^"]*)".*$', "\\1", regmatches(html, regexpr('<option value="[^"]*" selected>', html)))
+  fn_q(shiny::testServer(e8$performance_metrics_server, args = a8, {
+    # the client: the select clears itself (and sends "") when asked to select a value that is not one of its choices
+    e8$updateSelectInput <- function(session, inputId, label = NULL, choices = NULL, selected = NULL, ...) {
+      if (identical(inputId, "retf_ref") && !is.null(selected))
+        e8$queue[[length(e8$queue) + 1]] <- list(id = inputId, value = if (selected %in% shiny::isolate(retf_ref_choices())) selected else "")
+      invisible()
+    }
+    session$setInputs(retf_ref = "none", auto_crit_width_retf = TRUE, retf_t0_mode = "peak", retf_t0_peak_index = 1)
+    # a method file with the reference peak 3, before the peaks are detected: kept, the select shows None
+    session$userData$perf_set_retf_ref("3"); fn_echo(e8, session)
+    expect_identical(input$retf_ref, "none"); expect_identical(retf_ref_wanted(), "3")
+    expect_identical(session$userData$perf_get_retf_ref(), "3")          # what a method file saved now holds
+    # the peaks are detected: the select is drawn again with peak 3 selected, and the client sends it
+    s$peak_detection$outputs <- det; fn_echo(e8, session)
+    want <- sel_opt(paste(as.character(output$retf_ref_ui$html), collapse = ""))
+    expect_identical(want, "3")
+    session$setInputs(retf_ref = want, retf_peaks_manual = "2,3,4,5", apply_retention_factor = 1)
+    expect_equal(s$metrics$retf_outputs$ref, 3)
+    # a peak that is not detected: the select shows None and the peak is kept; a peak chosen afterwards is taken
+    session$userData$perf_set_retf_ref("9"); fn_echo(e8, session)
+    expect_identical(input$retf_ref, "none"); expect_identical(retf_ref_wanted(), "9")
+    session$setInputs(retf_ref = "2"); expect_identical(retf_ref_wanted(), "2")
+    session$setInputs(retf_ref = ""); expect_identical(retf_ref_wanted(), "2")   # an empty select is not a choice
+    session$setInputs(retf_ref = "none"); expect_identical(retf_ref_wanted(), "none")
+  }))
+})

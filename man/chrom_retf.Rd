@@ -4,7 +4,14 @@
 \alias{chrom_retf}
 \title{Calculation of Retention Factors for HPLC analytes}
 \usage{
-chrom_retf(input, t0_mode = "peak", t0, peaks = "all", crit_w = "auto")
+chrom_retf(
+  input,
+  t0_mode = "peak",
+  t0,
+  peaks = "all",
+  crit_w = "auto",
+  ref = NULL
+)
 }
 \arguments{
 \item{input}{The output \code{list} from \code{\link{chrom_detect}}.}
@@ -20,6 +27,9 @@ The dead-time peak and peaks eluting before \emph{t0} are left out (the latter w
 
 \item{crit_w}{The critical width parameter to use for baseline calculation via FastChrom (\code{\link{fastchrom_bline}}).
 Defaults to \code{"auto"} or can be set manually as a \code{numeric} (usually equal to the minimum peak width at half height).}
+
+\item{ref}{\strong{Optional} index of the reference (standard) peak for the relative retention (see \strong{Details}).
+\code{NULL} (default) calculates no relative retention. The reference peak must be a detected peak eluting after \emph{t0}.}
 }
 \value{
 A named \code{list} of length 4 containing a \code{data.frame} of \code{results}, which includes the peak \code{id},
@@ -28,6 +38,9 @@ dead time \code{t0}, and the calculated retention factors \code{k}. \strong{If} 
 also includes the \code{Compound} names for each peak, these are included as the first column.
 Also included is the dead time \code{t0}, a \code{character} string of various \code{information} about the results,
 and the function \code{call} as separate list elements.
+When \code{ref} is given, the results also hold the relative retention \code{r} and the unadjusted relative retention
+\code{rG} of each peak (both 1 for the reference peak itself), and the list also holds the index of the reference
+peak (\code{ref}) and its retention time (\code{ref_rt}); the list then has 6 elements.
 }
 \description{
 Calculates retention factors for chromatographic peaks based on column dead time.
@@ -40,17 +53,33 @@ for reversed-phase separations). It is calculated from dead time \eqn{t_0}, a.k.
 Typical RP separations include compounds with \eqn{k} ranging between 1 and 10 (up to 20 for difficult separations). In addition to providing
 a retention time manually, it is possible to set the dead time as the retention time of one of the peaks in \code{input} when \code{t0_mode} is
 set to \code{"peak"}.
+
+With a reference (standard) peak \code{ref}, the \strong{relative retention} of each peak \eqn{i} is also calculated as the harmonized
+chromatography chapters of the United States, European and Japanese Pharmacopoeias (USP <621>, Ph. Eur. 2.2.46, JP 2.00) define it.
+The relative retention \eqn{r} is adjusted for the dead time \eqn{t_M} (\eqn{t_0}), and equals the ratio of the retention factors:
+\deqn{r = (t_{Ri}-t_M)/(t_{Rst}-t_M) = k_i/k_{st}}
+The unadjusted relative retention \eqn{r_G} (the 'relative retention time', RRT, of many monographs) uses the retention times alone:
+\deqn{r_G = t_{Ri}/t_{Rst}}
+where \eqn{t_{Ri}} is the retention time of peak \eqn{i} and \eqn{t_{Rst}} that of the reference peak. Retention times are the
+accurate (fitted) apex times of \code{\link{dtprep}}, as for \eqn{k}.
 }
 \examples{
 \dontrun{
 #Get data and run
 dt <- lcqc:::wf_detpeaks
 res <- chrom_retf(input = dt, t0_mode = "peak", t0 = 1)
+#Relative retention to peak 3
+res <- chrom_retf(input = dt, t0_mode = "peak", t0 = 1, ref = 3)
 }
 
 }
 \references{
 Meyer, V.R. (2010), \emph{Practical High-Performance Liquid Chromatography}, John Wiley & Sons, Chichester, United Kingdom.
+
+The United States Pharmacopeial Convention (2022), \emph{<621> Chromatography} (harmonized text, official 1 December 2022), available at:
+\url{https://www.usp.org/harmonization-standards/pdg/excipients/chromatography} (accessed 24.04.2024).
+
+European Directorate for the Quality of Medicines & HealthCare (2023), \emph{European Pharmacopoeia 11.0, 2.2.46 Chromatographic separation techniques}.
 }
 \seealso{
 \code{\link{chrom_detect}}, \code{\link{fastchrom_bline}}

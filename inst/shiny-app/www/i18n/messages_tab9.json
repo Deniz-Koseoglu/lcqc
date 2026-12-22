@@ -134,6 +134,11 @@
       "en": "The deconvolution chart is not available for these results. Please choose the Peak Integration chart.",
       "ru": "График деконволюции недоступен для этих результатов. Выберите график «Интеграция пиков».",
       "tr": "Bu sonuçlar için dekonvolüsyon grafiği mevcut değil. Lütfen Pik İntegrasyonu grafiğini seçin."
+    },
+    {
+      "en": "The RRT needs a reference peak: choose a Reference Peak in Performance Metrics (Retention Factor) and click Calculate.",
+      "ru": "Для RRT нужен пик сравнения: выберите пик сравнения в Показателях производительности (Фактор удерживания) и нажмите «Рассчитать».",
+      "tr": "RRT için bir referans pik gerekir: Performans Metrikleri'nde (Alıkonma Faktörü) bir Referans Pik seçin ve Hesapla'ya tıklayın."
     }
   ]
 }

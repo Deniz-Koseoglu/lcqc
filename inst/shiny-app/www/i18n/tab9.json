@@ -449,6 +449,41 @@
       "en": "Tf (5%) — symmetry (tailing) factor of USP <621> and Ph. Eur. 2.2.46: (a + b) / 2a, at 5% of peak height. Default pharmacopoeia limits: 0.8 – 1.8.",
       "ru": "Tf (5%) — коэффициент симметрии (хвостования) USP <621> и Ph. Eur. 2.2.46: (a + b) / 2a на 5% высоты пика. Фармакопейные пределы по умолчанию: 0.8 – 1.8.",
       "tr": "Tf (%5) — USP <621> ve Ph. Eur. 2.2.46'nın simetri (kuyruklama) faktörü: pik yüksekliğinin %5'inde (a + b) / 2a. Varsayılan farmakope sınırları: 0.8 – 1.8."
+    },
+    {
+      "en": "Other Metrics",
+      "ru": "Другие метрики",
+      "tr": "Diğer Metrikler"
+    },
+    {
+      "en": "S/N — signal-to-noise ratio of USP <621> and Ph. Eur. 2.2.46: S/N = 2H/h, with H the peak height and h the peak-to-peak noise. h is measured on the blank injection over the noise window (Peak Detection), or on the sample outside the peaks when no blank injection was given. A note under the results table of the report says which.",
+      "ru": "S/N — отношение сигнал/шум USP <621> и Ph. Eur. 2.2.46: S/N = 2H/h, где H — высота пика, h — размах шума. h измеряется на холостой инжекции в окне шума (Обнаружение пиков) или на образце вне пиков, если холостая инжекция не задана. Примечание под таблицей результатов отчёта указывает, как именно.",
+      "tr": "S/N — USP <621> ve Ph. Eur. 2.2.46'nın sinyal/gürültü oranı: S/N = 2H/h; H pik yüksekliği, h tepeden tepeye gürültüdür. h, kör enjeksiyonda gürültü penceresi üzerinde (Pik Algılama) ya da kör enjeksiyon verilmediyse numunede, piklerin dışında ölçülür. Raporun sonuç tablosunun altındaki not hangisi olduğunu belirtir."
+    },
+    {
+      "en": "N/m (USP) — plates per metre: N/m = N / L = 1000 / HETP, from the USP half-height plate number and the column length L (in mm) of the Theoretical Plates in Performance Metrics.",
+      "ru": "N/m (USP) — число тарелок на метр: N/m = N / L = 1000 / ВЭТТ, по числу тарелок USP (ширина на полувысоте) и длине колонки L (в мм) из раздела «Теоретические тарелки» в Показателях производительности.",
+      "tr": "N/m (USP) — metre başına plaka sayısı: N/m = N / L = 1000 / HETP; Performans Metrikleri'ndeki Teorik Plakalar'ın USP yarı yükseklik plaka sayısından ve kolon uzunluğu L'den (mm) hesaplanır."
+    },
+    {
+      "en": "RRT — unadjusted relative retention of USP <621> and Ph. Eur. 2.2.46: rG = tR / tRst, the retention time of the peak divided by that of the reference peak. Choose the reference peak in Performance Metrics (Retention Factor) and calculate the retention factors.",
+      "ru": "RRT — нескорректированное относительное удерживание USP <621> и Ph. Eur. 2.2.46: rG = tR / tRst, время удерживания пика, делённое на время удерживания пика сравнения. Выберите пик сравнения в Показателях производительности (Фактор удерживания) и рассчитайте факторы удерживания.",
+      "tr": "RRT — USP <621> ve Ph. Eur. 2.2.46'nın düzeltilmemiş bağıl alıkonması: rG = tR / tRst, pikin alıkonma süresinin referans pikin alıkonma süresine bölümü. Referans piki Performans Metrikleri'nde (Alıkonma Faktörü) seçin ve alıkonma faktörlerini hesaplayın."
+    },
+    {
+      "en": "Reference peak of the RRT: peak %s (set in Performance Metrics).",
+      "ru": "Пик сравнения для RRT: пик %s (задан в Показателях производительности).",
+      "tr": "RRT'nin referans piki: pik %s (Performans Metrikleri'nde ayarlandı)."
+    },
+    {
+      "en": "S/N = 2H/h; h measured on the blank injection over %s × W½",
+      "ru": "S/N = 2H/h; h измерен по холостой пробе в окне %s × W½",
+      "tr": "S/N = 2H/h; h, kör enjeksiyonda %s × W½ aralığında ölçüldü"
+    },
+    {
+      "en": "S/N = 2H/h; h measured on the sample, outside the peaks (no blank injection)",
+      "ru": "S/N = 2H/h; h измерен по образцу, вне пиков (без холостой пробы)",
+      "tr": "S/N = 2H/h; h, numunede, piklerin dışında ölçüldü (kör enjeksiyon yok)"
     }
   ]
 }

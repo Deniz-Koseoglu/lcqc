@@ -27,7 +27,9 @@ lcqc_render(
   fontsize = 10,
   which_pks = "all",
   addpars = "default",
-  engine = c("grid", "quarto")
+  engine = c("grid", "quarto"),
+  det = NA,
+  rrt = NA
 )
 }
 \arguments{
@@ -79,6 +81,14 @@ Possible metrics are: the harmonized USP/EP/JP half-height \emph{N} (\code{"USP"
 sigma-5 \emph{N} (\code{"S5"}), Exponentially-Modified Gaussian \emph{N} (\code{"EMG"}), the asymmetry factor at 10\% height
 (\code{"As"}, \eqn{b/a}), and/or the USP/EP symmetry (tailing) factor at 5\% height (\code{"Tf"}), or \code{"all"}. A metric that is missing from \code{tpl} or \code{sym}
 for every reported peak is left out of the table (\code{"Tf"} and \code{"As"} always when \code{sym} is not given).
+Three further per-peak metrics can be chosen by name (they are not part of \code{"all"}): the signal-to-noise ratio
+\code{"SN"} (\eqn{S/N = 2H/h}, column \code{sn_ratio} of the peak table of \code{det}; shown as \emph{S/N}), the plates per metre
+\code{"NM"} (\eqn{N/L = 1000/HETP} from the USP half-height plate number and the column length, i.e. column \code{HETP_USP}
+of \code{tpl}; shown as \emph{N}/m (USP)) and the unadjusted relative retention \code{"RRT"} (\eqn{r_G = t_{Ri}/t_{Rst}},
+column \code{rG} of \code{rrt}). \code{"SN"} and \code{"RRT"} are left out like the other metrics when \code{det} or
+\code{rrt} is not given; \code{"NM"} without a column length (\code{len} of \code{\link{chrom_tplate}}) is shown empty,
+with a note under the table. When \code{"SN"} is shown, a note under the table says how the noise \emph{h} was measured
+(on the blank injection, or on the sample outside the peaks), and with \code{"RRT"} a note names the reference peak.
 When none of the chosen metrics is available, the function stops with an error of class \code{"lcqc_report_no_metrics"}.}
 
 \item{exmets}{\strong{Optional} \code{character} vector of \strong{additional} column-specific metrics to display
@@ -115,7 +125,10 @@ Defaults to \code{TRUE}.}
 \code{nametag} (label of the peak name column), \code{replabel} (basename of the Quarto template file, without the .qmd
 extension; its ending \code{"_en"}, \code{"_ru"} or \code{"_tr"} also sets the language of the report, with either engine),
 \code{tpa_labs} and \code{chrom_labs} (plot and axis titles for TPA plots and the chromatogram plot, respectively) and,
-for the default engine, \code{extmets_labels} (translated labels of the \code{exmets}). Elements that are not given
+for the default engine, \code{extmets_labels} (translated labels of the \code{exmets}) and \code{sn_note}: the line printed
+under the results table when \code{"SN"} is shown (by default it is made in the report language from \code{det}: the
+noise measured on the blank injection over \code{sn_win} widths at half height, or on the sample outside the peaks; an
+empty text leaves it out). Elements that are not given
 take their default values.}
 
 \item{engine}{How the report is made: \code{"grid"} (default) draws it directly in R on a PDF device and needs no other
@@ -123,7 +136,15 @@ software; \code{"quarto"} renders the Quarto template of the package. The Quarto
 (\url{https://quarto.org}) with a LaTeX installation, and the suggested R packages \pkg{quarto}, \pkg{flextable},
 \pkg{tibble}, \pkg{knitr}, \pkg{glue}, \pkg{ggpubr} and \pkg{fs}; it stops with an error naming any of these packages
 that are missing. Its layout holds a limited number of peaks on its single results page (fewer with long peak names,
-specifications that differ by peak, or the column-specific metrics).}
+specifications that differ by peak, or the column-specific metrics). It shows the metrics \code{"SN"}, \code{"NM"} and
+\code{"RRT"} under their keys, without the notes.}
+
+\item{det}{\strong{Optional} output of \code{\link{chrom_detect}} for the S/N ratios of the metric \code{"SN"}
+(\code{NA}, default: none).}
+
+\item{rrt}{\strong{Optional} output of \code{\link{chrom_retf}} with a reference peak (argument \code{ref}) for the relative
+retention of the metric \code{"RRT"} (\code{NA}, default: none). A reported peak without a relative retention (e.g. the
+dead-time peak) shows a dash.}
 }
 \value{
 The column performance report .PDF file (named \code{LC_Col_Report_}, followed by the date and time) is exported to the

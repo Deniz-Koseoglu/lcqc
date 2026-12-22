@@ -549,6 +549,56 @@
       "en": "Select the method(s) for calculating resolution: full width, the half-height width of the harmonized USP/EP/JP, the tangent width of the USP before 2022, a second half-width variant, or the fundamental resolution equation.",
       "ru": "Выберите метод(ы) расчёта разрешения: полная ширина, ширина на полувысоте гармонизированных USP/EP/JP, ширина по касательным USP до 2022 г., второй вариант полуширины или фундаментальное уравнение разрешения.",
       "tr": "Çözünürlük hesaplama yöntem(ler)ini seçin: tam genişlik, uyumlaştırılmış USP/EP/JP'nin yarı yükseklik genişliği, 2022 öncesi USP'nin teğet genişliği, ikinci bir yarı genişlik varyantı veya temel çözünürlük denklemi."
+    },
+    {
+      "en": "Peak-to-Valley Ratio",
+      "ru": "Отношение пик/впадина",
+      "tr": "Pik/Vadi Oranı"
+    },
+    {
+      "en": "First peak in each peak-to-valley pair. Use Visual Select or Auto-generate pairs to choose peaks.",
+      "ru": "Первый пик в каждой паре для отношения пик/впадина. Используйте визуальный выбор или авто-генерацию пар для выбора пиков.",
+      "tr": "Her pik/vadi çiftindeki ilk pik. Pikleri seçmek için Görsel Seç veya Çiftleri Otomatik Oluştur seçeneğini kullanın."
+    },
+    {
+      "en": "First peak in each peak-to-valley pair. Use Visual Select or Auto-generate pairs buttons to choose peaks.",
+      "ru": "Первый пик в каждой паре для отношения пик/впадина. Используйте кнопки «Визуальный выбор» или «Авто-создание пар» для выбора пиков.",
+      "tr": "Her pik/vadi çiftindeki ilk pik. Pikleri seçmek için Görsel Seç veya Çiftleri Otomatik Oluştur düğmelerini kullanın."
+    },
+    {
+      "en": "Second peak in each peak-to-valley pair. Use Visual Select or Auto-generate pairs to choose peaks.",
+      "ru": "Второй пик в каждой паре для отношения пик/впадина. Используйте визуальный выбор или авто-генерацию пар для выбора пиков.",
+      "tr": "Her pik/vadi çiftindeki ikinci pik. Pikleri seçmek için Görsel Seç veya Çiftleri Otomatik Oluştur seçeneğini kullanın."
+    },
+    {
+      "en": "Second peak in each peak-to-valley pair. Use Visual Select or Auto-generate pairs buttons to choose peaks.",
+      "ru": "Второй пик в каждой паре для отношения пик/впадина. Используйте кнопки «Визуальный выбор» или «Авто-создание пар» для выбора пиков.",
+      "tr": "Her pik/vadi çiftindeki ikinci pik. Pikleri seçmek için Görsel Seç veya Çiftleri Otomatik Oluştur düğmelerini kullanın."
+    },
+    {
+      "en": "Choose whether the critical width used for the Peak-to-Valley Ratio should be determined automatically or entered manually.",
+      "ru": "Выберите, определять критическую ширину для расчёта отношения пик/впадина автоматически или вручную.",
+      "tr": "Pik/vadi oranı için kullanılan kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
+    },
+    {
+      "en": "Select Peaks for Peak-to-Valley Ratio",
+      "ru": "Выберите пики для определения отношения пик/впадина",
+      "tr": "Pik/vadi oranı için pik seçin"
+    },
+    {
+      "en": "Reference Peak (Relative Retention)",
+      "ru": "Пик сравнения (относительное удерживание)",
+      "tr": "Referans Pik (Bağıl Alıkonma)"
+    },
+    {
+      "en": "Peak to which the relative retention is calculated",
+      "ru": "Пик, относительно которого рассчитывается относительное удерживание",
+      "tr": "Bağıl alıkonmanın göre hesaplandığı pik"
+    },
+    {
+      "en": "Optional. The reference (standard) peak of the relative retention. When a peak is chosen, the results also give the relative retention r = (tR - tM) / (tRst - tM) and the unadjusted relative retention rG = tR / tRst of each peak (USP <621>, Ph. Eur. 2.2.46). The reference peak must elute after the dead time.",
+      "ru": "Необязательно. Пик сравнения (стандарта) для относительного удерживания. Если пик выбран, результаты также дают относительное удерживание r = (tR - tM) / (tRst - tM) и нескорректированное относительное удерживание rG = tR / tRst каждого пика (USP <621>, Ph. Eur. 2.2.46). Пик сравнения должен элюироваться после мёртвого времени.",
+      "tr": "İsteğe bağlı. Bağıl alıkonmanın referans (standart) piki. Bir pik seçildiğinde sonuçlar her pikin bağıl alıkonmasını r = (tR - tM) / (tRst - tM) ve düzeltilmemiş bağıl alıkonmasını rG = tR / tRst de verir (USP <621>, Ph. Eur. 2.2.46). Referans pik ölü zamandan sonra çıkmalıdır."
     }
   ]
 }

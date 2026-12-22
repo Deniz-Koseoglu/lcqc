@@ -519,3 +519,108 @@ test_that("Specifications: a thousands separator and spaces are read as typed, a
     session$setInputs(metric_TAN = TRUE, spec_TAN = ""); expect_null(e$upd[["spec_TAN"]])
   }))
 })
+
+test_that("the S/N, N/m (USP) and RRT metrics are reported with their notes, and only when chosen", {
+  skip_on_cran(); skip_if_not(capabilities("cairo"), "no cairo PDF device")
+  I <- rep_inputs(); skip_if(length(I$resolved) < 3, "too few resolved peaks")
+  pk <- utils::head(I$resolved, 3)
+  rrt <- rep_q(chrom_retf(I$det, t0_mode = "manual", t0 = 1, ref = pk[2]))
+  f <- rep_render(tpl = I$tpl, cplot = I$plot, det = I$det, rrt = rrt, which_pks = pk, mets = c("USP", "SN", "NM", "RRT"),
+                  spec = list(SN = ">10", RRT = "0.9-1.1"))
+  expect_true(file.exists(f))
+  #(without a column length the plates per metre are empty, with a note; without 'det' or 'rrt' S/N and RRT are left out)
+  tpl0 <- rep_q(chrom_tplate(I$det, method = "USP"))
+  f2 <- rep_render(tpl = tpl0, cplot = I$plot, which_pks = pk, mets = c("USP", "SN", "NM", "RRT"), addpars = list(nametag = "Peak"))
+  expect_true(file.exists(f2))
+  expect_error(rep_render(tpl = tpl0, cplot = I$plot, which_pks = pk, mets = "NM"), class = "lcqc_report_no_metrics")
+  expect_error(rep_render(tpl = I$tpl, cplot = I$plot, det = 1, which_pks = pk, mets = "SN"), "output of 'chrom_detect'")
+  skip_if_not_installed("pdftools")
+  tx <- gsub("[[:space:]]+", " ", rep_text(f)[1])
+  for (s in c("S/N", "/m (USP)", "RRT", "S/N = 2H/h; h measured on the sample, outside the peaks (no blank injection)",
+              paste0("RRT = tR/tR(st); reference peak: Peak ", pk[2]), ">10", "0.9-1.1", "1.000"))
+    expect_match(tx, s, fixed = TRUE)
+  nm <- 1000/I$tpl$results$HETP_USP[match(pk, I$tpl$results$peak)]
+  expect_match(tx, format(round(nm[1]), big.mark = ",", trim = TRUE), fixed = TRUE)
+  sn <- I$det$results$Peak_Extents$sn_ratio[pk]
+  expect_match(tx, formatC(sn[1], format = "f", digits = 1), fixed = TRUE)
+  tx2 <- gsub("[[:space:]]+", " ", rep_text(f2)[1])
+  expect_match(tx2, "N/m (USP) not calculated: it needs the column length and the USP plate number.", fixed = TRUE)
+  expect_false(any(vapply(c("S/N", "RRT"), grepl, logical(1), x = tx2, fixed = TRUE)))
+  #a note given by the caller replaces the automatic one
+  f3 <- rep_render(tpl = I$tpl, cplot = I$plot, det = I$det, which_pks = pk, mets = c("USP", "SN"),
+                   addpars = list(nametag = "Peak", sn_note = "S/N note from the caller"))
+  expect_match(gsub("[[:space:]]+", " ", rep_text(f3)[1]), "S/N note from the caller", fixed = TRUE)
+})
+
+test_that("the S/N note names the noise window of a blank injection", {
+  skip_on_cran(); skip_if_not(capabilities("cairo"), "no cairo PDF device"); skip_if_not_installed("pdftools")
+  I <- rep_inputs(); skip_if(length(I$resolved) < 2, "too few resolved peaks")
+  d <- lcqc::simlc1
+  set.seed(3); bl <- data.frame(d[[1]], stats::rnorm(nrow(d), 0, 0.05)); colnames(bl) <- colnames(d)[1:2]
+  det_b <- rep_q(chrom_detect(d, vars = colnames(d)[1:2], blank = bl, sn_win = 6))
+  f <- rep_render(tpl = I$tpl, cplot = I$plot, det = det_b, which_pks = utils::head(I$resolved, 2), mets = c("USP", "SN"))
+  expect_match(gsub("[[:space:]]+", " ", rep_text(f)[1]), "h measured on the blank injection over 6 \u00d7 W\u00bd", fixed = TRUE)
+  ru <- lcqc:::.rpt_labels("ru"); tr <- lcqc:::.rpt_labels("tr")
+  for (k in c("sn_blank", "sn_sample", "nm_nolen", "rrt_ref")) { expect_true(nzchar(ru[[k]])); expect_true(nzchar(tr[[k]])) }
+  expect_match(sprintf(ru[["sn_blank"]], "5"), "5 \u00d7 W\u00bd", fixed = TRUE)
+})
+
+test_that("S/N, N/m and RRT: the report shows them with their notes; without a reference peak the RRT is left out with a message (app)", {
+  e <- rep_app_env(); dir <- e$dir
+  I <- rep_inputs(); det <- I$det
+  skip_if(length(I$resolved) < 3, "too few resolved peaks"); pk <- utils::head(I$resolved, 3)
+  retf <- rep_q(chrom_retf(det, t0_mode = "manual", t0 = 1, ref = pk[2]))
+  sync <- shiny::reactiveValues(infile = shiny::reactiveValues(completed = TRUE),
+    peak_detection = shiny::reactiveValues(outputs = det, completed = TRUE, excluded_peaks = integer(0)),
+    integration = shiny::reactiveValues(outputs = list(plot = I$plot, integ_res = data.frame(peak = det$results$Peak_Extents$peak)), completed = TRUE),
+    deconvolution = shiny::reactiveValues(completed = FALSE), symmetry = shiny::reactiveValues(completed = TRUE, outputs = I$asym),
+    metrics = shiny::reactiveValues(completed = TRUE, tplate_outputs = I$tpl, retf_outputs = retf))
+  cfg <- jsonlite::read_json(file.path(dir, "config", "default_settings.json"))
+  d <- tempfile("rep_"); dir.create(d)
+  args <- list(sync = sync, config = cfg, i18n = list(t = function(x, ...) x))
+  rep_q(shiny::testServer(e$report_server, args = args, {
+    session$flushReact()
+    # off by default, with their descriptions
+    for (m in c("SN", "NM", "RRT")) expect_false(grepl("checked", paste(as.character(output[[paste0("metric_", m, "_ui")]]$html), collapse = ""), fixed = TRUE))
+    expect_match(paste(as.character(output$metric_SN_ui$html), collapse = ""), "S/N = 2H/h", fixed = TRUE)
+    expect_match(paste(as.character(output$metric_NM_ui$html), collapse = ""), "1000 / HETP", fixed = TRUE)
+    expect_match(paste(as.character(output$metric_RRT_ui$html), collapse = ""), "rG = tR / tRst", fixed = TRUE)
+    l <- list(which_chart = "Peak Integration", peak_indices = paste(pk, collapse = ","), pnms = "", pconcs = "", tpars_unitc = "ppm",
+              add_addmets = FALSE, add_tpa = FALSE, asprat = 0.4, asprat_tpa = 0.55, fontsize = 10, expath = d)
+    for (t in c("dnum", "oper", "sn", "pn", "desc", "bn", "mp", "sp", "bp", "flow", "temp", "inj")) l[[paste0("tpars_", t)]] <- ""
+    for (m in rep_app7) { l[[paste0("metric_", m)]] <- m == "USP"; l[[paste0("spec_", m)]] <- "" }
+    l$metric_SN <- l$metric_NM <- l$metric_RRT <- TRUE
+    l$spec_SN <- ">10"; l$spec_NM <- ">50000"; l$spec_RRT <- "0.9-1.1"
+    do.call(session$setInputs, l)
+    expect_identical(selected_metrics(), c("USP", "SN", "NM", "RRT"))
+    expect_identical(metrics_spec()$RRT, rep("0.9-1.1", 3))
+    expect_match(paste(as.character(output$rrt_note_ui$html), collapse = ""), paste("peak", pk[2]), fixed = TRUE)
+    expect_identical(sn_note_text(), "S/N = 2H/h; h measured on the sample, outside the peaks (no blank injection)")
+    session$setInputs(generate_report = 1L)
+    f <- list.files(d, full.names = TRUE); expect_length(f, 1)
+    tx <- gsub("[[:space:]]+", " ", paste(pdftools::pdf_text(f[1]), collapse = " "))
+    for (s in c("S/N", "(USP)", "RRT", "h measured on the sample", "reference peak", ">50000", "0.9-1.1", "1.000")) expect_match(tx, s, fixed = TRUE)
+    #the values: S/N of the peak table, plates per metre = 1000/HETP of the USP plates, rG of the retention factors
+    sn <- det$results$Peak_Extents$sn_ratio[match(pk, det$results$Peak_Extents$peak)]
+    expect_match(tx, formatC(sn[1], format = "f", digits = 1), fixed = TRUE)
+    nm <- 1000 / I$tpl$results$HETP_USP[match(pk, I$tpl$results$peak)]
+    expect_match(tx, format(round(nm[1]), big.mark = ",", trim = TRUE), fixed = TRUE)
+    unlink(f)
+    #without a reference peak, the RRT is left out with a message saying where to choose it
+    sync$metrics$retf_outputs <- rep_q(chrom_retf(det, t0_mode = "manual", t0 = 1))
+    session$flushReact()
+    expect_match(paste(as.character(output$rrt_note_ui$html), collapse = ""), "needs a reference peak", fixed = TRUE)
+    e$notes <- character(0)
+    session$setInputs(generate_report = 2L)
+    expect_true(any(grepl("The RRT needs a reference peak", e$notes, fixed = TRUE)))
+    f <- list.files(d, full.names = TRUE); expect_length(f, 1)
+    tx <- gsub("[[:space:]]+", " ", paste(pdftools::pdf_text(f[1]), collapse = " "))
+    expect_false(grepl("RRT", tx, fixed = TRUE)); expect_match(tx, "S/N", fixed = TRUE)
+  }))
+  #the note on a blank injection names the noise window
+  det_b <- det; det_b$results$information <- paste(det$results$information, "S/N ratios were calculated as 2H/h (H: peak height; h: noise), with h the peak-to-peak range of the blank injection over 5 widths at half height centred on each peak (USP <621>, Ph. Eur. 2.2.46).", sep = "\n")
+  shiny::isolate(sync$peak_detection$outputs <- det_b)
+  rep_q(shiny::testServer(e$report_server, args = args, {
+    expect_identical(sn_note_text(), "S/N = 2H/h; h measured on the blank injection over 5 × W½")
+  }))
+})

@@ -585,6 +585,43 @@ translate_info_line <- function(line, i18n, methods = NULL) {
       return(sprintf(i18n$t("Retention factors (k) were calculated for %s out of %s peaks."), nums[1], nums[2]))
     }
   }
+
+  # "Relative retention was calculated against the reference peak X[ (Name)] (Y min): r = ... (USP <621>, Ph. Eur. 2.2.46, JP 2.00)."
+  # (the first value is the peak number with its name, if the peak has one)
+  rel_rx <- "^Relative retention was calculated against the reference peak ([0-9]+)(.*) \\(([-0-9.eE]+) min\\): r = \\(tR - tM\\)/\\(tRst - tM\\) and the unadjusted rG = tR/tRst \\(USP <621>, Ph\\. Eur\\. 2\\.2\\.46, JP 2\\.00\\)\\.$"
+  if (grepl(rel_rx, line)) {
+    return(sprintf(i18n$t("Relative retention was calculated against the reference peak %s (%s min): r = (tR - tM)/(tRst - tM) and the unadjusted rG = tR/tRst (USP <621>, Ph. Eur. 2.2.46, JP 2.00)."),
+                   paste0(sub(rel_rx, "\\1", line), sub(rel_rx, "\\2", line)), sub(rel_rx, "\\3", line)))
+  }
+
+  # ============================================================
+  # CHROM_PV patterns
+  # ============================================================
+
+  # "Peak-to-valley ratios (p/v = Hp/Hv; ...) were calculated for X out of Y peak pair(s). Hp is ..."
+  pv_rx <- "^Peak-to-valley ratios \\(p/v = Hp/Hv; USP <621>, Ph\\. Eur\\. 2\\.2\\.46, JP 2\\.00\\) were calculated for ([0-9]+) out of ([0-9]+) peak pair\\(s\\)\\. Hp is the height of the minor \\(smaller\\) peak of the pair and Hv the height of the lowest point of the signal between the two apices, both above the baseline of the peaks' group\\.$"
+  if (grepl(pv_rx, line)) {
+    return(sprintf(i18n$t("Peak-to-valley ratios (p/v = Hp/Hv; USP <621>, Ph. Eur. 2.2.46, JP 2.00) were calculated for %s out of %s peak pair(s). Hp is the height of the minor (smaller) peak of the pair and Hv the height of the lowest point of the signal between the two apices, both above the baseline of the peaks' group."),
+                   sub(pv_rx, "\\1", line), sub(pv_rx, "\\2", line)))
+  }
+  # "The following peak pair(s) are baseline-resolved, so the peak-to-valley ratio does not apply (NA): 1-2, 3-4."
+  pv_res_rx <- "^The following peak pair\\(s\\) are baseline-resolved, so the peak-to-valley ratio does not apply \\(NA\\): (.+)\\.$"
+  if (grepl(pv_res_rx, line)) {
+    return(sprintf(i18n$t("The following peak pair(s) are baseline-resolved, so the peak-to-valley ratio does not apply (NA): %s."),
+                   sub(pv_res_rx, "\\1", line)))
+  }
+  # "The following peak pair(s) are in separate peak groups whose baselines meet at the valley between them, so they count as ... (NA): 2-3."
+  pv_split_rx <- "^The following peak pair\\(s\\) are in separate peak groups whose baselines meet at the valley between them, so they count as baseline-separated and the peak-to-valley ratio does not apply \\(NA\\): (.+)\\.$"
+  if (grepl(pv_split_rx, line)) {
+    return(sprintf(i18n$t("The following peak pair(s) are in separate peak groups whose baselines meet at the valley between them, so they count as baseline-separated and the peak-to-valley ratio does not apply (NA): %s."),
+                   sub(pv_split_rx, "\\1", line)))
+  }
+  # "The minor peak of the following peak pair(s) has no height above the baseline, so the ratio is left empty (NA): 1-2."
+  pv_noht_rx <- "^The minor peak of the following peak pair\\(s\\) has no height above the baseline, so the ratio is left empty \\(NA\\): (.+)\\.$"
+  if (grepl(pv_noht_rx, line)) {
+    return(sprintf(i18n$t("The minor peak of the following peak pair(s) has no height above the baseline, so the ratio is left empty (NA): %s."),
+                   sub(pv_noht_rx, "\\1", line)))
+  }
   
   # ============================================================
   # CHROM_ADDMETS patterns

@@ -287,6 +287,26 @@ report_ui <- function(id, config, i18n) {
             )
           ),
           hr(),
+          # Signal-to-noise ratio, plates per metre and relative retention
+          tags$h3(i18n$t("Other Metrics")),
+          div(
+            id = ns("other_metrics_inputs_div"),
+            uiOutput(ns("metric_header_row_other_ui")),
+            metric_row(
+              uiOutput(ns("metric_SN_ui")),
+              spec_input("spec_SN", config$rpr$metric_SN, config$rpr$spec_SN %||% "", ">10")
+            ),
+            metric_row(
+              uiOutput(ns("metric_NM_ui")),
+              spec_input("spec_NM", config$rpr$metric_NM, config$rpr$spec_NM %||% "", ">50000")
+            ),
+            metric_row(
+              uiOutput(ns("metric_RRT_ui")),
+              spec_input("spec_RRT", config$rpr$metric_RRT, config$rpr$spec_RRT %||% "", "0.9-1.1")
+            ),
+            uiOutput(ns("rrt_note_ui"))
+          ),
+          hr(),
           div(
             tags$h3(i18n$t("Column-Specific Metrics")),
             div(

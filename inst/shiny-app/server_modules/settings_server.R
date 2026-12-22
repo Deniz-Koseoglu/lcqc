@@ -333,13 +333,20 @@ get_current_settings <- function(main_input, i18n, rt_user = NULL) {
       manual_crit_res = list(value = main_input[['performance-auto_crit_width_res']]),
       crit_w_res = list(value = main_input[['performance-res_crit_w']])
     ),
+    pv = list(
+      peaks1_manual = list(value = main_input[['performance-pv_peaks1_manual']]),
+      peaks2_manual = list(value = main_input[['performance-pv_peaks2_manual']]),
+      manual_crit_pv = list(value = main_input[['performance-auto_crit_width_pv']]),
+      crit_w_pv = list(value = main_input[['performance-pv_crit_w']])
+    ),
     retf = list(
       t0_mode = list(selected = main_input[['performance-retf_t0_mode']]),
       t0_manual = list(value = main_input[['performance-retf_t0_manual']]),
       t0_peak_index = list(value = main_input[['performance-retf_t0_peak_index']]),
       peaks_manual = list(value = main_input[['performance-retf_peaks_manual']]),
       manual_crit_retf = list(value = main_input[['performance-auto_crit_width_retf']]),
-      crit_w_retf = list(value = main_input[['performance-retf_crit_w']])
+      crit_w_retf = list(value = main_input[['performance-retf_crit_w']]),
+      ref = list(selected = main_input[['performance-retf_ref']])
     ),
     sepf = list(
       peaks1_manual = list(value = main_input[['performance-sepf_peaks1_manual']]),
@@ -403,6 +410,9 @@ get_current_settings <- function(main_input, i18n, rt_user = NULL) {
     metric_EMG = main_input[['rep-metric_EMG']],
     metric_As = main_input[['rep-metric_As']],
     metric_Tf = main_input[['rep-metric_Tf']],
+    metric_SN = main_input[['rep-metric_SN']],
+    metric_NM = main_input[['rep-metric_NM']],
+    metric_RRT = main_input[['rep-metric_RRT']],
     spec_USP = main_input[['rep-spec_USP']],
     spec_TAN = main_input[['rep-spec_TAN']],
     spec_AH = main_input[['rep-spec_AH']],
@@ -410,6 +420,9 @@ get_current_settings <- function(main_input, i18n, rt_user = NULL) {
     spec_EMG = main_input[['rep-spec_EMG']],
     spec_As = main_input[['rep-spec_As']],
     spec_Tf = main_input[['rep-spec_Tf']],
+    spec_SN = main_input[['rep-spec_SN']],
+    spec_NM = main_input[['rep-spec_NM']],
+    spec_RRT = main_input[['rep-spec_RRT']],
     peak_indices = main_input[['rep-peak_indices']],
 
     tpars_dnum = main_input[['rep-tpars_dnum']],
@@ -615,6 +628,13 @@ update_perf_inputs <- function(session, config, i18n) {
     updateNumericInput(session, "performance-res_ks_peak_index", value = config$perf$res$ks_peak_index$value)
     updateNumericInput(session, "performance-res_crit_w", value = coerce_num(config$perf$res$crit_w_res$value))
     updateCheckboxInput(session, "performance-auto_crit_width_res", value = config$perf$res$manual_crit_res$value)
+    # (peak-to-valley ratio and reference peak: files saved before they
+    # existed get the defaults)
+    defs <- app_default_settings()
+    updateTextInput(session, "performance-pv_peaks1_manual", value = setting_or_default(config, c("perf", "pv", "peaks1_manual", "value"), defs))
+    updateTextInput(session, "performance-pv_peaks2_manual", value = setting_or_default(config, c("perf", "pv", "peaks2_manual", "value"), defs))
+    updateNumericInput(session, "performance-pv_crit_w", value = coerce_num(setting_or_default(config, c("perf", "pv", "crit_w_pv", "value"), defs)))
+    updateCheckboxInput(session, "performance-auto_crit_width_pv", value = !isFALSE(setting_or_default(config, c("perf", "pv", "manual_crit_pv", "value"), defs)))
 
     updateSelectInput(session, "performance-retf_t0_mode", selected = config$perf$retf$t0_mode$selected)
     updateNumericInput(session, "performance-retf_t0_manual", value = coerce_num(config$perf$retf$t0_manual$value))
@@ -622,6 +642,11 @@ update_perf_inputs <- function(session, config, i18n) {
     updateTextInput(session, "performance-retf_peaks_manual", value = config$perf$retf$peaks_manual$value)
     updateNumericInput(session, "performance-retf_crit_w", value = coerce_num(config$perf$retf$crit_w_retf$value))
     updateCheckboxInput(session, "performance-auto_crit_width_retf", value = config$perf$retf$manual_crit_retf$value)
+    # (the reference peak is selected once it is one of the peaks: see tab 8)
+    ref <- setting_or_default(config, c("perf", "retf", "ref", "selected"), defs) %||% "none"
+    ud <- tryCatch(session$userData, error = function(e) NULL)
+    if (is.environment(ud) && is.function(ud$perf_set_retf_ref)) ud$perf_set_retf_ref(ref) else
+      updateSelectInput(session, "performance-retf_ref", selected = ref)
 
     updateTextInput(session, "performance-sepf_peaks1_manual", value = config$perf$sepf$peaks1_manual$value)
     updateTextInput(session, "performance-sepf_peaks2_manual", value = config$perf$sepf$peaks2_manual$value)
@@ -677,7 +702,7 @@ update_rpr_inputs <- function(session, config, i18n) {
     # new session, with no specification)
     defs <- app_default_settings()
     specs <- list()
-    for (m in c("USP", "TAN", "AH", "S5", "EMG", "As", "Tf")) {
+    for (m in c("USP", "TAN", "AH", "S5", "EMG", "As", "Tf", "SN", "NM", "RRT")) {
       specs[[m]] <- as.character(setting_or_default(config, c("rpr", paste0("spec_", m)), defs) %||% "")
       updateCheckboxInput(session, paste0("rep-metric_", m), value = isTRUE(setting_or_default(config, c("rpr", paste0("metric_", m)), defs)))
       updateTextInput(session, paste0("rep-spec_", m), value = specs[[m]])
@@ -1127,6 +1152,9 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
           main_input, i18n,
           rt_user = list(shim = isolate(sync$infile$rt_user), csv = isolate(sync$infile$csv_rt_user))
         )
+        # the reference peak wanted in tab 8 (kept also before the peaks are detected)
+        ud <- tryCatch(main_session$userData, error = function(e) NULL)
+        if (is.environment(ud) && is.function(ud$perf_get_retf_ref)) current_settings$perf$retf$ref$selected <- ud$perf_get_retf_ref()
         if (identical(input$save_what, "analysis")) {
           # the complete analysis (utils/session_state.R)
           lcqc_analysis_write(lcqc_analysis_snapshot(main_session, main_input, sync, current_settings), file)

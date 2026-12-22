@@ -194,6 +194,16 @@
       "en": "%d peak pair(s) were left out because a peak elutes before the dead time (t0).",
       "tr": "Bir piki ölü zaman (t0) öncesinde elüe olduğu için %d pik çifti hariç tutuldu.",
       "ru": "Исключено пар пиков, в которых пик элюируется до мёртвого времени (t0): %d."
+    },
+    {
+      "en": "Calculating Peak-to-Valley Ratios",
+      "ru": "Расчет отношений пик/впадина",
+      "tr": "Pik/Vadi Oranları Hesaplanıyor"
+    },
+    {
+      "en": "Error calculating peak-to-valley ratios:",
+      "ru": "Ошибка при расчете отношений пик/впадина:",
+      "tr": "Pik/vadi oranı hesaplama hatası:"
     }
   ]
 }

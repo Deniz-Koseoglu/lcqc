@@ -69,6 +69,11 @@
       "en": "tab9_help_en",
       "ru": "tab9_help_ru",
       "tr": "tab9_help_tr"
+    },
+    {
+      "en": "tab8_help_pv_en",
+      "ru": "tab8_help_pv_ru",
+      "tr": "tab8_help_pv_tr"
     }
   ]
 }

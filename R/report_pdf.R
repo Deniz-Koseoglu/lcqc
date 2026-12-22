@@ -12,7 +12,11 @@
            bn = "Batch Number:", mp = "Mobile Phase:", bp = "Back Pressure:", flow = "Flow Rate:",
            temp = "Temperature:", inj = "Injection Volume:", tmix = "Test Mix:", obs = "Observed Values",
            spec = "Specification", colmets = "Column-Specific Metrics", tpa = "Total Peak Analysis (TPA)",
-           page = "Page %d of %d", cont = "continued", peak = "Peak", gen = "Generated with LCQC %s", tan = "tangent"),
+           page = "Page %d of %d", cont = "continued", peak = "Peak", gen = "Generated with LCQC %s", tan = "tangent",
+           sn_blank = "S/N = 2H/h; h measured on the blank injection over %s \u00d7 W\u00bd",
+           sn_sample = "S/N = 2H/h; h measured on the sample, outside the peaks (no blank injection)",
+           nm_nolen = "N/m (USP) not calculated: it needs the column length and the USP plate number.",
+           rrt_ref = "RRT = tR/tR(st); reference peak: %s"),
     ru = c(
            title1 = "\u041e\u0442\u0447\u0451\u0442 \u043e \u043f\u0440\u043e\u0438\u0437\u0432\u043e\u0434\u0438\u0442\u0435\u043b\u044c\u043d\u043e\u0441\u0442\u0438",
            title2 = "\u0416\u0425-\u043a\u043e\u043b\u043e\u043d\u043a\u0438",
@@ -38,7 +42,11 @@
            page = "\u0421\u0442\u0440\u0430\u043d\u0438\u0446\u0430 %d \u0438\u0437 %d",
            cont = "\u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0435\u043d\u0438\u0435", peak = "\u041f\u0438\u043a",
            gen = "\u0421\u043e\u0437\u0434\u0430\u043d\u043e \u0432 LCQC %s",
-           tan = "\u043a\u0430\u0441\u0430\u0442."),
+           tan = "\u043a\u0430\u0441\u0430\u0442.",
+           sn_blank = "S/N = 2H/h; h \u0438\u0437\u043c\u0435\u0440\u0435\u043d \u043f\u043e \u0445\u043e\u043b\u043e\u0441\u0442\u043e\u0439 \u043f\u0440\u043e\u0431\u0435 \u0432 \u043e\u043a\u043d\u0435 %s \u00d7 W\u00bd",
+           sn_sample = "S/N = 2H/h; h \u0438\u0437\u043c\u0435\u0440\u0435\u043d \u043f\u043e \u043e\u0431\u0440\u0430\u0437\u0446\u0443, \u0432\u043d\u0435 \u043f\u0438\u043a\u043e\u0432 (\u0431\u0435\u0437 \u0445\u043e\u043b\u043e\u0441\u0442\u043e\u0439 \u043f\u0440\u043e\u0431\u044b)",
+           nm_nolen = "N/m (USP) \u043d\u0435 \u0440\u0430\u0441\u0441\u0447\u0438\u0442\u0430\u043d\u043e: \u043d\u0443\u0436\u043d\u044b \u0434\u043b\u0438\u043d\u0430 \u043a\u043e\u043b\u043e\u043d\u043a\u0438 \u0438 \u0447\u0438\u0441\u043b\u043e \u0442\u0430\u0440\u0435\u043b\u043e\u043a USP.",
+           rrt_ref = "RRT = tR/tR(st); \u043f\u0438\u043a \u0441\u0440\u0430\u0432\u043d\u0435\u043d\u0438\u044f: %s"),
     tr = c(title1 = "LC Kolon", title2 = "Performans Raporu", oper = "Operat\u00f6r:",
            shipped = "Bu kolon \u015fu ortamda g\u00f6nderilmektedir:", docnum = "Belge Numaras\u0131:",
            prod = "\u00dcr\u00fcn Bilgileri", method = "Analitik Y\u00f6ntem", sn = "Seri Numaras\u0131:",
@@ -47,7 +55,11 @@
            temp = "S\u0131cakl\u0131k:", inj = "Enjeksiyon Hacmi:", tmix = "Test Kar\u0131\u015f\u0131m\u0131:",
            obs = "G\u00f6zlemlenen De\u011ferler", spec = "Spesifikasyon",
            colmets = "Kolona \u00d6zg\u00fc Metrikler", tpa = "Toplam Pik Analizi (TPA)", page = "Sayfa %d / %d",
-           cont = "devam", peak = "Pik", gen = "LCQC %s ile olu\u015fturulmu\u015ftur", tan = "te\u011fet"))
+           cont = "devam", peak = "Pik", gen = "LCQC %s ile olu\u015fturulmu\u015ftur", tan = "te\u011fet",
+           sn_blank = "S/N = 2H/h; h, k\u00f6r enjeksiyonda %s \u00d7 W\u00bd aral\u0131\u011f\u0131nda \u00f6l\u00e7\u00fcld\u00fc",
+           sn_sample = "S/N = 2H/h; h, numunede, piklerin d\u0131\u015f\u0131nda \u00f6l\u00e7\u00fcld\u00fc (k\u00f6r enjeksiyon yok)",
+           nm_nolen = "N/m (USP) hesaplanmad\u0131: kolon uzunlu\u011fu ve USP plaka say\u0131s\u0131 gerekir.",
+           rrt_ref = "RRT = tR/tR(st); referans pik: %s"))
   if(!lang %in% names(L)) lang <- "en"
   L[[lang]]
 }
@@ -234,6 +246,15 @@
          if(first) .rpt_text(label, x, top - lh*0.82, .rpt_gp(size, "bold"))
          for(k in i:j) .rpt_text(lines[k], x + labw, top - lh*(k - i) - lh*0.82, gp)
        })
+}
+
+#A short note of one or more lines (e.g. how the noise of the S/N ratios was measured), wrapped to the full width and
+#kept with the block before it (the results table)
+.rpt_note <- function(txt, w, size = 9) {
+  gp <- .rpt_gp(size); lh <- size/72*1.25
+  lines <- unlist(lapply(txt, .rpt_wrap, width = w, gp = gp))
+  list(type = "note", h = length(lines)*lh + 0.02, keep_prev = TRUE,
+       draw = function(x, top, w) for(k in seq_along(lines)) .rpt_text(lines[k], x, top - lh*(k - 1) - lh*0.82, gp))
 }
 
 #Height (inches) that a ggplot grob needs at a given width when its panel has the aspect ratio 'asp'
@@ -565,8 +586,12 @@
 #ext: NULL or list(labels = column labels, units = list of plotmath units (NULL for none), values = character vector)
 #of the column-specific metrics
 #tpa: NULL or list(plots = list of ggplot objects, legend = labels, cols = colours, ltys = line types, asp = aspect ratio)
+#The metrics of res$obs and res$spec are named by their keys: the plate numbers ("USP", "TAN", "EP", "AH", "S5", "EMG"),
+#"Tf", "As", and the signal-to-noise ratio "SN", the plates per metre "NM" and the relative retention "RRT".
+#sn_note: NULL or the (translated) line printed under the results table that says how the noise h of the S/N ratios was
+#measured (see the labels 'sn_blank' and 'sn_sample'); notes: NULL or further (translated) lines printed after it
 .rpt_render <- function(file, lang, tpars, logo, cplot, asprat, res, ext = NULL, tpa = NULL, fontsize = 10,
-                        nametag = NULL, tmix = NULL) {
+                        nametag = NULL, tmix = NULL, sn_note = NULL, notes = NULL) {
   lab <- .rpt_labels(lang)
   G <- .rpt_geom()
   #The report is drawn into a temporary file and then copied to its folder: the PDF devices cannot write to a path
@@ -606,8 +631,10 @@
   #Observed values, one row per peak, and their specification
   obs <- res$obs; spec <- res$spec
   #(the tangent plate number is named so; the asymmetry metrics with the peak height they are measured at)
+  #(the signal-to-noise ratio, plates per metre and relative retention time as 'S/N', 'N/m (USP)' and 'RRT')
   hd <- function(m) if(m == "TAN") bquote(italic(N)~"("*.(lab[["tan"]])*")") else if(m %in% c("USP", "EP", "AH", "S5", "EMG")) bquote(italic(N)~"("*.(m)*")")
-    else if(m == "Tf") bquote(italic(T)[f]~"(5%)") else if(m == "As") bquote(italic(A)[s]~"(10%)") else bquote(italic(.(m)))
+    else if(m == "Tf") bquote(italic(T)[f]~"(5%)") else if(m == "As") bquote(italic(A)[s]~"(10%)")
+    else if(m == "SN") "S/N" else if(m == "NM") quote(italic(N)*"/m (USP)") else if(m == "RRT") "RRT" else bquote(italic(.(m)))
   obs_head <- c(list(if(is.null(nametag) || nametag %in% c("Peak", "Name")) lab[["peak"]] else nametag), lapply(names(obs), hd))
   obs_body <- cbind(res$names, do.call(cbind, obs))
   tab <- .rpt_results_layout(obs_body, obs_head, if(length(spec)) do.call(cbind, spec), lapply(names(spec), hd),
@@ -624,6 +651,9 @@
     if(length(spec)) groups[[2]] <- list(label = lab[["spec"]], col = 2 + length(obs))
     push(.rpt_table(tab$body, tab$head, tab$widths, size = tab$size, groups = groups, cont = lab[["cont"]]))
   }
+  #Notes under the results table: how the noise of the S/N ratios was measured, then any further notes
+  note_txt <- c(if(!.rpt_blank(sn_note)) as.character(sn_note), as.character(notes[!is.na(notes) & nzchar(trimws(notes))]))
+  if(length(note_txt)) push(.rpt_note(note_txt, G$w, size = max(6.5, min(tab$size, fontsize) - 1)))
 
   #Column-specific metrics
   #(a label that is wider than its column, e.g. in Russian, is wrapped, with its unit on a line of its own)

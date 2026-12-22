@@ -26,6 +26,13 @@ Kullanıcı bu bölümde rapora hangi teorik plaka metriklerini dahil edeceğini
 #### Asimetri Metrikleri
 Önceki bölüme benzer şekilde, dahil edilecek asimetri metrikleri spesifikasyonlarıyla birlikte (örn. **0.8-1.8**) burada seçilir: kolon test sertifikalarında sıkça verilen **Asimetri Faktörü As (%10)**, pik yüksekliğinin %10'unda $b/a$, ve/veya USP <621> ve Ph. Eur. 2.2.46'nın **Simetri (Kuyruklama) Faktörü Tf (%5)**, pik yüksekliğinin %5'inde $(a+b)/2a$ (varsayılan farmakope sınırları 0.8-1.8). **TPA Grafiklerini Ekle**, seçilen piklerin **Toplam Pik Analizi (TPA)** grafiklerini sonuçlardan sonra, her satırda iki tane olacak şekilde, gerektiği kadar sayfaya ekler. Seçilen pikler için TPA grafiği yoksa (TPA **7. Pik Simetrisi** modülünde çalıştırılmamışsa veya pikler modellenememişse) bir uyarı gösterilir ve rapor bunlar olmadan oluşturulur. Veriler **7. Pik Simetrisi** modülünden alınır. Rapor pik sayısıyla birlikte büyür: sonuç tablosu başlığı tekrarlanarak sonraki sayfalarda devam eder ve uzun bir test karışımı satır kaydırmalı metin olarak yazdırılır.
 <br></br>
+#### Diğer Metrikler
+Sonuç tablosuna, her biri kendi **Spesifikasyonu** ile, pik başına üç metrik daha eklenebilir:
+
+- **S/N**: USP <621> ve Ph. Eur. 2.2.46'nın sinyal/gürültü oranı, $S/N = 2H/h$; $H$ pik yüksekliği, $h$ ise **4. Pik Algılama** modülünün pik tablosundaki gibi tepeden tepeye gürültüdür. Orada bir **Kör Enjeksiyon** verildiyse $h$, farmakopelerin tanımladığı gibi kör numunede gürültü penceresi üzerinde (varsayılan 5 × $W_{0.5h}$) ölçülür; aksi halde numunede, piklerin dışında ölçülür. Raporun sonuç tablosunun altındaki not hangisi olduğunu belirtir.
+- **N/m**: metre başına plaka sayısı, $N/L = 1000/HETP$ ($L$ mm cinsinden); **8. Performans Metrikleri** modülündeki Teorik Plakalar'ın **USP** (yarı yükseklik) plaka sayısından ve **Kolon Uzunluğu**'ndan hesaplanır. Bunlar yoksa sütun boş kalır ve bir not nedenini açıklar.
+- **RRT**: USP <621> ve Ph. Eur. 2.2.46'nın düzeltilmemiş bağıl alıkonması, $r_G = t_{Ri}/t_{Rst}$; her pikin alıkonma süresinin referans pikin alıkonma süresine bölümü. **8. Performans Metrikleri** modülünde (Alıkonma Faktörü) **Referans Pik (Bağıl Alıkonma)** seçin ve orada **Hesapla**'ya tıklayın; sonuç tablosunun altındaki not referans piki belirtir. Referans pik yoksa bir mesaj gösterilir ve rapor RRT olmadan oluşturulur.
+<br></br>
 #### Kolona Özgü Metrikler
 Onay kutusu, **8. Performans Metrikleri** modülünden kolona özgü ek metriklerin isteğe bağlı olarak dahil edilmesine olanak tanır. Orada bunlardan herhangi biri hesaplandığında kullanılabilir; hesaplanan metrikler rapora alınır.
 <br></br>

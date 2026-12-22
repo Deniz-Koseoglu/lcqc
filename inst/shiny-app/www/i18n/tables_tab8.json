@@ -364,6 +364,51 @@
       "en": "E (tangent)",
       "ru": "E (по касат.)",
       "tr": "E (teğet)"
+    },
+    {
+      "en": "Peak-to-Valley Ratio Summary Information",
+      "ru": "Сводная информация об отношении пик/впадина",
+      "tr": "Pik/Vadi Oranı Özet Bilgisi"
+    },
+    {
+      "en": "Compound 1",
+      "ru": "Соединение 1",
+      "tr": "Bileşik 1"
+    },
+    {
+      "en": "Compound 2",
+      "ru": "Соединение 2",
+      "tr": "Bileşik 2"
+    },
+    {
+      "en": "Minor Peak",
+      "ru": "Меньший пик",
+      "tr": "Küçük Pik"
+    },
+    {
+      "en": "Hp (minor peak height)",
+      "ru": "Hp (высота меньшего пика)",
+      "tr": "Hp (küçük pik yüksekliği)"
+    },
+    {
+      "en": "Hv (valley height)",
+      "ru": "Hv (высота впадины)",
+      "tr": "Hv (vadi yüksekliği)"
+    },
+    {
+      "en": "p/v",
+      "ru": "p/v",
+      "tr": "p/v"
+    },
+    {
+      "en": "Rel. Retention (r)",
+      "ru": "Отн. удерживание (r)",
+      "tr": "Bağıl Alıkonma (r)"
+    },
+    {
+      "en": "Unadj. Rel. Retention (rG)",
+      "ru": "Нескорр. отн. удерживание (rG)",
+      "tr": "Düzeltilmemiş Bağıl Alıkonma (rG)"
     }
   ]
 }
