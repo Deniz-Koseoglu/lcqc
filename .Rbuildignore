@@ -11,3 +11,4 @@
 \.stackdump$
 ^desktop$
 ^bench$
+^design$
