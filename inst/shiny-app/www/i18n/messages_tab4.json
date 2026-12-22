@@ -169,6 +169,26 @@
       "en": "Blank injection removed. Apply peak detection again to measure the noise on the sample.",
       "ru": "Холостая инжекция удалена. Примените обнаружение пиков снова, чтобы измерить шум на образце.",
       "tr": "Kör enjeksiyon kaldırıldı. Gürültüyü numune üzerinde ölçmek için pik tespitini yeniden uygulayın."
+    },
+    {
+      "en": "Target number of peaks: enter a whole number from 1 to 20.",
+      "ru": "Целевое число пиков: введите целое число от 1 до 20.",
+      "tr": "Hedef pik sayısı: 1 ile 20 arasında bir tam sayı girin."
+    },
+    {
+      "en": "Target number of peaks: only %s peaks were found, fewer than the target of %s. All of them were kept; check the peak table and the peak detection information.",
+      "ru": "Целевое число пиков: найдено пиков: %s, меньше заданного числа (%s). Сохранены все найденные пики; проверьте таблицу пиков и информацию об обнаружении пиков.",
+      "tr": "Hedef pik sayısı: yalnızca %s pik bulundu; bu sayı %s olan hedeften az. Hepsi tutuldu; pik tablosunu ve pik tespiti bilgilerini kontrol edin."
+    },
+    {
+      "en": "Target number of peaks: only %s peaks were found, fewer than the target of %s, even with detection repeated at higher sensitivity. All of them were kept; check the peak table and the peak detection information.",
+      "ru": "Целевое число пиков: даже после повторного обнаружения с более высокой чувствительностью найдено пиков: %s, меньше заданного числа (%s). Сохранены все найденные пики; проверьте таблицу пиков и информацию об обнаружении пиков.",
+      "tr": "Hedef pik sayısı: tespit daha yüksek duyarlılıkla tekrarlandığı hâlde yalnızca %s pik bulundu; bu sayı %s olan hedeften az. Hepsi tutuldu; pik tablosunu ve pik tespiti bilgilerini kontrol edin."
+    },
+    {
+      "en": "Target number of peaks: the smallest kept peak and the largest removed candidate are of similar size. Check the result in the peak detection information, or use Manual Peak Filtering.",
+      "ru": "Целевое число пиков: наименьший сохранённый пик и наибольший удалённый кандидат близки по размеру. Проверьте результат в информации об обнаружении пиков или воспользуйтесь ручным отбором пиков.",
+      "tr": "Hedef pik sayısı: tutulan en küçük pik ile çıkarılan en büyük aday benzer büyüklükte. Sonucu pik tespiti bilgilerinde kontrol edin veya Manuel Pik Filtreleme'yi kullanın."
     }
   ]
 }

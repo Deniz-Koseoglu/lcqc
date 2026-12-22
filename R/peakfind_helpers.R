@@ -1808,3 +1808,198 @@ blank_noise <- function(blank, apex, whalf, nwd = 5, min_pts = 10) {
     if(r > 0) r else NA_real_
   }, numeric(1))
 }
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#INTERNAL: Target number of peaks ('npeaks' of chrom_detect and peakfind)
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#INTERNAL: the size of each candidate peak measured on its own, for ranking (Target Peaks mode). For each candidate with a start
+# 'starts' and an end 'ends' (data indices), on the (smoothed) signal 'sig': the area ('own_pa', trapezoidal rule over 'rtime') and the
+#largest height ('own_prom', the local prominence) of the signal above the straight line between its own start and end (the same line
+#as the 'own_ht' of peakfind; parts of the signal below that line count as zero), the number of points ('npts') from start to end, and
+#the S/N ratio of 'own_prom' (2H/h with the noise 'snoise', as the pharmacopoeias; NA when the noise is NA). A candidate without a start
+#or an end, or whose end is not after its start, gets NA for all of them. Unlike the group-based height and area (pk_meas), a bump on
+#the flank of a large peak does not inherit that peak's tail: a trailing tail beyond its inflection point is convex, lies under its own
+#chord and scores about 0 (a front shoulder whose boundary lies above its parent's inflection point keeps a little of the parent's
+#concave flank above its chord, so its area is somewhat too large). Returns a data.frame with one row per candidate.
+.tp_measure <- function(sig, rtime, starts, ends, snoise = NA) {
+  n <- length(starts)
+  own_pa <- own_prom <- npts <- rep(NA_real_, n)
+  for(x in seq_len(n)) {
+    s <- starts[x]; e <- ends[x]
+    if(is.na(s) || is.na(e) || e <= s) next
+    idx <- s:e
+    chord <- sig[s] + (sig[e] - sig[s])*(idx - s)/(e - s)
+    exc <- pmax(sig[idx] - chord, 0)
+    tt <- rtime[idx]
+    own_pa[x] <- sum(diff(tt)*(exc[-1] + exc[-length(exc)])/2, na.rm = TRUE)
+    own_prom[x] <- suppressWarnings(max(exc, na.rm = TRUE))
+    if(!is.finite(own_prom[x])) own_pa[x] <- own_prom[x] <- NA_real_
+    npts[x] <- e - s + 1
+  }
+  h <- suppressWarnings(as.numeric(snoise))
+  own_sn <- if(length(h) == 1 && is.finite(h) && h > 0) 2*own_prom/h else rep(NA_real_, n)
+  data.frame(own_pa = own_pa, own_prom = own_prom, npts = npts, own_sn = own_sn)
+}
+
+#INTERNAL: the ranking area of fused candidates of similar size (Target Peaks mode). The own chord of a fused candidate runs up to the
+#valley next to it, so for two fused compounds of similar size (a critical pair) it cuts off a large part of each (30-45 % at a
+#resolution of about 1), and a smaller isolated impurity could outrank one of them. Neighbouring fused candidates ('ptype' "F"; one
+#ends where the other starts) are linked when their own heights ('own_prom') differ by less than a factor of 2 and the valley between
+#them is clear: above the straight line from the start of the first to the end of the second, the valley lies at most 0.7 times as
+#high as the lower of their tops (two halves of one compound split at a shallow dip on its noisy top are not linked: each would get
+#about half of the compound's area and could take a place of a smaller compound). A run of linked candidates
+#is measured above the straight line from the start of its first to the end of its last candidate (the baseline under the run),
+#divided at the valleys between them (drop lines): for each candidate in such a run, the area of the signal above that line between
+#its own start and end (parts below the line count as zero). A small fused bump on the flank or tail of a much larger peak is not
+#linked to it and keeps its own area (it would otherwise inherit the larger peak's tail). A run whose start or end is not shared with
+#another candidate (a baseline boundary) but lies at the bottom of a dip (the median signal over the run's width outside it is higher
+#by more than 0.2 times the largest own height in the run), as next to a solvent front, is not measured so: that line would lie below
+#the baseline. Returns one value per candidate: that area, NA for a candidate in no such run.
+.tp_fused_area <- function(sig, rtime, starts, ends, ptype, own_prom) {
+  n <- length(starts)
+  out <- rep(NA_real_, n)
+  ok <- ptype %in% "F" & !is.na(starts) & !is.na(ends) & ends > starts & is.finite(own_prom) & own_prom > 0
+  idx <- which(ok)
+  if(length(idx) < 2) return(out)
+  #(the fused candidate that starts where each one ends)
+  nxt <- vapply(idx, function(x) { y <- idx[starts[idx] == ends[x] & idx != x]; if(length(y) == 1) y else NA_integer_ }, integer(1))
+  a <- own_prom[idx]; b <- own_prom[ifelse(is.na(nxt), idx, nxt)]
+  link <- !is.na(nxt) & pmin(a, b)/pmax(a, b) >= 0.5
+  for(k in which(link)) {
+    s <- starts[idx[k]]; v <- ends[idx[k]]; e <- ends[nxt[k]]
+    i <- s:e; above <- sig[i] - (sig[s] + (sig[e] - sig[s])*(i - s)/(e - s))
+    hv <- above[v - s + 1]; hx <- max(above[i <= v], na.rm = TRUE); hy <- max(above[i >= v], na.rm = TRUE)
+    link[k] <- isTRUE(hv <= 0.7*min(hx, hy))
+  }
+  nxt[!link] <- NA_integer_
+  has_prev <- idx %in% nxt
+  for(x0 in idx[!has_prev & !is.na(nxt)]) {
+    run <- x0
+    repeat { y <- nxt[match(run[length(run)], idx)]; if(is.na(y) || y %in% run) break; run <- c(run, y) }
+    s <- starts[run[1]]; e <- ends[run[length(run)]]
+    w <- e - s; lim <- 0.2*max(own_prom[run]); ns <- length(sig)
+    dip_s <- s > 1 && !(s %in% ends) && isTRUE(stats::median(sig[max(1, s - w):(s - 1)], na.rm = TRUE) - sig[s] > lim)
+    dip_e <- e < ns && !(e %in% starts) && isTRUE(stats::median(sig[(e + 1):min(ns, e + w)], na.rm = TRUE) - sig[e] > lim)
+    if(dip_s || dip_e) next
+    for(x in run) {
+      i <- starts[x]:ends[x]
+      exc <- pmax(sig[i] - (sig[s] + (sig[e] - sig[s])*(i - s)/(e - s)), 0)
+      out[x] <- sum(diff(rtime[i])*(exc[-1] + exc[-length(exc)])/2, na.rm = TRUE)
+    }
+  }
+  out
+}
+
+#INTERNAL: keep the 'n' largest candidates of the pool (Target Peaks mode). 'score' is the ranking measure (own area or own height),
+# 'tie' the other one (it decides between equal scores), 'rt' the retention times (an exact tie goes to the earlier peak) and 'pool' a
+#logical vector of the candidates that may be ranked. The order is fully specified, so with a fixed pool the peaks kept for n are
+#always among those kept for n + 1. Returns a list: 'keep' (logical, one per candidate), 'ord' (the pool in ranking order), 'n_pool'
+#(the size of the pool), 'n_kept' (min(n, n_pool)), 'gap' (the score of the largest removed candidate over that of the smallest kept
+#one; NA when nothing is removed), 'kstar' (the number of candidates above the largest drop in score over the first 2n + 2 of the
+#pool, when that drop falls below 0.2 and casts doubt on n: it lies after n (candidates above a clear break were removed), or before n
+#while the cut at n itself is no clear drop (the candidate after the cut is at least 0.2 times the last one kept). A largest drop at
+#n, a clear drop at n, or a pool that is kept whole is no reason for doubt; one large peak above smaller ones is the normal case of a
+#test mixture. When the whole pool is in view, holds more than n candidates and each is at least half the size of the one before it,
+#there is no break at all: 'kstar' is the size of the pool and 'kstar_level' TRUE; else NA and FALSE), 'last_kept' and
+# 'first_dropped' (candidate indices; NA when none).
+.tp_select <- function(score, tie, rt, pool, n) {
+  pool <- as.logical(pool); pool[is.na(pool)] <- FALSE
+  ord <- order(-score, -tie, rt)
+  ord <- ord[pool[ord]]
+  m <- length(ord); k <- min(n, m)
+  keep <- seq_along(score) %in% ord[seq_len(k)]
+  gap <- if(m > n) score[ord[n + 1]]/score[ord[n]] else NA_real_
+  kstar <- NA_integer_; kstar_level <- FALSE
+  if(m >= 2) {
+    s <- score[ord[seq_len(min(m, 2*n + 2))]]
+    r <- s[-1]/s[-length(s)]
+    j <- if(any(is.finite(r))) which.min(r) else integer(0)
+    if(length(j) && r[j] < 0.2) {
+      if(j > n || (j < n && m > n && isTRUE(r[n] >= 0.2))) kstar <- as.integer(j)
+    } else if(m <= 2*n + 2 && m > n && all(r >= 0.5, na.rm = TRUE)) {
+      kstar <- as.integer(m); kstar_level <- TRUE
+    }
+  }
+  list(keep = keep, ord = ord, n_pool = m, n_kept = k, gap = gap, kstar = kstar, kstar_level = kstar_level,
+       last_kept = if(k > 0) ord[k] else NA_integer_, first_dropped = if(m > n) ord[n + 1] else NA_integer_)
+}
+
+#INTERNAL: information-only checks of the kept peaks (Target Peaks mode), for the candidates 'idx'. 'edge': the peak starts or ends at
+#(or within 2 points of) the first or last point of the selected data, so it may be cut off; or within a tenth of its own extent of it
+#(noise stops the search for the foot of a cut-off peak a few points early) while the signal there still lies above the level at its
+#other end by more than 1.5 times the noise h and 0.05 times its own height (a peak that has returned to its baseline before the edge
+#is not cut off; signal levels as the median of 5 points). 'sys': the signal next to the peak dips below its
+#baseline, as next to a solvent front or system peak: at the start or end of its group ('gs', 'ge'; the peak's own start and end when
+#not given: a fused peak's own boundaries lie high on its cluster), or within the peak's own width ('ends' - 'starts') before or after
+#them, the signal lies more than 0.2 times its own height ('own_prom') and 1.5 times the noise h ('snoise', when known) below the higher
+#of the two group boundaries (a peak that starts in the dip next to it has one low boundary), and below the low baseline level of the
+#whole trace (its 2 % quantile, less 1.5 h), so that a drifting or curved baseline is not taken for a dip. Returns a list of two
+#logical vectors along 'idx'.
+.tp_flags <- function(sig, starts, ends, own_prom, snoise, idx, gs = starts, ge = ends) {
+  n <- length(sig)
+  h <- suppressWarnings(as.numeric(snoise))
+  edge <- sys <- rep(FALSE, length(idx))
+  hh <- if(length(h) == 1 && is.finite(h)) 1.5*h else 0
+  low <- suppressWarnings(stats::quantile(sig, 0.02, na.rm = TRUE, names = FALSE)) - hh
+  for(i in seq_along(idx)) {
+    x <- idx[i]; s <- starts[x]; e <- ends[x]
+    if(is.na(s) || is.na(e) || e <= s) next
+    k <- max(2, ceiling(0.1*(e - s)))
+    lv <- function(j) suppressWarnings(stats::median(sig[max(1, j - 2):min(n, j + 2)], na.rm = TRUE))
+    thr <- max(hh, 0.05*own_prom[x], na.rm = TRUE)
+    edge[i] <- s <= 3 || e >= n - 2 || (s <= 1 + k && isTRUE(lv(s) - lv(e) > thr)) || (e >= n - k && isTRUE(lv(e) - lv(s) > thr))
+    w <- e - s; g1 <- gs[x]; g2 <- ge[x]
+    if(is.na(g1) || is.na(g2)) next
+    win <- c(max(1, g1 - w):g1, g2:min(n, g2 + w))
+    lo <- suppressWarnings(min(sig[win], na.rm = TRUE))
+    lim <- max(0.2*own_prom[x], hh, na.rm = TRUE)
+    sys[i] <- isTRUE(max(sig[g1], sig[g2]) - lo > lim && lo < low)
+  }
+  list(edge = edge, sys = sys)
+}
+
+#INTERNAL: the information lines of the Target Peaks mode (each starts with "\n"). 'tp' is the result of .tp_select (NULL when no
+#candidate could be ranked), 'rt' the retention times of the candidates, 'by' "area" or "height", 'npeaks' the target, 'n_merged' and
+# 'n_base' the numbers of removed candidates merged into a neighbouring peak or returned to the baseline, 'alt_keep' the peaks the
+#other measure would have kept (logical, or NULL), 'lod_relaxed' and 'minsn' the S/N floor, 'edge_rt' and 'sys_rt' the retention
+#times of the kept peaks flagged by .tp_flags, 'gap_rt' those of the removed candidates that could not be merged, and 'fused_rt' those
+#of the kept fused peaks whose ranking area was measured with their neighbours of similar size (.tp_fused_area).
+.tp_info <- function(tp, rt, by, npeaks, n_merged = 0, n_base = 0, alt_keep = NULL, lod_relaxed = FALSE, minsn = 3,
+                     edge_rt = numeric(0), sys_rt = numeric(0), gap_rt = numeric(0), fused_rt = numeric(0)) {
+  if(is.null(tp)) return(paste0("\nTarget peaks: no candidate peak could be ranked (none has a measurable area above the straight line between ",
+                                "its own start and end), so no peaks were removed for the target."))
+  num <- function(v) paste(.info_num(sort(v)), collapse = ", ")
+  out <- paste0("\nTarget peaks: the ", tp$n_kept, " largest of ", tp$n_pool, " candidate peaks, ranked by their ", by,
+                " above the straight line between their own start and end, were kept (at retention times ", num(rt[tp$keep]), "); ",
+                n_merged, " were merged into a neighbouring peak and ", n_base, " were returned to the baseline.")
+  if(length(fused_rt)) out <- paste0(out, "\nTarget peaks: the kept peaks at retention times ", num(fused_rt), " are fused with peaks of similar ",
+                                     "height, so their ranking area was measured above the straight line under these peaks together, divided at ",
+                                     "the valleys between them.")
+  out <- paste0(out, "\nTarget peaks: the heights, areas and S/N ratios in the peak table are measured again from the baseline of each ",
+                "peak's group, so their order can differ from the ranking order.")
+  if(tp$n_pool < npeaks) out <- paste0(out, "\nTarget peaks: only ", tp$n_pool, " candidate peaks were found, fewer than the target of ",
+                                       npeaks, ", so all of them were kept.")
+  if(isTRUE(tp$gap >= 0.5)) out <- paste0(out, "\nTarget peaks: the smallest kept peak (at ", .info_num(rt[tp$last_kept]),
+                                          ") and the largest removed candidate (at ", .info_num(rt[tp$first_dropped]),
+                                          ") are of similar size (ratio ", .info_num(tp$gap), "); check the result, or use Manual Peak Filtering.")
+  if(isTRUE(lod_relaxed)) out <- paste0(out, "\nTarget peaks: no candidate reached an S/N ratio of ", .info_num(minsn),
+                                        " above the straight line between its own start and end, so the largest candidates were kept regardless.")
+  if(!is.na(tp$kstar) && tp$n_pool >= npeaks) {
+    out <- paste0(out, if(isTRUE(tp$kstar_level)) paste0("\nTarget peaks: all ", tp$kstar, " candidate peaks are of similar size, with no clear ",
+                                                         "drop between them; check the target number of peaks (", npeaks, ").") else
+      paste0("\nTarget peaks: the candidates fall into ", tp$kstar, " clearly larger peaks and smaller ones; check the target number of peaks (",
+             npeaks, ")."))
+  }
+  if(!is.null(alt_keep) && !identical(as.logical(alt_keep), as.logical(tp$keep))) {
+    out <- paste0(out, "\nTarget peaks: ranking by the other measure (height instead of area, or area instead of height) would have kept the peaks at retention times ",
+                  num(rt[alt_keep & !tp$keep]), " instead of those at ", num(rt[tp$keep & !alt_keep]), ".")
+  }
+  for(v in sort(edge_rt)) out <- paste0(out, "\nTarget peaks: the kept peak at ", .info_num(v), " starts or ends at the edge of the selected time range; ",
+                                        "widen the time range if it is cut off.")
+  for(v in sort(sys_rt)) out <- paste0(out, "\nTarget peaks: the kept peak at ", .info_num(v), " has a dip below the baseline next to it, as a solvent ",
+                                       "front or system peak has; if it is not a compound of the mixture, start the time range after it or remove it ",
+                                       "with Manual Peak Filtering.")
+  if(length(gap_rt)) out <- paste0(out, "\nTarget peaks: ", length(gap_rt), " removed candidate peaks could not be merged into a neighbouring peak ",
+                                   "(at retention times ", num(gap_rt), "), so their group was split there.")
+  out
+}

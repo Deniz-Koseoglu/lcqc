@@ -560,3 +560,185 @@ test_that("Method files: the version is saved; 1.0.0 files load FastChrom off; f
   ru <- list(t = function(s) if (s == "Dead time was not determined/provided.") "RU" else s)
   expect_identical(e$translate_info_line("Dead time was not determined/provided.", ru), "RU")
 })
+
+# =============================================================================
+# TAB 4: TARGET NUMBER OF PEAKS (detection mode, settings, notices)
+# =============================================================================
+
+test_that("Target mode sends the default detection settings, no filters and the target; Manual mode sends the tab's settings and no target (A2)", {
+  skip_if(shiny_app_dir == "", "Shiny app directory not found")
+  e <- detect_app_env("server_modules/tab4_peak_detect_server.R")
+  cfg <- jsonlite::read_json(file.path(shiny_app_dir, "config", "default_settings.json"))
+  # Target: the hidden Manual settings (a manual threshold, filters, sensitivities) are not used
+  inp <- list(pdet_mode = "target", target_npeaks = 7, target_by = "height", use_manual_amp_thres = TRUE, manual_amp_thres = NA,
+              sens_fd = 50, det_bunch = FALSE, rej_ht = 100, rej_sn = 10, rej_logic_pre = "AND")
+  tp <- e$detect_mode_params(inp, cfg)
+  expect_identical(tp$amp_thres, "zscore")
+  expect_equal(tp$ampfrac, 0.05)
+  expect_equal(tp$sens, c(2, 1, 3))
+  expect_true(tp$det_bunch)
+  expect_identical(tp$der_thres, c("ncore", "iqr"))
+  expect_identical(tp$rej, c(wd = NA_real_, pa = NA_real_, sn = NA_real_, ht = NA_real_))
+  expect_identical(tp$rej_logic, c("OR", "OR"))
+  expect_equal(tp$zscore_pars, e$detect_zscore_pars(1, 3, 0))
+  expect_identical(tp$npeaks, 7L)
+  expect_identical(tp$npeaks_by, "height")
+  expect_true(tp$tp_escalate)
+  expect_identical(e$detect_mode_params(modifyList(inp, list(target_by = NULL)), cfg)$npeaks_by, "area")
+  # Manual (also when the mode input is not rendered yet): the tab's settings, no target
+  man <- list(use_manual_amp_thres = FALSE, amp_thres_method = "zscore", sens_fd = 4, sens_sd = 1, sens_amp = 5, det_bunch = FALSE,
+              der_thres_method1 = "vaz", der_thres_method2 = "sd", rej_ht = 100, rej_wd = 0, rej_logic_pre = "AND", rej_logic_post = "OR",
+              amp_thres_pars_zscore_lag = 2, amp_thres_pars_zscore_thres = 4, amp_thres_pars_zscore_sens = 0.5)
+  for (m in list(man, c(man, pdet_mode = "manual"))) {
+    mp <- e$detect_mode_params(m, cfg)
+    expect_true(is.na(mp$npeaks))
+    expect_null(mp$npeaks_by)
+    expect_equal(mp$sens, c(4, 1, 5))
+    expect_false(mp$det_bunch)
+    expect_identical(mp$der_thres, c("vaz", "sd"))
+    expect_identical(mp$rej, c(wd = NA_real_, pa = NA_real_, sn = NA_real_, ht = 100))
+    expect_identical(mp$rej_logic, c("AND", "OR"))
+    expect_equal(mp$zscore_pars, e$detect_zscore_pars(2, 4, 0.5))
+  }
+  mp <- e$detect_mode_params(list(use_manual_amp_thres = TRUE, manual_amp_thres = 12, amp_thres_method = "quant", sens_fd = 2, sens_sd = 1, sens_amp = 7), cfg)
+  expect_equal(mp$amp_thres, 12)
+  expect_equal(mp$sens, c(2, 1, 3))
+  expect_equal(mp$zscore_pars, e$detect_zscore_pars(1, 3, 0))
+})
+
+test_that("Target mode: Apply is gated by the target only; the run gets the target, keeps no filter guide and gives its notices; the candidate table is shown (A2)", {
+  skip_if(shiny_app_dir == "", "Shiny app directory not found")
+  for (p in c("plotly", "DT")) skip_if_not_installed(p)
+  suppressPackageStartupMessages({ library(plotly); library(DT); library(shinyjs) })
+  e <- detect_app_env("server_modules/tab4_peak_detect_server.R")
+  cfg <- jsonlite::read_json(file.path(shiny_app_dir, "config", "default_settings.json"))
+  tt <- seq(0, 10, by = 0.01)
+  sync <- detect_app_sync(data.frame(Time = tt, Signal = 100 * exp(-((tt - 4)^2) / 0.02)))
+  # chrom_detect() stands in: two peaks; with a target, fewer than it after the repeated detection
+  calls <- list()
+  pe <- data.frame(peak = 1:2, ptype = "B", rt_finmax = c(4, 7), ind_finmax = c(401, 701), sn_ratio = c(50, 20), pk_ht = c(100, 40),
+                   inf_wd = c(10, 10), top_pa = c(5, 2))
+  info <- paste("Target peaks: the detection found only 2 candidate peaks above the detection floor, fewer than the target of 5, so detection was repeated with peak bunching switched off and sensitivity values of 1, 2 and 6.",
+                "Target peaks: the repeated detection, with 2 candidate peaks above the detection floor, was used.",
+                "Target peaks: only 2 candidate peaks were found, fewer than the target of 5, so all of them were kept.", sep = "\n")
+  cand <- data.frame(cand = 1:3, rt = c(4, 7, 8), ptype = "B", own_area = c(5, 2, 0.01), own_height = c(100, 40, 0.2), own_sn = c(50, 20, 1),
+                     score_pct = c(100, 40, 0.2), rank = c(1, 2, NA), status = c("kept", "kept", "not_eligible"),
+                     reason = c(NA, NA, "below S/N floor"), merged_into = NA)
+  e$chrom_detect_call <- function(params) {
+    calls[[length(calls) + 1]] <<- params
+    list(results = list(Peak_Extents = pe, information = info,
+                        Target_Peaks = if (!is.na(params$npeaks)) list(summary = list(), candidates = cand, runs = data.frame())),
+         plots = list())
+  }
+  shiny::testServer(e$peak_detect_server, args = list(sync = sync, main_input = list(), config = cfg, i18n = list(t = function(x) x)), {
+    # Target: valid with a blank manual threshold, no amplitude method and an out-of-range (hidden) sensitivity
+    session$setInputs(pdet_mode = "target", target_npeaks = 5, target_by = "area", mpts_signal = 3, mpts_deriv = 3,
+                      apex_pars_liftoff = 0, apex_pars_touchdown = 0.1, crosspts_signal = 2, crosspts_deriv = 2,
+                      use_manual_amp_thres = TRUE, manual_amp_thres = NA, amp_thres_method = character(0), sens_fd = 50, sens_sd = 1,
+                      enable_fast_chrom = FALSE, sn_win = 5)
+    expect_true(peak_detect_inputs_valid())
+    expect_false(amp_method_missing())
+    for (n in list(0, 21, 2.5, NA)) { session$setInputs(target_npeaks = n); expect_false(peak_detect_inputs_valid(), info = n) }
+    e$notes <- character(0)
+    session$setInputs(apply_peak_detection = 1)   # blocked: the target is not valid
+    expect_true(any(grepl("Target number of peaks: enter a whole number from 1 to 20.", e$notes, fixed = TRUE)))
+    session$setInputs(target_npeaks = 5)
+    expect_match(paste(as.character(output$amp_thres_method_text$html)), "target number of peaks (5, ranked by area)", fixed = TRUE)
+    expect_false(grepl("bunching", paste(as.character(output$det_bunch_text$html), collapse = ""), fixed = TRUE))
+    n0 <- length(calls); e$notes <- character(0)
+    session$setInputs(apply_peak_detection = 2)
+    expect_gt(length(calls), n0)
+    p <- calls[[length(calls)]]
+    expect_identical(p$npeaks, 5L); expect_identical(p$npeaks_by, "area"); expect_true(p$tp_escalate)
+    expect_equal(p$sens, c(2, 1, 3)); expect_identical(p$amp_thres, "zscore"); expect_true(all(is.na(p$rej)))
+    expect_false("pnms" %in% names(p))
+    expect_null(unfiltered_ranges())   # no filter guide ranges from the largest peaks only
+    expect_true(any(grepl("only 2 peaks were found, fewer than the target of 5, even with detection repeated", e$notes, fixed = TRUE)))
+    expect_false(is.null(sync$peak_detection$outputs$results$Target_Peaks))
+    tbl <- output$target_table
+    expect_match(tbl, "Ranking area", fixed = TRUE)      # (the rows are sent separately: the colours by status are set)
+    expect_match(tbl, "value == \\\"Not ranked\\\"", fixed = TRUE)
+    expect_match(tbl, "DTWidget.formatRound", fixed = TRUE)   # numbers sent as numbers, rounded in the table
+    # Manual: the hidden Manual settings count again
+    session$setInputs(pdet_mode = "manual")
+    expect_false(peak_detect_inputs_valid())
+    session$setInputs(use_manual_amp_thres = FALSE, amp_thres_method = "zscore", sens_fd = 2, sens_amp = 3, amp_thres_pars_zscore_lag = 1,
+                      amp_thres_pars_zscore_thres = 3, amp_thres_pars_zscore_sens = 0, rej_sn = NA, rej_ht = NA, rej_wd = NA, rej_pa = NA,
+                      det_bunch = TRUE, der_thres_method1 = "ncore", der_thres_method2 = "iqr", rej_logic_pre = "OR", rej_logic_post = "OR")
+    expect_true(peak_detect_inputs_valid())
+    e$notes <- character(0)
+    session$setInputs(apply_peak_detection = 3)
+    p <- calls[[length(calls)]]
+    expect_true(is.na(p$npeaks)); expect_null(p$npeaks_by); expect_null(p$tp_escalate)
+    expect_false(is.null(unfiltered_ranges()))
+    expect_false(any(grepl("Target number of peaks", e$notes, fixed = TRUE)))
+  })
+})
+
+test_that("Target-mode notices and the candidate table follow the information text and the candidates (A2)", {
+  skip_if(shiny_app_dir == "", "Shiny app directory not found")
+  e <- detect_app_env("server_modules/tab4_peak_detect_server.R")
+  s3 <- "Target peaks: only 3 candidate peaks were found, fewer than the target of 5, so all of them were kept."
+  s11 <- paste("Target peaks: the detection found only 3 candidate peaks above the detection floor, fewer than the target of 5, so detection was repeated with peak bunching switched off and sensitivity values of 1, 2 and 6.",
+               "Target peaks: the repeated detection, with 5 candidate peaks above the detection floor, was used.", sep = "\n")
+  s4 <- "Target peaks: the smallest kept peak (at 4.5) and the largest removed candidate (at 6.1) are of similar size (ratio 0.9); check the result, or use Manual Peak Filtering."
+  w <- function(info, n_kept, npeaks = 5) e$target_run_warnings(info, n_kept, npeaks)
+  expect_length(w("Target peaks: the heights, areas and S/N ratios in the peak table are measured again from the baseline of each peak's group, so their order can differ from the ranking order.", 5), 0)
+  expect_match(w(s3, 3), "^Target number of peaks: only 3 peaks were found, fewer than the target of 5\\. All")
+  expect_match(w(paste(s11, s3, sep = "\n"), 3), "even with detection repeated at higher sensitivity", fixed = TRUE)
+  expect_length(w(s11, 5), 0)                      # the repeated detection reached the target
+  expect_length(w(paste(s11, s4, sep = "\n"), 5), 1)
+  expect_match(w(s4, 5), "of similar size", fixed = TRUE)
+  expect_length(w(s3, 3, NA), 0)                   # Manual mode
+  cand <- data.frame(cand = 1:4, rt = c(1.234567, 2, 3, NA), ptype = c("B", "F", "S", "B"), own_area = c(1234.5, 10, NA, 1), own_height = 1,
+                     own_sn = c(55.55, 3, 1, NA), score_pct = c(100, 0.81, NA, 0.1), rank = c(1, 2, NA, NA),
+                     status = c("kept", "merged", "not_eligible", "no_bounds"), reason = c(NA, "", "< 5 points", NA), merged_into = c(NA, 1, NA, NA))
+  d <- e$target_candidates_display(cand, function(x) paste0("<", x, ">"))
+  expect_identical(colnames(d), names(e$target_candidate_headers))
+  # the measured values stay numbers, so that the table sorts them as numbers whatever the decimal mark of the language
+  # (rounded in the table itself)
+  expect_identical(d$rt, c(1.234567, 2, 3, NA))
+  expect_identical(d$own_area, c(1234.5, 10, NA, 1))
+  expect_identical(d$own_sn, c(55.55, 3, 1, NA))
+  expect_identical(d$score_pct, c(100, 0.81, NA, 0.1))
+  expect_identical(e$target_candidate_digits, c(rt = 3, own_area = 2, own_height = 2, own_sn = 1, score_pct = 1))
+  expect_identical(d$status, c("<Kept>", "<Merged>", "<Not ranked>", "<No start or end>"))
+  expect_identical(d$reason, c("-", "-", "<< 5 points>", "-"))
+  expect_identical(d$merged_into, c("-", "1", "-", "-"))
+  expect_identical(d$rank, c("1", "2", "-", "-"))
+})
+
+test_that("The detection mode, target number of peaks and ranking measure are saved and loaded; older files load Manual, 5 and area (A1)", {
+  skip_if(shiny_app_dir == "", "Shiny app directory not found")
+  e <- detect_app_env("server_modules/settings_server.R")
+  got <- list()
+  e$updateNumericInput <- function(session, inputId, label = NULL, value = NULL, ...) { got[[inputId]] <<- value; invisible() }
+  e$updateSelectInput <- function(session, inputId, label = NULL, choices = NULL, selected = NULL) { got[[inputId]] <<- selected; invisible() }
+  e$updateCheckboxInput <- function(session, inputId, label = NULL, value = NULL) { got[[inputId]] <<- value; invisible() }
+  cfg <- e$get_current_settings(list(`peak_detect-pdet_mode` = "target", `peak_detect-target_npeaks` = 7, `peak_detect-target_by` = "height"),
+                                list(t = identity))
+  js <- tempfile(fileext = ".json"); on.exit(unlink(js))
+  jsonlite::write_json(cfg, js, pretty = TRUE, auto_unbox = TRUE)
+  back <- jsonlite::read_json(js)
+  expect_identical(back$pdet$mode$selected, "target")
+  expect_equal(back$pdet$target_n$value, 7)
+  expect_identical(back$pdet$target_by$selected, "height")
+  expect_no_warning(e$update_pdet_inputs(NULL, back, NULL))
+  expect_identical(got[["peak_detect-pdet_mode"]], "target")
+  expect_equal(got[["peak_detect-target_npeaks"]], 7)
+  expect_identical(got[["peak_detect-target_by"]], "height")
+  # nothing set: the defaults are saved
+  dflt <- e$get_current_settings(list(), list(t = identity))$pdet
+  expect_identical(c(dflt$mode$selected, dflt$target_by$selected), c("manual", "area"))
+  expect_equal(dflt$target_n$value, 5)
+  # a file of an earlier version (no mode, target or ranking measure), or with unknown values: Manual, 5, area
+  old <- back; old$pdet$mode <- NULL; old$pdet$target_n <- NULL; old$pdet$target_by <- NULL
+  bad <- back; bad$pdet$mode$selected <- "auto"; bad$pdet$target_n$value <- "NA"; bad$pdet$target_by$selected <- list()
+  for (f in list(old, bad)) {
+    got <- list()
+    expect_no_warning(e$update_pdet_inputs(NULL, f, NULL))
+    expect_identical(got[["peak_detect-pdet_mode"]], "manual")
+    expect_equal(got[["peak_detect-target_npeaks"]], 5)
+    expect_identical(got[["peak_detect-target_by"]], "area")
+  }
+})

@@ -116,7 +116,10 @@
       "liftoff": { "value": 0 },
       "touchdown": { "value": 0.1 }
     },
-    "sn_win": { "value": 5 }
+    "sn_win": { "value": 5 },
+    "mode": { "selected": "manual" },
+    "target_n": { "value": 5 },
+    "target_by": { "selected": "area" }
   },
 
   "integ": {

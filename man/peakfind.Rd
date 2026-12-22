@@ -29,7 +29,10 @@ peakfind(
   fd_noise = 0,
   ht_sig = sig,
   blank = NULL,
-  sn_win = 5
+  sn_win = 5,
+  npeaks = NA,
+  npeaks_by = "area",
+  tp_minsn = 3
 )
 }
 \arguments{
@@ -102,9 +105,24 @@ of equal length to \code{sig}; defaults to \code{sig}). Smoothing lowers the top
 
 \item{blank, sn_win}{The blank injection (a \code{data.frame} of time and signal, or \code{NULL}) and the noise window in widths at
 half height for the S/N ratios, as in \code{\link{chrom_detect}}.}
+
+\item{npeaks}{Target number of peaks (Target Peaks mode): \code{NA} (default; no target) or a whole number. Of the candidates that
+survive the filters, the \code{npeaks} largest are kept, ranked by their area (or height, see \code{npeaks_by}) above the straight
+line between their own start and end on \code{sig} (fused candidates next to one of similar own height, with a clear valley
+between them: the area above the line under them together, divided at the valleys, when larger). Only candidates with a start and an end, a measurable area of their own, at
+least 5 points and an S/N ratio of their own height of at least \code{tp_minsn} are ranked (without a noise estimate: at least 1 \%
+of the tallest own height; when no candidate reaches the floor, all measurable ones are ranked). The others are removed: a shoulder,
+fused or round one is merged into the kept peak it shares a boundary with when it is minor and its outer boundary lies lower (as
+for the filters), a baseline-resolved one is returned to the baseline. When no candidate can be ranked, none is removed for the
+target. The \code{information} explains the selection (lines starting with "Target peaks:").}
+
+\item{npeaks_by}{The ranking measure of \code{npeaks}: \code{"area"} (default) or \code{"height"}.}
+
+\item{tp_minsn}{The S/N floor of \code{npeaks} (S/N = 2H/h of a candidate's own height H above the straight line between its own
+start and end, with the noise h of the S/N ratios). Defaults to 3 (detection limit); \code{NA} switches the floor off.}
 }
 \value{
-A list of length 2 containing the following elements:
+A list of length 3 containing the following elements:
 \describe{
 \item{results}{A \code{data.frame} of peak groups, peak types (\code{ptype}), peak boundary types (\code{lb_type}, and \code{rb_type}),
 and extent markers (as data indices) with their corresponding retention times. Markers include second derivative-based maxima (\code{_dermax}),
@@ -114,6 +132,8 @@ Various peak metrics used for filtering (e.g. via \code{\link{rej_filter}}) are 
 peak height (\code{"pk_ht"}), inflection point width (\code{"inf_wd"}), and S/N ratio (\code{"sn_ratio"}), measured once the peak boundaries are final
 (see \code{min_ht} and \code{pa_rej}; \code{NA} where a value could not be measured).}
 \item{information}{A \code{character} string summarising information about the number and type(s) of detected peaks.}
+\item{target}{\code{NULL} when \code{npeaks} is \code{NA}; otherwise a \code{list} with the \code{summary} of the
+Target Peaks selection and the \code{candidates} table (see \code{Target_Peaks} in \code{\link{chrom_detect}}).}
 }
 }
 \description{

@@ -40,6 +40,12 @@ translate_info_line <- function(line, i18n, methods = NULL) {
   # ============================================================
   # CHROM_DETECT / PEAKFIND patterns
   # ============================================================
+
+  # "Target peaks: ..." (detection with a target number of peaks)
+  if (startsWith(line, "Target peaks: ")) {
+    tl <- translate_target_line(line, i18n)
+    if (!is.null(tl)) return(tl)
+  }
   
   # "N data points with a missing or infinite time or signal value were removed."
   if (grepl("^[0-9]+ data points with a missing or infinite time or signal value were removed\\.$", line)) {
@@ -698,6 +704,71 @@ translate_info_line <- function(line, i18n, methods = NULL) {
   # Fallback: return original line if no pattern matches
   # ============================================================
   return(line)
+}
+
+# ============================================================
+# Detection with a target number of peaks (chrom_detect(npeaks = ))
+# ============================================================
+
+# The sentences of the information text about the target number of peaks: a
+# pattern for each (its groups are the values) and the translation key (the
+# English sentence with %s for the values, in the same order)
+target_info_patterns <- list(
+  list(rx = "^Target peaks: the ([^ ]+) largest of ([^ ]+) candidate peaks, ranked by their area above the straight line between their own start and end, were kept \\(at retention times (.*)\\); ([^ ]+) were merged into a neighbouring peak and ([^ ]+) were returned to the baseline\\.$",
+       key = "Target peaks: the %s largest of %s candidate peaks, ranked by their area above the straight line between their own start and end, were kept (at retention times %s); %s were merged into a neighbouring peak and %s were returned to the baseline."),
+  list(rx = "^Target peaks: the ([^ ]+) largest of ([^ ]+) candidate peaks, ranked by their height above the straight line between their own start and end, were kept \\(at retention times (.*)\\); ([^ ]+) were merged into a neighbouring peak and ([^ ]+) were returned to the baseline\\.$",
+       key = "Target peaks: the %s largest of %s candidate peaks, ranked by their height above the straight line between their own start and end, were kept (at retention times %s); %s were merged into a neighbouring peak and %s were returned to the baseline."),
+  list(rx = "^Target peaks: the kept peaks at retention times (.+) are fused with peaks of similar height, so their ranking area was measured above the straight line under these peaks together, divided at the valleys between them\\.$",
+       key = "Target peaks: the kept peaks at retention times %s are fused with peaks of similar height, so their ranking area was measured above the straight line under these peaks together, divided at the valleys between them."),
+  list(rx = "^Target peaks: the heights, areas and S/N ratios in the peak table are measured again from the baseline of each peak's group, so their order can differ from the ranking order\\.$",
+       key = "Target peaks: the heights, areas and S/N ratios in the peak table are measured again from the baseline of each peak's group, so their order can differ from the ranking order."),
+  list(rx = "^Target peaks: only ([^ ]+) candidate peaks were found, fewer than the target of ([^ ,]+), so all of them were kept\\.$",
+       key = "Target peaks: only %s candidate peaks were found, fewer than the target of %s, so all of them were kept."),
+  list(rx = "^Target peaks: the smallest kept peak \\(at ([^)]+)\\) and the largest removed candidate \\(at ([^)]+)\\) are of similar size \\(ratio ([^)]+)\\); check the result, or use Manual Peak Filtering\\.$",
+       key = "Target peaks: the smallest kept peak (at %s) and the largest removed candidate (at %s) are of similar size (ratio %s); check the result, or use Manual Peak Filtering."),
+  list(rx = "^Target peaks: no candidate reached an S/N ratio of ([^ ]+) above the straight line between its own start and end, so the largest candidates were kept regardless\\.$",
+       key = "Target peaks: no candidate reached an S/N ratio of %s above the straight line between its own start and end, so the largest candidates were kept regardless."),
+  list(rx = "^Target peaks: the candidates fall into ([^ ]+) clearly larger peaks and smaller ones; check the target number of peaks \\(([^)]+)\\)\\.$",
+       key = "Target peaks: the candidates fall into %s clearly larger peaks and smaller ones; check the target number of peaks (%s)."),
+  list(rx = "^Target peaks: all ([^ ]+) candidate peaks are of similar size, with no clear drop between them; check the target number of peaks \\(([^)]+)\\)\\.$",
+       key = "Target peaks: all %s candidate peaks are of similar size, with no clear drop between them; check the target number of peaks (%s)."),
+  list(rx = "^Target peaks: ranking by the other measure \\(height instead of area, or area instead of height\\) would have kept the peaks at retention times (.+) instead of those at (.+)\\.$",
+       key = "Target peaks: ranking by the other measure (height instead of area, or area instead of height) would have kept the peaks at retention times %s instead of those at %s."),
+  list(rx = "^Target peaks: the kept peak at (.+) starts or ends at the edge of the selected time range; widen the time range if it is cut off\\.$",
+       key = "Target peaks: the kept peak at %s starts or ends at the edge of the selected time range; widen the time range if it is cut off."),
+  list(rx = "^Target peaks: the kept peak at (.+) has a dip below the baseline next to it, as a solvent front or system peak has; if it is not a compound of the mixture, start the time range after it or remove it with Manual Peak Filtering\\.$",
+       key = "Target peaks: the kept peak at %s has a dip below the baseline next to it, as a solvent front or system peak has; if it is not a compound of the mixture, start the time range after it or remove it with Manual Peak Filtering."),
+  list(rx = "^Target peaks: ([^ ]+) removed candidate peaks could not be merged into a neighbouring peak \\(at retention times (.*)\\), so their group was split there\\.$",
+       key = "Target peaks: %s removed candidate peaks could not be merged into a neighbouring peak (at retention times %s), so their group was split there."),
+  list(rx = "^Target peaks: the detection found only ([^ ]+) candidate peaks above the detection floor, fewer than the target of ([^ ,]+), so detection was repeated with peak bunching switched off\\.$",
+       key = "Target peaks: the detection found only %s candidate peaks above the detection floor, fewer than the target of %s, so detection was repeated with peak bunching switched off."),
+  list(rx = "^Target peaks: the detection found only ([^ ]+) candidate peaks above the detection floor, fewer than the target of ([^ ,]+), so detection was repeated with peak bunching switched off and sensitivity values of ([^ ,]+), ([^ ]+) and ([^ ]+)\\.$",
+       key = "Target peaks: the detection found only %s candidate peaks above the detection floor, fewer than the target of %s, so detection was repeated with peak bunching switched off and sensitivity values of %s, %s and %s."),
+  list(rx = "^Target peaks: the repeated detection, with ([^ ]+) candidate peaks above the detection floor, was used\\.$",
+       key = "Target peaks: the repeated detection, with %s candidate peaks above the detection floor, was used."),
+  list(rx = "^Target peaks: the repeated detection found ([^ ]+) candidate peaks above the detection floor, no more than the first, so the first detection was used\\.$",
+       key = "Target peaks: the repeated detection found %s candidate peaks above the detection floor, no more than the first, so the first detection was used."),
+  list(rx = "^Target peaks: no candidate peak could be ranked \\(none has a measurable area above the straight line between its own start and end\\), so no peaks were removed for the target\\.$",
+       key = "Target peaks: no candidate peak could be ranked (none has a measurable area above the straight line between its own start and end), so no peaks were removed for the target."),
+  list(rx = "^Target peaks: ([^ ]+) peak names were given but ([^ ]+) peaks were kept, so the names were not added\\.$",
+       key = "Target peaks: %s peak names were given but %s peaks were kept, so the names were not added."),
+  list(rx = "^Target peaks: the peak table holds ([^ ]+) peaks, but ([^ ]+) were selected; check the result\\.$",
+       key = "Target peaks: the peak table holds %s peaks, but %s were selected; check the result.")
+)
+
+#' @title Translate a sentence about the target number of peaks
+#' @description The sentences chrom_detect() writes when it keeps a target
+#'   number of peaks ("Target peaks: ..."), translated with their values.
+#' @param line Single line of text
+#' @param i18n The i18n translation object
+#' @return The translated line, or NULL when the line is not one of them
+#' @keywords internal
+translate_target_line <- function(line, i18n) {
+  for (p in target_info_patterns) {
+    m <- regmatches(line, regexec(p$rx, line))[[1]]
+    if (length(m)) return(do.call(sprintf, c(list(as.character(i18n$t(p$key))), as.list(m[-1]))))
+  }
+  NULL
 }
 
 # ============================================================

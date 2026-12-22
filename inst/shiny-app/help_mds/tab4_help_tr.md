@@ -12,6 +12,78 @@ analizinde) pik tespiti bir dakika veya daha uzun sürebilir.
 **Temel** sekmesi aşağıdaki seçenekleri içerir:
 <br></br>
 
+#### Hedef Pik Sayısı (otomatik mod)
+**Tespit Modu**, piklerin nasıl bulunacağını belirler. **Manuel ayarlar** (varsayılan), aşağıda açıklanan genlik
+eşiğini, türev yöntemlerini ve pik filtrelerini kullanır. **Hedef pik sayısı**, pik sayısı bilinen kromatogramlar (ör.
+bir kolon test karışımı) için otomatik bir moddur: bu sayıyı girin (**Hedef Pik Sayısı**, 1-20), LCQC en büyük pikleri
+tutar. Bu modda genlik eşiği, pik kümelenmesi, türev yöntemleri, dört pik reddetme filtresi ve bunların mantığı
+(**Temel** sekmesi) ile hassasiyet ve Z-skor parametreleri (**Gelişmiş** sekmesi) gizlenir ve kullanılmaz; değerleri
+manuel mod için korunur. S/N gürültü penceresi, kör enjeksiyon, FastChrom, sınır doğrulama, ApexTrack ve sıfır geçişi
+parametreleri (**Gelişmiş** sekmesi) ile **Manuel Pik Filtreleme** her iki modda da çalışır.
+
+Piklerin seçimi:
+
+- Pikler varsayılan ayarlarla ve pik filtreleri olmadan tespit edilir. Ardından her pik adayı kendi başlangıcı ile
+  bitişi arasındaki düz çizginin üzerinde ölçülür: bu çizginin üzerindeki **alanı** (**Pik Sıralama Ölçütü** için
+  varsayılan) veya **yüksekliği**. Çoğu kromatografi veri sisteminde olduğu gibi alana göre sıralama, geç gelen, geniş
+  veya kuyruklanan pikleri tutar; dar sivri uçlar ve çözücü cephesi düşük sırada kalır. Yüksekliğe göre sıralamada geç
+  gelen geniş bir pik elenebilir. Kaynaşık bir pikin altındaki çizgi vadisine kadar uzanır ve benzer büyüklükteki
+  kaynaşık piklerin (ör. kritik bir çiftin) alanının büyük bir kısmını keserdi; bu nedenle benzer yükseklikteki (2
+  kattan az fark) ve kendisinden belirgin bir vadiyle ayrılan bir pikin yanındaki kaynaşık pik, daha büyük bir değer
+  verdiğinde, bu piklerin hepsinin altından geçen düz çizginin üzerinde, aralarındaki vadilerden bölünerek ölçülür.
+- Bu çizginin üzerindeki yüksekliği 3'ün altında bir S/N oranı (tespit sınırı; gürültü tahmin edilemezse en yüksek
+  adayın yüksekliğinin %1'inden düşük bir yükseklik) veren adaylar ve 5'ten az veri noktasından oluşan adaylar
+  sıralanmaz. Bu sınıra **tespit eşiği** denir. Hiçbir aday bu eşiğe ulaşmazsa en büyük adaylar yine de tutulur ve
+  **Bilgi** sekmesi bunu belirtir.
+- Hedef sayıya kadar en büyük adaylar tutulur. Eşit iki adaydan daha erken geleni tutulur; tespitin tekrarlanması
+  gerekmediği sürece (aşağıya bakın) daha küçük bir hedef için tutulan pikler, daha büyük bir hedef için tutulanların
+  her zaman içindedir.
+- Raporlanması gereken **her bileşeni sayın**; urasil gibi ölü zaman işaretçisi de buna dahildir.
+
+Diğer piklere ne olur: tutulan komşu bir pikin üzerinde yer alan ve ondan küçük olan çıkarılmış bir omuz, kaynaşık
+veya yuvarlak pik bu pikle **birleştirilir**; o pikin başlangıcı veya bitişi onu kapsayacak şekilde genişler
+(Empower'ın pikleri birleştirmesi gibi). Çıkarılan diğer pikler, ör. taban çizgisi ayrık küçük safsızlıklar veya
+sistem piki, **taban çizgisine dahil edilir**. Birleştirilemeyen çıkarılmış bir pik (ör. tutulan komşusundan daha
+yüksek veya daha geniş olan) grubunu orada böler; bu durumda tutulan pik vadiden ölçülür. **Bilgi** sekmesi bu pikleri
+listeler. Pik tablosundaki yükseklikler, alanlar ve S/N oranları daha sonra manuel modda olduğu gibi her pikin
+grubunun taban çizgisinden ölçülür; bu nedenle sıraları sıralamadakinden biraz farklı olabilir.
+
+Tespit eşiğine ulaşan aday sayısı hedeften azsa tespit, daha yüksek duyarlılıkla bir kez tekrarlanır: pik kümelenmesi
+tespiti kapatılarak ve daha duyarlı türev ve genlik ayarlarıyla (birinci türev hassasiyeti yarıya indirilir, ikinci
+türev ve genlik limiti hassasiyetleri iki katına çıkarılır; 1-10 aralığında). Tekrarlanan çalıştırma tespit eşiğinin
+üzerinde daha çok aday bulursa o, aksi halde ilk çalıştırma kullanılır; hedefe yine ulaşılamazsa tüm adayları tutulur
+ve bir uyarı gösterilir. Bu nedenle hedefli bir tespit yaklaşık iki kat uzun sürebilir. Tekrarlanan çalıştırma başka
+adaylar bulabileceğinden, bu durumda daha büyük bir hedef yalnızca pik eklemekle kalmayıp tutulan pikleri de
+değiştirebilir.
+
+**Bilgi** sekmesi tutulan pikleri alıkonma süreleriyle belirtir; bir tablo da tüm pik adaylarını sıralama değerleri,
+sırası ve durumuyla (tutuldu, birleştirildi, taban çizgisine dahil edildi, sıralanmadı ve nedeni) listeler. Şu
+durumlarda uyarı verilir:
+
+- hedeften az pik bulunduğunda;
+- tutulan en küçük pik ile çıkarılan en büyük aday benzer büyüklükte olduğunda: sonucu kontrol edin;
+- adaylar açıkça hedeften farklı sayıda büyük pike ayrıldığında veya tüm adaylar benzer büyüklükte olup aralarında
+  belirgin bir düşüş bulunmadığında: hedefi kontrol edin;
+- diğer ölçüye göre sıralama (alan yerine yükseklik veya yükseklik yerine alan) başka pikleri tutacağı zaman;
+- tutulan bir pik zaman aralığının sınırına değdiğinde veya yanında, çözücü cephesinde ya da sistem pikinde olduğu
+  gibi taban çizgisinin altına inen bir çukur bulunduğunda.
+
+Notlar:
+
+- Başlangıcı ana pikin yamacında yüksekte bulunan bir **ön omuzun** kendi başlangıç-bitiş çizgisinin üzerindeki alanı
+  biraz fazla çıkar (ana pikin yamacının bir kısmı bu çizginin üzerinde kalır); dönüm noktasının ötesindeki bir kuyruk
+  ise neredeyse hiçbir şey eklemez.
+- Tamamen kendi başlangıcı ile bitişi arasındaki düz çizginin altında kalan bir omuzun (ör. büyük bir pikin
+  kuyruğunda) kendine ait alanı yoktur; bu nedenle sıralanmaz ve genellikle komşu pikle birleştirilir. Böyle bir
+  omuzun raporlanması gerekiyorsa manuel modu kullanın.
+- İki kaynaşık pike bölünen bir bileşen iki yer kaplar: hedefi bir artırın veya manuel modu kullanın.
+- Enjeksiyon bozulmasının ve çözücü cephesinin sayılmaması için alıkonma süresi aralığını (1. sekme) bunlardan sonra
+  başlatın.
+- Taban çizgisi düzeltmesi yapılmamış, güçlü kayma gösteren bir taban çizgisinde geniş bir tümsek büyük bir alan
+  alabilir: taban çizgisi düzeltmesi uygulayın (2. sekme) veya yüksekliğe göre sıralayın.
+- Pik sayısı bilinmiyorsa, boyutları çok farklı piklerin hepsinin bulunması gerekiyorsa veya yukarıdaki uyarılar
+  sürüyorsa **Manuel ayarlar**'a geri dönün.
+
 #### Genlik Eşiği Belirleme Yöntemi
 Altında pik tespiti yapılmayan **genlik eşiğini** tahmin etmek için **bir veya birden fazla** yöntemin seçimi
 (varsayılan: **Z-skorlar**). Birden fazla yöntem seçildiğinde, bunların genlik sınırlarının **ortalaması** kullanılır.
@@ -275,7 +347,8 @@ gösterilir ve en az bir pik kalmalıdır. Hariç tutulan piklerin kümesi deği
 (entegrasyon, dekonvolüsyon, pik simetrisi ve piklere dayalı performans metrikleri) başka pikler için hesaplanmış
 oldukları için silinir ve 7. ve 8. sekmelerdeki pik listeleri kalan piklerle yeniden doldurulur. Entegrasyon
 **5. Entegrasyon** sekmesinde yeniden uygulanana kadar 6-8. sekmeler kilitli kalır; kolona özel metrikler ve viskozite
-korunur.
+korunur. Manuel Pik Filtreleme, **Hedef pik sayısı** modunun üzerinde de çalışır; ör. tutulan bir çözücü cephesini veya
+sistem pikini çıkarmak için.
 
 ---
 

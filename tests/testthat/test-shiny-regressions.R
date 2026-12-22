@@ -1066,6 +1066,13 @@ test_that("Settings with a blank Peak Width, and files of older versions ('auto'
   got <- list()
   e$update_pdet_inputs(NULL, jsonlite::read_json(file.path(fix3a_dir(), "config", "default_settings.json")), NULL)
   for (id in c("rej_wd", "rej_pa", "rej_sn", "rej_ht")) expect_true(is.na(got[[paste0("peak_detect-", id)]]$value), info = id)
+  # the detection mode and target number of peaks are saved; a file of an earlier version, without them,
+  # loads with the target box at its default (5), without warnings
+  expect_identical(c(back$pdet$mode$selected, back$pdet$target_by$selected), c("manual", "area"))
+  old <- back; old$pdet$mode <- NULL; old$pdet$target_n <- NULL; old$pdet$target_by <- NULL
+  got <- list()
+  expect_no_warning(e$update_pdet_inputs(NULL, old, NULL))
+  expect_equal(got[["peak_detect-target_npeaks"]]$value, 5)
   # and the box values are sent to detection as 'not filtered'
   expect_true(all(is.na(e$detect_rej_param(wd = NA, pa = "NA", sn = NULL, ht = "auto"))))
 })

@@ -31,7 +31,11 @@ chrom_detect(
   fchrom = NA,
   rm_neg = TRUE,
   blank = NULL,
-  sn_win = 5
+  sn_win = 5,
+  npeaks = NA,
+  npeaks_by = c("area", "height"),
+  tp_minsn = 3,
+  tp_escalate = TRUE
 )
 }
 \arguments{
@@ -191,6 +195,45 @@ measured on it (see \code{rej}). Defaults to \code{NULL} (the noise of \code{chr
 
 \item{sn_win}{The length of the noise window of the S/N ratios, in peak widths at half height (at least 5 in the pharmacopoeias).
 Defaults to 5.}
+
+\item{npeaks}{Target number of peaks (Target Peaks mode, as the Max. Peaks filter of Shimadzu LabSolutions): \code{NA} (default;
+the peaks are kept or removed by \code{rej} only) or a whole number from 1 to 100. After the filters of \code{rej}, the \code{npeaks}
+largest candidate peaks are kept, ranked by their area (or height, see \code{npeaks_by}) above the straight line between their own
+start and end on the smoothed signal (not from the group baseline, so that a bump on the flank of a large peak does not inherit that
+peak's tail; a front shoulder whose boundary lies above its neighbour's inflection point keeps a little of that flank, so its area is
+somewhat too large). That line runs up to the valley of a fused peak and would cut off much of the area of fused peaks of similar
+size (e.g. a critical pair): fused peaks next to one whose own height differs by less than a factor of 2, with a clear valley
+between them (at most 0.7 times the lower top), are ranked by their area above the straight line under these peaks together,
+divided at the valleys between them, when that is larger (\code{own_area} of
+the candidates). Only candidates with a start and an end, a measurable area of their own, at least 5 points and an S/N ratio of
+their own height of at least \code{tp_minsn} are ranked (when the noise cannot be estimated: at least 1 \% of the tallest own height;
+when no candidate reaches the floor, all measurable ones are ranked). An exact tie goes to the earlier peak, so, within the same
+detection run, the peaks kept for \code{npeaks} are always among those kept for \code{npeaks + 1} (a larger target can make the
+detection be repeated with more permissive settings, see \code{tp_escalate}, whose candidates can differ). The other candidates are removed: a shoulder, fused or round
+candidate is merged into the kept peak it shares a boundary with (whose start or end then extends over it) when it is lower and not
+wider than that peak and its outer boundary lies lower on the signal, as for the filters; a baseline-resolved one is returned to the
+baseline; one that cannot be merged leaves a gap, and its group is split there. The heights, areas and S/N ratios of
+\code{Peak_Extents} are then measured as usual (from the group baseline), so their order can differ from the ranking. Count every
+compound of the mixture, including the void marker (e.g. uracil) if it should be reported, and start \code{trange} after the solvent
+front or injection disturbance. When fewer candidates than \code{npeaks} are found, all of them are kept (see \code{tp_escalate}).
+The \code{information} explains the selection (lines starting with "Target peaks:"), and \code{Target_Peaks} in the results holds
+the details.}
+
+\item{npeaks_by}{The ranking measure of \code{npeaks}: \code{"area"} (default, as in most chromatography data systems; keeps late,
+broad and tailing peaks) or \code{"height"}.}
+
+\item{tp_minsn}{The S/N floor of the candidates ranked for \code{npeaks}: the S/N ratio (2H/h) of a candidate's own height H above the
+straight line between its own start and end, with the noise h of the chromatogram (also when a \code{blank} is given). Defaults to
+3 (detection limit); \code{NA} switches the floor off.}
+
+\item{tp_escalate}{A \code{logical} switch (default \code{TRUE}). With \code{npeaks}: when fewer candidates than \code{npeaks}
+reach the S/N floor, the detection is repeated once with more permissive settings: without peak bunching and with \code{sens} of
+\code{c(max(1, sens[1]/2), min(10, 2*sens[2]), min(10, 2*sens[3]))} (never less sensitive than \code{sens}; level \code{"L2"}),
+or, when \code{sens} cannot be made more sensitive, only without peak bunching (level \code{"L1"}; not repeated when
+\code{det_bunch} is already \code{FALSE}). The amplitude threshold is not changed. The repeated run is used when it has more
+candidates above the S/N floor than the first, else the first; the
+\code{information} says so. A run that stops with an error of class \code{"lcqc_detect_error"} counts as no candidates; when both
+stop, the last error is given.}
 }
 \value{
 A \strong{list of lists} containing named elements \code{results} and \code{plots}.
@@ -223,6 +266,20 @@ The peak area \code{top_pa}, height \code{pk_ht} and S/N ratio \code{sn_ratio} a
 \item{Zscore_Limits}{A \code{numeric} vector of starting and ending retention times of peak regions derived from \code{\link{z_optim}}.}
 \item{information}{A \code{character} string containing summary information about the results.}
 \item{call}{The function call.}
+\item{Target_Peaks}{Only with \code{npeaks}: a \code{list} of \code{summary} (\code{npeaks}, \code{npeaks_by}, \code{tp_minsn},
+\code{n_pool}: the number of candidates ranked, \code{n_kept}, \code{gap}: the size of the largest removed candidate over that of
+the smallest kept one, \code{kstar}: the number of clearly larger candidates when that casts doubt on \code{npeaks} (a clear drop
+in size after more candidates than \code{npeaks}, or after fewer while the cut at \code{npeaks} is no clear drop), or the number
+of candidates when all are of similar size (then \code{kstar_level} is \code{TRUE}), \code{lod_relaxed}:
+whether the S/N floor had to be relaxed, \code{level}: the run used, \code{sens} and \code{det_bunch} of that run),
+\code{candidates} (a \code{data.frame} with one row per candidate peak: \code{cand}, \code{rt}, \code{ptype} (before the
+filters), \code{own_area}, \code{own_height} and \code{own_sn} above the straight line between its own start and end (the
+ranking area of fused peaks of similar size: above the line under them together, divided at the valleys; see \code{npeaks}),
+\code{score_pct} (the ranking measure in \% of the largest), \code{rank}, \code{status} (\code{"kept"}, \code{"merged"} into the
+peak number \code{merged_into} of \code{Peak_Extents}, \code{"baseline"}, \code{"not_eligible"} with a \code{reason},
+\code{"filtered"} by \code{rej} or as no real peak, or \code{"no_bounds"}), \code{reason} and \code{merged_into}) and
+\code{runs} (a \code{data.frame} of the detection runs: \code{level}, \code{det_bunch}, \code{sens}, \code{n_pool}: the candidates
+above the S/N floor (0 when the floor had to be relaxed), \code{n_ranked}: the candidates ranked, \code{n_kept} and \code{error}).}
 }
 When no peak can be detected in the (selected range of the) data, e.g. because the signal is constant, or the filters
 removed every peak, the function stops with a plain-language message in an error condition of class
@@ -244,6 +301,10 @@ resgc <- chrom_detect(lcqc::exgc2, vars = c("Time","Signal"), det_bunch = FALSE)
 #GC chromatogram with baseline correction
 resgc2 <- chrom_detect(lcqc::exgc1, vars = c("Time","Signal"),
 bline_method = "als", det_bunch = FALSE)
+
+#Target number of peaks: keep the 3 largest peaks (by area)
+res3 <- chrom_detect(lcqc::exlc1, npeaks = 3)
+res3$results$Target_Peaks$candidates
 
 }
 \references{

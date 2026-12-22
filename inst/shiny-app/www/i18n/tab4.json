@@ -1129,6 +1129,101 @@
       "en": "No blank injection: the noise is measured on the sample, outside its peaks.",
       "ru": "Холостая инжекция не задана: шум измеряется на образце вне его пиков.",
       "tr": "Kör enjeksiyon yok: gürültü numune üzerinde, piklerin dışında ölçülür."
+    },
+    {
+      "en": "Detection Mode",
+      "ru": "Режим обнаружения",
+      "tr": "Tespit Modu"
+    },
+    {
+      "en": "Manual settings",
+      "ru": "Ручные настройки",
+      "tr": "Manuel ayarlar"
+    },
+    {
+      "en": "Target number of peaks",
+      "ru": "Целевое число пиков",
+      "tr": "Hedef pik sayısı"
+    },
+    {
+      "en": "Manual settings, or a target number of peaks with automatic detection settings",
+      "ru": "Ручные настройки или целевое число пиков с автоматическими настройками обнаружения",
+      "tr": "Manuel ayarlar veya otomatik tespit ayarlarıyla hedef pik sayısı"
+    },
+    {
+      "en": "Manual settings: the peaks are found with the amplitude threshold, the derivative methods and the peak filters set on this tab. Target number of peaks: enter how many peaks the chromatogram holds (e.g. the compounds of a column test mixture); the detection settings are set automatically, and the largest candidate peaks are kept. The settings of the Manual mode are hidden then, but kept. The S/N noise window, the blank injection, the Advanced settings of the peak boundaries and Manual Peak Filtering work in both modes.",
+      "ru": "Ручные настройки: пики находятся с порогом амплитуды, методами производных и фильтрами пиков, заданными на этой вкладке. Целевое число пиков: укажите, сколько пиков содержит хроматограмма (например, число компонентов тестовой смеси для проверки колонки); настройки обнаружения задаются автоматически, и сохраняются наибольшие кандидаты в пики. Настройки ручного режима при этом скрываются, но сохраняются. Окно шума для S/N, холостая инжекция, расширенные настройки границ пиков и ручной отбор пиков работают в обоих режимах.",
+      "tr": "Manuel ayarlar: pikler, bu sekmede ayarlanan genlik eşiği, türev yöntemleri ve pik filtreleriyle bulunur. Hedef pik sayısı: kromatogramın kaç pik içerdiğini girin (ör. bir kolon test karışımının bileşenleri); tespit ayarları otomatik olarak belirlenir ve en büyük pik adayları tutulur. Bu durumda manuel modun ayarları gizlenir ancak korunur. S/N gürültü penceresi, kör enjeksiyon, pik sınırlarının gelişmiş ayarları ve Manuel Pik Filtreleme her iki modda da çalışır."
+    },
+    {
+      "en": "Target Number of Peaks",
+      "ru": "Целевое число пиков",
+      "tr": "Hedef Pik Sayısı"
+    },
+    {
+      "en": "Number of peaks to keep: the largest candidate peaks, ranked by area or height. Valid range: 1-20.",
+      "ru": "Число сохраняемых пиков: наибольшие кандидаты в пики, ранжированные по площади или высоте. Допустимый диапазон: 1-20.",
+      "tr": "Tutulacak pik sayısı: alana veya yüksekliğe göre sıralanan en büyük pik adayları. Geçerli aralık: 1-20."
+    },
+    {
+      "en": "How many peaks to keep. Peak detection runs with the default settings and without peak filters; each candidate peak is then measured above the straight line between its own start and end, and the candidates are ranked by that area or height. Candidates below an S/N ratio of 3 (the detection limit) or with fewer than 5 data points are not ranked. The largest candidates are kept; a removed shoulder or fused peak is merged into its kept neighbour, and other removed peaks become part of the baseline. If fewer candidates than the target are found, detection is repeated once with higher sensitivity. Count every compound of the test mixture, including the void marker (e.g. uracil) if it should be reported. Valid range: 1-20.",
+      "ru": "Сколько пиков сохранить. Обнаружение пиков выполняется с настройками по умолчанию и без фильтров пиков; затем каждый кандидат в пики измеряется над прямой между его собственными началом и концом, и кандидаты ранжируются по этой площади или высоте. Кандидаты с отношением S/N ниже 3 (предел обнаружения) или менее чем с 5 точками данных не ранжируются. Сохраняются наибольшие кандидаты; удалённый плечевой или слитый пик объединяется с сохранённым соседним пиком, а остальные удалённые пики становятся частью базовой линии. Если найдено меньше кандидатов, чем задано, обнаружение один раз повторяется с более высокой чувствительностью. Учитывайте каждый компонент тестовой смеси, включая маркер мёртвого времени (например, урацил), если его нужно указать в отчёте. Допустимый диапазон: 1-20.",
+      "tr": "Kaç pikin tutulacağı. Pik tespiti varsayılan ayarlarla ve pik filtreleri olmadan çalışır; ardından her pik adayı kendi başlangıcı ile bitişi arasındaki düz çizginin üzerinde ölçülür ve adaylar bu alana veya yüksekliğe göre sıralanır. S/N oranı 3'ün (tespit sınırı) altında kalan veya 5'ten az veri noktası olan adaylar sıralanmaz. En büyük adaylar tutulur; çıkarılan bir omuz veya kaynaşık pik, tutulan komşu pikle birleştirilir, çıkarılan diğer pikler ise taban çizgisinin parçası olur. Hedeften az aday bulunursa tespit, daha yüksek duyarlılıkla bir kez tekrarlanır. Raporlanması gerekiyorsa ölü zaman işaretçisi (ör. urasil) dahil, test karışımının her bileşenini sayın. Geçerli aralık: 1-20."
+    },
+    {
+      "en": "Rank Peaks By",
+      "ru": "Ранжировать пики по",
+      "tr": "Pik Sıralama Ölçütü"
+    },
+    {
+      "en": "Measure by which the candidate peaks are ranked",
+      "ru": "Мера, по которой ранжируются кандидаты в пики",
+      "tr": "Pik adaylarının sıralandığı ölçü"
+    },
+    {
+      "en": "Peak area (the default) ranks the candidates by their area above the straight line between their own start and end, as most chromatography data systems do; it keeps late, broad or tailing peaks and demotes narrow spikes and the solvent front. Peak height ranks them by their height above that line; it can drop a late, broad peak. When the two measures would keep different peaks, the peak detection information says so.",
+      "ru": "Площадь пика (по умолчанию) ранжирует кандидатов по их площади над прямой между их собственными началом и концом, как это делает большинство хроматографических систем обработки данных; при этом сохраняются поздние, широкие или хвостящие пики, а узкие выбросы и фронт растворителя отходят на второй план. Высота пика ранжирует кандидатов по их высоте над этой прямой; при этом поздний широкий пик может быть отброшен. Если две меры сохранили бы разные пики, об этом сообщается в информации об обнаружении пиков.",
+      "tr": "Pik alanı (varsayılan), çoğu kromatografi veri sisteminin yaptığı gibi adayları kendi başlangıçları ile bitişleri arasındaki düz çizginin üzerindeki alanlarına göre sıralar; geç gelen, geniş veya kuyruklanan pikleri tutar, dar sivri uçları ve çözücü cephesini geri plana iter. Pik yüksekliği adayları bu çizginin üzerindeki yüksekliklerine göre sıralar; bu durumda geç gelen geniş bir pik elenebilir. İki ölçü farklı pikleri tutacaksa bu, pik tespiti bilgilerinde belirtilir."
+    },
+    {
+      "en": "Peak area",
+      "ru": "Площадь пика",
+      "tr": "Pik alanı"
+    },
+    {
+      "en": "Count every compound of the test mixture, including the void marker if it should be reported.",
+      "ru": "Учитывайте каждый компонент тестовой смеси, включая маркер мёртвого времени, если его нужно указать в отчёте.",
+      "tr": "Raporlanması gerekiyorsa ölü zaman işaretçisi dahil, test karışımının her bileşenini sayın."
+    },
+    {
+      "en": "In Target mode the detection sensitivity is set automatically (defaults, repeated with higher sensitivity if fewer peaks than the target are found).",
+      "ru": "В режиме целевого числа пиков чувствительность обнаружения задаётся автоматически (значения по умолчанию; если найдено меньше пиков, чем задано, обнаружение повторяется с более высокой чувствительностью).",
+      "tr": "Hedef pik sayısı modunda tespit duyarlılığı otomatik olarak ayarlanır (varsayılan değerler; hedeften az pik bulunursa tespit daha yüksek duyarlılıkla tekrarlanır)."
+    },
+    {
+      "en": "Mode:",
+      "ru": "Режим:",
+      "tr": "Mod:"
+    },
+    {
+      "en": "target number of peaks (%s, ranked by area)",
+      "ru": "целевое число пиков (%s, ранжирование по площади)",
+      "tr": "hedef pik sayısı (%s, alana göre sıralama)"
+    },
+    {
+      "en": "target number of peaks (%s, ranked by height)",
+      "ru": "целевое число пиков (%s, ранжирование по высоте)",
+      "tr": "hedef pik sayısı (%s, yüksekliğe göre sıralama)"
+    },
+    {
+      "en": "(up to 2 runs if fewer peaks than the target are found)",
+      "ru": "(до 2 прогонов, если найдено меньше пиков, чем задано)",
+      "tr": "(hedeften az pik bulunursa en fazla 2 çalıştırma)"
+    },
+    {
+      "en": "Target Number of Peaks: Candidate Peaks",
+      "ru": "Целевое число пиков: кандидаты в пики",
+      "tr": "Hedef Pik Sayısı: Pik Adayları"
     }
   ]
 }

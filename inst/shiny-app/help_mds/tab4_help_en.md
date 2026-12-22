@@ -11,6 +11,78 @@ chromatograms (e.g. a GC run of more than 100,000 data points) peak detection ca
 The **Basic** tab includes the following options:
 <br></br>
 
+#### Target Number of Peaks (automatic mode)
+**Detection Mode** selects how the peaks are found. **Manual settings** (the default) uses the amplitude threshold,
+the derivative methods and the peak filters described below. **Target number of peaks** is an automatic mode for
+chromatograms whose number of peaks is known, such as a column test mixture: enter that number (**Target Number of
+Peaks**, 1-20) and LCQC keeps the largest peaks. In this mode the amplitude threshold, peak bunching, the derivative
+methods, the four peak rejection filters and their logic (**Basic** tab) and the sensitivity and z-score parameters
+(**Advanced** tab) are hidden and not used; their values are kept for the Manual mode. The S/N noise window, the blank
+injection, FastChrom, the boundary verification, ApexTrack and zero-crossing parameters (**Advanced** tab) and
+**Manual Peak Filtering** work in both modes.
+
+How the peaks are chosen:
+
+- Peaks are detected with the default settings and without peak filters. Each candidate peak is then measured above
+  the straight line between its own start and end: its **area** (the default of **Rank Peaks By**) or its **height**
+  above that line. Ranking by area, as most chromatography data systems do, keeps late, broad or tailing peaks and
+  gives narrow spikes and the solvent front a low rank; ranking by height can drop a late, broad peak. The line under
+  a fused peak runs up to its valley and would cut off much of the area of fused peaks of similar size (e.g. a critical
+  pair), so a fused peak next to one of similar height (within a factor of 2) with a clear valley between them is
+  measured, when that gives more, above the straight line under these peaks together, divided at the valleys between
+  them.
+- Candidates whose height above that line gives an S/N ratio below 3 (the detection limit; when the noise cannot be
+  estimated, a height below 1 % of that of the tallest candidate), and candidates of fewer than 5 data points, are not
+  ranked. This limit is the **detection floor**. If no candidate reaches it, the largest candidates are kept
+  regardless, and the **Information** tab says so.
+- The largest candidates, up to the target number, are kept. Of two equal candidates the earlier one is kept, and, as
+  long as the detection does not have to be repeated (see below), the peaks kept for a smaller target are always among
+  those kept for a larger one.
+- **Count every compound** that should be reported, including the void (dead-time) marker such as uracil.
+
+What happens to the other peaks: a removed shoulder, fused or round peak that lies on a kept neighbouring peak and is
+smaller than it is **merged** into that peak, whose start or end then extends over it (as Empower combines peaks).
+Other removed peaks, e.g. small baseline-resolved impurities or the system peak, are **returned to the baseline**. A
+removed peak that cannot be merged (e.g. one taller or wider than its kept neighbour) splits its group there, so the
+kept peak is measured from the valley; the **Information** tab lists such peaks. The heights, areas and S/N ratios of
+the peak table are then measured from the baseline of each peak's group, as in the Manual mode, so their order can
+differ a little from the ranking.
+
+If fewer candidates than the target reach the detection floor, detection is repeated once with higher sensitivity:
+with peak bunching switched off and more sensitive derivative and amplitude settings (first-derivative sensitivity
+halved, second-derivative and amplitude-limit sensitivities doubled, within 1-10). The repeated run is used if it finds
+more candidates above the detection floor, otherwise the first run; if the target is still not reached, all its
+candidates are kept, with a warning. A detection with a target can therefore take about twice as long. The repeated
+run can find other candidates, so a larger target can then also change which peaks are kept, not only add peaks.
+
+The **Information** tab names the kept peaks with their retention times, and a table lists all candidate peaks with
+their ranking values, rank and status (kept, merged, returned to the baseline, not ranked and why). Warnings are given
+when:
+
+- fewer peaks than the target were found;
+- the smallest kept peak and the largest removed candidate are of similar size (a near tie): check the result;
+- the candidates fall clearly into a different number of large peaks than the target (a natural break), or all
+  candidates are of similar size, with no clear drop between them: check the target;
+- ranking by the other measure (height instead of area, or area instead of height) would keep other peaks;
+- a kept peak touches the edge of the time range, or has a dip below the baseline next to it, as a solvent front or
+  system peak has.
+
+Notes:
+
+- The area of a **front shoulder** above its own start-end line is somewhat too large when its start lies high on the
+  flank of its parent peak (part of the parent's flank lies above that line); a tail beyond the inflection point adds
+  almost nothing.
+- A shoulder that lies wholly below the straight line between its own start and end (e.g. on the tail of a large
+  peak) has no area of its own, so it is not ranked and is usually merged into its neighbour. If such a shoulder must
+  be reported, use the Manual mode.
+- A compound that is split into two fused peaks takes two places: raise the target by one, or use the Manual mode.
+- Start the retention-time range (tab 1) after the injection disturbance and the solvent front, so that they cannot be
+  counted.
+- On a strongly drifting baseline without baseline correction, a broad hump can get a large area: apply a baseline
+  correction (tab 2) or rank by height.
+- Switch back to **Manual settings** when the number of peaks is not known, when peaks of very different sizes must
+  all be found, or when the warnings above persist.
+
 #### Amplitude Threshold Method
 Selection of **one or multiple** methods to use for estimation of the **amplitude threshold**, 
 below which peak detection is not carried out (default: **Z-scores**). When several methods are selected, the
@@ -278,7 +350,8 @@ excluded from the later steps or included again. Excluded peaks are shown in gra
 peak must remain. When the set of excluded peaks changes, the results of the later tabs (integration, deconvolution,
 peak symmetry and the peak-based performance metrics) are cleared, because they were calculated for other peaks, and
 the peak lists of tabs 7 and 8 are filled again with the peaks that are left. Tabs 6-8 stay locked until the
-integration is applied again in tab **5. Integration**; column-specific metrics and the viscosity are kept.
+integration is applied again in tab **5. Integration**; column-specific metrics and the viscosity are kept. Manual Peak Filtering also works on top of the
+**Target number of peaks** mode, e.g. to leave out a kept solvent front or system peak.
 
 ---
 

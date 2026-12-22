@@ -134,6 +134,96 @@
       "en": "RT at right inflection point",
       "tr": "Sağ dönüm noktasında AZ",
       "ru": "ВУ правой точки перегиба"
+    },
+    {
+      "en": "Candidate",
+      "tr": "Aday",
+      "ru": "Кандидат"
+    },
+    {
+      "en": "Ranking area",
+      "tr": "Sıralama alanı",
+      "ru": "Площадь для ранжирования"
+    },
+    {
+      "en": "Ranking height",
+      "tr": "Sıralama yüksekliği",
+      "ru": "Высота для ранжирования"
+    },
+    {
+      "en": "Ranking S/N",
+      "tr": "Sıralama S/N oranı",
+      "ru": "S/N для ранжирования"
+    },
+    {
+      "en": "Score (% of the largest)",
+      "tr": "Puan (en büyüğe göre %)",
+      "ru": "Оценка (% от наибольшей)"
+    },
+    {
+      "en": "Rank",
+      "tr": "Sıra",
+      "ru": "Ранг"
+    },
+    {
+      "en": "Status",
+      "tr": "Durum",
+      "ru": "Статус"
+    },
+    {
+      "en": "Reason",
+      "tr": "Neden",
+      "ru": "Причина"
+    },
+    {
+      "en": "Merged into peak",
+      "tr": "Birleştirildiği pik",
+      "ru": "Объединён с пиком"
+    },
+    {
+      "en": "Kept",
+      "tr": "Tutuldu",
+      "ru": "Сохранён"
+    },
+    {
+      "en": "Merged",
+      "tr": "Birleştirildi",
+      "ru": "Объединён"
+    },
+    {
+      "en": "Returned to the baseline",
+      "tr": "Taban çizgisine dahil edildi",
+      "ru": "Отнесён к базовой линии"
+    },
+    {
+      "en": "Not ranked",
+      "tr": "Sıralanmadı",
+      "ru": "Не ранжирован"
+    },
+    {
+      "en": "Removed before ranking",
+      "tr": "Sıralamadan önce çıkarıldı",
+      "ru": "Удалён до ранжирования"
+    },
+    {
+      "en": "No start or end",
+      "tr": "Başlangıç veya bitiş yok",
+      "ru": "Нет начала или конца"
+    },
+    {
+      "en": "below S/N floor",
+      "tr": "S/N alt sınırının altında",
+      "ru": "ниже порога S/N"
+    },
+    {
+      "en": "< 5 points",
+      "tr": "< 5 nokta",
+      "ru": "< 5 точек"
+    },
+    {
+      "en": "no own area",
+      "tr": "kendi alanı yok",
+      "ru": "нет собственной площади"
     }
   ]
 }

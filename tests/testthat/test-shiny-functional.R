@@ -516,3 +516,66 @@ test_that("tab 5 shows the peak heights; tab 8 takes the height and retention ti
   expect_equal(r$N_AH, want)
   expect_equal(r$N_AH[ch], 2*pi*(ir$acc_apex_rt[ch]*ir$pk_ht[ch]/ir$pa[ch])^2)
 })
+
+test_that("the tab 4 help explains the target number of peaks in all three languages; the default settings hold its settings (A5)", {
+  skip_if(shiny_app_dir == "", "Shiny app directory not found")
+  heads <- c(en = "#### Target Number of Peaks (automatic mode)",
+             ru = "#### \u0426\u0435\u043b\u0435\u0432\u043e\u0435 \u0447\u0438\u0441\u043b\u043e \u043f\u0438\u043a\u043e\u0432 (\u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u0440\u0435\u0436\u0438\u043c)",
+             tr = "#### Hedef Pik Say\u0131s\u0131 (otomatik mod)")
+  mpf <- c(en = "Manual Peak Filtering also works on top of the",
+           ru = "\u0420\u0443\u0447\u043d\u043e\u0439 \u043e\u0442\u0431\u043e\u0440 \u043f\u0438\u043a\u043e\u0432 \u0440\u0430\u0431\u043e\u0442\u0430\u0435\u0442 \u0438 \u043f\u043e\u0432\u0435\u0440\u0445 \u0440\u0435\u0436\u0438\u043c\u0430",
+           tr = "Manuel Pik Filtreleme, **Hedef pik say\u0131s\u0131** modunun")
+  for (lang in names(heads)) {
+    txt <- readLines(file.path(shiny_app_dir, "help_mds", sprintf("tab4_help_%s.md", lang)), warn = FALSE, encoding = "UTF-8")
+    h <- grep("^#### ", txt)
+    i <- which(txt == heads[[lang]])
+    expect_length(i, 1)
+    # the first section of the Basic tab, before the amplitude threshold
+    expect_identical(i, h[1], info = lang)
+    sec <- paste(txt[i:(h[2] - 1)], collapse = " ")
+    for (w in c("1-20|1\u201320", "Empower", "S/N", "3")) expect_match(sec, w, info = paste(lang, w))
+    expect_true(any(grepl(mpf[[lang]], txt, fixed = TRUE)), info = lang)
+  }
+  cfg <- jsonlite::read_json(file.path(shiny_app_dir, "config", "default_settings.json"))
+  expect_identical(cfg$pdet$mode$selected, "manual")
+  expect_equal(cfg$pdet$target_n$value, 5)
+  expect_identical(cfg$pdet$target_by$selected, "area")
+})
+
+test_that("the sentences about the target number of peaks are translated with their values; none is taken for removed peaks (I1, I2)", {
+  skip_if(shiny_app_dir == "", "Shiny app directory not found")
+  e <- new.env(); sys.source(file.path(shiny_app_dir, "utils", "info_translator.R"), envir = e)
+  rd <- function(f) jsonlite::fromJSON(file.path(shiny_app_dir, "www", "i18n", f))$translation
+  info <- rd("info_lines.json"); merged <- rd("translation.json")
+  # the pattern of the tab 4 notice about peaks removed without a start or end
+  code <- readLines(file.path(shiny_app_dir, "server_modules", "tab4_peak_detect_server.R"), warn = FALSE, encoding = "UTF-8")
+  rm_rx <- sub("^.*regexpr[(]\"(.*)\",\\s*$", "\\1", grep("(?<=Peaks removed", code, fixed = TRUE, value = TRUE))
+  expect_length(rm_rx, 1)
+  # values for each sentence (S1a, S1b, fused peaks of similar size, S2, S3, S4, S5, S6 (a break), S6 (all of similar size), S7, S8,
+  # S9, S10, S11 (bunching off; also more sensitive; the repeated run used; the first run used), S12, S13, and the check of the
+  # number kept)
+  vals <- list(c("5", "12", "1.02, 2.35, 3.1, 4.4, 5.9", "2", "5"), c("3", "4", "0.85, 1.5, 7.25", "1", "0"), "2.5, 2.71", character(0),
+               c("2", "4"), c("4.51", "6.02", "0.83"), "3", c("6", "5"), c("6", "5"), c("1.02, 7.5", "3.4, 5.1"), "0.12", "0.95",
+               c("1", "4.47"), c("2", "4"), c("2", "4", "1", "2.5", "6"), "3", "0", character(0), c("5", "3"), c("4", "5"))
+  pats <- e$target_info_patterns
+  expect_length(pats, length(vals))
+  mark <- list(t = function(s) paste0("<", s, ">"))
+  for (k in seq_along(pats)) {
+    key <- pats[[k]]$key
+    row <- info[info$en == key, ]
+    expect_equal(nrow(row), 1, info = key)
+    n <- lengths(gregexpr("%s", key, fixed = TRUE)) * grepl("%s", key, fixed = TRUE)
+    expect_equal(n, length(vals[[k]]), info = key)
+    for (l in c("ru", "tr")) expect_equal(lengths(gregexpr("%s", row[[l]], fixed = TRUE)) * grepl("%s", row[[l]], fixed = TRUE), n, info = paste(l, key))
+    expect_true(key %in% merged$en, info = key)   # in the shipped translation.json too
+    line <- do.call(sprintf, c(list(key), as.list(vals[[k]])))
+    expect_identical(e$translate_info_line(line, mark), do.call(sprintf, c(list(paste0("<", key, ">")), as.list(vals[[k]]))), info = key)
+    for (l in c("ru", "tr")) {
+      tl <- list(t = function(s) { j <- match(s, info$en); if (is.na(j)) s else info[[l]][j] })
+      expect_identical(e$translate_info_line(line, tl), do.call(sprintf, c(list(row[[l]]), as.list(vals[[k]]))), info = paste(l, key))
+    }
+    expect_length(regmatches(paste0("A.\n", line), regexpr(rm_rx, paste0("A.\n", line), perl = TRUE)), 0)
+  }
+  # a sentence with an unexpected wording is shown as it is
+  expect_identical(e$translate_info_line("Target peaks: something new.", mark), "Target peaks: something new.")
+})

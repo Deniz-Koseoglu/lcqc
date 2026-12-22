@@ -56,8 +56,20 @@
 #' half height for the S/N ratios, as in \code{\link{chrom_detect}}.
 #' @param refine_infs A \code{logical} indicating whether detected inflection points should be refined to be as close as possible to their Gaussian theoretical values
 #' (see \code{\link{inf_refine}}).
+#' @param npeaks Target number of peaks (Target Peaks mode): \code{NA} (default; no target) or a whole number. Of the candidates that
+#' survive the filters, the \code{npeaks} largest are kept, ranked by their area (or height, see \code{npeaks_by}) above the straight
+#' line between their own start and end on \code{sig} (fused candidates next to one of similar own height, with a clear valley
+#' between them: the area above the line under them together, divided at the valleys, when larger). Only candidates with a start and an end, a measurable area of their own, at
+#' least 5 points and an S/N ratio of their own height of at least \code{tp_minsn} are ranked (without a noise estimate: at least 1 %
+#' of the tallest own height; when no candidate reaches the floor, all measurable ones are ranked). The others are removed: a shoulder,
+#' fused or round one is merged into the kept peak it shares a boundary with when it is minor and its outer boundary lies lower (as
+#' for the filters), a baseline-resolved one is returned to the baseline. When no candidate can be ranked, none is removed for the
+#' target. The \code{information} explains the selection (lines starting with "Target peaks:").
+#' @param npeaks_by The ranking measure of \code{npeaks}: \code{"area"} (default) or \code{"height"}.
+#' @param tp_minsn The S/N floor of \code{npeaks} (S/N = 2H/h of a candidate's own height H above the straight line between its own
+#' start and end, with the noise h of the S/N ratios). Defaults to 3 (detection limit); \code{NA} switches the floor off.
 #'
-#' @return A list of length 2 containing the following elements:
+#' @return A list of length 3 containing the following elements:
 #' \describe{
 #' \item{results}{A \code{data.frame} of peak groups, peak types (\code{ptype}), peak boundary types (\code{lb_type}, and \code{rb_type}),
 #' and extent markers (as data indices) with their corresponding retention times. Markers include second derivative-based maxima (\code{_dermax}),
@@ -67,6 +79,8 @@
 #' peak height (\code{"pk_ht"}), inflection point width (\code{"inf_wd"}), and S/N ratio (\code{"sn_ratio"}), measured once the peak boundaries are final
 #' (see \code{min_ht} and \code{pa_rej}; \code{NA} where a value could not be measured).}
 #' \item{information}{A \code{character} string summarising information about the number and type(s) of detected peaks.}
+#' \item{target}{\code{NULL} when \code{npeaks} is \code{NA}; otherwise a \code{list} with the \code{summary} of the
+#' Target Peaks selection and the \code{candidates} table (see \code{Target_Peaks} in \code{\link{chrom_detect}}).}
 #' }
 #' @seealso \code{\link{chrom_detect}}, \code{\link{markmerge}}, \code{\link{sdmin_infchk}}, \code{\link{detect_bunch}}, \code{\link{noise_calc}},
 #' \code{\link{rej_filter}}, \code{\link{det_infs}}, \code{\link{base_raw}}, \code{\link{find_fused}}, \code{\link{base_fused}}, \code{\link{find_shld}},
@@ -77,7 +91,7 @@
 #' @importFrom stats na.omit
 peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = NA, liftoff = 0, touchdown = 0.1, sig_thres, fd_thres, sd_thres,
                      min_ht = NA, w_rej = NA, pa_rej = NA, sn_rej = NA, rej_logic = rep("OR",2), bnch = TRUE, refine_infs = TRUE, fchrom = NA, noise_sig = sig, fd_noise = 0, ht_sig = sig,
-                     blank = NULL, sn_win = 5) { #fder and sder denote SMOOTHED first and second derivatives
+                     blank = NULL, sn_win = 5, npeaks = NA, npeaks_by = "area", tp_minsn = 3) { #fder and sder denote SMOOTHED first and second derivatives
 
   #Preliminary checks
   if(length(fchrom) != 1 || is.na(fchrom)) fchrom <- 0
@@ -461,17 +475,57 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
                                        "peak) were merged into their neighbouring peak or removed.")
   if(any(sn_neg)) information <- paste0(information, "\nPeaks removed because their top lies below zero signal and their height is not above the noise: ", sum(sn_neg), " (at retention times ",
                                         paste(.info_num(rtime[true_pind[sn_neg]]), collapse = ", "), "). If the baseline lies below zero, apply a baseline correction.")
-  rej_keep <- !(rej_vec2[["results"]] | rej_hs | no_pk | sn_neg)
+  #Target number of peaks ('npeaks', Target Peaks mode): of the candidates that survive the filters above, the 'npeaks' largest are
+  #kept, ranked by their area (or height) above the straight line between their own start and end (.tp_measure), not by the values
+  #measured from the group baseline (a bump on the flank of a large peak would inherit that peak's tail). The own chord of a fused
+  #candidate runs up to its valley, so fused candidates next to one of similar height (e.g. a critical pair) are ranked by their area
+  #above the straight line under them together, divided at the valleys (.tp_fused_area), when that is larger. Only candidates with a start
+  #and an end, a measurable area of their own, at least 5 points and (when the noise h is known) an S/N ratio of their own height of at
+  #least 'tp_minsn' are ranked (without a noise estimate: at least 1 % of the tallest own height); when none reaches that floor, all
+  #measurable candidates are ranked. The others ('tp_rej') are removed like the filtered peaks: a shoulder, fused or round one is merged
+  #into the kept peak next to it by the take-over below, a baseline-resolved one is returned to the baseline. A candidate without a start
+  #or an end is left to the removal of such peaks further below. When no candidate can be ranked, none is removed for the target
+  tp_rej <- rep(FALSE, length(sdmin)); tp_sel <- NULL; tp_taken <- rep(NA_integer_, length(sdmin))
+  if(!is.na(npeaks)) {
+    tp_s0 <- peak_idres[,"ind_starts"]; tp_e0 <- peak_idres[,"ind_ends"] #(the candidates' own start and end, before the take-over)
+    tpm <- .tp_measure(sig, rtime, tp_s0, tp_e0, snoise)
+    tp_alive <- !(rej_vec2[["results"]] | rej_hs | no_pk | sn_neg)
+    tp_bnd <- !is.na(peak_idres[,"ind_starts"]) & !is.na(peak_idres[,"ind_ends"])
+    tp_rankable <- tp_alive & tp_bnd & is.finite(tpm[["own_pa"]]) & tpm[["own_pa"]] > 0 & !is.na(tpm[["npts"]]) & tpm[["npts"]] >= 5
+    tp_h <- suppressWarnings(as.numeric(snoise))
+    tp_lod <- if(length(tp_h) == 1 && is.finite(tp_h) && tp_h > 0) !is.na(tpm[["own_sn"]]) & tpm[["own_sn"]] >= tp_minsn else
+      if(any(tp_rankable)) tpm[["own_prom"]] >= 0.01*max(tpm[["own_prom"]][tp_rankable]) else rep(FALSE, length(sdmin))
+    tp_lod[is.na(tp_lod)] <- FALSE
+    tp_pool <- tp_rankable & (is.na(tp_minsn) | tp_lod)
+    tp_relaxed <- !any(tp_pool) && any(tp_rankable)
+    if(tp_relaxed) tp_pool <- tp_rankable
+    tp_by <- if(identical(npeaks_by, "height")) "height" else "area"
+    #(the ranking area: the own area, or for fused candidates of similar size the larger area divided at the valleys)
+    tp_fa <- .tp_fused_area(sig, rtime, tp_s0, tp_e0, type_peak, tpm[["own_prom"]])
+    tp_fused <- tp_rankable & is.finite(tp_fa) & tp_fa > tpm[["own_pa"]]
+    tp_area <- ifelse(tp_fused, tp_fa, tpm[["own_pa"]])
+    tp_score <- if(tp_by == "area") tp_area else tpm[["own_prom"]]
+    tp_tie <- if(tp_by == "area") tpm[["own_prom"]] else tp_area
+    tp_rt <- rtime[true_pind]
+    if(any(tp_pool)) {
+      tp_sel <- .tp_select(tp_score, tp_tie, tp_rt, tp_pool, npeaks)
+      tp_rej <- tp_alive & tp_bnd & !tp_sel[["keep"]]
+    }
+  }
+  rej_keep <- !(rej_vec2[["results"]] | rej_hs | no_pk | sn_neg | tp_rej)
   #A kept peak takes over the outer boundary of a rejected shoulder or fused peak that shared a boundary with it, when
   #that boundary lies lower on the signal: the kept peak then does not start (or end) on its own flank.
   #Only a minor neighbour is taken over: its top is lower than the kept peak's top and it is not wider than the kept
   #peak, and it was rejected by the filters themselves (not merely because an inflection point is missing), so a
   #small peak never swallows a large region. A fused candidate that is no real peak ('no_pk': its top does not rise above the line
   #between its own start and end, e.g. a bump without a dent between it and its neighbour) is always merged into its neighbour in
-  #this way, so that no part of the signal is lost (Empower combines two peaks when the boundary between them is dropped)
+  #this way, so that no part of the signal is lost (Empower combines two peaks when the boundary between them is dropped).
+  #A candidate removed for the target number of peaks ('tp_rej') is taken over in the same way, also without its inflection points
+  #and also when it is a round peak; a minor candidate is merged, so the kept peak and its group keep the extent of the whole cluster
   if(any(!rej_keep) && any(rej_keep)) {
-    todo <- which(!rej_keep & (peak_idres[,"ptype"] %in% c("S", "F") | no_pk) & !is.na(peak_idres[,"ind_starts"]) & !is.na(peak_idres[,"ind_ends"]) &
-                    ((!is.na(peak_idres[,"ind_linf"]) & !is.na(peak_idres[,"ind_rinf"])) | no_pk))
+    todo <- which(!rej_keep & (peak_idres[,"ptype"] %in% c("S", "F") | no_pk | (tp_rej & peak_idres[,"ptype"] %in% "R")) &
+                    !is.na(peak_idres[,"ind_starts"]) & !is.na(peak_idres[,"ind_ends"]) &
+                    ((!is.na(peak_idres[,"ind_linf"]) & !is.na(peak_idres[,"ind_rinf"])) | no_pk | tp_rej))
     minor <- function(r, k) {
       no_pk[r] || isTRUE(sig[peak_idres[r,"ind_finmax"]] < sig[peak_idres[k,"ind_finmax"]]) &&
         isTRUE(peak_idres[r,"ind_ends"] - peak_idres[r,"ind_starts"] <= peak_idres[k,"ind_ends"] - peak_idres[k,"ind_starts"])
@@ -483,15 +537,18 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
         nx <- which(rej_keep & peak_idres[,"ind_starts"] %in% e)   #kept peak that starts where the rejected one ends
         pv <- which(rej_keep & peak_idres[,"ind_ends"] %in% s)     #kept peak that ends where the rejected one starts
         if(length(nx) == 1 && isTRUE(sig[s] < sig[e]) && minor(r, nx)) {
-          peak_idres[nx,"ind_starts"] <- s
+          peak_idres[nx,"ind_starts"] <- s; tp_taken[r] <- peak_idres[nx,"peak"]
         } else if(length(pv) == 1 && isTRUE(sig[e] < sig[s]) && minor(r, pv)) {
-          peak_idres[pv,"ind_ends"] <- e
+          peak_idres[pv,"ind_ends"] <- e; tp_taken[r] <- peak_idres[pv,"peak"]
         } else next
         todo <- setdiff(todo, r); changed <- TRUE
       }
       if(!changed || !length(todo)) break
     }
   }
+  #(Target peaks: removed candidates that were not merged but share a boundary with a kept peak; their group is split there)
+  tp_gap <- if(is.null(tp_sel)) rep(FALSE, length(sdmin)) else tp_rej & is.na(tp_taken) &
+    (peak_idres[,"ind_starts"] %in% peak_idres[rej_keep,"ind_ends"] | peak_idres[,"ind_ends"] %in% peak_idres[rej_keep,"ind_starts"])
   peak_idres <- peak_idres[rej_keep,]
   if(nrow(peak_idres)==0) .detect_stop(if(all(sn_neg)) paste0("The tops of all peaks found lie below zero signal (the signal in the selected range is negative), ",
                                                          "so no peak could be kept. Apply a baseline correction to bring the baseline to zero, then run peak detection again.") else
@@ -530,6 +587,7 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   regrp <- grp_pks(peak_idres[,"ind_starts"], peak_idres[,"ind_ends"], reclass = peak_idres[,c("ptype","lb_type","rb_type")])
   peak_idres[,"group"] <- regrp[["group"]]
   peak_idres[,c("ptype","lb_type", "rb_type")] <- regrp[["pclass"]]
+  tp_orig <- peak_idres[,"peak"] #(the candidate number of each final peak)
   peak_idres[,"peak"] <- seq(nrow(peak_idres))
 
   #Heights, S/N ratios and areas of the final peaks, measured again now that their boundaries and groups are final (a peak may have
@@ -550,11 +608,62 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
                                      "and are left empty (NA); the width and area filters never remove such a peak.")
   peak_idres <- peak_idres[, !colnames(peak_idres) %in% c(".ht_free", ".pa_free", ".inf_free")]
 
+  #Target peaks: the fate of every candidate (kept; merged into a kept peak; returned to the baseline; not eligible for the ranking;
+  #removed by the filters; no start or end), the information lines and a check of the number of peaks kept
+  tp_out <- NULL
+  if(!is.na(npeaks)) {
+    n_c <- length(sdmin); nfin <- nrow(peak_idres)
+    status <- reason <- rep(NA_character_, n_c)
+    status[!tp_alive] <- "filtered"
+    status[tp_alive & !tp_bnd] <- "no_bounds"
+    ne <- tp_alive & tp_bnd & !tp_pool
+    reason[ne] <- ifelse(!is.finite(tpm[["own_pa"]][ne]) | tpm[["own_pa"]][ne] <= 0, "no own area",
+                         ifelse(is.na(tpm[["npts"]][ne]) | tpm[["npts"]][ne] < 5, "< 5 points", "below S/N floor"))
+    #(with no candidate to rank, nothing is removed for the target: every candidate with a start and an end is kept)
+    status[ne] <- if(is.null(tp_sel)) "kept" else "not_eligible"
+    rank <- rep(NA_integer_, n_c)
+    if(!is.null(tp_sel)) {
+      status[tp_pool & tp_sel[["keep"]]] <- "kept"
+      out_r <- which(tp_pool & !tp_sel[["keep"]])
+      status[out_r] <- ifelse(is.na(tp_taken[out_r]), "baseline", "merged")
+      rank[tp_sel[["ord"]]] <- seq_along(tp_sel[["ord"]])
+    }
+    merged_into <- match(tp_taken, tp_orig)
+    best <- if(any(tp_pool)) max(tp_score[tp_pool]) else NA_real_
+    #Final boundaries of the kept peaks (for the edge check) and of their groups (for the dip check: a fused peak's own boundaries lie
+    #high on its cluster), by candidate number
+    fin_s <- fin_e <- grp_s <- grp_e <- rep(NA_real_, n_c)
+    kidx <- which(status == "kept" & tp_alive & tp_bnd)
+    fr <- match(kidx, tp_orig)
+    fin_s[kidx] <- peak_idres[fr, "ind_starts"]; fin_e[kidx] <- peak_idres[fr, "ind_ends"]
+    for(i in seq_along(kidx)) {
+      ing <- peak_idres[,"group"] == peak_idres[fr[i], "group"]
+      grp_s[kidx[i]] <- min(peak_idres[ing, "ind_starts"]); grp_e[kidx[i]] <- max(peak_idres[ing, "ind_ends"])
+    }
+    tp_fl <- .tp_flags(sig, fin_s, fin_e, tpm[["own_prom"]], snoise, kidx, gs = grp_s, ge = grp_e)
+    fl_edge <- tp_fl[["edge"]]; fl_sys <- tp_fl[["sys"]]
+    alt <- if(!is.null(tp_sel)) .tp_select(tp_tie, tp_score, tp_rt, tp_pool, npeaks)[["keep"]]
+    information <- paste0(information, .tp_info(tp_sel, tp_rt, tp_by, npeaks, n_merged = sum(tp_rej & !is.na(tp_taken)),
+                                                n_base = sum(tp_rej & is.na(tp_taken)), alt_keep = alt, lod_relaxed = tp_relaxed, minsn = tp_minsn,
+                                                edge_rt = tp_rt[kidx[fl_edge]], sys_rt = tp_rt[kidx[fl_sys]], gap_rt = tp_rt[tp_gap],
+                                                fused_rt = if(tp_by == "area" && !is.null(tp_sel)) tp_rt[tp_fused & tp_sel[["keep"]]] else numeric(0)))
+    if(!is.null(tp_sel) && nfin != tp_sel[["n_kept"]]) {
+      information <- paste0(information, "\nTarget peaks: the peak table holds ", nfin, " peaks, but ", tp_sel[["n_kept"]], " were selected; check the result.")
+    }
+    tp_out <- list(summary = list(npeaks = as.integer(npeaks), npeaks_by = tp_by, tp_minsn = tp_minsn,
+                                  n_pool = if(is.null(tp_sel)) 0L else tp_sel[["n_pool"]], n_kept = if(is.null(tp_sel)) nfin else tp_sel[["n_kept"]],
+                                  gap = if(is.null(tp_sel)) NA_real_ else tp_sel[["gap"]], kstar = if(is.null(tp_sel)) NA_integer_ else tp_sel[["kstar"]],
+                                  kstar_level = !is.null(tp_sel) && isTRUE(tp_sel[["kstar_level"]]), lod_relaxed = tp_relaxed),
+                   candidates = data.frame(cand = seq_len(n_c), rt = tp_rt, ptype = type_peak, own_area = tp_area, own_height = tpm[["own_prom"]],
+                                           own_sn = tpm[["own_sn"]], score_pct = round(100*tp_score/best, 2), rank = rank, status = status,
+                                           reason = reason, merged_into = merged_into, stringsAsFactors = FALSE))
+  }
+
   #Add information about the total number of peaks finally detected
   ptype_tbl <- table(peak_idres[,"ptype"])
   ptype_nms <- c("B" = "baseline-resolved", "F" = "fused", "S" = "shoulder", "R" = "round")
   information <- paste0(information,"\nFollowing peak picking and removal, a total of ", nrow(peak_idres), " peaks were detected:",
                         paste0(sapply(names(ptype_nms), function(x) if(any(names(ptype_tbl)==names(ptype_nms[x]))) paste0("\n", ptype_tbl[x], " ", ptype_nms[x], " peaks.") else ""), collapse = ""), collapse = "")
   cat(information)
-  return(list(results = peak_idres, information = information))
+  return(list(results = peak_idres, information = information, target = tp_out))
 }

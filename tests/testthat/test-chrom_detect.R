@@ -428,3 +428,19 @@ test_that("chrom_detect() S/N from a blank injection: the peak-to-peak range of 
   expect_error(chrom_detect(d, plotset = "none", sn_win = 0), "sn_win")
   expect_error(chrom_detect(d, plotset = "none", blank = data.frame(Time = 1:3, Signal = 1:3)), "fewer than 10")
 })
+
+test_that("Manual mode (npeaks = NA) ignores the Target Peaks settings and has no Target_Peaks element; Target mode adds it", {
+  q <- function(e) suppressWarnings(suppressMessages({ out <- NULL; invisible(utils::capture.output(out <- e)); out }))
+  d <- lcqc::simlc2
+  a <- q(chrom_detect(d, plotset = "none"))$results
+  b <- q(chrom_detect(d, plotset = "none", npeaks = NA, npeaks_by = "height", tp_minsn = 1, tp_escalate = FALSE))$results
+  expect_identical(names(a), c("Chromatogram", "Derivative_Noise", "Peaks", "Peak_Extents", "Amplitude_Limit", "Derivative_Limits",
+                               "Zscore_Limits", "information", "call"))
+  expect_identical(a[names(a) != "call"], b[names(b) != "call"])
+  expect_false(grepl("Target peaks:", a$information, fixed = TRUE))
+  tp <- q(chrom_detect(d, plotset = "none", npeaks = 2, tp_escalate = FALSE))$results
+  expect_identical(names(tp), c(names(a), "Target_Peaks"))
+  expect_named(tp$Target_Peaks, c("summary", "candidates", "runs"))
+  expect_equal(nrow(tp$Peak_Extents), 2)
+  expect_no_error(chkdt(list(results = tp, plots = NULL)))
+})

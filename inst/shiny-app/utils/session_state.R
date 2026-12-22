@@ -223,7 +223,22 @@ lcqc_analysis_read <- function(file) {
     stop("This analysis was saved by a later version of LCQC. Update LCQC to open it.", call. = FALSE)
   content <- unserialize(obj$payload)
   if (!is.list(content) || !is.list(content$state)) stop("The analysis file holds no analysis.", call. = FALSE)
-  lcqc_analysis_upgrade(list(header = obj$header, content = content))
+  lcqc_pdet_mode_fill(lcqc_analysis_upgrade(list(header = obj$header, content = content)))
+}
+
+# An analysis saved before the detection mode existed (Manual settings, or a
+# target number of peaks) has no input for it: the defaults are added, Manual
+# settings and a target of 5 peaks ranked by area (as for method files), so that
+# the restore always sets the mode and an earlier choice in the open session
+# does not stay. Whatever the version of the file; saved values are kept.
+lcqc_pdet_mode_fill <- function(a) {
+  inp <- a$content$inputs
+  if (!is.list(inp)) return(a)
+  if (is.null(inp[["peak_detect-pdet_mode"]])) inp[["peak_detect-pdet_mode"]] <- "manual"
+  if (is.null(inp[["peak_detect-target_npeaks"]])) inp[["peak_detect-target_npeaks"]] <- 5
+  if (is.null(inp[["peak_detect-target_by"]])) inp[["peak_detect-target_by"]] <- "area"
+  a$content$inputs <- inp
+  a
 }
 
 # An analysis saved before LCQC 1.2.0, where the plate number 'USP' was the

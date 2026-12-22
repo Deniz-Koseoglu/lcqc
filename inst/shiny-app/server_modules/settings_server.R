@@ -283,7 +283,11 @@ get_current_settings <- function(main_input, i18n, rt_user = NULL) {
                      post = list(selected = main_input[['peak_detect-rej_logic_post']])),
     apex_pars = list(liftoff = list(value = main_input[['peak_detect-apex_pars_liftoff']]),
                      touchdown = list(value = main_input[['peak_detect-apex_pars_touchdown']])),
-    sn_win = list(value = main_input[['peak_detect-sn_win']] %||% 5)
+    sn_win = list(value = main_input[['peak_detect-sn_win']] %||% 5),
+    # detection mode: manual settings, or a target number of peaks ranked by area or height
+    mode = list(selected = main_input[['peak_detect-pdet_mode']] %||% "manual"),
+    target_n = list(value = main_input[['peak_detect-target_npeaks']] %||% 5),
+    target_by = list(selected = main_input[['peak_detect-target_by']] %||% "area")
   )
 
   # integ
@@ -540,6 +544,17 @@ update_pdet_inputs <- function(session, config, i18n) {
     updateNumericInput(session, "peak_detect-apex_pars_touchdown", value = config$pdet$apex_pars$touchdown$value)
     # (files saved before LCQC 1.2.0 have no noise window: the default, 5)
     updateNumericInput(session, "peak_detect-sn_win", value = coerce_num(setting_or_default(config, c("pdet", "sn_win", "value"))) %||% 5)
+    # (files saved before LCQC 1.2.0 have no detection mode: the defaults, Manual
+    # settings, a target of 5 peaks ranked by area, so they give their old results)
+    mode <- unlist(setting_or_default(config, c("pdet", "mode", "selected")))
+    updateSelectInput(session, "peak_detect-pdet_mode",
+                      selected = if (length(mode) == 1 && mode %in% c("manual", "target")) mode else "manual")
+    target_n <- coerce_num(unlist(setting_or_default(config, c("pdet", "target_n", "value"))))
+    updateNumericInput(session, "peak_detect-target_npeaks",
+                       value = if (length(target_n) == 1 && is.finite(target_n)) target_n else 5)
+    target_by <- unlist(setting_or_default(config, c("pdet", "target_by", "selected")))
+    updateSelectInput(session, "peak_detect-target_by",
+                      selected = if (length(target_by) == 1 && target_by %in% c("area", "height")) target_by else "area")
   }, error = function(e) {
     warning(paste("Error updating pdet inputs:", e$message))
   })

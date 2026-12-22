@@ -46,6 +46,138 @@ detect_zscore_pars <- function(lag = 1, thres = 3, sens = 0) {
        c(0.02, 0.005), num(sens, 0))
 }
 
+# The detection settings that depend on the detection mode (arguments of
+# chrom_detect()). Manual mode: the settings of the Basic and Advanced tabs.
+# Target mode (a target number of peaks): the app's default detection settings
+# (config$pdet, as a new session starts them), no peak filters (the target
+# takes their place), and the target number of peaks with its ranking measure;
+# detection is repeated with higher sensitivity when it finds fewer candidate
+# peaks than the target. 'input': the module's inputs (or a list of them);
+# 'config': the app's default settings.
+detect_mode_params <- function(input, config) {
+  pd <- config$pdet
+  zs_def <- pd$amp_thres_pars$zscore
+  if (identical(input$pdet_mode, "target")) {
+    amp <- as.character(unlist(pd$amp_thres_method$selected))
+    if (!length(amp)) amp <- "zscore"
+    return(list(
+      amp_thres = amp,
+      ampfrac = if (any(c("quant", "diff") %in% amp)) as.numeric(pd$ampfrac$value %||% 5) else 0.05,
+      sens = as.numeric(c(pd$sens_fd$value %||% 2, pd$sens_sd$value %||% 1,
+                          if ("zscore" %in% amp) pd$sens_amp$value %||% 3 else 3)),
+      det_bunch = !isFALSE(pd$det_bunch$value),
+      der_thres = c(pd$der_thres_method1$selected %||% "ncore", pd$der_thres_method2$selected %||% "iqr"),
+      zscore_pars = detect_zscore_pars(zs_def$lag$value, zs_def$thres$value, zs_def$sens$value),
+      rej = c(wd = NA_real_, pa = NA_real_, sn = NA_real_, ht = NA_real_),
+      rej_logic = c(pd$rej_logic$pre$selected %||% "OR", pd$rej_logic$post$selected %||% "OR"),
+      npeaks = suppressWarnings(as.integer(input$target_npeaks)),
+      npeaks_by = if (identical(input$target_by, "height")) "height" else "area",
+      tp_escalate = TRUE))
+  }
+
+  manual_amp <- isTRUE(input$use_manual_amp_thres)
+  # Determine amp_thres based on user selection
+  amp_thres_param <- if (manual_amp) as.numeric(input$manual_amp_thres) else input$amp_thres_method
+
+  # ampfrac parameter for chrom_detect (only applicable if not using manual amp_thres and method includes quant or diff)
+  ampfrac_param <- 0.05 # Default value
+  if (!manual_amp) {
+    if (!is.null(input$ampfrac_advanced) && (("quant" %in% input$amp_thres_method) || ("diff" %in% input$amp_thres_method))) {
+      ampfrac_param <- as.numeric(input$ampfrac_advanced) # It's already a percentage
+    } else if ("quant" %in% input$amp_thres_method) {
+      ampfrac_param <- as.numeric(input$amp_thres_pars_quant) # It's already a percentage
+    } else if ("diff" %in% input$amp_thres_method) {
+      ampfrac_param <- as.numeric(input$amp_thres_pars_diff) # It's already a percentage
+    }
+  }
+
+  # zscore_pars for chrom_detect: the z-score peak regions are computed in
+  # every mode (they also delimit the derivative noise), always on the same
+  # small grid of 3 x 3 runs: around the z-score boxes when 'Z-scores' is the
+  # threshold method, else around the app's defaults. (A large grid used to
+  # make long GC runs take many minutes with a manual threshold.)
+  zscore_pars_param <- if (!manual_amp && "zscore" %in% input$amp_thres_method) {
+    detect_zscore_pars(input$amp_thres_pars_zscore_lag, input$amp_thres_pars_zscore_thres, input$amp_thres_pars_zscore_sens)
+  } else {
+    detect_zscore_pars(zs_def$lag$value, zs_def$thres$value, zs_def$sens$value)
+  }
+
+  # A filter box left blank or at 0 is 'Not filtered' (NA), as its
+  # placeholder and help say. (A blank Peak Width used to be sent as 'auto',
+  # which removed real peaks, e.g. a main peak whose inflection width could
+  # not be measured.)
+  rej_param <- detect_rej_param(wd = input$rej_wd, pa = input$rej_pa, sn = input$rej_sn, ht = input$rej_ht)
+
+  list(amp_thres = amp_thres_param,
+       ampfrac = ampfrac_param,
+       sens = c(input$sens_fd, input$sens_sd, if (!manual_amp && "zscore" %in% input$amp_thres_method) input$sens_amp else 3),
+       det_bunch = input$det_bunch,
+       der_thres = c(input$der_thres_method1, input$der_thres_method2),
+       zscore_pars = zscore_pars_param,
+       rej = rej_param,
+       rej_logic = c(input$rej_logic_pre, input$rej_logic_post),
+       npeaks = NA)
+}
+
+# Notices after a detection with a target number of peaks ('npeaks'), from its
+# information text 'info' and the number of peaks kept: fewer peaks than the
+# target (also after detection was repeated with higher sensitivity), and a
+# kept and a removed candidate of similar size. 'tr' translates.
+target_run_warnings <- function(info, n_kept, npeaks, tr = function(x) x) {
+  if (is.null(info) || !length(npeaks) || is.na(npeaks)) return(character(0))
+  info <- paste(info, collapse = "\n")
+  has <- function(rx) grepl(rx, info, perl = TRUE)
+  out <- character(0)
+  if (isTRUE(n_kept < npeaks) && has("(^|\n)Target peaks: the detection found only ")) {
+    out <- c(out, sprintf(tr("Target number of peaks: only %s peaks were found, fewer than the target of %s, even with detection repeated at higher sensitivity. All of them were kept; check the peak table and the peak detection information."),
+                          n_kept, npeaks))
+  } else if (has("(^|\n)Target peaks: only ")) {
+    out <- c(out, sprintf(tr("Target number of peaks: only %s peaks were found, fewer than the target of %s. All of them were kept; check the peak table and the peak detection information."),
+                          n_kept, npeaks))
+  }
+  if (has("(^|\n)Target peaks: the smallest kept peak [^\n]* are of similar size")) {
+    out <- c(out, tr("Target number of peaks: the smallest kept peak and the largest removed candidate are of similar size. Check the result in the peak detection information, or use Manual Peak Filtering."))
+  }
+  out
+}
+
+# The candidate peaks of a detection with a target number of peaks
+# (results$Target_Peaks$candidates): table headers, the words for their status
+# and for the reasons a candidate was not ranked (translation keys), and the
+# row colours by status
+target_candidate_headers <- c(cand = "Candidate", rt = "RT (min)", ptype = "Peak type", own_area = "Ranking area",
+                              own_height = "Ranking height", own_sn = "Ranking S/N", score_pct = "Score (% of the largest)",
+                              rank = "Rank", status = "Status", reason = "Reason", merged_into = "Merged into peak")
+target_status_words <- c(kept = "Kept", merged = "Merged", baseline = "Returned to the baseline", not_eligible = "Not ranked",
+                         filtered = "Removed before ranking", no_bounds = "No start or end")
+target_reason_words <- c("below S/N floor", "< 5 points", "no own area")
+target_status_colours <- c(kept = "#d4edda", merged = "#fff3cd", baseline = "#e9ecef", not_eligible = "#f8f9fa",
+                           filtered = "#f8d7da", no_bounds = "#f8d7da")
+
+# The candidate table for display: status and reason in words ('tr'
+# translates), a dash for an empty candidate number, type, rank or peak. The
+# measured values stay numbers (NA where none could be measured), rounded in
+# the table itself (target_candidate_digits), so that the table sorts them as
+# numbers in every language (DataTables reads a formatted number with the
+# decimal mark of the language, ',' in Russian and Turkish). The columns keep
+# their names (the headers: target_candidate_headers).
+target_candidate_digits <- c(rt = 3, own_area = 2, own_height = 2, own_sn = 1, score_pct = 1)
+target_candidates_display <- function(cand, tr = function(x) x) {
+  cols <- intersect(names(target_candidate_headers), colnames(cand))
+  d <- as.data.frame(cand, stringsAsFactors = FALSE)[, cols, drop = FALSE]
+  for (cn in intersect(names(target_candidate_digits), cols)) {
+    x <- suppressWarnings(as.numeric(d[[cn]]))
+    d[[cn]] <- ifelse(is.finite(x), x, NA_real_)
+  }
+  word <- function(x, keys) vapply(as.character(x), function(v) {
+    if (is.na(v) || !nzchar(v)) "-" else if (v %in% names(keys)) as.character(tr(keys[[v]])) else v
+  }, character(1), USE.NAMES = FALSE)
+  for (cn in intersect(c("cand", "ptype", "rank", "merged_into"), cols)) d[[cn]] <- word(d[[cn]], character(0))
+  if ("status" %in% cols) d$status <- word(d$status, target_status_words)
+  if ("reason" %in% cols) d$reason <- word(d$reason, setNames(target_reason_words, target_reason_words))
+  d
+}
+
 peak_detect_server <- function(id, sync, main_input, config, i18n) {
     moduleServer(id, function(input, output, session) {
         ns <- session$ns
@@ -154,6 +286,49 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             choices = logic_choices(),
             selected = sel
           )
+        })
+
+        # --- Detection mode: Manual settings, or a target number of peaks ---
+        # (a select: the settings loader updates selects, numbers and checkboxes)
+        mode_choices <- reactive({
+          setNames(c("manual", "target"), i18n_r()$t(c("Manual settings", "Target number of peaks")))
+        })
+        output$pdet_mode_ui <- renderUI({
+          current <- isolate(input$pdet_mode)
+          sel <- if (!is.null(current)) current else (config$pdet$mode$selected %||% "manual")
+          selectInput(ns("pdet_mode"),
+                      label = label_tooltip_help(
+                        i18n_r()$t("Detection Mode"),
+                        i18n_r()$t("Manual settings, or a target number of peaks with automatic detection settings"),
+                        i18n_r()$t("Manual settings: the peaks are found with the amplitude threshold, the derivative methods and the peak filters set on this tab. Target number of peaks: enter how many peaks the chromatogram holds (e.g. the compounds of a column test mixture); the detection settings are set automatically, and the largest candidate peaks are kept. The settings of the Manual mode are hidden then, but kept. The S/N noise window, the blank injection, the Advanced settings of the peak boundaries and Manual Peak Filtering work in both modes."),
+                        i18n_r()$t("Detection Mode")),
+                      choices = mode_choices(), selected = sel)
+        })
+
+        output$target_npeaks_ui <- renderUI({
+          current <- isolate(input$target_npeaks)
+          val <- if (!is.null(current)) current else (config$pdet$target_n$value %||% 5)
+          range_badge_input(
+            ns, "target_npeaks", i18n_r()$t("Target Number of Peaks"),
+            value = val,
+            min_val = 1, max_val = 20, step = 1,
+            tooltip = i18n_r()$t("Number of peaks to keep: the largest candidate peaks, ranked by area or height. Valid range: 1-20."),
+            help = input_help(i18n_r()$t("How many peaks to keep. Peak detection runs with the default settings and without peak filters; each candidate peak is then measured above the straight line between its own start and end, and the candidates are ranked by that area or height. Candidates below an S/N ratio of 3 (the detection limit) or with fewer than 5 data points are not ranked. The largest candidates are kept; a removed shoulder or fused peak is merged into its kept neighbour, and other removed peaks become part of the baseline. If fewer candidates than the target are found, detection is repeated once with higher sensitivity. Count every compound of the test mixture, including the void marker (e.g. uracil) if it should be reported. Valid range: 1-20."), title = i18n_r()$t("Target Number of Peaks")))
+        })
+
+        target_by_choices <- reactive({
+          setNames(c("area", "height"), i18n_r()$t(c("Peak area", "Peak height")))
+        })
+        output$target_by_ui <- renderUI({
+          current <- isolate(input$target_by)
+          sel <- if (!is.null(current)) current else (config$pdet$target_by$selected %||% "area")
+          selectInput(ns("target_by"),
+                      label = label_tooltip_help(
+                        i18n_r()$t("Rank Peaks By"),
+                        i18n_r()$t("Measure by which the candidate peaks are ranked"),
+                        i18n_r()$t("Peak area (the default) ranks the candidates by their area above the straight line between their own start and end, as most chromatography data systems do; it keeps late, broad or tailing peaks and demotes narrow spikes and the solvent front. Peak height ranks them by their height above that line; it can drop a late, broad peak. When the two measures would keep different peaks, the peak detection information says so."),
+                        i18n_r()$t("Rank Peaks By")),
+                      choices = target_by_choices(), selected = sel)
         })
 
         # --- Server-rendered inputs for dynamic i18n ---
@@ -533,6 +708,9 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
         outputOptions(output, "apex_pars_touchdown_ui", suspendWhenHidden = FALSE)
         outputOptions(output, "crosspts_signal_ui", suspendWhenHidden = FALSE)
         outputOptions(output, "crosspts_deriv_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "pdet_mode_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "target_npeaks_ui", suspendWhenHidden = FALSE)
+        outputOptions(output, "target_by_ui", suspendWhenHidden = FALSE)
 
         # ------------------------------------------------------------
         # Output-area gating: the tab4_ready output flag drives both
@@ -544,6 +722,12 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
           isTRUE(sync$peak_detection$completed)
         })
         outputOptions(output, "tab4_ready", suspendWhenHidden = FALSE)
+        # The result was obtained with a target number of peaks: its candidate
+        # table is shown in the Information tab
+        output$tab4_target <- reactive({
+          !is.null(sync$peak_detection$outputs$results$Target_Peaks)
+        })
+        outputOptions(output, "tab4_target", suspendWhenHidden = FALSE)
 
         observe({
           # Belt-and-suspenders: use BOTH shinyjs::addCssClass (which
@@ -728,6 +912,28 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
           label_text = function() i18n_r()$t("Deriv. Pts.")
         )
 
+        # --- Target number of peaks (a whole number, 1-20) ---
+        target_mode <- reactive(identical(input$pdet_mode, "target"))
+        is_target_n_valid <- register_range_check(
+          input, output, session,
+          input_id = "target_npeaks",
+          min_val = 1, max_val = 20,
+          i18n_r = i18n_r,
+          label_text = function() i18n_r()$t("Target Number of Peaks")
+        )
+        target_n_ok <- reactive({
+          v <- input$target_npeaks
+          isTRUE(is_target_n_valid()) && is.numeric(v) && length(v) == 1 && isTRUE(v == round(v))
+        })
+        # (the range check above reports a blank or out-of-range box; this one
+        # a number in the range that is not whole)
+        target_n_typed <- debounce(reactive(input$target_npeaks), 500)
+        observeEvent(target_n_typed(), {
+          if (target_mode() && isTRUE(is_target_n_valid()) && !target_n_ok()) {
+            showNotification(i18n_r()$t("Target number of peaks: enter a whole number from 1 to 20."), type = "warning", duration = 6)
+          }
+        }, ignoreInit = TRUE)
+
         # Combined validity. The z-score-specific inputs (sens_amp,
         # amp_thres_pars_zscore_*) live inside conditionalPanels that
         # only render when "zscore" is among the selected amp threshold
@@ -744,11 +950,22 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
         })
 
         peak_detect_inputs_valid <- reactive({
-          # Always-on checks
-          always_ok <- is_sens_fd_valid() && is_sens_sd_valid() &&
-                       is_mpts_signal_valid() && is_mpts_deriv_valid() &&
+          # Checks of the settings used in both modes (boundaries, zero crossings)
+          common_ok <- is_mpts_signal_valid() && is_mpts_deriv_valid() &&
                        is_liftoff_valid() && is_touchdown_valid() &&
                        is_crosspts_signal_valid() && is_crosspts_deriv_valid()
+          # FastChrom critical width check only matters when FastChrom
+          # baseline correction is enabled.
+          fast_chrom_ok <- if (isTRUE(input$enable_fast_chrom) && isFALSE(input$auto_crit_width_fastchrom)) {
+            is_fast_chrom_crit_w_valid()
+          } else TRUE
+          # Target mode: the target number of peaks; the settings of the Manual
+          # mode (amplitude threshold, sensitivities, z-scores, filters) are
+          # hidden and not used, so they never block Apply
+          if (target_mode()) return(isTRUE(common_ok && target_n_ok() && fast_chrom_ok))
+
+          # Always-on checks (Manual mode)
+          always_ok <- is_sens_fd_valid() && is_sens_sd_valid() && common_ok
 
           # Conditional checks (only enforce when the panel is showing)
           ampfrac_ok <- if (ampfrac_active()) is_ampfrac_valid() else TRUE
@@ -762,11 +979,6 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
           manual_amp_ok <- if (isTRUE(input$use_manual_amp_thres)) {
             is_manual_amp_valid()
           } else !amp_method_missing()
-          # FastChrom critical width check only matters when FastChrom
-          # baseline correction is enabled.
-          fast_chrom_ok <- if (isTRUE(input$enable_fast_chrom) && isFALSE(input$auto_crit_width_fastchrom)) {
-            is_fast_chrom_crit_w_valid()
-          } else TRUE
 
           # Task 17: rejection-filter checks. Blank (or 0) means "not
           # filtered"; any value of 0 or more is accepted. The range in
@@ -778,9 +990,10 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
         })
 
         # No amplitude threshold method chosen (and no manual threshold):
-        # Apply is blocked; say why once the selection is emptied.
+        # Apply is blocked; say why once the selection is emptied. (Not in
+        # Target mode, which does not use these settings.)
         amp_method_missing <- reactive({
-          !isTRUE(input$use_manual_amp_thres) && length(input$amp_thres_method) == 0
+          !target_mode() && !isTRUE(input$use_manual_amp_thres) && length(input$amp_thres_method) == 0
         })
         observeEvent(amp_method_missing(), {
           if (amp_method_missing()) {
@@ -941,38 +1154,11 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
 
 
 
-                # Determine amp_thres based on user selection
-                amp_thres_param <- if (isTRUE(input$use_manual_amp_thres)) {
-                    as.numeric(input$manual_amp_thres)
-                } else {
-                    input$amp_thres_method
-                }
-
-                # ampfrac parameter for chrom_detect (only applicable if not using manual amp_thres and method includes quant or diff)
-                ampfrac_param <- 0.05 # Default value
-                if (!isTRUE(input$use_manual_amp_thres)) {
-                    if (!is.null(input$ampfrac_advanced) && (("quant" %in% input$amp_thres_method) || ("diff" %in% input$amp_thres_method))) {
-                        ampfrac_param <- as.numeric(input$ampfrac_advanced) # It's already a percentage
-                    } else if ("quant" %in% input$amp_thres_method) {
-                        ampfrac_param <- as.numeric(input$amp_thres_pars_quant) # It's already a percentage
-                    } else if ("diff" %in% input$amp_thres_method) {
-                        ampfrac_param <- as.numeric(input$amp_thres_pars_diff) # It's already a percentage
-                    }
-                }
-
-
-                # zscore_pars for chrom_detect: the z-score peak regions are
-                # computed in every mode (they also delimit the derivative
-                # noise), always on the same small grid of 3 x 3 runs: around
-                # the z-score boxes when 'Z-scores' is the threshold method,
-                # else around the app's defaults. (A large grid used to make
-                # long GC runs take many minutes with a manual threshold.)
-                zs_def <- config$pdet$amp_thres_pars$zscore
-                zscore_pars_param <- if (!isTRUE(input$use_manual_amp_thres) && "zscore" %in% input$amp_thres_method) {
-                    detect_zscore_pars(input$amp_thres_pars_zscore_lag, input$amp_thres_pars_zscore_thres, input$amp_thres_pars_zscore_sens)
-                } else {
-                    detect_zscore_pars(zs_def$lag$value, zs_def$thres$value, zs_def$sens$value)
-                }
+                # The settings that depend on the detection mode: those of the
+                # Basic and Advanced tabs (Manual), or the defaults with the
+                # target number of peaks (Target)
+                target_run <- identical(input$pdet_mode, "target")
+                mp <- detect_mode_params(input, config)
 
                 fast_chrom <- NA
                 if (isTRUE(input$enable_fast_chrom)) {
@@ -1011,37 +1197,35 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                 }
 
 
-                # A filter box left blank or at 0 is 'Not filtered' (NA), as
-                # its placeholder and help say. (A blank Peak Width used to be
-                # sent as 'auto', which removed real peaks, e.g. a main peak
-                # whose inflection width could not be measured.)
-                rej_param <- detect_rej_param(wd = input$rej_wd, pa = input$rej_pa, sn = input$rej_sn, ht = input$rej_ht)
-
-
-
                 params <- list(
                     chrom = source_data,
                     vars = c(names(source_data)[1], names(source_data)[2]),
-                    sens = c(input$sens_fd, input$sens_sd, if (!isTRUE(input$use_manual_amp_thres) && "zscore" %in% input$amp_thres_method) input$sens_amp else 3),
-                    amp_thres = amp_thres_param,
-                    ampfrac = ampfrac_param,
-                    det_bunch = input$det_bunch,
-                    der_thres = c(input$der_thres_method1, input$der_thres_method2),
+                    sens = mp$sens,
+                    amp_thres = mp$amp_thres,
+                    ampfrac = mp$ampfrac,
+                    det_bunch = mp$det_bunch,
+                    der_thres = mp$der_thres,
                     apex_pars = c(input$apex_pars_liftoff, input$apex_pars_touchdown), # in %, as chrom_detect() expects
-                    rej = rej_param,
+                    rej = mp$rej,
                     mpts = c(input$mpts_signal, input$mpts_deriv),
                     crosspts = c(input$crosspts_signal, input$crosspts_deriv),
                     fchrom = fast_chrom,
                     trange = range(source_data[, 1]),
                     pnms = NA,
                     asprat = 0.71,
-                    rej_logic = c(input$rej_logic_pre, input$rej_logic_post),
-                    zscore_pars = zscore_pars_param,
+                    rej_logic = mp$rej_logic,
+                    zscore_pars = mp$zscore_pars,
                     plot_corr = TRUE,
                     plotset = "make",
                     sn_win = if (isTRUE(is.finite(input$sn_win) && input$sn_win > 0)) input$sn_win else 5,
-                    blank = if (!is.null(blank_state())) blank_state()$data else NULL
+                    blank = if (!is.null(blank_state())) blank_state()$data else NULL,
+                    npeaks = mp$npeaks  # NA in Manual mode (also part of the key of the filter guide ranges below)
                 )
+                if (target_run) {
+                    params$npeaks_by <- mp$npeaks_by
+                    params$tp_escalate <- mp$tp_escalate
+                    params$pnms <- NULL  # (no peak names: their number would have to equal the target)
+                }
 
                 params$smooth <- smoothing_temp$smooth
                 params$ma_pts <- smoothing_temp$ma_pts
@@ -1055,10 +1239,12 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
 
                 # A long chromatogram takes a while: say so in the progress box
                 n_pts <- nrow(source_data)
-                incProgress(0.3, detail = if (n_pts > 50000) {
+                detail <- if (n_pts > 50000) {
                     sprintf(i18n_r()$t("Detecting peaks in %s data points. This long chromatogram can take a minute or more; please wait."),
                             format(n_pts, big.mark = ","))
-                } else i18n_r()$t("Detecting peaks..."))
+                } else i18n_r()$t("Detecting peaks...")
+                if (target_run) detail <- paste(detail, i18n_r()$t("(up to 2 runs if fewer peaks than the target are found)"))
+                incProgress(0.3, detail = detail)
 
 
                 tryCatch(
@@ -1087,13 +1273,23 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                                 showNotification(sprintf(i18n_r()$t("Peaks removed because their start or end could not be found: %s. Their retention times are listed in the peak detection information."), n_rm),
                                                  type = "warning", duration = 8)
                             }
+                            # Target mode: fewer peaks than the target, or a kept and
+                            # a removed candidate of similar size
+                            if (target_run) {
+                                for (msg in target_run_warnings(all_outputs$results$information,
+                                                                NROW(all_outputs$results$Peak_Extents), params$npeaks,
+                                                                tr = function(x) i18n_r()$t(x))) {
+                                    showNotification(msg, type = "warning", duration = 10)
+                                }
+                            }
                             sync$peak_detection$completed <- TRUE
                             # Guide ranges of the peak filters: kept from a run
                             # without filters, for later runs with the same settings
+                            # (not from a Target run: it keeps only the largest peaks)
                             key <- params[setdiff(names(params), c("rej", "rej_logic"))]
                             last_detect_key(key)
-                            if (all(is.na(rej_param))) unfiltered_ranges(list(key = key, upstream = upstream_state(),
-                                                                              ranges = peak_filter_ranges(all_outputs)))
+                            if (!target_run && all(is.na(mp$rej))) unfiltered_ranges(list(key = key, upstream = upstream_state(),
+                                                                                         ranges = peak_filter_ranges(all_outputs)))
                             all_outputs # Return the entire list of outputs
                         } else {
                             showNotification(i18n_r()$t("Peak detection returned unexpected results structure."), type = "error")
@@ -1812,7 +2008,11 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             # but we re-check here in case the click bypassed the UI
             # state (e.g. via the browser dev console).
             if (!isTRUE(peak_detect_inputs_valid())) {
-                msg <- if (amp_method_missing()) {
+                msg <- if (target_mode() && !target_n_ok()) {
+                    i18n_r()$t("Target number of peaks: enter a whole number from 1 to 20.")
+                } else if (target_mode()) {
+                    i18n_r()$t("Cannot apply peak detection: one or more parameters are out of range.")
+                } else if (amp_method_missing()) {
                     i18n_r()$t("Select at least one amplitude threshold method, or use a manual amplitude threshold.")
                 } else if (isTRUE(input$use_manual_amp_thres) && is.na(suppressWarnings(as.numeric(input$manual_amp_thres)))) {
                     paste0(i18n_r()$t("Manual Amplitude Threshold"), ": ", i18n_r()$t("Enter a value."))
@@ -2205,6 +2405,32 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
         })
 
 
+        # Target mode: the candidate peaks, ranked, and what became of each
+        # (kept, merged into a neighbouring peak, returned to the baseline, ...)
+        output$target_table <- renderDT({
+            cand <- sync$peak_detection$outputs$results$Target_Peaks$candidates
+            req(is.data.frame(cand), nrow(cand) > 0)
+            tr <- function(x) as.character(i18n_r()$t(x))
+            d <- target_candidates_display(cand, tr)
+            hdr <- vapply(colnames(d), function(cn) tr(target_candidate_headers[[cn]]), character(1), USE.NAMES = FALSE)
+            num <- which(colnames(d) %in% names(target_candidate_digits)) - 1
+            dt <- datatable(d, rownames = FALSE, colnames = hdr, selection = "none",
+                            class = "display compact table table-bordered",
+                            options = list(dom = "t", paging = FALSE, ordering = TRUE, language = tablang(),
+                                           columnDefs = list(list(className = "dt-right", targets = num))))
+            # (numbers rounded for display only: the table sorts the values)
+            for (cn in intersect(names(target_candidate_digits), colnames(d))) {
+                dt <- formatRound(dt, cn, digits = target_candidate_digits[[cn]])
+            }
+            st <- intersect(names(target_status_words), as.character(cand$status))
+            if ("status" %in% colnames(d) && length(st)) {
+                dt <- formatStyle(dt, "status", target = "row",
+                                  backgroundColor = styleEqual(vapply(st, function(s) tr(target_status_words[[s]]), character(1), USE.NAMES = FALSE),
+                                                               unname(target_status_colours[st])))
+            }
+            dt
+        })
+
         # Display Amplitude Limit
         output$amplitude_limit_text <- renderPrint({
             outputs <- sync$peak_detection$outputs
@@ -2345,6 +2571,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
         # Switched from `output$X <- reactive({...})` (which becomes
         # renderText and HTML-escapes <strong>) to renderUI with HTML().
         output$der_thres_text <- renderUI({
+          if (target_mode()) return(NULL)  # (Target mode: the mode line only)
           dermet_nms1 <- der1_choices()
           dermet_nms2 <- der2_choices()
           HTML(paste0(
@@ -2360,6 +2587,17 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
           #Output the value for use in UI (include the NAME of the choice in selectInput or other module, rather than the value)
           ampnms <- amp_choices()
 
+            # Target mode: the mode, the target and the ranking measure
+            # instead of the amplitude, derivative and bunching lines
+            if (target_mode()) {
+                n <- input$target_npeaks
+                n <- if (length(n) == 1 && is.finite(n)) n else "-"
+                return(HTML(paste0(
+                  "<strong>", i18n_r()$t("Mode:"), "</strong> ",
+                  sprintf(i18n_r()$t(if (identical(input$target_by, "height")) "target number of peaks (%s, ranked by height)"
+                                     else "target number of peaks (%s, ranked by area)"), n)
+                )))
+            }
             if (isTRUE(input$use_manual_amp_thres)) {
                 HTML(paste0(
                   "<strong>", i18n_r()$t("Amplitude Threshold Method:"), "</strong> ",
@@ -2415,6 +2653,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
               suffix <- substr(s, colon_idx + 1, nchar(s))
               HTML(paste0("<strong>", prefix, "</strong>", suffix))
             }
+            if (target_mode()) return(NULL)
             if (isTRUE(input$use_manual_amp_thres)) {
               bold_prefix(i18n_r()$t("Amplitude Fraction: Not applicable when using manual threshold."))
             } else if (!is.null(input$ampfrac_advanced) && (("quant" %in% input$amp_thres_method) || ("diff" %in% input$amp_thres_method))) {
@@ -2455,6 +2694,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
 
         # Task 13: bold "Detect and mitigate peak bunching:" via renderUI/HTML.
         output$det_bunch_text <- renderUI({
+            if (target_mode()) return(NULL)
             det_bunch_status <- if (isTRUE(input$det_bunch)) i18n_r()$t("Yes") else i18n_r()$t("No")
             HTML(paste0(
               "<strong>", i18n_r()$t("Detect and mitigate peak bunching:"), "</strong> ",

@@ -168,6 +168,41 @@ addnms <- function(x, nms, whichpks = NA) {
 #' filter either); filters that are not named keep these defaults. \code{"wd"} may also be \code{"auto"}: half the minimum inflection
 #' point width estimated by \code{\link{chrom_width}} (the full width, estimated at a different smoothing, removed the narrowest real
 #' peak itself when it came out a point narrower at the detection smoothing).
+#' @param npeaks Target number of peaks (Target Peaks mode, as the Max. Peaks filter of Shimadzu LabSolutions): \code{NA} (default;
+#' the peaks are kept or removed by \code{rej} only) or a whole number from 1 to 100. After the filters of \code{rej}, the \code{npeaks}
+#' largest candidate peaks are kept, ranked by their area (or height, see \code{npeaks_by}) above the straight line between their own
+#' start and end on the smoothed signal (not from the group baseline, so that a bump on the flank of a large peak does not inherit that
+#' peak's tail; a front shoulder whose boundary lies above its neighbour's inflection point keeps a little of that flank, so its area is
+#' somewhat too large). That line runs up to the valley of a fused peak and would cut off much of the area of fused peaks of similar
+#' size (e.g. a critical pair): fused peaks next to one whose own height differs by less than a factor of 2, with a clear valley
+#' between them (at most 0.7 times the lower top), are ranked by their area above the straight line under these peaks together,
+#' divided at the valleys between them, when that is larger (\code{own_area} of
+#' the candidates). Only candidates with a start and an end, a measurable area of their own, at least 5 points and an S/N ratio of
+#' their own height of at least \code{tp_minsn} are ranked (when the noise cannot be estimated: at least 1 % of the tallest own height;
+#' when no candidate reaches the floor, all measurable ones are ranked). An exact tie goes to the earlier peak, so, within the same
+#' detection run, the peaks kept for \code{npeaks} are always among those kept for \code{npeaks + 1} (a larger target can make the
+#' detection be repeated with more permissive settings, see \code{tp_escalate}, whose candidates can differ). The other candidates are removed: a shoulder, fused or round
+#' candidate is merged into the kept peak it shares a boundary with (whose start or end then extends over it) when it is lower and not
+#' wider than that peak and its outer boundary lies lower on the signal, as for the filters; a baseline-resolved one is returned to the
+#' baseline; one that cannot be merged leaves a gap, and its group is split there. The heights, areas and S/N ratios of
+#' \code{Peak_Extents} are then measured as usual (from the group baseline), so their order can differ from the ranking. Count every
+#' compound of the mixture, including the void marker (e.g. uracil) if it should be reported, and start \code{trange} after the solvent
+#' front or injection disturbance. When fewer candidates than \code{npeaks} are found, all of them are kept (see \code{tp_escalate}).
+#' The \code{information} explains the selection (lines starting with "Target peaks:"), and \code{Target_Peaks} in the results holds
+#' the details.
+#' @param npeaks_by The ranking measure of \code{npeaks}: \code{"area"} (default, as in most chromatography data systems; keeps late,
+#' broad and tailing peaks) or \code{"height"}.
+#' @param tp_minsn The S/N floor of the candidates ranked for \code{npeaks}: the S/N ratio (2H/h) of a candidate's own height H above the
+#' straight line between its own start and end, with the noise h of the chromatogram (also when a \code{blank} is given). Defaults to
+#' 3 (detection limit); \code{NA} switches the floor off.
+#' @param tp_escalate A \code{logical} switch (default \code{TRUE}). With \code{npeaks}: when fewer candidates than \code{npeaks}
+#' reach the S/N floor, the detection is repeated once with more permissive settings: without peak bunching and with \code{sens} of
+#' \code{c(max(1, sens[1]/2), min(10, 2*sens[2]), min(10, 2*sens[3]))} (never less sensitive than \code{sens}; level \code{"L2"}),
+#' or, when \code{sens} cannot be made more sensitive, only without peak bunching (level \code{"L1"}; not repeated when
+#' \code{det_bunch} is already \code{FALSE}). The amplitude threshold is not changed. The repeated run is used when it has more
+#' candidates above the S/N floor than the first, else the first; the
+#' \code{information} says so. A run that stops with an error of class \code{"lcqc_detect_error"} counts as no candidates; when both
+#' stop, the last error is given.
 #' @param asprat Aspect ratio of plots (defaults to \code{0.71}).
 #' @param rej_logic A \code{character} vector of length 2 specifying the logic used to combine the filters within each of the two groups of \code{rej} (a peak rejected by either group is removed).
 #' Possible values are \code{"OR"} or \code{"AND"}. Defaults to \code{rep("OR",2)}. A single value may also be provided, in which case the same logic will
@@ -219,6 +254,20 @@ addnms <- function(x, nms, whichpks = NA) {
 #'  \item{Zscore_Limits}{A \code{numeric} vector of starting and ending retention times of peak regions derived from \code{\link{z_optim}}.}
 #'  \item{information}{A \code{character} string containing summary information about the results.}
 #'  \item{call}{The function call.}
+#'  \item{Target_Peaks}{Only with \code{npeaks}: a \code{list} of \code{summary} (\code{npeaks}, \code{npeaks_by}, \code{tp_minsn},
+#'  \code{n_pool}: the number of candidates ranked, \code{n_kept}, \code{gap}: the size of the largest removed candidate over that of
+#'  the smallest kept one, \code{kstar}: the number of clearly larger candidates when that casts doubt on \code{npeaks} (a clear drop
+#'  in size after more candidates than \code{npeaks}, or after fewer while the cut at \code{npeaks} is no clear drop), or the number
+#'  of candidates when all are of similar size (then \code{kstar_level} is \code{TRUE}), \code{lod_relaxed}:
+#'  whether the S/N floor had to be relaxed, \code{level}: the run used, \code{sens} and \code{det_bunch} of that run),
+#'  \code{candidates} (a \code{data.frame} with one row per candidate peak: \code{cand}, \code{rt}, \code{ptype} (before the
+#'  filters), \code{own_area}, \code{own_height} and \code{own_sn} above the straight line between its own start and end (the
+#'  ranking area of fused peaks of similar size: above the line under them together, divided at the valleys; see \code{npeaks}),
+#'  \code{score_pct} (the ranking measure in % of the largest), \code{rank}, \code{status} (\code{"kept"}, \code{"merged"} into the
+#'  peak number \code{merged_into} of \code{Peak_Extents}, \code{"baseline"}, \code{"not_eligible"} with a \code{reason},
+#'  \code{"filtered"} by \code{rej} or as no real peak, or \code{"no_bounds"}), \code{reason} and \code{merged_into}) and
+#'  \code{runs} (a \code{data.frame} of the detection runs: \code{level}, \code{det_bunch}, \code{sens}, \code{n_pool}: the candidates
+#'  above the S/N floor (0 when the floor had to be relaxed), \code{n_ranked}: the candidates ranked, \code{n_kept} and \code{error}).}
 #' }
 #' When no peak can be detected in the (selected range of the) data, e.g. because the signal is constant, or the filters
 #' removed every peak, the function stops with a plain-language message in an error condition of class
@@ -250,16 +299,30 @@ addnms <- function(x, nms, whichpks = NA) {
 #' resgc2 <- chrom_detect(lcqc::exgc1, vars = c("Time","Signal"),
 #' bline_method = "als", det_bunch = FALSE)
 #'
+#' #Target number of peaks: keep the 3 largest peaks (by area)
+#' res3 <- chrom_detect(lcqc::exlc1, npeaks = 3)
+#' res3$results$Target_Peaks$candidates
+#'
 #' @importFrom data.table fread
 chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom[,vars[1]]), det_bunch = TRUE, pnms = NA,
                          bline_method = "none", bline_pars = "default", smooth = rep("tri",2), mpts = c(3,3), crosspts = c(2,2),
                          ma_pts = c("auto",7), ma_passes = c("auto",1), sens = c(2,1,3), amp_thres = "zscore", ampfrac = 0.05,
                          der_thres = c("ncore", "iqr"), apex_pars = c(0,0.1), rej = c(wd = NA, pa = NA, sn = NA, ht = NA),
                          asprat = 0.71, rej_logic = rep("OR",2), zscore_pars = "default", plot_corr = FALSE, plotset = "make",
-                         fchrom = NA, rm_neg = TRUE, blank = NULL, sn_win = 5) {
+                         fchrom = NA, rm_neg = TRUE, blank = NULL, sn_win = 5, npeaks = NA, npeaks_by = c("area", "height"),
+                         tp_minsn = 3, tp_escalate = TRUE) {
 
   #Generate function call
   cl_rec <- match.call()
+
+  #Target number of peaks: check the arguments; with escalation, the detection is run (and repeated if needed) by .tp_escalate
+  #(with the evaluated arguments the user gave, before any of them is changed below)
+  .tp_check_args(npeaks, tp_minsn, tp_escalate, pnms)
+  npeaks_by <- match.arg(npeaks_by)
+  if(!is.na(npeaks) && isTRUE(tp_escalate)) {
+    args <- mget(names(as.list(cl_rec))[-1], envir = environment())
+    return(.tp_escalate(args, cl_rec))
+  }
 
   #Load data
   if(!is.object(chrom) & is.character(chrom)) {
@@ -659,12 +722,26 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
                          sig_thres = amplim, fd_thres = TFD, sd_thres = TSD, max_w = if(any(c(ma_pts, ma_passes) %in% "auto")) autowd[3] else NA, liftoff = apex_pars[1],
                          touchdown = apex_pars[2], min_ht = ht_rej, w_rej = w_rej, pa_rej = pa_rej, sn_rej = sn_rej, rej_logic = rej_logic,
                          bnch = det_bunch, fchrom = fchrom, refine_infs = TRUE, noise_sig = sig, fd_noise = fd_noise, ht_sig = csig,
-                         blank = blank, sn_win = sn_win)
+                         blank = blank, sn_win = sn_win, npeaks = npeaks, npeaks_by = npeaks_by, tp_minsn = tp_minsn)
 
   #Information about the peak detection
   information <- paste0(information, peak_idres[["information"]])
+  tp_res <- peak_idres[["target"]]
   peak_idres <- peak_idres[["results"]]
-  if(!all(is.na(pnms))) peak_idres <- cbind.data.frame(Compound = pnms, peak_idres)
+  if(!all(is.na(pnms))) {
+    #(with a target number of peaks, fewer peaks than names can be kept: the names are then not added)
+    if(!is.na(npeaks) && length(pnms) != nrow(peak_idres)) {
+      warning("Target peaks: ", length(pnms), " peak names were given but ", nrow(peak_idres), " peaks were kept, so the names were not added.", call. = FALSE)
+      information <- paste0(information, .tp_names_info(length(pnms), nrow(peak_idres)))
+    } else peak_idres <- cbind.data.frame(Compound = pnms, peak_idres)
+  }
+  if(!is.null(tp_res)) {
+    tp_res[["summary"]] <- c(tp_res[["summary"]], list(level = "L0", sens = sens, det_bunch = det_bunch))
+    tp_res[["runs"]] <- data.frame(level = "L0", det_bunch = isTRUE(det_bunch), sens = paste(.info_num(sens), collapse = ", "),
+                                   n_pool = if(isTRUE(tp_res[["summary"]][["lod_relaxed"]])) 0L else as.integer(tp_res[["summary"]][["n_pool"]]),
+                                   n_ranked = as.integer(tp_res[["summary"]][["n_pool"]]), n_kept = as.integer(nrow(peak_idres)),
+                                   error = NA_character_, stringsAsFactors = FALSE)
+  }
 
   #Add peak IDs to the main data, subset the columns to keep: RT, Signal, Smoothed Signal, Peak IDs, and append data to results list
   peak_idseq <- valley_idseq <- rep(0, nrow(data))
@@ -693,6 +770,7 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
                     Peaks = peak_list, Peak_Extents = peak_idres, Amplitude_Limit = amplim,
                     Derivative_Limits = list(FD = c(TS_FD = max(TFD), TI_FD = min(TFD)), SD = c(TS_SD = max(TSD), TI_SD = min(TSD))),
                     Zscore_Limits = rtime[sort(unlist(zrle_df))], information = information, call = cl_rec)
+  if(!is.null(tp_res)) res_total[["Target_Peaks"]] <- tp_res
 
   #Determine plotting variables
   plot_vars <- if(plot_corr) c(vars[1], paste0(colnames(peak_resdf)[2], "_", bline_method)) else vars

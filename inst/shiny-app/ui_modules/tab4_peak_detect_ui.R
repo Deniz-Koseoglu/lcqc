@@ -17,104 +17,131 @@ peak_detect_ui <- function(id, config,i18n) {
           value="tab4_panel_basic",
           title=i18n$t("Basic"),
           br(),
+          # Detection mode: Manual (the settings below) or a target number of
+          # peaks (the detection settings are set automatically and the largest
+          # peaks are kept)
           div(
-            id = ns("amp_thres_selection_div"),
-            uiOutput(ns("use_manual_amp_thres_ui"))
-          ),
-          conditionalPanel(
-            condition = "!input['peak_detect-use_manual_amp_thres']",
-            div(
-              id = ns("amp_thres_method_div"),
-              uiOutput(ns("amp_thres_method_ui"))
-            )
-          ),
-          conditionalPanel(
-            condition = "input['peak_detect-use_manual_amp_thres']",
-            div(
-              id = ns("manual_amp_thres_div"),
-              # Range check: 0 to maximum signal intensity in the
-              # loaded chromatogram. The upper bound is reactive
-              # (resolved server-side from sync$infile$chromatogram).
-              # Badge turns green when value is in range, red when
-              # out of range. When no chromatogram is loaded the
-              # bound is NA — register_range_check treats that as
-              # "no constraint to check" and the badge shows a
-              # placeholder.
-              uiOutput(ns("manual_amp_thres_ui"))
-            )
-          ),
-          div(
-            id = ns("ampfrac_advanced_div"),
-            conditionalPanel(
-              # (the method list is empty or not rendered yet at times: '|| []')
-              condition = "(input['peak_detect-amp_thres_method'] || []).includes('quant') || (input['peak_detect-amp_thres_method'] || []).includes('diff')",
-              # Task 11: label no longer carries "(0.001-50%)" — the
-              # range badge to its right shows it instead. Range check is
-              # live: badge turns red and Apply is disabled if user
-              # enters a value outside 0.001-50.
-              uiOutput(ns("ampfrac_advanced_ui"))
-            )
+            id = ns("pdet_mode_div"),
+            uiOutput(ns("pdet_mode_ui"))
           ),
           hr(style = "border-top:1px solid #000000;"),
-          div(
-            id = ns("det_bunch_div"),
-            uiOutput(ns("det_bunch_ui"))
-          ),
-          div(
-            id = ns("der_thres_method1_div"),
-            uiOutput(ns("der_thres_method1_ui"))
-          ),
-          div(
-            id = ns("der_thres_method2_div"),
-            uiOutput(ns("der_thres_method2_ui"))
-          ),
-
-          hr(style = "border-top:1px solid #000000;"),
-          div(
-            id = ns("peak_rejection_filters_div"),
-            # Title row with Reset button aligned right
+          conditionalPanel(
+            condition = "input['peak_detect-pdet_mode'] == 'target'",
             div(
-              style = "display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;",
-              h4(i18n$t("Peak Rejection Filters"), style = "margin: 0;"),
-              actionButton(ns("reset_peak_filters"), i18n$t("Reset Filters"), icon = icon("refresh"), style = "white-space: nowrap;")
+              id = ns("target_npeaks_div"),
+              uiOutput(ns("target_npeaks_ui"))
             ),
-            fluidRow(
-              column(
-                6,
-                # Task 17: range bounds reactive on peak table S/N column.
-                # NA until peak detection has run at least once. Server
-                # registers register_range_check with min/max sourced
-                # from sync$peak_detection$outputs$results$Peak_Extents.
-                uiOutput(ns("rej_sn_ui"))
-              ),
-              column(
-                6,
-                # Task 17: range bounds reactive on peak table pk_ht col
-                # (the heights the Minimum Height filter uses).
-                uiOutput(ns("rej_ht_ui"))
-              ),
-              column(
-                6,
-                # Task 17: range bounds reactive on peak table inf_wd col.
-                uiOutput(ns("rej_wd_ui"))
-              ),
-              column(
-                6,
-                # Task 17: range bounds reactive on peak table top_pa col.
-                uiOutput(ns("rej_pa_ui"))
-              )
-            )
+            div(
+              id = ns("target_by_div"),
+              uiOutput(ns("target_by_ui"))
+            ),
+            p(style = "font-size: 12px; color: #666;",
+              i18n$t("Count every compound of the test mixture, including the void marker if it should be reported.")),
+            hr(style = "border-top:1px solid #000000;")
           ),
-          div(
-            id = ns("peak_rejection_logic_div"),
-            fluidRow(
-              column(
-                6,
-                uiOutput(ns("rej_logic_pre_ui"))
+          # The settings of the Manual mode: hidden (but kept) in Target mode;
+          # shown while the mode input is not rendered yet
+          conditionalPanel(
+            condition = "input['peak_detect-pdet_mode'] != 'target'",
+            div(
+              id = ns("amp_thres_selection_div"),
+              uiOutput(ns("use_manual_amp_thres_ui"))
+            ),
+            conditionalPanel(
+              condition = "!input['peak_detect-use_manual_amp_thres']",
+              div(
+                id = ns("amp_thres_method_div"),
+                uiOutput(ns("amp_thres_method_ui"))
+              )
+            ),
+            conditionalPanel(
+              condition = "input['peak_detect-use_manual_amp_thres']",
+              div(
+                id = ns("manual_amp_thres_div"),
+                # Range check: 0 to maximum signal intensity in the
+                # loaded chromatogram. The upper bound is reactive
+                # (resolved server-side from sync$infile$chromatogram).
+                # Badge turns green when value is in range, red when
+                # out of range. When no chromatogram is loaded the
+                # bound is NA — register_range_check treats that as
+                # "no constraint to check" and the badge shows a
+                # placeholder.
+                uiOutput(ns("manual_amp_thres_ui"))
+              )
+            ),
+            div(
+              id = ns("ampfrac_advanced_div"),
+              conditionalPanel(
+                # (the method list is empty or not rendered yet at times: '|| []')
+                condition = "(input['peak_detect-amp_thres_method'] || []).includes('quant') || (input['peak_detect-amp_thres_method'] || []).includes('diff')",
+                # Task 11: label no longer carries "(0.001-50%)" — the
+                # range badge to its right shows it instead. Range check is
+                # live: badge turns red and Apply is disabled if user
+                # enters a value outside 0.001-50.
+                uiOutput(ns("ampfrac_advanced_ui"))
+              )
+            ),
+            hr(style = "border-top:1px solid #000000;"),
+            div(
+              id = ns("det_bunch_div"),
+              uiOutput(ns("det_bunch_ui"))
+            ),
+            div(
+              id = ns("der_thres_method1_div"),
+              uiOutput(ns("der_thres_method1_ui"))
+            ),
+            div(
+              id = ns("der_thres_method2_div"),
+              uiOutput(ns("der_thres_method2_ui"))
+            ),
+
+            hr(style = "border-top:1px solid #000000;"),
+            div(
+              id = ns("peak_rejection_filters_div"),
+              # Title row with Reset button aligned right
+              div(
+                style = "display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;",
+                h4(i18n$t("Peak Rejection Filters"), style = "margin: 0;"),
+                actionButton(ns("reset_peak_filters"), i18n$t("Reset Filters"), icon = icon("refresh"), style = "white-space: nowrap;")
               ),
-              column(
-                6,
-                uiOutput(ns("rej_logic_post_ui"))
+              fluidRow(
+                column(
+                  6,
+                  # Task 17: range bounds reactive on peak table S/N column.
+                  # NA until peak detection has run at least once. Server
+                  # registers register_range_check with min/max sourced
+                  # from sync$peak_detection$outputs$results$Peak_Extents.
+                  uiOutput(ns("rej_sn_ui"))
+                ),
+                column(
+                  6,
+                  # Task 17: range bounds reactive on peak table pk_ht col
+                  # (the heights the Minimum Height filter uses).
+                  uiOutput(ns("rej_ht_ui"))
+                ),
+                column(
+                  6,
+                  # Task 17: range bounds reactive on peak table inf_wd col.
+                  uiOutput(ns("rej_wd_ui"))
+                ),
+                column(
+                  6,
+                  # Task 17: range bounds reactive on peak table top_pa col.
+                  uiOutput(ns("rej_pa_ui"))
+                )
+              )
+            ),
+            div(
+              id = ns("peak_rejection_logic_div"),
+              fluidRow(
+                column(
+                  6,
+                  uiOutput(ns("rej_logic_pre_ui"))
+                ),
+                column(
+                  6,
+                  uiOutput(ns("rej_logic_post_ui"))
+                )
               )
             )
           ),
@@ -180,35 +207,45 @@ peak_detect_ui <- function(id, config,i18n) {
             column(width = 12, htmlOutput(ns("der_thres_text")))
           ),
           hr(style = "border-top:1px solid #000000;"),
-          div(
-            id = ns("sensitivity_parameters_div"),
-            fluidRow(
-              column(12, h4(i18n$t("Sensitivity Parameters"))),
-              column(6, uiOutput(ns("sens_fd_ui"))),
-              column(6, uiOutput(ns("sens_sd_ui")))
-            ),
-            fluidRow(
-              column(
-                12,
-                conditionalPanel(
-                  condition = "(input['peak_detect-amp_thres_method'] || []).includes('zscore')",
-                  uiOutput(ns("sens_amp_ui"))
+          # Sensitivity and z-score settings of the Manual mode (set
+          # automatically in Target mode)
+          conditionalPanel(
+            condition = "input['peak_detect-pdet_mode'] != 'target'",
+            div(
+              id = ns("sensitivity_parameters_div"),
+              fluidRow(
+                column(12, h4(i18n$t("Sensitivity Parameters"))),
+                column(6, uiOutput(ns("sens_fd_ui"))),
+                column(6, uiOutput(ns("sens_sd_ui")))
+              ),
+              fluidRow(
+                column(
+                  12,
+                  conditionalPanel(
+                    condition = "(input['peak_detect-amp_thres_method'] || []).includes('zscore')",
+                    uiOutput(ns("sens_amp_ui"))
+                  )
                 )
+              )
+            ),
+            hr(style = "border-top:1px solid #000000;"),
+            div(
+              id = ns("zscore_parameters_div"),
+              conditionalPanel(
+                condition = "(input['peak_detect-amp_thres_method'] || []).includes('zscore')",
+                h4(i18n$t("Z-score Parameters")),
+                # Task 16l: lag, range 1 to floor(N/5) where N = chromatogram
+                # length. Upper bound is REACTIVE — see server's max_zscore_lag.
+                uiOutput(ns("amp_thres_pars_zscore_lag_ui")),
+                uiOutput(ns("amp_thres_pars_zscore_thres_ui")),
+                uiOutput(ns("amp_thres_pars_zscore_sens_ui"))
               )
             )
           ),
-          hr(style = "border-top:1px solid #000000;"),
-          div(
-            id = ns("zscore_parameters_div"),
-            conditionalPanel(
-              condition = "(input['peak_detect-amp_thres_method'] || []).includes('zscore')",
-              h4(i18n$t("Z-score Parameters")),
-              # Task 16l: lag, range 1 to floor(N/5) where N = chromatogram
-              # length. Upper bound is REACTIVE — see server's max_zscore_lag.
-              uiOutput(ns("amp_thres_pars_zscore_lag_ui")),
-              uiOutput(ns("amp_thres_pars_zscore_thres_ui")),
-              uiOutput(ns("amp_thres_pars_zscore_sens_ui"))
-            )
+          conditionalPanel(
+            condition = "input['peak_detect-pdet_mode'] == 'target'",
+            p(style = "font-size: 12px; color: #666;",
+              i18n$t("In Target mode the detection sensitivity is set automatically (defaults, repeated with higher sensitivity if fewer peaks than the target are found)."))
           ),
 
           div(
@@ -315,7 +352,12 @@ peak_detect_ui <- function(id, config,i18n) {
               i18n$t("Output data will appear here"),
               i18n$t("Click \"Apply Peak Detection\" to generate output."))),
           conditionalPanel(condition = "output.tab4_ready", ns = ns,
-            htmlOutput(ns("peak_info_text")))
+            htmlOutput(ns("peak_info_text")),
+            # Target mode: the candidate peaks and what became of each
+            conditionalPanel(condition = "output.tab4_target", ns = ns,
+              hr(),
+              h4(i18n$t("Target Number of Peaks: Candidate Peaks")),
+              DTOutput(ns("target_table"))))
         ),
         tabPanel(i18n$t("Detection Thresholds"),
           conditionalPanel(condition = "!output.tab4_ready", ns = ns,
