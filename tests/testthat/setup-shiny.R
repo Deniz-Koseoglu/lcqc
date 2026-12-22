@@ -234,7 +234,7 @@ ui_module_files <- c(
 
 # Utility files
 utility_files <- c(
-  "utils/helper.R",
+  "utils/helper.R", "utils/session_state.R",
   "utils/info_translator.R",
   "utils/data_loading.R",
   "utils/range_badges.R",
@@ -306,7 +306,7 @@ load_module_dependencies <- function(env) {
 
   # Source utility files first (they define functions used by server modules)
   utility_files_to_source <- c(
-    "utils/helper.R",
+    "utils/helper.R", "utils/session_state.R",
     "utils/info_translator.R",
     "utils/data_loading.R",
     "utils/range_badges.R",

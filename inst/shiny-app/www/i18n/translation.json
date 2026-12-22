@@ -8330,6 +8330,136 @@
       "en": "E (USP)",
       "ru": "E (USP)",
       "tr": "E (USP)"
+    },
+    {
+      "en": "Save/load",
+      "ru": "Сохранить/загрузить",
+      "tr": "Kaydet/yükle"
+    },
+    {
+      "en": "Choose a method (*.json) or analysis (*.lcqc) file",
+      "ru": "Выберите файл метода (*.json) или анализа (*.lcqc)",
+      "tr": "Bir yöntem (*.json) veya analiz (*.lcqc) dosyası seçin"
+    },
+    {
+      "en": "Complete analysis",
+      "ru": "Весь анализ",
+      "tr": "Analizin tamamı"
+    },
+    {
+      "en": "Saved",
+      "ru": "Сохранено",
+      "tr": "Kaydedildi"
+    },
+    {
+      "en": "Chromatogram file",
+      "ru": "Файл хроматограммы",
+      "tr": "Kromatogram dosyası"
+    },
+    {
+      "en": "Open the complete analysis (replaces the analysis open now)",
+      "ru": "Открыть весь анализ (заменяет открытый сейчас анализ)",
+      "tr": "Analizin tamamını aç (şu an açık olan analizin yerini alır)"
+    },
+    {
+      "en": "Load only its settings, for the modules selected below",
+      "ru": "Загрузить только его настройки для модулей, выбранных ниже",
+      "tr": "Yalnızca ayarlarını, aşağıda seçilen modüller için yükle"
+    },
+    {
+      "en": "Open analysis",
+      "ru": "Открыть анализ",
+      "tr": "Analizi aç"
+    },
+    {
+      "en": "Everything is saved: the chromatogram file(s), every setting and the results of every step. Opening the file later restores the app exactly as it is now, without the original files.",
+      "ru": "Сохраняется всё: файл(ы) хроматограммы, все настройки и результаты всех шагов. Открытие файла позже восстанавливает приложение точно в нынешнем виде, без исходных файлов.",
+      "tr": "Her şey kaydedilir: kromatogram dosya(lar)ı, tüm ayarlar ve tüm adımların sonuçları. Dosya daha sonra açıldığında uygulama, özgün dosyalara gerek olmadan, tam olarak şimdiki hâliyle geri yüklenir."
+    },
+    {
+      "en": "Only the settings are saved, to apply them to other chromatograms. Choose the modules when importing.",
+      "ru": "Сохраняются только настройки, чтобы применить их к другим хроматограммам. Модули выбираются при импорте.",
+      "tr": "Yalnızca ayarlar kaydedilir; başka kromatogramlara uygulamak için. Modüller içe aktarırken seçilir."
+    },
+    {
+      "en": "Analysis saved as ",
+      "ru": "Анализ сохранён как ",
+      "tr": "Analiz şu adla kaydedildi: "
+    },
+    {
+      "en": "Opening the analysis",
+      "ru": "Открытие анализа",
+      "tr": "Analiz açılıyor"
+    },
+    {
+      "en": "The chromatogram, the settings and the results are being restored...",
+      "ru": "Восстанавливаются хроматограмма, настройки и результаты...",
+      "tr": "Kromatogram, ayarlar ve sonuçlar geri yükleniyor..."
+    },
+    {
+      "en": "Failed to open the analysis:",
+      "ru": "Не удалось открыть анализ:",
+      "tr": "Analiz açılamadı:"
+    },
+    {
+      "en": "This is not an LCQC analysis file.",
+      "ru": "Это не файл анализа LCQC.",
+      "tr": "Bu bir LCQC analiz dosyası değil."
+    },
+    {
+      "en": "The analysis file is damaged (its checksum does not match).",
+      "ru": "Файл анализа повреждён (контрольная сумма не совпадает).",
+      "tr": "Analiz dosyası bozuk (sağlama toplamı uyuşmuyor)."
+    },
+    {
+      "en": "This analysis was saved by a later version of LCQC. Update LCQC to open it.",
+      "ru": "Этот анализ сохранён более новой версией LCQC. Обновите LCQC, чтобы открыть его.",
+      "tr": "Bu analiz LCQC'nin daha yeni bir sürümüyle kaydedilmiş. Açmak için LCQC'yi güncelleyin."
+    },
+    {
+      "en": "The analysis file holds no analysis.",
+      "ru": "Файл анализа не содержит анализа.",
+      "tr": "Analiz dosyası bir analiz içermiyor."
+    },
+    {
+      "en": "The analysis was opened as it was saved.",
+      "ru": "Анализ открыт в том виде, в каком был сохранён.",
+      "tr": "Analiz kaydedildiği hâliyle açıldı."
+    },
+    {
+      "en": "The chromatogram was read differently from when the analysis was saved (another LCQC version?), so the results of the steps were not restored. The chromatogram and all settings were: run the steps again.",
+      "ru": "Хроматограмма прочитана иначе, чем при сохранении анализа (другая версия LCQC?), поэтому результаты шагов не восстановлены. Хроматограмма и все настройки восстановлены: выполните шаги снова.",
+      "tr": "Kromatogram, analiz kaydedildiğindekinden farklı okundu (başka bir LCQC sürümü?), bu yüzden adımların sonuçları geri yüklenmedi. Kromatogram ve tüm ayarlar geri yüklendi: adımları yeniden çalıştırın."
+    },
+    {
+      "en": "Open",
+      "ru": "Открыть",
+      "tr": "Aç"
+    },
+    {
+      "en": "Open an analysis or import settings",
+      "ru": "Открыть анализ или импортировать настройки",
+      "tr": "Bir analiz aç veya ayarları içe aktar"
+    },
+    {
+      "en": "Save the method or the complete analysis",
+      "ru": "Сохранить метод или весь анализ",
+      "tr": "Yöntemi veya analizin tamamını kaydet"
+    },
+    {
+      "en": "Method: the settings only (*.json)",
+      "ru": "Метод: только настройки (*.json)",
+      "tr": "Yöntem: yalnızca ayarlar (*.json)"
+    },
+    {
+      "en": "Complete analysis: settings, chromatogram data and all results (*.lcqc)",
+      "ru": "Весь анализ: настройки, данные хроматограммы и все результаты (*.lcqc)",
+      "tr": "Analizin tamamı: ayarlar, kromatogram verileri ve tüm sonuçlar (*.lcqc)"
+    },
+    {
+      "en": "Saves the method (settings only) or the complete analysis (chromatogram, settings and results), and opens them again later.",
+      "ru": "Сохраняет метод (только настройки) или весь анализ (хроматограмму, настройки и результаты) и позже открывает их снова.",
+      "tr": "Yöntemi (yalnızca ayarlar) veya analizin tamamını (kromatogram, ayarlar ve sonuçlar) kaydeder ve daha sonra yeniden açar."
     }
   ]
 }

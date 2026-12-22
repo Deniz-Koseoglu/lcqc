@@ -120,6 +120,37 @@
         window.lcqcHasData = !!(msg && msg.has);
       });
 
+      // Opening a saved analysis (utils/session_state.R).
+      // lcqc_restore_ping: answers with input lcqc_restore_pong = the stage once
+      // the page has settled: the updates of the stage applied and the server
+      // idle (no 'shiny-busy') for 400 ms in a row (at most 60 s).
+      Shiny.addCustomMessageHandler('lcqc_restore_ping', function(msg) {
+        var quiet = 0, waited = 0;
+        var timer = setInterval(function() {
+          waited += 100;
+          quiet = document.documentElement.classList.contains('shiny-busy') ? 0 : quiet + 100;
+          if (quiet >= 400 || waited >= 60000) {
+            clearInterval(timer);
+            Shiny.setInputValue('lcqc_restore_pong', msg.stage, {priority: 'event'});
+          }
+        }, 100);
+      });
+      // lcqc_open_restore: the app holds data, so the analysis is opened in a
+      // new session: load the page again with the token the server keeps it under
+      // (not a reload: the data in the page are replaced on purpose).
+      Shiny.addCustomMessageHandler('lcqc_open_restore', function(msg) {
+        window.lcqcHasData = false;
+        window.location.search = '?lcqc_restore=' + encodeURIComponent(msg.token);
+      });
+      // lcqc_restore_done: drop the one-time token from the address bar
+      Shiny.addCustomMessageHandler('lcqc_restore_done', function(_msg) {
+        try {
+          if (window.location.search.indexOf('lcqc_restore=') >= 0) {
+            window.history.replaceState(null, '', window.location.pathname);
+          }
+        } catch (e) {}
+      });
+
       // Tooltip resync handler
       Shiny.addCustomMessageHandler('lcqc_resync_tooltips', function(_msg) {
         setTimeout(syncAll, 0);

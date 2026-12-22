@@ -435,7 +435,7 @@ detect_app_env <- function(files) {
   for (p in c("shiny", "shinyjs", "jsonlite", "shinyhelper")) skip_if_not_installed(p)
   suppressPackageStartupMessages({ library(shiny); library(shinyhelper) })
   e <- new.env(parent = globalenv())
-  for (f in c("utils/tag_utils.R", "utils/messages.R", "utils/helper.R", "utils/input_help.R", "utils/range_badges.R",
+  for (f in c("utils/tag_utils.R", "utils/messages.R", "utils/helper.R", "utils/session_state.R", "utils/input_help.R", "utils/range_badges.R",
               "utils/help_buttons.R", "utils/lcqc_adapter.R", "utils/info_translator.R", files)) {
     code <- readLines(file.path(shiny_app_dir, f), warn = FALSE, encoding = "UTF-8")
     suppressPackageStartupMessages(eval(parse(text = code[!grepl("^\\s*source\\(", code)], encoding = "UTF-8"), envir = e))

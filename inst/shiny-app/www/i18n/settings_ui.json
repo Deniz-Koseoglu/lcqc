@@ -134,6 +134,31 @@
       "en": "Reporting",
       "ru": "Отчетность",
       "tr": "Raporlama"
+    },
+    {
+      "en": "Open",
+      "ru": "Открыть",
+      "tr": "Aç"
+    },
+    {
+      "en": "Open an analysis or import settings",
+      "ru": "Открыть анализ или импортировать настройки",
+      "tr": "Bir analiz aç veya ayarları içe aktar"
+    },
+    {
+      "en": "Save the method or the complete analysis",
+      "ru": "Сохранить метод или весь анализ",
+      "tr": "Yöntemi veya analizin tamamını kaydet"
+    },
+    {
+      "en": "Method: the settings only (*.json)",
+      "ru": "Метод: только настройки (*.json)",
+      "tr": "Yöntem: yalnızca ayarlar (*.json)"
+    },
+    {
+      "en": "Complete analysis: settings, chromatogram data and all results (*.lcqc)",
+      "ru": "Весь анализ: настройки, данные хроматограммы и все результаты (*.lcqc)",
+      "tr": "Analizin tamamı: ayarlar, kromatogram verileri ve tüm sonuçlar (*.lcqc)"
     }
   ]
 }

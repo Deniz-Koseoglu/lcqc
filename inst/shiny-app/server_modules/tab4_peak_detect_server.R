@@ -812,7 +812,10 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
         # Reactive value to trigger peak detection
         peak_detect_trigger <- reactiveVal(0)
 
-        peak_detection_outputs <- eventReactive(peak_detect_trigger(), {
+        # (a saved analysis that is opened puts its result back: utils/session_state.R)
+        peak_detect_rst <- lcqc_event_restore("peak_detect.outputs", function() peak_detect_trigger())
+        peak_detection_outputs <- eventReactive(peak_detect_rst$event(), {
+            if (peak_detect_rst$hit()) return(peak_detect_rst$value())
             # Ensure trigger is not 0 on initial load if no data
             if (peak_detect_trigger() == 0 && is.null(sync$infile$chromatogram)) {
                 return(NULL)
@@ -1039,6 +1042,9 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
 
         # Reactive value to store excluded peak indices (by peak ID)
         excluded_peaks <- reactiveVal(integer(0))
+        peak_detect_rst$register(peak_detection_outputs)
+        lcqc_state_vals("peak_detect.state", list(excluded_peaks = excluded_peaks, unfiltered_ranges = unfiltered_ranges,
+                                                  last_detect_key = last_detect_key))
 
         # Reset excluded peaks when new peak detection is run
         observeEvent(peak_detect_trigger(), {

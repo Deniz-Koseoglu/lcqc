@@ -343,7 +343,10 @@ smoothing_server <- function(id, sync, config, i18n) {
       stage
     }
 
-    smoothed_data <- eventReactive(input$apply_smoothing, {
+    # (a saved analysis that is opened puts its result back: utils/session_state.R)
+    smoothing_rst <- lcqc_event_restore("smoothing.data", function() input$apply_smoothing)
+    smoothed_data <- eventReactive(smoothing_rst$event(), {
+      if (smoothing_rst$hit()) return(smoothing_rst$value())
       # Task 7: block calculation when any active-mode range check fails.
       # 'None' smoothing skips the numeric inputs entirely so we don't
       # gate it. For all other methods, abort with a notification if any
@@ -417,6 +420,7 @@ smoothing_server <- function(id, sync, config, i18n) {
     observe({
       smoothed_data()
     })
+    smoothing_rst$register(smoothed_data)
 
     output$smoothing_plot <- renderPlotly({
       req(smoothed_data())

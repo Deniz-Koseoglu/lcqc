@@ -1239,8 +1239,9 @@ infile_read_server <- function(id, sync, config, i18n) {
     # shim_src() records the newest source ("upload" or "example").
     shim_src <- reactiveVal("upload")
     observeEvent(input$file1, shim_src("upload"))
+    # ("restored": the file of an analysis that was opened, utils/session_state.R)
     current_shim_file <- reactive({
-      if (identical(shim_src(), "example")) example_shim_file() else input$file1
+      if (shim_src() %in% c("example", "restored")) example_shim_file() else input$file1
     })
 
     # Load Example button handler: copies the chosen bundled example
@@ -1254,8 +1255,24 @@ infile_read_server <- function(id, sync, config, i18n) {
     csv_src <- reactiveVal("upload")
     observeEvent(input$csvFile, csv_src("upload"))
     current_csv_file <- reactive({
-      if (identical(csv_src(), "example")) example_csv_file() else input$csvFile
+      if (csv_src() %in% c("example", "restored")) example_csv_file() else input$csvFile
     })
+
+    # The files of a saved analysis (utils/session_state.R): saved with their
+    # bytes; opening the analysis gives them to this tab as a new file each.
+    lcqc_state_register("infile.files",
+      get = function() isolate(list(shim = lcqc_file_entry(current_shim_file(), shim_src()),
+                                    csv = lcqc_file_entry(current_csv_file(), csv_src()))),
+      set = function(st) {
+        if (!is.null(st$shim)) {
+          example_shim_file(lcqc_file_staged(st$shim))
+          shim_src(if (identical(st$shim$src, "example")) "example" else "restored")
+        }
+        if (!is.null(st$csv)) {
+          example_csv_file(lcqc_file_staged(st$csv))
+          csv_src(if (identical(st$csv$src, "example")) "example" else "restored")
+        }
+      })
 
     # Name shown in the status bar: the file name, marked when it is an example.
     status_file_name <- function(inFile, src) {

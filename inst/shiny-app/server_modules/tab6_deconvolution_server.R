@@ -189,7 +189,7 @@ deconvolution_server <- function(id, sync, config, i18n) {
       observeEvent(input$deconvolution_modres, .fill_decon_peaks(), ignoreInit = TRUE)
       # Every new peak detection result refills the box (low priority: after
       # Peak Detection has reset its excluded peaks for the new result)
-      observeEvent(sync$peak_detection$outputs, .fill_decon_peaks(), ignoreNULL = FALSE, ignoreInit = TRUE, priority = -1)
+      observeEvent(sync$peak_detection$outputs, if (!lcqc_restoring()) .fill_decon_peaks(), ignoreNULL = FALSE, ignoreInit = TRUE, priority = -1)
 
       observeEvent(input$deconvolution_peaks_all_btn, {
         req(decon_pe())
@@ -605,6 +605,7 @@ deconvolution_server <- function(id, sync, config, i18n) {
       # loaded): the deconvolution of the earlier peaks no longer applies.
       # The outputs below are drawn from sync$deconvolution$outputs.
       observeEvent(sync$peak_detection$outputs, {
+        if (lcqc_restoring()) return()  # an analysis being opened brings its own results
         sync$deconvolution$outputs <- NULL
         sync$deconvolution$completed <- FALSE
       }, ignoreNULL = FALSE, ignoreInit = TRUE)
@@ -616,6 +617,7 @@ deconvolution_server <- function(id, sync, config, i18n) {
         new_set <- sort(unique(as.integer(sync$peak_detection$excluded_peaks)))
         if (identical(new_set, .last_excl_set)) return()
         .last_excl_set <<- new_set
+        if (lcqc_restoring()) return()  # an analysis being opened brings its own results
         sync$deconvolution$outputs <- NULL
         sync$deconvolution$completed <- FALSE
         .fill_decon_peaks()

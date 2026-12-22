@@ -134,7 +134,7 @@ fix3_module_env <- function(module_file) {
   suppressWarnings(suppressPackageStartupMessages({ library(shiny); library(shinyjs); library(shinyhelper); library(plotly); library(DT); library(ggplot2) }))
   dir <- fix3_app_dir()
   e <- new.env(parent = globalenv())
-  for (f in c("utils/tag_utils.R", "utils/messages.R", "utils/helper.R", "utils/input_help.R", "utils/range_badges.R",
+  for (f in c("utils/tag_utils.R", "utils/messages.R", "utils/helper.R", "utils/session_state.R", "utils/input_help.R", "utils/range_badges.R",
               "utils/help_buttons.R", "utils/empty_state.R", "utils/info_translator.R", "utils/peak_indices_badge.R",
               "utils/peak_picker_modal.R", "utils/lcqc_adapter.R", "utils/decon_time.R", module_file)) {
     p <- file.path(dir, f)
@@ -472,7 +472,7 @@ fix4d_module_env <- function(module_file) {
   suppressWarnings(suppressPackageStartupMessages({ library(shiny); library(shinyjs); library(shinyhelper); library(plotly); library(DT); library(ggplot2) }))
   dir <- fix4d_app_dir()
   e <- new.env(parent = globalenv())
-  for (f in c("utils/tag_utils.R", "utils/messages.R", "utils/helper.R", "utils/input_help.R", "utils/range_badges.R",
+  for (f in c("utils/tag_utils.R", "utils/messages.R", "utils/helper.R", "utils/session_state.R", "utils/input_help.R", "utils/range_badges.R",
               "utils/help_buttons.R", "utils/empty_state.R", "utils/info_translator.R", "utils/peak_indices_badge.R",
               "utils/peak_picker_modal.R", "utils/lcqc_adapter.R", "utils/decon_time.R", module_file)) {
     p <- file.path(dir, f)

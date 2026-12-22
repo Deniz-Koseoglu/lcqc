@@ -1134,6 +1134,11 @@
       "en": "USP — USP plate count. N = 16 × (tR / Wtan)², using the tangent width Wtan: the distance between the points where the tangents at the inflection points meet the baseline.",
       "ru": "USP — число теоретических тарелок по USP. N = 16 × (tR / Wtan)², где Wtan — ширина по касательным: расстояние между точками, в которых касательные в точках перегиба пересекают базовую линию.",
       "tr": "USP — USP teorik tabaka sayısı. N = 16 × (tR / Wtan)², Wtan teğet genişliği kullanılarak: dönüm noktalarındaki teğetlerin taban çizgisini kestiği noktalar arasındaki uzaklık."
+    },
+    {
+      "en": "Save/load",
+      "ru": "Сохранить/загрузить",
+      "tr": "Kaydet/yükle"
     }
   ]
 }

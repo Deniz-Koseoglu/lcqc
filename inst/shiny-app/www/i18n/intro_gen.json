@@ -64,6 +64,11 @@
       "en": "Use this to select the language of the interface and the .PDF report.",
       "ru": "Используйте это для выбора языка интерфейса и отчета .PDF.",
       "tr": "Arayüz ve .PDF raporu dilini seçmek için bunu kullanın."
+    },
+    {
+      "en": "Saves the method (settings only) or the complete analysis (chromatogram, settings and results), and opens them again later.",
+      "ru": "Сохраняет метод (только настройки) или весь анализ (хроматограмму, настройки и результаты) и позже открывает их снова.",
+      "tr": "Yöntemi (yalnızca ayarlar) veya analizin tamamını (kromatogram, ayarlar ve sonuçlar) kaydeder ve daha sonra yeniden açar."
     }
   ]
 }

@@ -1,0 +1,365 @@
+# inst/shiny-app/utils/session_state.R
+#
+# Complete analyses (*.lcqc files): the whole state of the app, saved so that an
+# analysis can be opened again later exactly as it was left, without the
+# chromatogram files and without running any step again.
+#
+# An analysis file holds
+#   * the chromatogram file(s) themselves (their bytes, name and MD5), so the
+#     analysis is complete on its own and its raw data travel with it;
+#   * the method (the same settings a method file holds), so that the settings
+#     of an analysis can also be loaded alone, module by module;
+#   * the value of every input of the app;
+#   * the results of every step (the shared 'sync' values and the results each
+#     tab keeps for itself), registered by the tabs with lcqc_state_register();
+#   * who saved it, when, and with which LCQC and R version.
+# It is an R serialization (readRDS): list(header, payload, md5), where payload
+# is the serialized content and md5 its checksum, checked before it is opened.
+#
+# Opening an analysis replaces the analysis open in the app. When the app
+# already holds data, the page is reloaded first (a new, empty session), so no
+# result of the earlier analysis can survive into the restored one; the file
+# waits on the server under a one-time token until the new session asks for it.
+#
+# The restore runs in stages, each one after the page has settled (the browser
+# has applied the updates of the stage before and the server is idle; see
+# 'lcqc_restore_ping' in www/js/lcqc-core.js):
+#   1. the chromatogram files are given to the Data Import tab (as a new file);
+#   2.-3. every input is set (twice: reading a file and other steps fill some
+#      inputs themselves, so the second pass puts the saved values back);
+#   4. the chromatogram the Data Import tab now passes on is compared with the
+#      saved one; when they are identical, the results of all steps are put
+#      back. Observers that clear results when the data they were made from
+#      change do nothing while this runs (lcqc_restoring());
+#   5. every input is set once more (some were refilled by stage 4), then the
+#      saved tab is shown.
+
+LCQC_ANALYSIS_FORMAT <- "lcqc-analysis"
+LCQC_ANALYSIS_FORMAT_VERSION <- 1L
+
+# Analyses waiting for the reloaded page (token -> path of a copy of the file).
+# Kept in the R process, which outlives the browser session that was reloaded.
+.lcqc_pending_analyses <- new.env(parent = emptyenv())
+
+# ---- registry of the results kept by the tabs ------------------------------
+
+# Registers a piece of state under 'key' (unique in the app, e.g.
+# "peak_detect.excluded"): get() returns it (called with no reactive context
+# needed), set(value) puts it back.
+lcqc_state_register <- function(key, get, set, session = shiny::getDefaultReactiveDomain()) {
+  ud <- session$userData
+  if (is.null(ud$lcqc_state)) ud$lcqc_state <- new.env(parent = emptyenv())
+  assign(key, list(get = get, set = set), envir = ud$lcqc_state)
+  invisible(NULL)
+}
+
+# Registers reactiveVals (a named list of them) under one key.
+lcqc_state_vals <- function(key, vals, session = shiny::getDefaultReactiveDomain()) {
+  lcqc_state_register(key, session = session,
+    get = function() lapply(vals, function(v) shiny::isolate(v())),
+    set = function(st) for (n in intersect(names(st), names(vals))) vals[[n]](st[[n]]))
+}
+
+# Registers a reactiveValues object under one key.
+lcqc_state_rv <- function(key, rv, session = shiny::getDefaultReactiveDomain()) {
+  lcqc_state_register(key, session = session,
+    get = function() shiny::isolate(shiny::reactiveValuesToList(rv, all.names = TRUE)),
+    set = function(st) for (n in names(st)) rv[[n]] <- st[[n]])
+}
+
+# For a result made by an eventReactive (a button click): lets a restored value
+# take the place of a calculation. Use as
+#   er_rst <- lcqc_event_restore("baseline.data", function() input$calculate_baseline)
+#   x <- eventReactive(er_rst$event(), { if (er_rst$hit()) return(er_rst$value()); ...calculation... })
+#   er_rst$register(x)
+# event() is the button's value as before until a value is restored, so the
+# eventReactive behaves exactly as it did; a restore makes it fire once more
+# and return the restored value. A later click calculates again.
+lcqc_event_restore <- function(key, trigger, session = shiny::getDefaultReactiveDomain()) {
+  rst <- shiny::reactiveVal(NULL)
+  n <- 0L
+  list(
+    event = function() {
+      t <- trigger()
+      r <- rst()
+      if (is.null(r)) t else list(t, r$n)
+    },
+    hit = function() {
+      r <- shiny::isolate(rst())
+      !is.null(r) && identical(shiny::isolate(trigger()), r$trigger)
+    },
+    value = function() shiny::isolate(rst())$value,
+    register = function(er) lcqc_state_register(key, session = session,
+      get = function() tryCatch(shiny::isolate(er()), error = function(e) NULL),
+      set = function(v) {
+        n <<- n + 1L
+        rst(list(value = v, trigger = shiny::isolate(trigger()), n = n))
+      })
+  )
+}
+
+# TRUE while an analysis is being restored: observers that clear the results
+# of a step when the data it was made from change must then do nothing.
+lcqc_restoring <- function(session = shiny::getDefaultReactiveDomain()) {
+  !is.null(session) && isTRUE(session$userData$lcqc_restoring)
+}
+
+# ---- inputs ------------------------------------------------------------------
+
+# Inputs that are not saved: buttons (click counters), file uploads, the
+# language, the dialogs (settings, export, peak picker) and the inputs that
+# tables and plots report about themselves.
+lcqc_input_saved <- function(id, v) {
+  if (is.null(v) || !is.atomic(v) || is.data.frame(v)) return(FALSE)
+  if (inherits(v, "shinyActionButtonValue")) return(FALSE)
+  !grepl(paste0("^\\.|^selected_language$|^settings-|^export-|^lcqc_|picker|plotly_|",
+                "_rows_(selected|current|all)$|_columns_selected$|_cells?_(clicked|selected|info)$|",
+                "_search(_columns)?$|_state$"), id)
+}
+
+lcqc_input_snapshot <- function(input) {
+  vals <- shiny::isolate(shiny::reactiveValuesToList(input, all.names = TRUE))
+  vals[vapply(names(vals), function(n) lcqc_input_saved(n, vals[[n]]), logical(1))]
+}
+
+# Sets the inputs to the saved values (every standard Shiny input takes
+# 'value'; a value the input already has changes nothing). The main tab is set
+# at the end of the restore, when the tabs are open.
+lcqc_input_restore <- function(session, vals) {
+  for (id in setdiff(names(vals), "main_tabs")) {
+    v <- vals[[id]]
+    if (is.numeric(v) && length(v) == 1 && is.na(v)) v <- NA   # a blank number box
+    session$sendInputMessage(id, list(value = v))
+  }
+}
+
+# The ids whose value differs from the saved one (for the log).
+lcqc_input_mismatches <- function(input, vals) {
+  now <- shiny::isolate(shiny::reactiveValuesToList(input, all.names = TRUE))
+  ids <- setdiff(names(vals), "main_tabs")
+  ids[!vapply(ids, function(id) {
+    a <- now[[id]]; b <- vals[[id]]
+    isTRUE(all.equal(a, b, check.attributes = FALSE)) ||
+      (length(a) == 0 && length(b) == 0) ||
+      (is.null(a) && length(b) == 1 && is.na(b))
+  }, logical(1))]
+}
+
+# ---- the chromatogram files ---------------------------------------------------
+
+# A file of the Data Import tab (a fileInput-shaped list) as kept in an
+# analysis: its name, type, how it was chosen ('src': upload or example), its
+# bytes and their MD5. NULL when there is none or it can no longer be read.
+lcqc_file_entry <- function(f, src) {
+  if (is.null(f) || is.null(f$datapath) || !file.exists(f$datapath)) return(NULL)
+  size <- file.size(f$datapath)
+  list(name = as.character(f$name), type = as.character(f$type %||% ""), src = src,
+       bytes = readBin(f$datapath, what = "raw", n = size),
+       md5 = unname(tools::md5sum(f$datapath)))
+}
+
+# Writes a saved file to a temporary file and returns the fileInput-shaped list
+# the Data Import tab reads.
+lcqc_file_staged <- function(entry) {
+  ext <- tools::file_ext(entry$name)
+  tmp <- tempfile(pattern = "lcqc_analysis_", fileext = if (nzchar(ext)) paste0(".", ext) else "")
+  writeBin(entry$bytes, tmp)
+  list(name = entry$name, size = length(entry$bytes), type = entry$type, datapath = tmp)
+}
+
+# ---- the file ----------------------------------------------------------------
+
+lcqc_md5_raw <- function(x) {
+  tmp <- tempfile()
+  on.exit(unlink(tmp))
+  writeBin(x, tmp)
+  unname(tools::md5sum(tmp))
+}
+
+# The whole state of the app: list(header, content). 'settings' is the method
+# (get_current_settings()).
+lcqc_analysis_snapshot <- function(session, input, sync, settings) {
+  reg <- session$userData$lcqc_state
+  state <- list()
+  if (is.environment(reg)) for (key in sort(ls(reg))) state[[key]] <- reg[[key]]$get()
+  sync_vals <- shiny::isolate(lapply(stats::setNames(nm = names(sync)), function(s) {
+    rv <- sync[[s]]
+    if (shiny::is.reactivevalues(rv)) shiny::reactiveValuesToList(rv, all.names = TRUE) else rv
+  }))
+  files <- state[["infile.files"]]
+  header <- list(
+    format = LCQC_ANALYSIS_FORMAT,
+    format_version = LCQC_ANALYSIS_FORMAT_VERSION,
+    lcqc_version = as.character(utils::packageVersion("lcqc")),
+    r_version = R.version.string,
+    saved_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z"),
+    saved_by = Sys.info()[["user"]],
+    computer = Sys.info()[["nodename"]],
+    files = Filter(Negate(is.null), lapply(files, function(f) if (!is.null(f)) list(name = f$name, md5 = f$md5))),
+    steps_done = names(Filter(isTRUE, lapply(sync_vals, function(s) s$completed)))
+  )
+  list(header = header,
+       content = list(settings = settings, inputs = lcqc_input_snapshot(input),
+                      state = state, sync = sync_vals,
+                      main_tab = shiny::isolate(input$main_tabs)))
+}
+
+lcqc_analysis_write <- function(snapshot, file) {
+  payload <- serialize(snapshot$content, connection = NULL, xdr = TRUE)
+  obj <- list(header = snapshot$header, payload = payload, md5 = lcqc_md5_raw(payload))
+  saveRDS(obj, file, compress = "xz")
+  invisible(file)
+}
+
+# Reads an analysis file: list(header, content). Stops with a message for a
+# file that is not an LCQC analysis, is damaged, or comes from a later format.
+lcqc_analysis_read <- function(file) {
+  obj <- tryCatch(readRDS(file), error = function(e) NULL)
+  if (!is.list(obj) || !identical(obj$header$format, LCQC_ANALYSIS_FORMAT) || !is.raw(obj$payload))
+    stop("This is not an LCQC analysis file.", call. = FALSE)
+  if (!identical(lcqc_md5_raw(obj$payload), obj$md5))
+    stop("The analysis file is damaged (its checksum does not match).", call. = FALSE)
+  if (isTRUE(obj$header$format_version > LCQC_ANALYSIS_FORMAT_VERSION))
+    stop("This analysis was saved by a later version of LCQC. Update LCQC to open it.", call. = FALSE)
+  content <- unserialize(obj$payload)
+  if (!is.list(content) || !is.list(content$state)) stop("The analysis file holds no analysis.", call. = FALSE)
+  list(header = obj$header, content = content)
+}
+
+# TRUE when 'file' is an analysis file (by its content, not its name).
+lcqc_is_analysis_file <- function(file) {
+  obj <- tryCatch(suppressWarnings(readRDS(file)), error = function(e) NULL)
+  is.list(obj) && identical(obj$header$format, LCQC_ANALYSIS_FORMAT)
+}
+
+# ---- restoring -----------------------------------------------------------------
+
+# The server part: saving is done by the settings dialog (lcqc_analysis_snapshot()
+# and lcqc_analysis_write()); this opens analyses. Returns a function
+# open(path, name) that opens the analysis in the file 'path' (the dialog's
+# upload): restored here when the app holds no data yet, otherwise after the
+# page is reloaded.
+lcqc_analysis_server <- function(input, session, sync, i18n) {
+  tr <- function(x) as.character(i18n$t(x))
+  job <- new.env(parent = emptyenv())   # the restore under way: analysis, stage
+
+  ping <- function(stage) {
+    job$stage <- stage
+    session$sendCustomMessage("lcqc_restore_ping", list(stage = stage))
+  }
+
+  finish <- function(ok, msg) {
+    session$userData$lcqc_restoring <- FALSE
+    job$analysis <- NULL
+    job$stage <- NULL
+    shiny::removeModal()
+    session$sendCustomMessage("lcqc_restore_done", list())
+    shinyalert::shinyalert(if (ok) tr("Success!") else tr("Warning"), msg, type = if (ok) "success" else "warning")
+  }
+
+  start <- function(a, name) {
+    job$analysis <- a
+    job$name <- name
+    shiny::showModal(shiny::modalDialog(
+      title = tr("Opening the analysis"),
+      shiny::tags$p(shiny::icon("spinner", class = "fa-spin"), " ",
+                    tr("The chromatogram, the settings and the results are being restored...")),
+      footer = NULL, easyClose = FALSE))
+    st <- a$content$state
+    # 1. the chromatogram files
+    f <- session$userData$lcqc_state[["infile.files"]]
+    if (!is.null(f) && !is.null(st[["infile.files"]])) f$set(st[["infile.files"]])
+    ping(1L)
+  }
+
+  open <- function(path, name) {
+    a <- tryCatch(lcqc_analysis_read(path), error = function(e) e)
+    if (inherits(a, "error")) {
+      shinyalert::shinyalert(tr("Error"), paste(tr("Failed to open the analysis:"), tr(conditionMessage(a))), type = "error")
+      return(invisible(FALSE))
+    }
+    if (isTRUE(shiny::isolate(sync$infile$completed)) || !is.null(shiny::isolate(sync$infile$chromatogram))) {
+      # Data are loaded: reload the page and restore in the new, empty session
+      token <- paste(sample(c(letters, 0:9), 24, replace = TRUE), collapse = "")
+      keep <- tempfile(pattern = "lcqc_pending_", fileext = ".lcqc")
+      file.copy(path, keep, overwrite = TRUE)
+      assign(token, list(path = keep, name = name), envir = .lcqc_pending_analyses)
+      shiny::removeModal()
+      session$sendCustomMessage("lcqc_open_restore", list(token = token))
+    } else {
+      shiny::removeModal()
+      start(a, name)
+    }
+    invisible(TRUE)
+  }
+
+  # A page reloaded to open an analysis (see open())
+  shiny::observeEvent(session$clientData$url_search, once = TRUE, handlerExpr = {
+    q <- shiny::parseQueryString(session$clientData$url_search %||% "")
+    token <- q$lcqc_restore
+    if (is.null(token) || !exists(token, envir = .lcqc_pending_analyses, inherits = FALSE)) return()
+    p <- get(token, envir = .lcqc_pending_analyses)
+    rm(list = token, envir = .lcqc_pending_analyses)
+    a <- tryCatch(lcqc_analysis_read(p$path), error = function(e) e)
+    unlink(p$path)
+    if (inherits(a, "error")) {
+      session$sendCustomMessage("lcqc_restore_done", list())
+      shinyalert::shinyalert(tr("Error"), paste(tr("Failed to open the analysis:"), tr(conditionMessage(a))), type = "error")
+      return()
+    }
+    start(a, p$name)
+  })
+
+  # The page has settled after a stage: run the next one
+  shiny::observeEvent(input$lcqc_restore_pong, {
+    a <- job$analysis
+    if (is.null(a) || !identical(as.integer(input$lcqc_restore_pong), job$stage)) return()
+    cont <- a$content
+    stage <- job$stage
+    if (stage %in% c(1L, 2L)) {
+      # 2.-3. every input
+      lcqc_input_restore(session, cont$inputs)
+      ping(stage + 1L)
+    } else if (stage == 3L) {
+      # 4. the results, when the chromatogram is the one they were made from
+      job$data_ok <- identical(shiny::isolate(sync$infile$chromatogram), cont$sync$infile$chromatogram)
+      if (isTRUE(job$data_ok)) {
+        session$userData$lcqc_restoring <- TRUE
+        reg <- session$userData$lcqc_state
+        for (key in setdiff(names(cont$state), "infile.files")) {
+          if (exists(key, envir = reg, inherits = FALSE)) {
+            tryCatch(reg[[key]]$set(cont$state[[key]]),
+                     error = function(e) message("LCQC: could not restore '", key, "': ", conditionMessage(e)))
+          }
+        }
+        # the shared results (the Data Import tab passes its own on; the
+        # status bar shows the file in use)
+        for (s in setdiff(names(cont$sync), c("infile", "status_bar"))) {
+          rv <- sync[[s]]
+          if (!shiny::is.reactivevalues(rv)) next
+          vals <- cont$sync[[s]]
+          for (f in names(vals)) rv[[f]] <- vals[[f]]
+        }
+      }
+      ping(4L)
+    } else if (stage == 4L) {
+      # 5. the inputs once more (some were refilled by the results)
+      lcqc_input_restore(session, cont$inputs)
+      ping(5L)
+    } else if (stage == 5L) {
+      bad <- lcqc_input_mismatches(input, cont$inputs)
+      if (length(bad)) message("LCQC: inputs not restored exactly: ", paste(bad, collapse = ", "))
+      if (!is.null(cont$main_tab) && isTRUE(job$data_ok)) shiny::updateTabsetPanel(session, "main_tabs", selected = cont$main_tab)
+      sync$settings$name <- tools::file_path_sans_ext(basename(job$name %||% ""))
+      h <- a$header
+      when <- paste0(tr("Saved"), " ", h$saved_at %||% "?", " (LCQC ", h$lcqc_version %||% "?", ")")
+      if (isTRUE(job$data_ok)) {
+        finish(TRUE, paste0(tr("The analysis was opened as it was saved."), " ", when, "."))
+      } else {
+        finish(FALSE, paste0(tr("The chromatogram was read differently from when the analysis was saved (another LCQC version?), so the results of the steps were not restored. The chromatogram and all settings were: run the steps again."), " ", when, "."))
+      }
+    }
+  })
+
+  open
+}

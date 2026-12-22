@@ -763,9 +763,9 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
     output$import_file_ui <- renderUI({
       stored <- stored_import_file()
       tagList(
-        fileInput(ns("import_file"), i18n_r()$t("Choose JSON File"),
+        fileInput(ns("import_file"), i18n_r()$t("Choose a method (*.json) or analysis (*.lcqc) file"),
                   multiple = FALSE,
-                  accept = c("application/json", ".json"),
+                  accept = c("application/json", ".json", ".lcqc"),
                   buttonLabel = i18n_r()$t("Browse"),
                   placeholder = i18n_r()$t("No file selected")),
         # Show previously selected file if available
@@ -777,6 +777,36 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
             tags$strong(stored$name, style = "color: #2e7d32;")
           )
         }
+      )
+    })
+
+    # The chosen file when it is an analysis (*.lcqc): its header (who saved
+    # it, when, which files and steps); NULL for a method file
+    import_analysis <- reactive({
+      f <- if (!is.null(input$import_file)) input$import_file else stored_import_file()
+      if (is.null(f) || !lcqc_is_analysis_file(f$datapath)) return(NULL)
+      tryCatch(readRDS(f$datapath)$header, error = function(e) NULL)
+    })
+
+    # For an analysis: open it whole, or load only its settings (by module)
+    output$import_kind_ui <- renderUI({
+      h <- import_analysis()
+      if (is.null(h)) return(NULL)
+      tr <- function(x) i18n_r()$t(x)
+      files <- vapply(h$files, function(f) f$name %||% "?", character(1))
+      tagList(
+        tags$div(
+          style = "padding: 8px; background-color: #e3f2fd; border-radius: 4px; font-size: 13px; margin-bottom: 10px;",
+          icon("box-archive", style = "color: #1565c0; margin-right: 6px;"),
+          tags$strong(tr("Complete analysis")), tags$br(),
+          paste0(tr("Saved"), ": ", h$saved_at %||% "?", " (", h$saved_by %||% "?", ", LCQC ", h$lcqc_version %||% "?", ")"), tags$br(),
+          paste0(tr("Chromatogram file"), ": ", if (length(files)) paste(files, collapse = ", ") else "-")
+        ),
+        radioButtons(ns("import_kind"), label = NULL,
+                     choices = setNames(c("open", "settings"),
+                                        c(tr("Open the complete analysis (replaces the analysis open now)"),
+                                          tr("Load only its settings, for the modules selected below"))),
+                     selected = isolate(input$import_kind) %||% "open")
       )
     })
 
@@ -803,11 +833,38 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
 
     # Render import buttons with dynamic translation
     output$import_buttons <- renderUI({
+      open_analysis <- !is.null(import_analysis()) && !identical(input$import_kind, "settings")
       tags$div(
         style = "display: flex; gap: 10px;",
-        actionButton(ns("confirm_import"), i18n_r()$t("Import"), class = "btn-primary", icon = icon("upload")),
-        actionButton(ns("load_defaults"), i18n_r()$t("Load Defaults"), class = "btn-secondary", icon = icon("rotate-left"))
+        if (open_analysis) {
+          actionButton(ns("confirm_import"), i18n_r()$t("Open analysis"), class = "btn-primary", icon = icon("folder-open"))
+        } else {
+          tagList(
+            actionButton(ns("confirm_import"), i18n_r()$t("Import"), class = "btn-primary", icon = icon("upload")),
+            actionButton(ns("load_defaults"), i18n_r()$t("Load Defaults"), class = "btn-secondary", icon = icon("rotate-left"))
+          )
+        }
       )
+    })
+
+    # Save: the file name follows the choice (method *.json, analysis *.lcqc)
+    observeEvent(input$save_what, {
+      ext <- if (identical(input$save_what, "analysis")) ".lcqc" else ".json"
+      cur <- trimws(input$export_filename %||% "")
+      base <- tools::file_path_sans_ext(cur)
+      if (!nzchar(base) || base %in% c("lcqc_settings", "lcqc_analysis")) {
+        base <- if (identical(input$save_what, "analysis")) "lcqc_analysis" else "lcqc_settings"
+      }
+      updateTextInput(session, "export_filename", value = paste0(base, ext))
+    }, ignoreInit = TRUE)
+
+    output$save_what_info <- renderUI({
+      txt <- if (identical(input$save_what, "analysis")) {
+        "Everything is saved: the chromatogram file(s), every setting and the results of every step. Opening the file later restores the app exactly as it is now, without the original files."
+      } else {
+        "Only the settings are saved, to apply them to other chromatograms. Choose the modules when importing."
+      }
+      tags$p(style = "font-size: 13px; color: #555;", i18n_r()$t(txt))
     })
 
     # observeEvent(input$confirm_save, {
@@ -875,6 +932,15 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
         return()
       }
 
+      filepath <- import_file$datapath
+      is_analysis <- !is.null(import_analysis())
+
+      # An analysis opened whole: the module choices do not apply
+      if (is_analysis && !identical(input$import_kind, "settings")) {
+        main_session$userData$lcqc_open_analysis(filepath, import_file$name)
+        return()
+      }
+
       # Check if at least one module is selected
       selected_modules <- input$import_modules
       if (is.null(selected_modules) || length(selected_modules) == 0) {
@@ -886,10 +952,14 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
         return()
       }
 
-      filepath <- import_file$datapath
       tryCatch({
-        # (a file of LCQC 1.0.0 or earlier is loaded as it worked then)
-        imported_config <- legacy_method_fix(jsonlite::read_json(filepath))
+        # (a file of LCQC 1.0.0 or earlier is loaded as it worked then; an
+        # analysis holds the method it was made with)
+        imported_config <- if (is_analysis) {
+          lcqc_analysis_read(filepath)$content$settings
+        } else {
+          legacy_method_fix(jsonlite::read_json(filepath))
+        }
 
         # Only the selected modules the file holds settings for are loaded
         loaded_modules <- modules_in_file(imported_config, selected_modules)
@@ -988,19 +1058,26 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
     output$confirm_export <- downloadHandler(
       filename = function() {
         req(input$export_filename)
-        trimws(input$export_filename)
+        ext <- if (identical(input$save_what, "analysis")) "lcqc" else "json"
+        paste0(tools::file_path_sans_ext(trimws(input$export_filename)), ".", ext)
       },
       content = function(file) {
         current_settings <- get_current_settings(
           main_input, i18n,
           rt_user = list(shim = isolate(sync$infile$rt_user), csv = isolate(sync$infile$csv_rt_user))
         )
-        # digits = NA: numbers are saved in full (the default 4 decimals
-        # turned e.g. a Peak Area filter of 0.00004 into 0)
-        jsonlite::write_json(current_settings, file, pretty = TRUE, auto_unbox = TRUE, digits = NA)
+        if (identical(input$save_what, "analysis")) {
+          # the complete analysis (utils/session_state.R)
+          lcqc_analysis_write(lcqc_analysis_snapshot(main_session, main_input, sync, current_settings), file)
+        } else {
+          # digits = NA: numbers are saved in full (the default 4 decimals
+          # turned e.g. a Peak Area filter of 0.00004 into 0)
+          jsonlite::write_json(current_settings, file, pretty = TRUE, auto_unbox = TRUE, digits = NA)
+        }
         # Show success notification
         showNotification(
-          paste0(i18n$t("Settings exported successfully as "), trimws(input$export_filename)),
+          paste0(if (identical(input$save_what, "analysis")) i18n$t("Analysis saved as ") else i18n$t("Settings exported successfully as "),
+                 trimws(input$export_filename)),
           type = "message",
           duration = 5
         )

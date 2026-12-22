@@ -18,7 +18,7 @@ intro_steps_general <- function(i18n) {
       ),
       list(
         element = "#settings_button",
-        intro = i18n$t("This module saves or loads processing settings (i.e. methods)."),
+        intro = i18n$t("Saves the method (settings only) or the complete analysis (chromatogram, settings and results), and opens them again later."),
         position = "bottom"
       ),
       list(

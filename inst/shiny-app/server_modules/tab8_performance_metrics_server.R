@@ -1339,6 +1339,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       new_set <- sort(unique(as.integer(sync$peak_detection$excluded_peaks)))
       if (identical(new_set, .last_excl_set)) return()
       .last_excl_set <<- new_set
+      if (lcqc_restoring()) return()  # an analysis being opened brings its own results
       clear_peak_metrics()
       req(sync$peak_detection$outputs)
 
@@ -1586,6 +1587,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       # (the report flags is_<method> follow the results: see the flag observers below)
     }
     observeEvent(sync$peak_detection$outputs, {
+      if (lcqc_restoring()) return()  # an analysis being opened brings its own results
       clear_peak_metrics()
       ids <- .all_peak_ids()
       updateTextInput(session, "retf_peaks_manual", value = paste(ids, collapse = ","))
@@ -1600,6 +1602,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       if (is.null(sync$metrics$tplate_outputs)) rv$tplate_calculated <- FALSE
     }, ignoreNULL = FALSE, ignoreInit = TRUE)
     observeEvent(sync$metrics$completed, {
+      if (lcqc_restoring()) return()  # an analysis being opened brings its own results
       if (isFALSE(sync$metrics$completed) && isTRUE(rv$tplate_calculated)) {
         rv$tplate_calculated <- FALSE
         sync$metrics$tplate_outputs <- NULL
@@ -1635,7 +1638,8 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     # tplate uses observeEvent (not eventReactive) so the click body
     # always fires regardless of consumer state. No tickler needed.
 
-    res_results <- eventReactive(input$apply_resolution, run_safely(function() {
+    res_rst <- lcqc_event_restore("metrics.res", function() input$apply_resolution)
+    res_results <- eventReactive(res_rst$event(), if (res_rst$hit()) res_rst$value() else run_safely(function() {
       req(sync$peak_detection$outputs)
 
       input_data <- sync$peak_detection$outputs
@@ -1782,7 +1786,8 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     })
 
 
-    retf_results <- eventReactive(input$apply_retention_factor, run_safely(function() {
+    retf_rst <- lcqc_event_restore("metrics.retf", function() input$apply_retention_factor)
+    retf_results <- eventReactive(retf_rst$event(), if (retf_rst$hit()) retf_rst$value() else run_safely(function() {
       req(sync$peak_detection$outputs)
 
       input_data <- sync$peak_detection$outputs
@@ -1893,7 +1898,8 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     })
 
 
-    sepf_results <- eventReactive(input$apply_separation_factor, run_safely(function() {
+    sepf_rst <- lcqc_event_restore("metrics.sepf", function() input$apply_separation_factor)
+    sepf_results <- eventReactive(sepf_rst$event(), if (sepf_rst$hit()) sepf_rst$value() else run_safely(function() {
       req(sync$peak_detection$outputs)
 
       input_data <- sync$peak_detection$outputs
@@ -2025,6 +2031,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     # A Calculate that cannot run (a message says why) or fails leaves no
     # results of earlier settings behind.
     clear_tplate <- function() {
+      tplate_shown(NULL)
       rv$tplate_calculated <- FALSE
       sync$metrics$tplate_outputs <- NULL
     }
@@ -2036,6 +2043,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     # A new integration (e.g. another method), or none: plate numbers made
     # from the peak areas of the earlier one (Area-Height) no longer apply.
     observeEvent(sync$integration$outputs, {
+      if (lcqc_restoring()) return()  # an analysis being opened brings its own results
       if ("N_AH" %in% colnames(sync$metrics$tplate_outputs$results)) clear_tplate()
     }, ignoreNULL = FALSE, ignoreInit = TRUE)
 
@@ -2191,6 +2199,22 @@ performance_metrics_server <- function(id, sync, config, i18n) {
 
       # (the methods of this calculation, not those selected in the box later)
       used_tplate_methods <- input$tplate_method
+      tplate_shown(list(results = tplate_results, methods = used_tplate_methods))
+      render_tplate_outputs(tplate_results, used_tplate_methods)
+      TRUE # (calculated; NULL above means 'could not calculate')
+    }
+
+    # The outputs of a plate calculation: its results and the methods it used.
+    # Kept by a saved analysis, whose opening draws them again
+    # (utils/session_state.R).
+    tplate_shown <- reactiveVal(NULL)
+    lcqc_state_register("metrics.tplate_shown",
+      get = function() isolate(tplate_shown()),
+      set = function(v) {
+        tplate_shown(v)
+        if (!is.null(v)) render_tplate_outputs(v$results, v$methods)
+      })
+    render_tplate_outputs <- function(tplate_results, used_tplate_methods) {
       output$tplate_information_text <- renderUI({
         req(tplate_results)
 
@@ -2309,10 +2333,11 @@ performance_metrics_server <- function(id, sync, config, i18n) {
           formatSignif(columns = cols_hetp, digits = 3) %>%
           formatRound(columns = c(cols_whole, cols_imped), digits = 0)
       })
-      TRUE # (calculated; NULL above means 'could not calculate')
+      invisible(NULL)
     }
 
-    addmets_results <- eventReactive(input$apply_addmets, run_safely(function() {
+    addmets_rst <- lcqc_event_restore("metrics.addmets", function() input$apply_addmets)
+    addmets_results <- eventReactive(addmets_rst$event(), if (addmets_rst$hit()) addmets_rst$value() else run_safely(function() {
       req(sync$peak_detection$outputs)
 
       input_data <- sync$peak_detection$outputs
@@ -2573,7 +2598,8 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     })
 
     ## Perform calculation
-    visc_res <- eventReactive(input$visc_calc, run_safely(function() {
+    visc_rst <- lcqc_event_restore("metrics.visc", function() input$visc_calc)
+    visc_res <- eventReactive(visc_rst$event(), if (visc_rst$hit()) visc_rst$value() else run_safely(function() {
       req(input$visc_temp)
       req(input$visc_which_solv)
       req(input$frac_1)
@@ -2920,6 +2946,15 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     observeEvent(input$open_visc_calc_addmets, {
       updateNavlistPanel(session, "navlist", selected = "visc")
     })
+
+    # A saved analysis keeps these results (utils/session_state.R)
+    res_rst$register(res_results)
+    retf_rst$register(retf_results)
+    sepf_rst$register(sepf_results)
+    addmets_rst$register(addmets_results)
+    visc_rst$register(visc_res)
+    lcqc_state_rv("metrics.flags", rv)
+    lcqc_state_vals("metrics.state", list(addmets_used = addmets_used))
 
   }) # End moduleServer
 }

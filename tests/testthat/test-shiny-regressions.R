@@ -24,7 +24,7 @@ fix2_app_env <- function() {
   suppressPackageStartupMessages({ library(shiny); library(shinyhelper); library(plotly); library(DT) })
   dir <- fix2_app_dir()
   e <- new.env(parent = globalenv())
-  for (f in c("utils/tag_utils.R", "utils/messages.R", "utils/helper.R", "utils/input_help.R", "utils/range_badges.R",
+  for (f in c("utils/tag_utils.R", "utils/messages.R", "utils/helper.R", "utils/session_state.R", "utils/input_help.R", "utils/range_badges.R",
               "utils/help_buttons.R", "utils/empty_state.R", "utils/data_loading.R", "utils/lcqc_adapter.R",
               "server_modules/tab1_infile_read_server.R")) {
     p <- file.path(dir, f)
@@ -586,7 +586,7 @@ fix3a_env <- function(files = "server_modules/tab1_infile_read_server.R") {
   suppressWarnings(suppressPackageStartupMessages({ library(shiny); library(shinyhelper); library(plotly); library(DT) }))
   dir <- fix3a_dir()
   e <- new.env(parent = globalenv())
-  for (f in c("utils/tag_utils.R", "utils/messages.R", "utils/helper.R", "utils/input_help.R", "utils/range_badges.R",
+  for (f in c("utils/tag_utils.R", "utils/messages.R", "utils/helper.R", "utils/session_state.R", "utils/input_help.R", "utils/range_badges.R",
               "utils/help_buttons.R", "utils/empty_state.R", "utils/data_loading.R", "utils/lcqc_adapter.R", files)) {
     p <- file.path(dir, f)
     if (!file.exists(p)) next
@@ -1095,7 +1095,7 @@ fix4a_env <- function(files = "server_modules/tab1_infile_read_server.R") {
   suppressWarnings(suppressPackageStartupMessages({ library(shiny); library(shinyhelper); library(plotly); library(DT) }))
   dir <- fix4a_dir()
   e <- new.env(parent = globalenv())
-  for (f in c("utils/tag_utils.R", "utils/messages.R", "utils/helper.R", "utils/input_help.R", "utils/range_badges.R",
+  for (f in c("utils/tag_utils.R", "utils/messages.R", "utils/helper.R", "utils/session_state.R", "utils/input_help.R", "utils/range_badges.R",
               "utils/help_buttons.R", "utils/empty_state.R", "utils/data_loading.R", "utils/lcqc_adapter.R", files)) {
     p <- file.path(dir, f)
     if (!file.exists(p)) next

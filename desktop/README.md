@@ -35,7 +35,9 @@ To keep LCQC on the taskbar: start it, right-click its taskbar button, and choos
   a few minutes while Windows scans the new files; later starts are much faster.
 * **Quit** by closing the window.
 * **Reports and exports** are saved to the folder you choose in the app (your Documents folder unless you
-  pick another one). Method files (*Save/load method*) ask where to save them, as in any other program.
+  pick another one). Method files (settings only, *.json) and complete analyses (*.lcqc: the chromatogram,
+  every setting and all results, opened later exactly as they were left) are saved and opened with the
+  *Save/load* button; they ask where to save them, as in any other program.
   Nothing is saved inside the program folder, so updating or uninstalling LCQC does not touch your files.
 
 LCQC works **without internet**. Only the check for new versions needs it.

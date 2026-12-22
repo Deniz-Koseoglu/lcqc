@@ -457,7 +457,10 @@ baseline_correction_server <- function(id, sync, config, i18n) { #config
       stage
     }
 
-    baseline_data <- eventReactive(input$calculate_baseline, {
+    # (a saved analysis that is opened puts its result back: utils/session_state.R)
+    baseline_rst <- lcqc_event_restore("baseline.data", function() input$calculate_baseline)
+    baseline_data <- eventReactive(baseline_rst$event(), {
+      if (baseline_rst$hit()) return(baseline_rst$value())
       chromatogram_data <- sync$infile$chromatogram
       if (is.null(chromatogram_data)) {
         showNotification(i18n_r()$t("No chromatogram data loaded. Please load a file first."), type = "warning")
@@ -533,6 +536,7 @@ baseline_correction_server <- function(id, sync, config, i18n) { #config
     observe({
       baseline_data()
     })
+    baseline_rst$register(baseline_data)
 
 
     output$baseline_plot <- renderPlotly({

@@ -366,6 +366,7 @@ report_server <- function(id, sync, config, i18n) {
     # settings_server.R) replaces the stash with the loaded specifications,
     # so that a value typed earlier in the session is not restored over them.
     # 'vals': named by metric (USP, EP, ...).
+    lcqc_state_rv("report.spec_stash", spec_stash)  # kept by a saved analysis (utils/session_state.R)
     session$userData$rpr_set_spec_stash <- function(vals) {
       for (m in names(vals)) {
         v <- as.character(unlist(vals[[m]]))
@@ -1343,6 +1344,7 @@ report_server <- function(id, sync, config, i18n) {
 
     # Update the selection when excluded peaks change, removing any now-excluded peaks
     observeEvent(sync$peak_detection$excluded_peaks, {
+      if (lcqc_restoring()) return()  # an analysis being opened brings its own results
       req(sync$peak_detection$outputs)
       cur <- input$peak_indices
       if (is.null(cur) || !nzchar(cur)) return()

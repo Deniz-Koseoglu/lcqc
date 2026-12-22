@@ -270,6 +270,7 @@ integration_server <- function(id, sync, config, i18n) {
     # New peak detection results (or none, e.g. after another file was
     # loaded): the integration of the earlier peaks no longer applies.
     observeEvent(sync$peak_detection$outputs, {
+      if (lcqc_restoring()) return()  # an analysis being opened brings its own results
       sync$integration$outputs <- NULL
       sync$integration$completed <- FALSE
     }, ignoreNULL = FALSE, ignoreInit = TRUE)
@@ -282,6 +283,7 @@ integration_server <- function(id, sync, config, i18n) {
       new_set <- sort(unique(as.integer(sync$peak_detection$excluded_peaks)))
       if (identical(new_set, .last_excl_set)) return()
       .last_excl_set <<- new_set
+      if (lcqc_restoring()) return()  # an analysis being opened brings its own results
       sync$integration$outputs <- NULL
       sync$integration$completed <- FALSE
     }, ignoreNULL = FALSE)

@@ -304,7 +304,7 @@ fn_module_env <- function(module_file) {
   for (p in c("shiny", "shinyjs", "shinyhelper", "plotly", "DT", "ggplot2")) skip_if_not_installed(p)
   suppressWarnings(suppressPackageStartupMessages({ library(shiny); library(shinyjs); library(shinyhelper); library(plotly); library(DT); library(ggplot2) }))
   e <- new.env(parent = globalenv())
-  for (f in c(module_file, "utils/lcqc_adapter.R", "utils/messages.R", "utils/helper.R", "utils/info_translator.R",
+  for (f in c(module_file, "utils/lcqc_adapter.R", "utils/messages.R", "utils/helper.R", "utils/session_state.R", "utils/info_translator.R",
               "utils/tag_utils.R", "utils/range_badges.R", "utils/peak_picker_modal.R", "utils/peak_indices_badge.R",
               "utils/empty_state.R", "utils/input_help.R", "utils/help_buttons.R")) {
     code <- readLines(file.path(shiny_app_dir, f), warn = FALSE, encoding = "UTF-8")

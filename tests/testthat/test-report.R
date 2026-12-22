@@ -300,7 +300,7 @@ rep_app_env <- function() {
   dir <- system.file("shiny-app", package = "lcqc"); skip_if(!nzchar(dir), "Shiny app files not found")
   suppressWarnings(suppressPackageStartupMessages({ library(shiny); library(shinyjs); library(shinyhelper); library(plotly); library(DT); library(shinyFiles) }))
   e <- new.env(parent = globalenv())
-  for (f in c("utils/tag_utils.R", "utils/messages.R", "utils/helper.R", "utils/input_help.R", "utils/range_badges.R", "utils/help_buttons.R",
+  for (f in c("utils/tag_utils.R", "utils/messages.R", "utils/helper.R", "utils/session_state.R", "utils/input_help.R", "utils/range_badges.R", "utils/help_buttons.R",
               "utils/empty_state.R", "utils/info_translator.R", "utils/peak_indices_badge.R", "utils/peak_picker_modal.R",
               "server_modules/tab9_report_server.R")) {
     code <- readLines(file.path(dir, f), warn = FALSE, encoding = "UTF-8")

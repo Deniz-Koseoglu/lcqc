@@ -69,6 +69,7 @@ source_utf8(system.file("shiny-app", "server_modules", "settings_server.R", pack
 
 source_utf8(system.file("shiny-app", "utils", "data_loading.R", package = "lcqc"))
 source_utf8(system.file("shiny-app", "utils", "helper.R", package = "lcqc"))
+source_utf8(system.file("shiny-app", "utils", "session_state.R", package = "lcqc"))
 source_utf8(system.file("shiny-app", "utils", "info_translator.R", package = "lcqc"))
 # Shared tag utilities (flatten_tag_text, safe_tag_text, %||%). Used by
 # input_help.R, range_badges.R, peak_indices_badge.R, and other utilities
@@ -483,7 +484,7 @@ ui <- fluidPage(
         ),
         actionButton(
           inputId = "settings_button",
-          label = i18n$t("Save/load method"),
+          label = i18n$t("Save/load"),
           icon = icon("cog"),
           style = "margin: 0;"
         ),
@@ -687,6 +688,10 @@ server <- function(input, output, session) {
   report_server("rep", sync, config, i18n = i18n)
   export_server("export", sync, export_button_input = reactive(input$export_button),i18n = i18n) # Pass reactive input
   status_bar_server("status_bar", input, output, session, sync, i18n = i18n)
+
+  # Complete analyses (*.lcqc): opened by the settings dialog, or on a page
+  # reloaded to open one (utils/session_state.R)
+  session$userData$lcqc_open_analysis <- lcqc_analysis_server(input, session, sync, i18n)
 
   # Call settings_server if it's intended to be active
   settings_server("settings", sync, config, input, session, i18n = i18n) # Pass the main input and session objects

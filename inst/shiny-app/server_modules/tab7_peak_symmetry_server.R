@@ -333,6 +333,7 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
       new_set <- sort(unique(as.integer(sync$peak_detection$excluded_peaks)))
       if (identical(new_set, .last_excl_set)) return()
       .last_excl_set <<- new_set
+      if (lcqc_restoring()) return()  # an analysis being opened brings its own results
       clear_symmetry()
       req(sync$peak_detection$outputs)
       updateTextInput(session, "symmetry_peaks_manual",
@@ -377,6 +378,7 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
     # clears the symmetry results of the earlier peaks. Low priority: it runs
     # after Peak Detection has reset its excluded peaks for the new result.
     observeEvent(sync$peak_detection$outputs, {
+      if (lcqc_restoring()) return()  # an analysis being opened brings its own results
       clear_symmetry()
       ids <- .resolved_peak_ids()
       updateTextInput(session, "symmetry_peaks_manual", value = paste(ids, collapse = ","))
@@ -384,6 +386,7 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
 
     # Symmetry results cleared elsewhere (e.g. when another file is loaded)
     observeEvent(sync$symmetry$outputs, {
+      if (lcqc_restoring()) return()  # an analysis being opened brings its own results
       if (is.null(sync$symmetry$outputs) && !is.null(isolate(symmetry_results()))) clear_symmetry()
     }, ignoreNULL = FALSE, ignoreInit = TRUE)
 
@@ -525,6 +528,9 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
     # calculation and removed with the results; 'all' gives the flags of
     # all methods), not the methods selected in the box.
     symmetry_used <- reactiveVal(character(0))
+    # A saved analysis keeps these results (utils/session_state.R); the plots
+    # are made again from them
+    lcqc_state_vals("symmetry.state", list(symmetry_results = symmetry_results, symmetry_used = symmetry_used))
     observe({
       used <- if (isTRUE(sync$symmetry$completed) && !is.null(symmetry_results())) symmetry_used() else character(0)
       if ("all" %in% used) used <- c("As", "Tf", "tpa")
