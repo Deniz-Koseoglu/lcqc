@@ -1,0 +1,2374 @@
+# LCQC Phase 3: product test methods, batch processing and certificates — specification
+
+## For you: what Phase 3 gives you (one page)
+
+**What you get.** A product's test method stops being only a settings file. It now also knows the test mix by
+name: which peak is uracil (the void marker), which is toluene and which is naphthalene, found by a retention-time
+window. It also holds the specifications (for example N of naphthalene ≥ 12 000, symmetry factor 0.90–1.30, back
+pressure ≤ 180 bar, Rs ≥ 2.0). LCQC then:
+* judges each test against the specifications by itself. The Save dialog shows every specification with its value and
+  PASS/FAIL, and the verdict is preselected. Changing it needs a reason; releasing an overridden fail needs a
+  concession approved by a second person.
+* processes a whole folder of test files in one go (a **batch**). Each file is matched to its column serial number
+  from the Sample ID, the Sample Name, the file name or a pasted list; when two of these disagree, LCQC stops and
+  asks. Several files of the same serial count as replicate injections, with %RSD of retention time and area checked
+  against limits. You get a summary table with PASS/FAIL per column and every doubtful point flagged, look at any
+  file, then save everything with one click and **request** the certificates in the same click.
+* lets an approver (a person registered with their Windows login) **approve** the requested certificates from one
+  list. Only then is a numbered **column test certificate** (PDF) made per serial number: company logo, name and
+  address, column and test conditions, test chromatogram, named peak table, specification table with PASS/FAIL,
+  overall result, analyst and approver, decision rule and a verification code. English, Russian, Turkish or two
+  languages side by side; another language can be added later under the same number.
+* keeps every certificate in the database. A certificate is made only from saved analyses that passed by
+  themselves, so it always traces back to the raw file. It can be reissued (the old one stays, marked superseded) or
+  voided (with a reason), but never deleted. Numbers have no unexplained gaps. When anything behind a certificate
+  changes later, the column is marked "certificate to review".
+* (recommended for 1.4.1, see Q6) issues a numbered **lot certificate of analysis** from the lot's physical data
+  and statistics over all the lot's tested columns, against a lot specification.
+
+**What it saves.** Testing and certifying 20 columns of a lot takes about 470-500 clicks, 40 typed fields and 20
+judgements by eye today. With Phase 3 it takes about 10 clicks for the analyst and 3 for the approver, plus the
+exceptions (section 6.1).
+
+**The screens.** Database tab: a new **Batches** page and an **Approvals** list. *Products & methods* gets the peak
+table, the specifications and the certificate settings of each method version, plus **Certificate templates** and
+**Lot specifications**. The column card gets a **Certificates** section. In the main window, a **Run all steps**
+button runs tabs 2-8 at once after *Apply method*. Tabs 1-9 otherwise stay as they are.
+
+**Questions for you** (section 12 has all ten, Q1-Q10). Each has a default, and nothing waits for the answers:
+1. **Certificate numbers.** Default `CC-2027-00001` for columns and `LC-2027-0001` for lots, restarting each year in
+   your company's time zone.
+2. **Who approves.** Default: people you register by Windows login; the approver may approve their own test (it is
+   recorded), except when processing deviated from the method, where a second person must approve. Switch on "always
+   a second person" if you want it now; Phase 4 brings personal accounts.
+3. **Online lookup.** Default: a lookup link printed as text, and an export of PDFs named for upload. QR code in 1.4.1.
+4. **Shipping without a certificate.** Default: refused for a product line that has a certificate template, not
+   checked for other lines.
+5. **Branding and samples.** Please send your logo (PNG, at least 600 px wide), your company name and address in
+   EN/RU/TR, your form number, any quality statements, and a certificate you issue today or one you received from a
+   column maker.
+6. **Release split.** Default: 1.4.0 = test methods, batches and column certificates; 1.4.1 = lot certificate,
+   reference overlay, QR code and Letter paper. The database change is made once, in 1.4.0.
+7. **1.3.0 before release.** Default: a small guard goes into 1.3.0 before it ships, so that a 1.3.0 PC can still read
+   a 1.4.0 database.
+8. **Lot certificates.** Default: at least 3 tested columns; statistics over all tested columns, with n passed and
+   failed printed.
+9. **Russian wording.** Default: "Паспорт хроматографической колонки", "Соответствует / Не соответствует"; your
+   QC reviewer confirms.
+
+---
+
+Status: design for implementation, revised 2026-12-23 after two critiques (`design/phase3_certificates_critique.md`:
+feasibility F1-F30, QC/regulatory R1-R28; every finding has a disposition there). Target release: **LCQC 1.4.0**
+(and 1.4.1, Q6). Database schema 1 -> 2 (migration `0002_certificates`, additive). New analysis file format version
+2, used only for files made by the batch engine. Inputs: the production plan (Phase 3 section and "Decisions
+needed"), the Phase 2 specification (`design/phase2_database_spec.md`) and its critique, a code map of the
+repository at b53d250, research into vendor certificates, CDS batch processing and the pharmacopoeia replicate
+rules, and a UX survey of the app. The DDL in 1.2 was run on SQLite 3.50.4 (the version in RSQLite 2.4.3) on top of
+the 103 `0001_init` statements extracted from `R/db_schema.R`, with the checks listed at the end of 1.2. R was not
+run for this document.
+
+Binding user decisions (from Phases 0-2): serial and lot numbers are free text with an optional pattern; serials are
+unique company-wide; one lot level (the media lot); no ERP (entry in LCQC, CSV/Excel import); the order/delivery
+reference is optional free text; the database is one SQLite file, possibly on a network share. 2026-12-22:
+certificates may print both asymmetry definitions, each labelled by its height, and each product's test method
+picks one. S/N may use an optional blank injection.
+
+---
+
+## Design decisions
+
+### Choices made (with reasons)
+
+| Question | Decision | Why |
+|---|---|---|
+| Where batch processing lives | A new Database page **Batches** (plus entry points on the lot page and the Columns toolbar). Tabs 1-9 stay the single-file workbench | A batch needs the database (method versions, serials, saving, certificates). A numbered tab would break the gating model (`lcqc_tab_needs`) |
+| How a batch processes a file | A **headless engine** in the package (`lcqc_process()`), built on one settings-to-arguments mapper (`lcqc_step_args()`) that reads the method settings JSON. The tab servers are **not** refactored in 1.4.0 | The tab code is 11,800 lines that read Shiny inputs. Refactoring it is the largest risk and does not block batches. Drift between the two paths is caught by an equivalence test on every reference chromatogram (3.3) (F3, F4) |
+| *Run all steps* in the app | Triggers the existing apply observers of tabs 2-8 in order and waits for each step's completion flag | Uses the code the lab trusts today; no setters needed (F4) |
+| What a batch-made analysis file contains | **Format version 2** (`content$kind = "engine"`): raw file bytes, the settings, the method definition, the per-run values, the results bundle and the run log. No Shiny state | The engine has no Shiny state. LCQC 1.3.0 refuses format 2 cleanly ("saved by a later version") |
+| Opening a batch-made file | **Lazy**: the analysis page shows the stored results read-only. *Open in workbench* replays it (raw file, settings, arm, Run all steps) and compares the results digest | Opening stays instant; replay only when asked (F5) |
+| Peak identification | By RT window or relative-retention window against an anchor peak. One void marker and one reference per method. Several candidates: **flag** by default (none chosen until resolved), or the largest, or the nearest (both flagged) | Every vendor test mix is defined this way. A wrong name must never pass silently (R3) |
+| Where identification is stored | `analysis_ident` rows of an `evaluation`; names read through `v_analysis_peak_named`. `analysis_peak.peak_name` stays the vendor's name | Keeps the Phase 2 results digest and "modified" detection valid; old analyses get names by a later evaluation (F2) |
+| Specifications | Structured rows `method_spec` (metric code, peak / pair / column / replicate, lower, upper, inclusive flags, decimals, label per language, release or info), frozen with the method version | Free-text specs cannot be evaluated. Codes come from `lcqc_metric_map()`, so Phase 6 trends and specs share a vocabulary |
+| Evaluation storage | A numbered, append-only `evaluation` (per analysis or group) with its identification and spec rows. A later evaluation (late back pressure, a resolved identification, a new version) is a new row with a reason; the latest is current | Every correction is on the record, nothing is overwritten, and a Phase 4 signature can cover the evaluation's hash (F16, F20, R8) |
+| Comparing a value with a limit | Rounded half-up to the spec's `decimals`, then compared; the certificate prints that rounded value and states the rule (simple acceptance, no guard band) | The pharmacopoeial convention, and ISO/IEC 17025 7.8.6 asks for the decision rule to be stated (R7) |
+| Automatic verdict | `pass` when every release spec passes; `fail` when any fails (a missing required peak fails its specs); `incomplete` when nothing fails but something could not be evaluated | Missing data must not pass or fail a column by accident |
+| Overriding the verdict | Allowed with a reason (`verdict_source = 'override'`). **A certificate needs an automatic pass.** A column overridden from fail to pass ships only under a **concession** approved by a second login | ISO 9001 8.7: release of nonconforming output needs a concession by a relevant authority (R9) |
+| Replicates | Injections of one serial form a **replicate group**. Per-peak metrics on the group mean by default (`each` = every injection must pass). %RSD of tR, area and height per named peak with fixed limits; the harmonised %RSDmax rule only on %RSD of area (or height when quantified by height). Each member keeps its own evaluation; the group's verdict is the decision | The CDS model; the pharmacopoeia rule applies to responses in assays only (R5, F8) |
+| Release of a certificate | **Request** (analyst; number reserved) then **approve** (a registered signatory's Windows login; the printed name comes from the register). Self-approval recorded, refused when the request carries a deviation or when four-eyes is on | A typed approver name is a false release record waiting to happen (R1, R10) |
+| Certificate storage | `document` (kinds `column_certificate`, `lot_certificate`) + `certificate` with the frozen, language-neutral **payload**, its SHA-256 and a printed verification code; `certificate_test` (one row in 1.4.0); `certificate_file` per language rendition | The payload makes the PDF reproducible and gives Phase 4 a hash to sign; languages are renditions, not reissues (R14, R18) |
+| Numbering | `cert_number(kind, period, seq)`, `MAX(seq) + 1` under `BEGIN IMMEDIATE`; reserved at request, used at approval or lapsed with the reason; the year is the company time zone's | A gap is never unexplained (F24, R21) |
+| One issued certificate per column / per lot | Partial unique indexes. Reissue = same number, revision + 1, the old one `superseded`; void = reason, number never reused | Matches the existing `document.number/revision/supersedes_id` design |
+| Templates | `cert_template` + `cert_template_version` (draft -> approved -> retired, approved frozen), assigned per product line, overridable per method version; snapshotted in each payload | A certificate template is a controlled form (ISO 9001 7.5.3) (R11) |
+| Lot release criteria | `lot_spec_version` per product line, versioned and frozen like method versions; minimum number of columns; statistics over all tested columns by default, per method version | Release limits must not change with a template edit; a CoA on one column or on passed columns only is biased (R11, R13) |
+| Blocking flags | Every doubtful point (ambiguous or unassigned peak, serial conflict, injection gap, wrong instrument, …) blocks the certificate request until acknowledged per row with a reason | Review flags that do not stop automatic issue do not protect anyone (R2, R3, R4) |
+| QR codes | Deferred to 1.4.1 (an encoder in the package, no dependency); 1.4.0 prints the lookup URL as text | Off by default and its demand unknown (F27) |
+| PDF engine | grid on `cairo_pdf`, reusing the `.rpt_*` helpers of `R/report_pdf.R`; A4 only in 1.4.0; fonts `sans`/`serif` | The Quarto engine is unavailable on the desktop (F28) |
+| Batch without a database | The package functions work without a database. The app's Batches page needs one | Certificates, serials and method versions live in the database |
+| Excluded and failed injections | Every file of a saved batch is recorded (`batch_item`), including excluded ones (reason required), failed ones (error text) and refused duplicates | Prevents "testing into compliance" (R4) |
+| New dependencies | **None.** `pdftools` is used in tests only | `build_desktop.R` puts every `pkg::` found in `R/` into the bundle (F13) |
+
+### Facts checked in the repository (b53d250)
+
+* Specifications today are free text per metric (`rep-spec_*`, `metrics_spec()` in `tab9_report_server.R:968-1022`).
+  Nothing evaluates them. The Save dialog shows them and the verdict is chosen by hand (`db_save_server.R:118-134`).
+* Peak names are positional: `chrom_detect(pnms = )` attaches names by position, and the app passes `pnms = NA`
+  (tab 4 server `:1215`, `NULL` in Target mode `:1225`). `analysis_peak.peak_name` holds only vendor Compound names
+  (`lcqc_results_bundle_legacy()`, `analysis_summary.R:290-301`), and `lcqc_results_digest()` hashes it (`:928`); the
+  database digest reads it back (`db_analysis.R:1266-1270`). `analysis_peak` is append-only (`db_schema.R:432-435`).
+* Metric arguments take peak numbers. `get_current_settings()` stores them in the method settings:
+  `perf$res|pv|sepf$peaks1_manual/peaks2_manual`, `perf$retf$t0_peak_index`, `perf$retf$ref`,
+  `perf$tplate$t0_peak_index`, `rpr$peak_indices`, `which_pks`, `pnms`, `pcons` (`settings_server.R:327-426`); the
+  RRT reference is added by `db_link.R:435`. `LCQC_SETTINGS_HASH_EXCLUDE` (`analysis_summary.R:41-47`) excludes none
+  of them.
+* Settings reach the `chrom_*` calls only through Shiny inputs: `update_*_inputs()` (`settings_server.R:450-790`)
+  and their observers fill the inputs; `detect_mode_params(input, config)` (tab 4:57) and the `chrom_detect` call
+  (tab 4:1205-1230) read `input$pdet_mode`, `rej_*`, `apex_pars_*`, `mpts_*`, `crosspts_*`, `sn_win`,
+  `blank_state()$data` and `smoothing_temp$smooth`; `user_rt_window` is a closure inside the tab-1 server (:951).
+  Tabs 1-8 are 11,791 lines (tab 1 2,346; tab 4 2,724; tab 8 3,267).
+* CSV files are read by the app's `read_data()` (`utils/data_loading.R:25`) and `csv_table_start()` (:145), not by the
+  package. Shimadzu ASCII, binary and ANDI metadata (Sample Name, Sample ID, Acquired, Instrument) are read by
+  `.lcqc_raw_file_metadata(entry)` (`analysis_summary.R:161`), which takes an archive entry.
+* `LCQC_ANALYSIS_FORMAT_VERSION <- 1L` in the package (`analysis_file.R:15`, the highest version read; a higher one
+  gives `lcqc_analysis_newer`) and, separately, in the app (`session_state.R:38`, what the app writes).
+  `lcqc_analysis_file_read()` refuses content without `$state` (`lcqc_analysis_empty`, `analysis_file.R:88`).
+* `document` has `number`, `revision`, `status (issued | superseded | void)`, `supersedes_id`, NOT NULL `issued_at`
+  and `file_sha256`, a subject CHECK (analysis, column, lot or product, `db_schema.R:372`) and the identity trigger
+  `document_identity_frozen`; `document_link.role` has `subject | replicate | reference`. Nothing changes a document's
+  status yet.
+* Phase 2 only *suggests* a retest relation (`db_analysis.R:240-246`); `v_column_latest` picks the latest by
+  `saved_at` among analyses no retest points to (`db_schema.R:396-410`). No retest reason is stored.
+* `lcqc_db_set_verdict()` needs a reason only when a verdict already exists (`db_analysis.R:613-633`).
+* Lot pickers and filters know only `open | blocked | closed` (`db_columns_server.R:794`, `db_lots_server.R:88`,
+  `db_import.R:577`). `lot_property` (PK `lot_id, name`) is overwritten or deleted in place (`db_registry.R:547`) and
+  has `method` but no source reference.
+* `instrument` has `model`, `serial_no`, `location` and no qualification fields (`db_schema.R:217-228`); `test_mix`
+  has `lot_number` and `expires_on`.
+* `lcqc_record_manifest()` hashes a fixed field list (`.lcqc_manifest_fields`, `db_codes.R:231`); the only verifier is
+  the full check (`db_maint.R:195`).
+* `PRAGMA foreign_keys = ON` on every connection (`db_connect.R:290`); writes run under `BEGIN IMMEDIATE` (`:876`).
+* Archive kinds are `analysis | document | import | trace` (`db_archive.R:9-28, 58`); `.lcqc_db_status_entity()`
+  accepts only registry entities (`db_codes.R:58-62`).
+* `db_bg_task()` (`utils/db_pages.R:316-366`) runs one callr worker and delivers one result; no progress channel,
+  no cancel.
+* Only `db_*.R` files in `utils/`, `ui_modules/` and `server_modules/` are sourced automatically (`app.R:110-116`).
+* `build_desktop.R:466-476` adds every `pkg::` and `requireNamespace()` found in `R/` and the app to the bundle.
+* `.rpt_geom()` is a fixed A4 geometry (`report_pdf.R:68`).
+* Timestamps are `lcqc_now_utc()` = `%Y-%m-%dT%H:%M:%OS3Z` (`db_connect.R:74`), which SQLite's
+  `strftime('%Y-%m-%dT%H:%M:%fZ')` reproduces.
+* The i18n merge keeps the first file's entry in alphabetical order; the last file today is `zz_db_tables.json`.
+
+---
+
+## 1. Data model
+
+### 1.1 Conventions (additions to Phase 2, 1.1)
+
+All Phase 2 conventions hold: no CHECK on code lists (validated in R, `R/db_codes.R`), statuses through
+`status_transition` and triggers, nothing hard-deleted, `lcqc:<code>:` prefixes on trigger errors, every write with
+its `event` rows in the same transaction. New:
+* Method peaks and specifications belong to one method version and follow its freeze. Template versions and lot
+  specification versions have the same draft -> approved -> retired cycle (their transitions are copied from
+  `method_version`) and freeze the same way.
+* Result-like rows (`evaluation`, `analysis_ident`, `analysis_spec_result`, `replicate_spec_result`, `batch_item`,
+  `certificate`, `certificate_test`, `certificate_file`, `lot_property_history`) are append-only by trigger. A
+  current-evaluation pointer (`analysis.eval_id`, `replicate_group.eval_id`) only moves forward.
+* Identities that print or decide are bound to Windows logins (`signatory`), never to typed names.
+* New event entities: `cert_template`, `lot_spec`, `batch`, `replicate_group`, `cert_request`, `signatory`,
+  `concession` (certificates use the existing `document`). New actions: `evaluate`, `amend`, `resolve`, `group`,
+  `batch_save`, `reserve`, `lapse`, `request`, `approve`, `reject`, `withdraw`, `issue`, `render`, `supersede`,
+  `void`, `concession`.
+
+### 1.2 DDL (schema version 2, migration `0002_certificates`)
+
+`LCQC_DB_SCHEMA <- 2L`; `.lcqc_db_migrations` gains `list(version = 2L, name = "0002_certificates", min_reader = 1L,
+sql = c(<the statements below, one per element>), r = function(con) <sets meta.company_tz to Sys.timezone(), or 'UTC'
+when unknown>)`. Everything is additive (new tables, nullable or defaulted columns, indexes, seed rows, re-created
+triggers). `min_reader_schema` stays 1 **only if WP0 is in 1.3.0** (1.6, Q7); otherwise it is 2.
+
+<!-- 0002 begin -->
+
+Signatories, templates, lot specifications and new register columns:
+
+```sql
+CREATE TABLE signatory (                   -- Windows logins that may approve certificates, deviations and concessions (5.5)
+  login        TEXT PRIMARY KEY COLLATE NOCASE CHECK (length(trim(login)) > 0),
+  display_name TEXT NOT NULL CHECK (length(trim(display_name)) > 0),   -- printed as the approver; never typed at approval
+  title        TEXT,                       -- e.g. 'QC Manager', printed under the name
+  title_ru     TEXT,
+  title_tr     TEXT,
+  status       TEXT NOT NULL DEFAULT 'active',   -- active | retired
+  created_at TEXT NOT NULL, created_by TEXT NOT NULL, updated_at TEXT, updated_by TEXT,
+  row_version  INTEGER NOT NULL DEFAULT 1
+) WITHOUT ROWID;
+CREATE TABLE cert_template (               -- a certificate template; its versions hold the layout (5.3)
+  template_id INTEGER PRIMARY KEY,
+  uid         TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16)))),
+  name        TEXT NOT NULL COLLATE NOCASE UNIQUE CHECK (length(trim(name)) > 0),
+  kind        TEXT NOT NULL DEFAULT 'column',   -- column | lot
+  status      TEXT NOT NULL DEFAULT 'active',   -- active | retired
+  notes       TEXT,
+  created_at TEXT NOT NULL, created_by TEXT NOT NULL, updated_at TEXT, updated_by TEXT,
+  row_version INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE cert_template_version (       -- draft -> approved -> retired, as method_version; approved = frozen (5.3)
+  tversion_id INTEGER PRIMARY KEY,
+  uid         TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16)))),
+  template_id INTEGER NOT NULL REFERENCES cert_template(template_id),
+  version_no  INTEGER NOT NULL CHECK (version_no >= 1),
+  status      TEXT NOT NULL DEFAULT 'draft',
+  layout_json TEXT NOT NULL,               -- 5.3: company block, languages, sections, statements, lookup, decimals
+  logo_sha256 TEXT REFERENCES archive_file(sha256),   -- archive kind 'asset' (PNG/JPEG)
+  change_note TEXT,
+  approved_at TEXT, approved_by TEXT, retired_at TEXT, retired_by TEXT,
+  created_at TEXT NOT NULL, created_by TEXT NOT NULL, updated_at TEXT, updated_by TEXT,
+  row_version INTEGER NOT NULL DEFAULT 1,
+  UNIQUE (template_id, version_no)
+);
+CREATE UNIQUE INDEX ux_tversion_approved ON cert_template_version(template_id) WHERE status = 'approved';
+CREATE TABLE lot_spec_version (            -- lot release specification of a product line (5.2); frozen once approved
+  lspec_id    INTEGER PRIMARY KEY,
+  uid         TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16)))),
+  line_id     INTEGER NOT NULL REFERENCES product_line(line_id),
+  version_no  INTEGER NOT NULL CHECK (version_no >= 1),
+  status      TEXT NOT NULL DEFAULT 'draft',
+  items_json  TEXT NOT NULL,               -- property and statistic items with limits (5.2), validated in R
+  method_id   INTEGER REFERENCES test_method(method_id),   -- the test the column statistics come from
+  equivalent_versions TEXT,                -- JSON array of method_version uids whose results may be pooled; NULL: one
+  basis       TEXT NOT NULL DEFAULT 'tested',   -- tested | passed
+  min_columns INTEGER NOT NULL DEFAULT 3 CHECK (min_columns >= 1),
+  change_note TEXT,
+  approved_at TEXT, approved_by TEXT, retired_at TEXT, retired_by TEXT,
+  created_at TEXT NOT NULL, created_by TEXT NOT NULL, updated_at TEXT, updated_by TEXT,
+  row_version INTEGER NOT NULL DEFAULT 1,
+  UNIQUE (line_id, version_no)
+);
+CREATE UNIQUE INDEX ux_lspec_approved ON lot_spec_version(line_id) WHERE status = 'approved';
+ALTER TABLE product_line ADD COLUMN cert_template_id INTEGER REFERENCES cert_template(template_id);
+ALTER TABLE product_line ADD COLUMN lot_template_id INTEGER REFERENCES cert_template(template_id);
+ALTER TABLE product_line ADD COLUMN cert_policy TEXT;      -- none | warn | require; NULL: require when the line has a column template, else none (5.9)
+ALTER TABLE product ADD COLUMN storage_solvent TEXT;       -- printed on certificates
+ALTER TABLE product ADD COLUMN usp_class TEXT;             -- USP L-designation of the phase, e.g. 'L1'
+ALTER TABLE instrument ADD COLUMN qualified_until TEXT CHECK (qualified_until IS NULL OR qualified_until GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]');
+ALTER TABLE instrument ADD COLUMN qualification_ref TEXT;  -- OQ/PQ report number, printed
+ALTER TABLE lot_property ADD COLUMN source_ref TEXT;       -- supplier CoA number, internal test report, instrument
+ALTER TABLE lot_property ADD COLUMN tested_on TEXT CHECK (tested_on IS NULL OR tested_on GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]');
+CREATE TABLE lot_property_history (        -- every replaced or removed lot_property row, written by trigger (5.2, 5.9)
+  lot_id     INTEGER NOT NULL REFERENCES lot(lot_id),
+  name       TEXT NOT NULL,
+  value_num  REAL,
+  value_text TEXT,
+  unit       TEXT,
+  method     TEXT,
+  source_ref TEXT,
+  tested_on  TEXT,
+  valid_from TEXT NOT NULL,                -- the old row's updated_at
+  changed_at TEXT NOT NULL,                -- when it was replaced or removed
+  changed_by TEXT,
+  change     TEXT NOT NULL                 -- update | delete
+);
+CREATE INDEX ix_lot_property_history ON lot_property_history(lot_id, changed_at);
+```
+
+Method versions, named peaks and specifications:
+
+```sql
+ALTER TABLE method_version ADD COLUMN cert_template_id INTEGER REFERENCES cert_template(template_id);  -- NULL: the line's
+ALTER TABLE method_version ADD COLUMN steps TEXT;             -- steps the engine runs (2.1); NULL: derived
+ALTER TABLE method_version ADD COLUMN asym_metric TEXT;       -- Tf | As (codes of lcqc_spec_metrics()); NULL: no asymmetry column
+ALTER TABLE method_version ADD COLUMN plate_metric TEXT;      -- N_USP | N_TAN | N_EP | N_AH | N_S5 | N_EMG; NULL: none
+ALTER TABLE method_version ADD COLUMN plates_per TEXT NOT NULL DEFAULT 'column';   -- column | m | both
+ALTER TABLE method_version ADD COLUMN res_metric TEXT;        -- Rs_USP | Rs_TAN | ...; NULL: none
+ALTER TABLE method_version ADD COLUMN replicates INTEGER NOT NULL DEFAULT 1 CHECK (replicates BETWEEN 1 AND 20);
+ALTER TABLE method_version ADD COLUMN replicate_stat TEXT NOT NULL DEFAULT 'mean';  -- mean | each
+ALTER TABLE method_version ADD COLUMN reference_analysis_id INTEGER REFERENCES analysis(analysis_id);   -- frozen basis of rt_dev_ref (2.3)
+ALTER TABLE method_version ADD COLUMN unassigned_max_pct REAL CHECK (unassigned_max_pct IS NULL OR unassigned_max_pct >= 0);  -- 2.2; NULL: 0.5
+CREATE TABLE method_peak (                 -- the named peak table of a method version (2.2); frozen with the version
+  peak_id        INTEGER PRIMARY KEY,
+  uid            TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16)))),
+  lineage_uid    TEXT NOT NULL,            -- the same across versions (copied by copy_from); matches peaks for lot statistics and trends
+  version_id     INTEGER NOT NULL REFERENCES method_version(version_id),
+  seq            INTEGER NOT NULL CHECK (seq >= 1),     -- peak number on the certificate, and order
+  name           TEXT NOT NULL COLLATE NOCASE CHECK (length(trim(name)) > 0),
+  name_ru        TEXT,
+  name_tr        TEXT,
+  role           TEXT NOT NULL DEFAULT 'analyte',       -- void | reference | analyte
+  id_by          TEXT NOT NULL DEFAULT 'rt',            -- rt (window in min) | rrt (window in relative retention)
+  target         REAL NOT NULL CHECK (target > 0),
+  lo             REAL NOT NULL CHECK (lo > 0),
+  hi             REAL NOT NULL,
+  anchor_id      INTEGER REFERENCES method_peak(peak_id),   -- id_by = 'rrt': the peak the window is relative to
+  pick           TEXT NOT NULL DEFAULT 'flag',          -- flag | largest | nearest (several candidates in the window)
+  required       INTEGER NOT NULL DEFAULT 1 CHECK (required IN (0,1)),
+  on_certificate INTEGER NOT NULL DEFAULT 1 CHECK (on_certificate IN (0,1)),
+  conc_text      TEXT,                                  -- printed concentration, e.g. '0.05 mg/mL'
+  UNIQUE (version_id, seq),
+  UNIQUE (version_id, name),
+  UNIQUE (version_id, lineage_uid),
+  CHECK (lo <= target AND target <= hi),
+  CHECK ((id_by = 'rrt') = (anchor_id IS NOT NULL)),
+  CHECK (anchor_id IS NULL OR anchor_id <> peak_id)
+);
+CREATE UNIQUE INDEX ux_method_peak_void ON method_peak(version_id) WHERE role = 'void';
+CREATE UNIQUE INDEX ux_method_peak_ref  ON method_peak(version_id) WHERE role = 'reference';
+CREATE INDEX ix_method_peak_lineage ON method_peak(lineage_uid);
+CREATE TABLE method_spec (                 -- specifications of a method version (2.3); frozen with the version
+  spec_id        INTEGER PRIMARY KEY,
+  uid            TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16)))),
+  version_id     INTEGER NOT NULL REFERENCES method_version(version_id),
+  seq            INTEGER NOT NULL CHECK (seq >= 1),
+  metric         TEXT NOT NULL,             -- a code of lcqc_spec_metrics() (2.3)
+  scope          TEXT NOT NULL,             -- peak | pair | column | replicate
+  peak_id        INTEGER REFERENCES method_peak(peak_id),
+  peak2_id       INTEGER REFERENCES method_peak(peak_id),
+  lower          REAL,
+  upper          REAL,
+  lower_incl     INTEGER NOT NULL DEFAULT 1 CHECK (lower_incl IN (0,1)),
+  upper_incl     INTEGER NOT NULL DEFAULT 1 CHECK (upper_incl IN (0,1)),
+  decimals       INTEGER NOT NULL CHECK (decimals BETWEEN 0 AND 6),   -- printed and compared digits (2.3)
+  limit_rule     TEXT NOT NULL DEFAULT 'fixed',   -- fixed | rsdmax | jp_reduced (2.4)
+  rule_b         REAL CHECK (rule_b IS NULL OR rule_b > 0),           -- rsdmax: B in %
+  label          TEXT,
+  label_ru       TEXT,
+  label_tr       TEXT,
+  unit           TEXT,
+  severity       TEXT NOT NULL DEFAULT 'release',  -- release (decides the verdict) | info (printed only)
+  on_certificate INTEGER NOT NULL DEFAULT 1 CHECK (on_certificate IN (0,1)),
+  UNIQUE (version_id, seq),
+  CHECK (lower IS NOT NULL OR upper IS NOT NULL OR limit_rule <> 'fixed'),
+  CHECK (lower IS NULL OR upper IS NULL OR lower <= upper),
+  CHECK (limit_rule <> 'rsdmax' OR rule_b IS NOT NULL),
+  CHECK (limit_rule <> 'jp_reduced' OR upper IS NOT NULL),
+  CHECK (limit_rule = 'fixed' OR (scope = 'replicate' AND metric IN ('rsd_area', 'rsd_height') AND decimals = 2)),
+  CHECK (scope NOT IN ('peak', 'replicate') OR (peak_id IS NOT NULL AND peak2_id IS NULL)),
+  CHECK (scope <> 'pair' OR (peak_id IS NOT NULL AND peak2_id IS NOT NULL AND peak_id <> peak2_id)),
+  CHECK (scope <> 'column' OR (peak_id IS NULL AND peak2_id IS NULL))
+);
+CREATE INDEX ix_method_spec_version ON method_spec(version_id, seq);
+```
+
+Batches, replicate groups, evaluations and the new analysis columns:
+
+```sql
+CREATE TABLE batch_run (                   -- one saved batch (4.4); shown as B-000012
+  batch_id           INTEGER PRIMARY KEY,
+  uid                TEXT NOT NULL UNIQUE,  -- made when the batch starts on the PC; in every file it produced
+  method_version_id  INTEGER NOT NULL REFERENCES method_version(version_id),
+  settings_sha256    TEXT NOT NULL CHECK (length(settings_sha256) = 64),
+  product_id         INTEGER REFERENCES product(product_id),
+  lot_id             INTEGER REFERENCES lot(lot_id),
+  instrument_id      INTEGER REFERENCES instrument(instrument_id),
+  test_mix_id        INTEGER REFERENCES test_mix(test_mix_id),
+  analyst            TEXT,
+  source             TEXT,                  -- folder as chosen, or 'upload'
+  n_files            INTEGER NOT NULL CHECK (n_files >= 1),
+  n_columns          INTEGER NOT NULL,
+  n_pass             INTEGER NOT NULL DEFAULT 0,
+  n_fail             INTEGER NOT NULL DEFAULT 0,
+  n_incomplete       INTEGER NOT NULL DEFAULT 0,
+  n_excluded         INTEGER NOT NULL DEFAULT 0,
+  started_at         TEXT NOT NULL,         -- processing start (UTC)
+  processed_on       TEXT,                  -- computer
+  lcqc_version       TEXT NOT NULL,
+  r_version          TEXT,
+  summary_sha256     TEXT REFERENCES archive_file(sha256),       -- batch summary JSON (archive kind 'batch')
+  report_document_id INTEGER REFERENCES document(document_id),   -- batch_report PDF
+  status             TEXT NOT NULL DEFAULT 'saving',  -- saving | saved | abandoned
+  comment            TEXT,
+  created_at TEXT NOT NULL, created_by TEXT NOT NULL, updated_at TEXT, updated_by TEXT,
+  row_version        INTEGER NOT NULL DEFAULT 1
+);
+CREATE INDEX ix_batch_lot     ON batch_run(lot_id, started_at);
+CREATE INDEX ix_batch_version ON batch_run(method_version_id);
+CREATE TABLE replicate_group (             -- injections of one column evaluated together (2.4); shown as G-000034
+  group_id          INTEGER PRIMARY KEY,
+  uid               TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16)))),
+  column_id         INTEGER NOT NULL REFERENCES lc_column(column_id),
+  method_version_id INTEGER NOT NULL REFERENCES method_version(version_id),
+  batch_id          INTEGER REFERENCES batch_run(batch_id),
+  n                 INTEGER NOT NULL CHECK (n >= 2),
+  members           TEXT NOT NULL,         -- JSON array of the member analysis uids in injection order
+  stats_json        TEXT NOT NULL,         -- per named peak and quantity: n, mean, sd, rsd, min, max
+  eval_id           INTEGER,               -- the current evaluation (set in the same transaction)
+  auto_verdict      TEXT,                  -- pass | fail | incomplete: of the current evaluation
+  verdict           TEXT CHECK (verdict IN ('pass','fail')),   -- the group's decision; members carry it (2.4)
+  verdict_source    TEXT,                  -- auto | override
+  verdict_by        TEXT,
+  verdict_at        TEXT,
+  verdict_reason    TEXT,
+  record_sha256     TEXT NOT NULL CHECK (length(record_sha256) = 64),   -- 1.5
+  invalidated_at    TEXT,
+  invalidated_by    TEXT,
+  invalid_reason    TEXT,
+  created_at TEXT NOT NULL, created_by TEXT NOT NULL, updated_at TEXT, updated_by TEXT,
+  row_version       INTEGER NOT NULL DEFAULT 1,
+  CHECK ((invalidated_at IS NULL) = (invalid_reason IS NULL))
+);
+CREATE INDEX ix_group_column ON replicate_group(column_id);
+CREATE TABLE evaluation (                  -- one evaluation of an analysis or a group against a method version (2.3)
+  eval_id      INTEGER PRIMARY KEY,
+  uid          TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16)))),
+  analysis_id  INTEGER REFERENCES analysis(analysis_id),
+  group_id     INTEGER REFERENCES replicate_group(group_id),
+  eval_no      INTEGER NOT NULL CHECK (eval_no >= 1),   -- 1, 2, ... per analysis or group; the highest is current
+  version_id   INTEGER NOT NULL REFERENCES method_version(version_id),
+  cause        TEXT NOT NULL,             -- record | evaluate | amend | resolve | group
+  run_values   TEXT,                      -- JSON of the per-run values used, e.g. {"bp": 165, "bp_unit": "bar"}
+  ident_choice TEXT,                      -- JSON {method peak uid: peak_no} chosen by hand (cause 'resolve')
+  flags        TEXT,                      -- JSON array of flag codes (4.3)
+  acks         TEXT,                      -- JSON {flag: reason} acknowledged when saved
+  reason       TEXT,                      -- required for evaluate (when a verdict exists), amend and resolve
+  auto_verdict TEXT NOT NULL,             -- pass | fail | incomplete
+  results_sha256 TEXT NOT NULL CHECK (length(results_sha256) = 64),   -- identification + spec rows, canonical (1.5)
+  evaluated_at TEXT NOT NULL,
+  evaluated_by TEXT NOT NULL,
+  lcqc_version TEXT NOT NULL,
+  CHECK ((analysis_id IS NULL) <> (group_id IS NULL)),
+  UNIQUE (analysis_id, eval_no),
+  UNIQUE (group_id, eval_no)
+);
+ALTER TABLE analysis ADD COLUMN batch_id INTEGER REFERENCES batch_run(batch_id);
+ALTER TABLE analysis ADD COLUMN group_id INTEGER REFERENCES replicate_group(group_id);
+ALTER TABLE analysis ADD COLUMN injection_no INTEGER CHECK (injection_no IS NULL OR injection_no >= 1);
+ALTER TABLE analysis ADD COLUMN eval_id INTEGER REFERENCES evaluation(eval_id);   -- the current evaluation; NULL: none
+ALTER TABLE analysis ADD COLUMN auto_verdict TEXT;        -- of the current evaluation: pass | fail | incomplete
+ALTER TABLE analysis ADD COLUMN verdict_source TEXT;      -- auto | manual | override | group (NULL before 1.4.0)
+ALTER TABLE analysis ADD COLUMN retest_reason TEXT;       -- code of retest_reason (2.4); required with retest_of from 1.4.0
+ALTER TABLE analysis ADD COLUMN manifest_version INTEGER NOT NULL DEFAULT 1;   -- 1.5
+CREATE INDEX ix_analysis_batch ON analysis(batch_id) WHERE batch_id IS NOT NULL;
+CREATE INDEX ix_analysis_group ON analysis(group_id) WHERE group_id IS NOT NULL;
+CREATE TABLE batch_item (                  -- every file of a saved batch, excluded and failed ones included (4.5)
+  batch_id      INTEGER NOT NULL REFERENCES batch_run(batch_id),
+  seq           INTEGER NOT NULL,
+  file_name     TEXT NOT NULL,
+  raw_sha256    TEXT NOT NULL CHECK (length(raw_sha256) = 64),
+  sample_name   TEXT,
+  sample_id     TEXT,
+  acquired_at   TEXT,                      -- injection time as lcqc_acquired_utc() gives it
+  sequence_no   TEXT,                      -- vial / injection / sequence position when the format has it (4.1)
+  serial_text   TEXT,                      -- the serial used
+  serial_source TEXT,                      -- pasted | sample_id | sample_name | file_name | chosen
+  serial_candidates TEXT,                  -- JSON {pasted, sample_id, sample_name, file_name}: every source as resolved
+  column_id     INTEGER REFERENCES lc_column(column_id),
+  group_id      INTEGER REFERENCES replicate_group(group_id),
+  injection_no  INTEGER,
+  role          TEXT NOT NULL DEFAULT 'test',   -- test | blank
+  state         TEXT NOT NULL,             -- saved | excluded | error
+  source        TEXT,                      -- engine | app (a row processed by hand, linked by raw SHA-256, 4.3)
+  analysis_id   INTEGER REFERENCES analysis(analysis_id),
+  flags         TEXT,                      -- JSON array of flag codes (4.3)
+  acks          TEXT,                      -- JSON {flag: reason}: blocking flags acknowledged in the review
+  reason        TEXT,                      -- why excluded, or the processing error
+  PRIMARY KEY (batch_id, seq),
+  CHECK ((state = 'saved') = (analysis_id IS NOT NULL)),
+  CHECK (state <> 'excluded' OR reason IS NOT NULL)
+) WITHOUT ROWID;
+CREATE INDEX ix_batch_item_analysis ON batch_item(analysis_id) WHERE analysis_id IS NOT NULL;
+CREATE INDEX ix_batch_item_raw      ON batch_item(raw_sha256);
+```
+
+Identification and specification results (append-only, keyed by evaluation):
+
+```sql
+CREATE TABLE analysis_ident (              -- which detected peak each method peak was given (2.2)
+  eval_id      INTEGER NOT NULL REFERENCES evaluation(eval_id),
+  peak_id      INTEGER NOT NULL REFERENCES method_peak(peak_id),
+  peak_no      INTEGER,                    -- NULL: not found
+  n_candidates INTEGER NOT NULL CHECK (n_candidates >= 0),
+  flag         TEXT,                       -- NULL | missing | optional_absent | ambiguous | contested | anchor_missing | resolved
+  PRIMARY KEY (eval_id, peak_id)
+) WITHOUT ROWID;
+CREATE TABLE analysis_spec_result (        -- one row per specification of an analysis evaluation (2.3)
+  eval_id       INTEGER NOT NULL REFERENCES evaluation(eval_id),
+  spec_id       INTEGER NOT NULL REFERENCES method_spec(spec_id),
+  value         REAL,                      -- unrounded
+  value_printed TEXT,                      -- rounded to the spec's decimals, as compared; '.' decimal (formatted per language when printed)
+  limit_lower   REAL,                      -- effective limits (computed for rsdmax / jp_reduced)
+  limit_upper   REAL,
+  pass          INTEGER CHECK (pass IN (0,1)),   -- NULL: not evaluated (see problem)
+  problem       TEXT,                      -- missing_peak | optional_absent | ambiguous | no_value | rsd_n | no_reference
+  detail        TEXT,                      -- JSON, e.g. {"n":5,"B":2,"t":2.132} or {"reference":"A-000101"}
+  PRIMARY KEY (eval_id, spec_id)
+) WITHOUT ROWID;
+CREATE TABLE replicate_spec_result (       -- the specifications of a group evaluation (2.4); same columns
+  eval_id       INTEGER NOT NULL REFERENCES evaluation(eval_id),
+  spec_id       INTEGER NOT NULL REFERENCES method_spec(spec_id),
+  value         REAL,
+  value_printed TEXT,
+  limit_lower   REAL,
+  limit_upper   REAL,
+  pass          INTEGER CHECK (pass IN (0,1)),
+  problem       TEXT,
+  detail        TEXT,
+  PRIMARY KEY (eval_id, spec_id)
+) WITHOUT ROWID;
+CREATE VIEW v_analysis_peak_named AS        -- named peaks of the current evaluation (2.2); peak_name stays the vendor's
+SELECT a.analysis_id, a.column_id, e.eval_id, e.version_id, mp.peak_id, mp.lineage_uid, mp.seq, mp.name, mp.role,
+       i.peak_no, i.flag, p.rt, p.height, p.area, p.area_pct
+  FROM analysis a
+  JOIN evaluation e     ON e.eval_id = a.eval_id
+  JOIN analysis_ident i ON i.eval_id = e.eval_id
+  JOIN method_peak mp   ON mp.peak_id = i.peak_id
+  LEFT JOIN analysis_peak p ON p.analysis_id = a.analysis_id AND p.peak_no = i.peak_no;
+CREATE TABLE concession (                  -- release of an overridden fail, approved by a second login (5.9)
+  concession_id INTEGER PRIMARY KEY,
+  uid           TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16)))),
+  column_id     INTEGER NOT NULL REFERENCES lc_column(column_id),
+  analysis_id   INTEGER REFERENCES analysis(analysis_id),       -- the overridden deciding analysis, or
+  group_id      INTEGER REFERENCES replicate_group(group_id),   -- the overridden group
+  ref           TEXT NOT NULL CHECK (length(trim(ref)) > 0),    -- concession / NC number
+  reason        TEXT NOT NULL CHECK (length(trim(reason)) > 0),
+  requested_by  TEXT NOT NULL,             -- login of the override
+  approved_by   TEXT NOT NULL,             -- login; a signatory, not requested_by (checked in R)
+  approved_name TEXT NOT NULL,
+  approved_at   TEXT NOT NULL,
+  withdrawn_at  TEXT,
+  withdrawn_reason TEXT,
+  CHECK ((analysis_id IS NULL) <> (group_id IS NULL)),
+  CHECK ((withdrawn_at IS NULL) = (withdrawn_reason IS NULL))
+);
+CREATE INDEX ix_concession_column ON concession(column_id);
+```
+
+Certificates, requests and numbering:
+
+```sql
+CREATE TABLE cert_number (                 -- every number ever handed out; a gap is always explained (5.4)
+  kind          TEXT NOT NULL,             -- column_certificate | lot_certificate
+  period        TEXT NOT NULL,             -- '2027' when the format has {YYYY}/{YY} (company time zone), else ''
+  seq           INTEGER NOT NULL CHECK (seq >= 1),   -- MAX(seq) + 1 within (kind, period), under BEGIN IMMEDIATE
+  number        TEXT NOT NULL,
+  reserved_at   TEXT NOT NULL,
+  reserved_by   TEXT NOT NULL,
+  computer      TEXT,
+  document_id   INTEGER REFERENCES document(document_id),   -- set when the certificate is issued
+  lapsed_at     TEXT,                      -- reserved but never issued
+  lapsed_reason TEXT,
+  PRIMARY KEY (kind, number),
+  UNIQUE (kind, period, seq),
+  CHECK (document_id IS NULL OR lapsed_at IS NULL),
+  CHECK ((lapsed_at IS NULL) = (lapsed_reason IS NULL))
+) WITHOUT ROWID;
+CREATE TABLE cert_request (                -- a certificate asked for and waiting for approval (5.5)
+  request_id    INTEGER PRIMARY KEY,
+  uid           TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16)))),
+  kind          TEXT NOT NULL,             -- column_certificate | lot_certificate
+  number        TEXT NOT NULL,             -- reserved when asked for
+  revision      INTEGER NOT NULL DEFAULT 0,
+  supersedes_id INTEGER REFERENCES document(document_id),   -- a reissue
+  column_id     INTEGER REFERENCES lc_column(column_id),
+  lot_id        INTEGER REFERENCES lot(lot_id),
+  tversion_id   INTEGER NOT NULL REFERENCES cert_template_version(tversion_id),
+  lspec_id      INTEGER REFERENCES lot_spec_version(lspec_id),
+  langs         TEXT NOT NULL,             -- renditions asked for, comma-separated: 'en', 'en,ru', 'en+ru'
+  basis_json    TEXT NOT NULL,             -- uids of the analyses / groups / evaluations / reference; checked again at approval
+  acks          TEXT,                      -- JSON {flag: reason} for blocking flags not acknowledged at save
+  deviation_ref TEXT,                      -- 5.5 rule 4
+  deviation_reason TEXT,
+  reason        TEXT,                      -- why (reissue; re-certifying a shipped column)
+  requested_at  TEXT NOT NULL,
+  requested_by  TEXT NOT NULL,             -- login
+  status        TEXT NOT NULL DEFAULT 'pending',   -- pending | approved | rejected | withdrawn
+  decided_at    TEXT,
+  decided_by    TEXT,                      -- login
+  decision_reason TEXT,
+  document_id   INTEGER REFERENCES document(document_id),
+  row_version   INTEGER NOT NULL DEFAULT 1,
+  CHECK ((column_id IS NULL) <> (lot_id IS NULL)),
+  CHECK ((deviation_ref IS NULL) = (deviation_reason IS NULL)),
+  CHECK ((status = 'approved') = (document_id IS NOT NULL))
+);
+CREATE UNIQUE INDEX ux_request_column ON cert_request(column_id) WHERE status = 'pending' AND column_id IS NOT NULL;
+CREATE UNIQUE INDEX ux_request_lot    ON cert_request(lot_id)    WHERE status = 'pending' AND lot_id IS NOT NULL;
+CREATE UNIQUE INDEX ux_request_number ON cert_request(kind, number, revision);
+CREATE TABLE certificate (                 -- the certificate part of a document of kind *_certificate (5.6)
+  document_id       INTEGER PRIMARY KEY REFERENCES document(document_id),
+  request_id        INTEGER NOT NULL UNIQUE REFERENCES cert_request(request_id),
+  tversion_id       INTEGER NOT NULL REFERENCES cert_template_version(tversion_id),
+  lspec_id          INTEGER REFERENCES lot_spec_version(lspec_id),
+  test_date         TEXT,                  -- injection date of the (first) analysis, company time zone, date only
+  analyst           TEXT,
+  requested_by      TEXT NOT NULL,         -- login
+  approved_by       TEXT NOT NULL,         -- login (a signatory)
+  approved_name     TEXT NOT NULL,         -- signatory display name at approval, printed
+  approved_at       TEXT NOT NULL,         -- = document.issued_at = payload issued_at
+  self_approved     INTEGER NOT NULL CHECK (self_approved IN (0,1)),
+  deviation_ref     TEXT,
+  deviation_reason  TEXT,
+  payload_json      TEXT NOT NULL,         -- canonical JSON of everything printed, all languages (5.6)
+  payload_sha256    TEXT NOT NULL UNIQUE CHECK (length(payload_sha256) = 64),
+  verify_code       TEXT NOT NULL UNIQUE   -- 'XXXX-XXXX-XX' from payload_sha256, printed
+);
+CREATE TABLE certificate_test (            -- the tests a certificate rests on; 1.4.0 writes one row (5.6, 11)
+  document_id       INTEGER NOT NULL REFERENCES document(document_id),
+  seq               INTEGER NOT NULL CHECK (seq >= 1),
+  method_version_id INTEGER NOT NULL REFERENCES method_version(version_id),
+  analysis_id       INTEGER REFERENCES analysis(analysis_id),
+  group_id          INTEGER REFERENCES replicate_group(group_id),
+  eval_id           INTEGER NOT NULL REFERENCES evaluation(eval_id),
+  PRIMARY KEY (document_id, seq),
+  CHECK ((analysis_id IS NULL) <> (group_id IS NULL))
+) WITHOUT ROWID;
+CREATE TABLE certificate_file (            -- one PDF per language rendition of the same number and revision (5.6)
+  document_id INTEGER NOT NULL REFERENCES document(document_id),
+  lang        TEXT NOT NULL,               -- en | ru | tr | en+ru | en+tr | ru+en | tr+en
+  sha256      TEXT NOT NULL UNIQUE REFERENCES archive_file(sha256),
+  created_at  TEXT NOT NULL,
+  created_by  TEXT NOT NULL,
+  PRIMARY KEY (document_id, lang)
+) WITHOUT ROWID;
+CREATE UNIQUE INDEX ux_doc_column_cert ON document(column_id) WHERE kind = 'column_certificate' AND status = 'issued';
+CREATE UNIQUE INDEX ux_doc_lot_cert    ON document(lot_id)    WHERE kind = 'lot_certificate'    AND status = 'issued';
+CREATE INDEX ix_doc_number ON document(number) WHERE number IS NOT NULL;
+CREATE VIEW v_certificate_basis AS          -- 5.9: an issued certificate whose basis changed has changed > 0
+SELECT d.document_id, d.kind, d.number, d.revision, d.column_id, d.lot_id, d.issued_at,
+       (SELECT COUNT(*) FROM document_link l JOIN analysis a ON a.analysis_id = l.entity_id
+         WHERE l.document_id = d.document_id AND l.entity = 'analysis' AND l.role IN ('subject', 'replicate', 'basis')
+           AND (a.invalidated_at IS NOT NULL OR a.verdict IS NOT 'pass'
+                OR EXISTS (SELECT 1 FROM analysis b WHERE b.reprocess_of = a.analysis_id AND b.invalidated_at IS NULL)))
+         AS n_analyses_changed,
+       CASE WHEN d.kind = 'column_certificate' THEN
+         (SELECT COUNT(*) FROM v_column_latest v
+           WHERE v.column_id = d.column_id
+             AND (v.analysis_id IS NULL OR NOT EXISTS (SELECT 1 FROM document_link l
+                   WHERE l.document_id = d.document_id AND l.entity = 'analysis' AND l.entity_id = v.analysis_id
+                     AND l.role IN ('subject', 'replicate'))))
+       ELSE
+         (SELECT COUNT(*) FROM document_link c JOIN v_column_latest v ON v.column_id = c.entity_id
+           WHERE c.document_id = d.document_id AND c.entity = 'column' AND c.role = 'subject'
+             AND (v.analysis_id IS NULL OR NOT EXISTS (SELECT 1 FROM document_link l
+                   WHERE l.document_id = d.document_id AND l.entity = 'analysis' AND l.entity_id = v.analysis_id
+                     AND l.role = 'basis')))
+       END AS n_deciders_moved,
+       CASE WHEN d.kind = 'lot_certificate' THEN
+         (SELECT COUNT(*) FROM lot_property_history h WHERE h.lot_id = d.lot_id AND h.changed_at > d.issued_at)
+       ELSE 0 END AS n_properties_changed
+  FROM document d
+ WHERE d.kind IN ('column_certificate', 'lot_certificate') AND d.status = 'issued';
+```
+
+Triggers (re-created ones first):
+
+```sql
+DROP TRIGGER method_version_frozen;
+CREATE TRIGGER method_version_frozen BEFORE UPDATE ON method_version
+WHEN OLD.status <> 'draft' AND (NEW.settings_json IS NOT OLD.settings_json OR NEW.settings_sha256 IS NOT OLD.settings_sha256
+  OR NEW.conditions_json IS NOT OLD.conditions_json OR NEW.method_id IS NOT OLD.method_id OR NEW.version_no IS NOT OLD.version_no
+  OR NEW.cert_template_id IS NOT OLD.cert_template_id OR NEW.steps IS NOT OLD.steps OR NEW.asym_metric IS NOT OLD.asym_metric
+  OR NEW.plate_metric IS NOT OLD.plate_metric OR NEW.plates_per IS NOT OLD.plates_per OR NEW.res_metric IS NOT OLD.res_metric
+  OR NEW.replicates IS NOT OLD.replicates OR NEW.replicate_stat IS NOT OLD.replicate_stat
+  OR NEW.reference_analysis_id IS NOT OLD.reference_analysis_id OR NEW.unassigned_max_pct IS NOT OLD.unassigned_max_pct)
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: an approved or retired method version cannot be changed'); END;
+DROP TRIGGER analysis_identity_frozen;
+CREATE TRIGGER analysis_identity_frozen
+BEFORE UPDATE OF uid, file_sha256, settings_sha256, saved_at, saved_by, lcqc_version, format_version, origin,
+                 created_at, created_by, batch_id ON analysis
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: the identity of a saved analysis cannot be changed'); END;
+CREATE TRIGGER analysis_manifest_forward BEFORE UPDATE OF manifest_version ON analysis
+WHEN NEW.manifest_version < OLD.manifest_version
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: the manifest version of an analysis only goes forward'); END;
+CREATE TRIGGER analysis_group_move BEFORE UPDATE OF group_id ON analysis
+WHEN OLD.group_id IS NOT NULL AND NEW.group_id IS NOT OLD.group_id
+ AND (SELECT invalidated_at FROM replicate_group WHERE group_id = OLD.group_id) IS NULL
+BEGIN SELECT RAISE(ABORT, 'lcqc:grouped: an analysis leaves a replicate group only when the group is invalidated'); END;
+CREATE TRIGGER analysis_eval_forward BEFORE UPDATE OF eval_id ON analysis
+WHEN NEW.eval_id IS NULL OR (SELECT analysis_id FROM evaluation WHERE eval_id = NEW.eval_id) IS NOT NEW.analysis_id
+  OR (OLD.eval_id IS NOT NULL AND (SELECT eval_no FROM evaluation WHERE eval_id = NEW.eval_id)
+                                  <= (SELECT eval_no FROM evaluation WHERE eval_id = OLD.eval_id))
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: the current evaluation only moves to a newer evaluation of the same analysis'); END;
+CREATE TRIGGER group_eval_forward BEFORE UPDATE OF eval_id ON replicate_group
+WHEN NEW.eval_id IS NULL OR (SELECT group_id FROM evaluation WHERE eval_id = NEW.eval_id) IS NOT NEW.group_id
+  OR (OLD.eval_id IS NOT NULL AND (SELECT eval_no FROM evaluation WHERE eval_id = NEW.eval_id)
+                                  <= (SELECT eval_no FROM evaluation WHERE eval_id = OLD.eval_id))
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: the current evaluation only moves to a newer evaluation of the same group'); END;
+CREATE TRIGGER method_peak_frozen_ins BEFORE INSERT ON method_peak
+WHEN (SELECT status FROM method_version WHERE version_id = NEW.version_id) IS NOT 'draft'
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: the peaks of an approved or retired method version cannot be changed'); END;
+CREATE TRIGGER method_peak_frozen_upd BEFORE UPDATE ON method_peak
+WHEN (SELECT status FROM method_version WHERE version_id = OLD.version_id) IS NOT 'draft'
+  OR NEW.version_id IS NOT OLD.version_id OR NEW.uid IS NOT OLD.uid OR NEW.lineage_uid IS NOT OLD.lineage_uid
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: the peaks of an approved or retired method version cannot be changed'); END;
+CREATE TRIGGER method_peak_frozen_del BEFORE DELETE ON method_peak
+WHEN (SELECT status FROM method_version WHERE version_id = OLD.version_id) IS NOT 'draft'
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: the peaks of an approved or retired method version cannot be changed'); END;
+CREATE TRIGGER method_peak_anchor BEFORE INSERT ON method_peak
+WHEN NEW.anchor_id IS NOT NULL AND (SELECT version_id FROM method_peak WHERE peak_id = NEW.anchor_id) IS NOT NEW.version_id
+BEGIN SELECT RAISE(ABORT, 'lcqc:spec_peak: the anchor must be a peak of the same method version'); END;
+CREATE TRIGGER method_peak_anchor_upd BEFORE UPDATE OF anchor_id ON method_peak
+WHEN NEW.anchor_id IS NOT NULL AND (SELECT version_id FROM method_peak WHERE peak_id = NEW.anchor_id) IS NOT NEW.version_id
+BEGIN SELECT RAISE(ABORT, 'lcqc:spec_peak: the anchor must be a peak of the same method version'); END;
+CREATE TRIGGER method_spec_frozen_ins BEFORE INSERT ON method_spec
+WHEN (SELECT status FROM method_version WHERE version_id = NEW.version_id) IS NOT 'draft'
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: the specifications of an approved or retired method version cannot be changed'); END;
+CREATE TRIGGER method_spec_frozen_upd BEFORE UPDATE ON method_spec
+WHEN (SELECT status FROM method_version WHERE version_id = OLD.version_id) IS NOT 'draft' OR NEW.version_id IS NOT OLD.version_id
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: the specifications of an approved or retired method version cannot be changed'); END;
+CREATE TRIGGER method_spec_frozen_del BEFORE DELETE ON method_spec
+WHEN (SELECT status FROM method_version WHERE version_id = OLD.version_id) IS NOT 'draft'
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: the specifications of an approved or retired method version cannot be changed'); END;
+CREATE TRIGGER method_spec_peaks BEFORE INSERT ON method_spec
+WHEN (NEW.peak_id IS NOT NULL AND (SELECT version_id FROM method_peak WHERE peak_id = NEW.peak_id) IS NOT NEW.version_id)
+  OR (NEW.peak2_id IS NOT NULL AND (SELECT version_id FROM method_peak WHERE peak_id = NEW.peak2_id) IS NOT NEW.version_id)
+BEGIN SELECT RAISE(ABORT, 'lcqc:spec_peak: a specification must name peaks of its own method version'); END;
+CREATE TRIGGER method_spec_peaks_upd BEFORE UPDATE OF peak_id, peak2_id ON method_spec
+WHEN (NEW.peak_id IS NOT NULL AND (SELECT version_id FROM method_peak WHERE peak_id = NEW.peak_id) IS NOT NEW.version_id)
+  OR (NEW.peak2_id IS NOT NULL AND (SELECT version_id FROM method_peak WHERE peak_id = NEW.peak2_id) IS NOT NEW.version_id)
+BEGIN SELECT RAISE(ABORT, 'lcqc:spec_peak: a specification must name peaks of its own method version'); END;
+CREATE TRIGGER tversion_frozen BEFORE UPDATE ON cert_template_version
+WHEN OLD.status <> 'draft' AND (NEW.layout_json IS NOT OLD.layout_json OR NEW.logo_sha256 IS NOT OLD.logo_sha256
+  OR NEW.template_id IS NOT OLD.template_id OR NEW.version_no IS NOT OLD.version_no)
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: an approved or retired template version cannot be changed'); END;
+CREATE TRIGGER tversion_status_ins BEFORE INSERT ON cert_template_version
+WHEN NOT EXISTS (SELECT 1 FROM status_transition WHERE entity = 'template_version' AND from_status = '' AND to_status = NEW.status)
+BEGIN SELECT RAISE(ABORT, 'lcqc:status_initial: status not allowed'); END;
+CREATE TRIGGER tversion_status_upd BEFORE UPDATE OF status ON cert_template_version
+WHEN OLD.status <> NEW.status AND NOT EXISTS (SELECT 1 FROM status_transition
+      WHERE entity = 'template_version' AND from_status = OLD.status AND to_status = NEW.status)
+BEGIN SELECT RAISE(ABORT, 'lcqc:status_change: status change not allowed'); END;
+CREATE TRIGGER tversion_no_delete BEFORE DELETE ON cert_template_version
+BEGIN SELECT RAISE(ABORT, 'lcqc:no_delete: records are never deleted; retire them'); END;
+CREATE TRIGGER lspec_frozen BEFORE UPDATE ON lot_spec_version
+WHEN OLD.status <> 'draft' AND (NEW.items_json IS NOT OLD.items_json OR NEW.line_id IS NOT OLD.line_id
+  OR NEW.version_no IS NOT OLD.version_no OR NEW.method_id IS NOT OLD.method_id
+  OR NEW.equivalent_versions IS NOT OLD.equivalent_versions OR NEW.basis IS NOT OLD.basis OR NEW.min_columns IS NOT OLD.min_columns)
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: an approved or retired lot specification cannot be changed'); END;
+CREATE TRIGGER lspec_status_ins BEFORE INSERT ON lot_spec_version
+WHEN NOT EXISTS (SELECT 1 FROM status_transition WHERE entity = 'lot_spec_version' AND from_status = '' AND to_status = NEW.status)
+BEGIN SELECT RAISE(ABORT, 'lcqc:status_initial: status not allowed'); END;
+CREATE TRIGGER lspec_status_upd BEFORE UPDATE OF status ON lot_spec_version
+WHEN OLD.status <> NEW.status AND NOT EXISTS (SELECT 1 FROM status_transition
+      WHERE entity = 'lot_spec_version' AND from_status = OLD.status AND to_status = NEW.status)
+BEGIN SELECT RAISE(ABORT, 'lcqc:status_change: status change not allowed'); END;
+CREATE TRIGGER lspec_no_delete BEFORE DELETE ON lot_spec_version
+BEGIN SELECT RAISE(ABORT, 'lcqc:no_delete: records are never deleted; retire them'); END;
+CREATE TRIGGER cert_template_no_delete BEFORE DELETE ON cert_template
+BEGIN SELECT RAISE(ABORT, 'lcqc:no_delete: records are never deleted; retire them'); END;
+CREATE TRIGGER cert_template_status_upd BEFORE UPDATE OF status ON cert_template
+WHEN OLD.status <> NEW.status AND NOT EXISTS (SELECT 1 FROM status_transition
+      WHERE entity = 'record' AND from_status = OLD.status AND to_status = NEW.status)
+BEGIN SELECT RAISE(ABORT, 'lcqc:status_change: status change not allowed'); END;
+CREATE TRIGGER signatory_no_delete BEFORE DELETE ON signatory
+BEGIN SELECT RAISE(ABORT, 'lcqc:no_delete: records are never deleted; retire them'); END;
+CREATE TRIGGER signatory_login_frozen BEFORE UPDATE OF login ON signatory
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: a signatory login cannot be changed; retire it and add the new one'); END;
+CREATE TRIGGER signatory_status_upd BEFORE UPDATE OF status ON signatory
+WHEN OLD.status <> NEW.status AND NOT EXISTS (SELECT 1 FROM status_transition
+      WHERE entity = 'record' AND from_status = OLD.status AND to_status = NEW.status)
+BEGIN SELECT RAISE(ABORT, 'lcqc:status_change: status change not allowed'); END;
+CREATE TRIGGER lot_property_keep_upd AFTER UPDATE ON lot_property
+BEGIN INSERT INTO lot_property_history (lot_id, name, value_num, value_text, unit, method, source_ref, tested_on,
+                                        valid_from, changed_at, changed_by, change)
+      VALUES (OLD.lot_id, OLD.name, OLD.value_num, OLD.value_text, OLD.unit, OLD.method, OLD.source_ref, OLD.tested_on,
+              OLD.updated_at, NEW.updated_at, NEW.updated_by, 'update'); END;
+CREATE TRIGGER lot_property_keep_del AFTER DELETE ON lot_property
+BEGIN INSERT INTO lot_property_history (lot_id, name, value_num, value_text, unit, method, source_ref, tested_on,
+                                        valid_from, changed_at, changed_by, change)
+      VALUES (OLD.lot_id, OLD.name, OLD.value_num, OLD.value_text, OLD.unit, OLD.method, OLD.source_ref, OLD.tested_on,
+              OLD.updated_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), NULL, 'delete'); END;
+CREATE TRIGGER lot_property_history_no_update BEFORE UPDATE ON lot_property_history
+BEGIN SELECT RAISE(ABORT, 'lcqc:results_immutable: property history cannot be changed'); END;
+CREATE TRIGGER lot_property_history_no_delete BEFORE DELETE ON lot_property_history
+BEGIN SELECT RAISE(ABORT, 'lcqc:results_immutable: property history cannot be deleted'); END;
+CREATE TRIGGER evaluation_no_update BEFORE UPDATE ON evaluation
+BEGIN SELECT RAISE(ABORT, 'lcqc:results_immutable: saved results cannot be changed'); END;
+CREATE TRIGGER evaluation_no_delete BEFORE DELETE ON evaluation
+BEGIN SELECT RAISE(ABORT, 'lcqc:results_immutable: saved results cannot be deleted'); END;
+CREATE TRIGGER analysis_ident_no_update BEFORE UPDATE ON analysis_ident
+BEGIN SELECT RAISE(ABORT, 'lcqc:results_immutable: saved results cannot be changed'); END;
+CREATE TRIGGER analysis_ident_no_delete BEFORE DELETE ON analysis_ident
+BEGIN SELECT RAISE(ABORT, 'lcqc:results_immutable: saved results cannot be deleted'); END;
+CREATE TRIGGER analysis_spec_result_no_update BEFORE UPDATE ON analysis_spec_result
+BEGIN SELECT RAISE(ABORT, 'lcqc:results_immutable: saved results cannot be changed'); END;
+CREATE TRIGGER analysis_spec_result_no_delete BEFORE DELETE ON analysis_spec_result
+BEGIN SELECT RAISE(ABORT, 'lcqc:results_immutable: saved results cannot be deleted'); END;
+CREATE TRIGGER replicate_spec_result_no_update BEFORE UPDATE ON replicate_spec_result
+BEGIN SELECT RAISE(ABORT, 'lcqc:results_immutable: saved results cannot be changed'); END;
+CREATE TRIGGER replicate_spec_result_no_delete BEFORE DELETE ON replicate_spec_result
+BEGIN SELECT RAISE(ABORT, 'lcqc:results_immutable: saved results cannot be deleted'); END;
+CREATE TRIGGER replicate_group_frozen
+BEFORE UPDATE OF uid, column_id, method_version_id, batch_id, n, members, stats_json, created_at, created_by ON replicate_group
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: a replicate group cannot be changed; invalidate it and form a new one'); END;
+CREATE TRIGGER replicate_group_no_revalidate BEFORE UPDATE OF invalidated_at ON replicate_group
+WHEN OLD.invalidated_at IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: an invalidation cannot be undone'); END;
+CREATE TRIGGER replicate_group_no_delete BEFORE DELETE ON replicate_group
+BEGIN SELECT RAISE(ABORT, 'lcqc:no_delete: replicate groups cannot be deleted; invalidate them'); END;
+CREATE TRIGGER concession_frozen
+BEFORE UPDATE OF uid, column_id, analysis_id, group_id, ref, reason, requested_by, approved_by, approved_name, approved_at ON concession
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: a concession cannot be changed; withdraw it'); END;
+CREATE TRIGGER concession_no_delete BEFORE DELETE ON concession
+BEGIN SELECT RAISE(ABORT, 'lcqc:no_delete: concessions cannot be deleted; withdraw them'); END;
+CREATE TRIGGER batch_item_no_update BEFORE UPDATE ON batch_item
+BEGIN SELECT RAISE(ABORT, 'lcqc:results_immutable: a saved batch cannot be changed'); END;
+CREATE TRIGGER batch_item_no_delete BEFORE DELETE ON batch_item
+BEGIN SELECT RAISE(ABORT, 'lcqc:results_immutable: a saved batch cannot be changed'); END;
+CREATE TRIGGER batch_run_no_delete BEFORE DELETE ON batch_run
+BEGIN SELECT RAISE(ABORT, 'lcqc:no_delete: batches cannot be deleted; abandon them'); END;
+CREATE TRIGGER batch_run_frozen
+BEFORE UPDATE OF uid, method_version_id, settings_sha256, started_at, lcqc_version, created_at, created_by ON batch_run
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: the identity of a batch cannot be changed'); END;
+CREATE TRIGGER batch_status_ins BEFORE INSERT ON batch_run
+WHEN NOT EXISTS (SELECT 1 FROM status_transition WHERE entity = 'batch' AND from_status = '' AND to_status = NEW.status)
+BEGIN SELECT RAISE(ABORT, 'lcqc:status_initial: status not allowed'); END;
+CREATE TRIGGER batch_status_upd BEFORE UPDATE OF status ON batch_run
+WHEN OLD.status <> NEW.status AND NOT EXISTS (SELECT 1 FROM status_transition
+      WHERE entity = 'batch' AND from_status = OLD.status AND to_status = NEW.status)
+BEGIN SELECT RAISE(ABORT, 'lcqc:status_change: status change not allowed'); END;
+CREATE TRIGGER cert_request_frozen
+BEFORE UPDATE OF uid, kind, number, revision, supersedes_id, column_id, lot_id, tversion_id, lspec_id, langs, basis_json,
+                 acks, deviation_ref, deviation_reason, reason, requested_at, requested_by ON cert_request
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: a certificate request cannot be changed; withdraw it and ask again'); END;
+CREATE TRIGGER cert_request_status_ins BEFORE INSERT ON cert_request
+WHEN NOT EXISTS (SELECT 1 FROM status_transition WHERE entity = 'cert_request' AND from_status = '' AND to_status = NEW.status)
+BEGIN SELECT RAISE(ABORT, 'lcqc:status_initial: status not allowed'); END;
+CREATE TRIGGER cert_request_status_upd BEFORE UPDATE OF status ON cert_request
+WHEN OLD.status <> NEW.status AND NOT EXISTS (SELECT 1 FROM status_transition
+      WHERE entity = 'cert_request' AND from_status = OLD.status AND to_status = NEW.status)
+BEGIN SELECT RAISE(ABORT, 'lcqc:status_change: status change not allowed'); END;
+CREATE TRIGGER cert_request_no_delete BEFORE DELETE ON cert_request
+BEGIN SELECT RAISE(ABORT, 'lcqc:no_delete: certificate requests cannot be deleted; withdraw them'); END;
+CREATE TRIGGER certificate_no_update BEFORE UPDATE ON certificate
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: a certificate cannot be changed; reissue or void it'); END;
+CREATE TRIGGER certificate_no_delete BEFORE DELETE ON certificate
+BEGIN SELECT RAISE(ABORT, 'lcqc:no_delete: certificates cannot be deleted; void them'); END;
+CREATE TRIGGER certificate_test_no_update BEFORE UPDATE ON certificate_test
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: a certificate cannot be changed; reissue or void it'); END;
+CREATE TRIGGER certificate_test_no_delete BEFORE DELETE ON certificate_test
+BEGIN SELECT RAISE(ABORT, 'lcqc:no_delete: certificates cannot be deleted; void them'); END;
+CREATE TRIGGER certificate_file_no_update BEFORE UPDATE ON certificate_file
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: a certificate file cannot be changed'); END;
+CREATE TRIGGER certificate_file_no_delete BEFORE DELETE ON certificate_file
+BEGIN SELECT RAISE(ABORT, 'lcqc:no_delete: certificate files cannot be deleted'); END;
+CREATE TRIGGER cert_number_no_delete BEFORE DELETE ON cert_number
+BEGIN SELECT RAISE(ABORT, 'lcqc:no_delete: certificate numbers cannot be deleted'); END;
+CREATE TRIGGER cert_number_closed BEFORE UPDATE ON cert_number
+WHEN OLD.document_id IS NOT NULL OR OLD.lapsed_at IS NOT NULL
+  OR NEW.kind IS NOT OLD.kind OR NEW.number IS NOT OLD.number OR NEW.period IS NOT OLD.period OR NEW.seq IS NOT OLD.seq
+  OR NEW.reserved_at IS NOT OLD.reserved_at OR NEW.reserved_by IS NOT OLD.reserved_by
+BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: a certificate number is used or lapsed only once'); END;
+CREATE TRIGGER document_status_ins BEFORE INSERT ON document
+WHEN NOT EXISTS (SELECT 1 FROM status_transition WHERE entity = 'document' AND from_status = '' AND to_status = NEW.status)
+BEGIN SELECT RAISE(ABORT, 'lcqc:status_initial: status not allowed'); END;
+CREATE TRIGGER document_status_upd BEFORE UPDATE OF status ON document
+WHEN OLD.status <> NEW.status AND NOT EXISTS (SELECT 1 FROM status_transition
+      WHERE entity = 'document' AND from_status = OLD.status AND to_status = NEW.status)
+BEGIN SELECT RAISE(ABORT, 'lcqc:status_change: status change not allowed'); END;
+```
+
+Seed rows:
+
+```sql
+INSERT INTO status_transition (entity, from_status, to_status, mode, needs_reason) VALUES
+ ('document','','issued','manual',0),
+ ('document','issued','superseded','certificate',1), ('document','issued','void','manual',1),
+ ('cert_request','','pending','manual',0), ('cert_request','pending','approved','certificate',0),
+ ('cert_request','pending','rejected','manual',1), ('cert_request','pending','withdrawn','manual',1),
+ ('batch','','saving','manual',0), ('batch','saving','saved','auto',0), ('batch','saving','abandoned','manual',1);
+INSERT INTO status_transition (entity, from_status, to_status, mode, needs_reason)
+SELECT 'template_version', from_status, to_status, mode, needs_reason FROM status_transition WHERE entity = 'method_version';
+INSERT INTO status_transition (entity, from_status, to_status, mode, needs_reason)
+SELECT 'lot_spec_version', from_status, to_status, mode, needs_reason FROM status_transition WHERE entity = 'method_version';
+INSERT OR IGNORE INTO meta (key, value) VALUES
+ ('cert_format_column', 'CC-{YYYY}-{#####}'), ('cert_format_lot', 'LC-{YYYY}-{####}'),
+ ('company_tz', 'UTC'), ('cert_four_eyes', '0'), ('default_cert_template_uid', '');
+```
+
+
+<!-- 0002 end -->
+
+Checked on SQLite 3.50.4 after the 103 `0001_init` statements of `R/db_schema.R` (script
+`design/phase3_check_ddl.py`, which reads the SQL from this document): all 142 statements run in one transaction; `foreign_key_check` and
+`integrity_check` are clean; and the triggers and constraints refuse each of the following:
+* a second void marker in a version; a peak name that differs from an existing one only by case;
+* an `rsdmax` spec without B, on `rsd_rt`, or with decimals other than 2; a non-replicate spec with a rule; a spec
+  naming a peak of another version; an anchor in another version;
+* on an approved version: a changed window, a changed `lineage_uid`, a deleted or a new spec, a changed
+  `asym_metric`, a changed `reference_analysis_id`;
+* the current evaluation moving back; a second evaluation with the same number; an evaluation of neither an
+  analysis nor a group; a changed identification row; a changed `batch_id`;
+* leaving a valid group; changed group statistics; un-invalidating a group;
+* an approved template version or lot specification edited; a template version inserted as approved; a changed
+  signatory login;
+* a second pending request for one column; a request inserted as approved; a changed request basis; a document
+  inserted as void; a used number lapsed; a second issued certificate for one column; a changed certificate;
+  `void -> issued`; a concession with a blank reference.
+
+It also showed `lot_property_history` filled by an update, and `v_certificate_basis` reporting the basis changed
+while the linked analysis has no `pass`, clean after it passes, and `n_deciders_moved = 1` after a later test is
+saved for the column without a retest relation (F6). WP1 adds the same SQL to `R/db_schema.R` and repeats these
+checks in `test-db-schema.R`.
+
+Notes on the DDL:
+* `method_peak.pick` defaults to `flag`; `largest` and `nearest` are explicit choices (R3).
+* `method_spec`: `rsdmax` and `jp_reduced` only on `rsd_area`/`rsd_height`, always 2 decimals (R5).
+* `replicate_group.eval_id` and `evaluation.group_id` refer to each other; the group row is inserted first, then its
+  evaluation, then `eval_id` is set (F8).
+* `cert_request.number` is reserved in `cert_number` when the request is written; `document` and `certificate` rows
+  exist only from approval on (R1). `ux_request_number` keeps one request per number and revision.
+* `v_certificate_basis`: a certificate needs review when `n_analyses_changed + n_deciders_moved +
+  n_properties_changed > 0` (5.9).
+* `cert_policy` NULL is resolved in R (5.9); `meta.cert_four_eyes`, `meta.require_qualification` (not seeded = 0)
+  and `meta.company_tz` are database-wide settings (6.11).
+
+### 1.3 Status values and transitions (additions)
+
+**Lot**: unchanged (`open | blocked | closed`). "Certified" is a derived badge: the lot has an issued
+`lot_certificate` (F7).
+
+**Certificate request** (`cert_request`): `pending` on insert -> `approved` (only by the approval function, which
+writes the document in the same transaction) | `rejected` (approver, reason) | `withdrawn` (requester or anyone,
+reason). Rejected and withdrawn lapse the reserved number in the same transaction.
+
+**Document**: `issued` on insert; `issued -> superseded` only by a reissue (mode `certificate`, reason); `issued ->
+void` with a reason. Superseded and void are final. Existing document kinds follow the same rules; nothing changes
+their status today.
+
+**Template version, lot specification version**: as `method_version` (`draft -> approved`, `draft -> retired`
+(reason), `approved -> retired` (reason)); one approved version per template / per product line. Approving a new
+version retires the previous approved one in the same transaction.
+
+**Batch**: `saving` (created at the first save action of a batch) -> `saved` (every item written) or `abandoned`
+(reason). A batch left in `saving` by a crash is resumed from its working folder (4.4).
+
+**Analysis**: Phase 2 verdict rules hold. New: `auto_verdict` (the current evaluation's result, own to the analysis),
+`verdict_source`: `auto` (verdict = automatic), `manual` (no specifications), `override` (set against the automatic
+one, reason), `group` (mirrors its replicate group's verdict; changed only through the group). Each new evaluation
+writes an `evaluate`, `amend` or `resolve` event and moves `eval_id`; when the analysis's verdict was `auto`, it
+follows the new automatic verdict (event `verdict`); an `override` verdict stays and the dialog shows the new
+automatic result.
+
+**Replicate group**: valid -> invalidated (reason). Invalidating one member analysis invalidates the group in the
+same transaction (reason "member A-000412 invalidated: <reason>"). The other members' verdicts revert to their own
+automatic verdict (`verdict` = their `auto_verdict` when pass or fail, else NULL; `verdict_source = 'auto'`; event
+`verdict`), so the column falls back through the existing recomputation, and the Attention rules apply when the column has shipped. The user forms a new group (6.9).
+
+**Concession**: active -> withdrawn (reason). A withdrawn concession no longer lets the column ship.
+
+### 1.4 Codes and code lists (`lcqc_db_codes()` additions)
+
+`document_kind` + `column_certificate`, `lot_certificate`, `batch_report`; `archive_kind` + `asset`, `batch` (with
+`.lcqc_archive_dirs` `assets`/`batches`, `.lcqc_archive_ext` `.png|.jpg` and `.json`, the `lcqc_archive_put()` kind
+argument and the archive check); `link_role` + `basis`; `transition_mode` + `certificate`; `event_entity` +
+`cert_template`, `lot_spec`, `batch`, `replicate_group`, `cert_request`, `signatory`, `concession`; `event_action` +
+`evaluate`, `amend`, `resolve`, `group`, `batch_save`, `reserve`, `lapse`, `request`, `approve`, `reject`,
+`withdraw`, `issue`, `render`, `supersede`, `void`, `concession`.
+New lists: `peak_role` (void, reference, analyte), `ident_by` (rt, rrt), `ident_pick` (flag, largest, nearest),
+`ident_flag` (missing, optional_absent, ambiguous, contested, anchor_missing, resolved), `spec_scope` (peak, pair,
+column, replicate), `limit_rule` (fixed, rsdmax, jp_reduced), `spec_severity` (release, info), `spec_problem`
+(missing_peak, optional_absent, ambiguous, no_value, rsd_n, no_reference), `auto_verdict` (pass, fail, incomplete),
+`verdict_source` (auto, manual, override, group), `eval_cause` (record, evaluate, amend, resolve, group),
+`retest_reason` (instrument_fault, equilibration, injection_error, oos_investigation, other), `cert_policy` (none,
+warn, require), `plates_per` (column, m, both), `replicate_stat` (mean, each), `asym_metric` (Tf, As),
+`plate_metric` (N_USP, N_TAN, N_EP, N_AH, N_S5, N_EMG), `res_metric` (Rs_USP, Rs_TAN, Rs_W50_2, Rs_W0),
+`batch_status` (saving, saved, abandoned), `batch_item_state` (saved, excluded, error), `batch_item_role` (test,
+blank), `batch_item_source` (engine, app), `template_kind` (column, lot), `request_status` (pending, approved,
+rejected, withdrawn), `lot_basis` (tested, passed), `cert_lang` (en, ru, tr, en+ru, en+tr, ru+en, tr+en), `flag`
+(4.3, with `blocking` TRUE/FALSE). `.lcqc_db_status_entity()` gains `document`, `batch`, `cert_request`,
+`template_version`, `lot_spec_version`. Every code gets a distinct label in `lcqc_labels()` (8).
+
+### 1.5 Record manifests (version 2)
+
+`analysis.manifest_version` selects the field list of `lcqc_record_manifest()`. Version 1 is unchanged, so the
+`record_sha256` of every existing analysis stays valid. Version 2 = version 1 + `auto_verdict`, `verdict_source`,
+`retest_reason`, `batch_uid`, `group_uid`, `injection_no`, `eval_uid` and `eval_results_sha256` (the current
+evaluation's `results_sha256`: SHA-256 of its `analysis_ident` rows in `peak_id` order and its spec rows in
+`spec_id` order, canonical through `.lcqc_hash_fields()`). Every analysis recorded by 1.4.0 is written with version
+2; an existing analysis moves to version 2 when a 1.4.0 write changes one of its version-2 fields (for example a new
+evaluation). `analysis_manifest_forward` stops it from moving back. The full check verifies each record by its own
+version.
+
+`replicate_group.record_sha256` = SHA-256 of `{uid, column_uid, method_version_uid, members, stats_json, eval_uid,
+eval_results_sha256, verdict, verdict_source, invalidated_at}`, recomputed whenever one of them changes, and checked
+by the full check (F16).
+
+### 1.6 What LCQC 1.3.0 sees
+
+* With **WP0** in 1.3.0 (Q7 default): the upgraded database opens read-only with "made by a newer LCQC" (Phase 2,
+  1.6); the full check skips record hashes ("made by a newer LCQC: not checked") instead of reporting version-2
+  records as altered. Without WP0, `min_reader = 2` and 1.3.0 refuses the database with "needs a newer LCQC".
+* Analyses, verdicts, peaks and results show as before; new codes (`column_certificate`, `basis`) show raw in grey.
+* A format-2 analysis file is refused on *Open* with the existing "saved by a later version of LCQC" message.
+  App-made 1.4.0 files stay format 1 and open in 1.3.0 (the identification element of the bundle is ignored).
+
+---
+
+## 2. Product test methods
+
+### 2.1 What a method version holds (additions)
+
+| Part | Where | Set in |
+|---|---|---|
+| Processing settings (all modules) | `settings_json` (as in 1.3.0) | *New version from current settings* |
+| Test conditions | `conditions_json`: `mp, flow, temp, inj, sp` + **`wl`** (detection, e.g. "UV 254 nm") + **`mix`** (name of the expected test mix) + **`bp_unit`** (bar, psi, MPa; default bar) + **`bp_corrected`** (TRUE when system pressure is subtracted) | the same, and the Certificate section |
+| Steps the engine runs | `steps`: comma list of `baseline, smooth, detect, integ, dconv, psym, tplate, res, pv, retf, sepf, addmets, visc` | the steps completed in the session that made the version, editable while draft. NULL (1.3.0 versions) = derived: `baseline, detect, integ, tplate` + every step a spec or a certificate column needs + `smooth` when smoothing is not "none" |
+| Named peaks | `method_peak` (2.2) | Peaks section |
+| Specifications | `method_spec` (2.3) | Specifications section |
+| Certificate choices | `asym_metric` (`Tf` = symmetry factor at 5 % height, `As` = asymmetry factor b/a at 10 % height), `plate_metric` + `plates_per` (column, m or both), `res_metric`, `cert_template_id`, `replicates`, `replicate_stat`, `reference_analysis_id` (frozen basis of `rt_dev_ref`), `unassigned_max_pct` | Certificate section |
+
+**Per-run values never travel with a method** (Phase 2, 1.5): serial, part number, lot, operator, document number,
+back pressure and the column dimensions are blanked.
+
+**Peak-number fields** (F1). New exported constant `LCQC_PEAK_NUMBER_FIELDS` lists the settings paths that hold peak
+numbers: `perf$res$peaks1_manual`, `perf$res$peaks2_manual`, `perf$pv$peaks1_manual`, `perf$pv$peaks2_manual`,
+`perf$sepf$peaks1_manual`, `perf$sepf$peaks2_manual`, `perf$retf$t0_peak_index`, `perf$retf$ref`,
+`perf$tplate$t0_peak_index`, `rpr$peak_indices`, `rpr$which_pks`, `rpr$pnms`, `rpr$pcons`. When the version has a
+peak table:
+* the engine and the app's arming **override** these fields from the identification at run time; mode fields (t0
+  mode, pair mode) come from the version and are never changed by arming;
+* `method_match` compares `.lcqc_settings_hash_core(settings)` (the settings hash with `LCQC_SETTINGS_HASH_EXCLUDE`
+  **and** `LCQC_PEAK_NUMBER_FIELDS` removed) of the analysis and of the version. `lcqc_settings_hash()` and the stored
+  `settings_sha256` values are unchanged, so Phase 2 hashes stay valid. Without a peak table, `method_match` is
+  computed as in 1.3.0.
+* the record step, the batch save and the Save dialog all use `lcqc_method_match(settings, version)`, so the batch and
+  the app give the same answer for the same file.
+
+**Approval checks** (`lcqc_db_method_version_status(..., "approved")`, refused with `lcqc_db_rule`, code
+`method_incomplete`, listing the problems; items marked *confirm* can be approved with a confirmation recorded in the
+event):
+* every spec's peaks exist; an `rrt` peak's anchor is an `rt` peak; at most one void marker and one reference;
+* windows of required peaks do not overlap (*confirm* when they do);
+* a peak named by a release spec has `pick = 'flag'` (*confirm* otherwise, R3);
+* the detection mode is not Target Peaks when the version has release specs (*confirm*, R16);
+* `asym_metric`, `plate_metric` and `res_metric` match the steps;
+* `replicate`-scope specs need `replicates >= 2`, or `>= 3` for `rsdmax`/`jp_reduced`; `rsd_height` with a rule
+  needs the "quantified by height" confirmation (R5);
+* an `rt_dev_ref` spec needs `reference_analysis_id` (R17);
+* `wl` is filled.
+
+### 2.2 Named peaks and identification
+
+| Field | Meaning |
+|---|---|
+| `role` | `void`: the void marker (uracil, thiourea); it becomes t0 for k, and is named in the k column header. `reference`: the peak relative retention r is computed against. `analyte`: every other peak |
+| `id_by = 'rt'` | absolute window `[lo, hi]` in minutes. The editor offers "target ± %" (default ± 3 %) and "from-to" |
+| `id_by = 'rrt'` | window in relative retention to `anchor_id` (an `rt` peak) |
+| `pick` | several candidates in the window: `flag` (default: none chosen, flag `ambiguous`, specs on this peak `incomplete` until resolved), `largest` (by area, flagged `ambiguous`), `nearest` (to the target, flagged `ambiguous`) |
+| `required` | a required peak not found fails its specs (`missing_peak`); an optional one not found is `optional_absent`: left out of the certificate, its specs do not take part in the verdict (F9) |
+| `lineage_uid` | the same peak across versions (copied by `copy_from`), used for lot statistics and trends |
+| `on_certificate`, `seq`, `conc_text` | printed peak table: number, order and concentration |
+
+`lcqc_identify_peaks(peaks, method_peaks, choice = NULL)` (package, pure):
+1. Identify the `rt` peaks first. Candidates are the detected peaks whose apex `rt` lies in `[lo, hi]` (inclusive).
+   Several candidates are resolved by `pick`.
+2. A detected peak goes to one method peak only. When two windows claim the same peak, the method peak whose target is
+   nearer keeps it; the other falls back to its next candidate under its own `pick` rule and is flagged `contested`,
+   or is missing when none is left (F21).
+3. Then the `rrt` peaks, `rrt = rt / rt(anchor)`, with the same rules. A missing anchor gives `anchor_missing`.
+4. `choice` (a list method-peak uid -> peak number, from *Resolve identification*, 2.3) overrides steps 1-3 for the
+   peaks it names, flagged `resolved`.
+5. **Unassigned peaks**: every detected peak no method peak took, whose area % is at least `unassigned_max_pct`
+   (default 0.5), is returned in `attr(, "unassigned")` and gives the blocking flag `unassigned_peak` (R16).
+6. The result is `data.frame(peak_id, uid, lineage_uid, seq, name, role, peak_no, rt, n_candidates, flag)`.
+
+Where it runs: in the **engine** after integration (3.1); in the **app** after integration when a version with peaks
+is armed (6.5); at **record time** from the final peak table (the stored result). All three are the same function on
+the same peak table; the record step compares its result with `bundle$ident` when present and adds the blocking flag
+`ident_mismatch` when they differ.
+
+The detection mode is the method's own setting. Target Peaks hides extra and split peaks, so it is not suggested for
+certification methods (approval needs a confirmation, 2.1).
+
+### 2.3 Specifications and their evaluation
+
+**Metrics a specification can use** (`lcqc_spec_metrics()`, built from `lcqc_metric_map()` plus four peak-table
+codes, the replicate codes and one reference code):
+
+| Scope | Codes |
+|---|---|
+| peak | `rt`, `area`, `height`, `area_pct` (from `analysis_peak`); `k`, `r` (RRT), `N_<m>`, `Nm_<m>`, `h_<m>`, `W50`, `Tf`, `As`, `SN` (from `analysis_result`); `rt_dev_ref` (100·(tR − tR,ref)/tR,ref against the same peak, by `lineage_uid`, in the version's `reference_analysis_id`) |
+| pair | `Rs_USP`, `Rs_TAN`, `Rs_W50_2`, `Rs_W0`, `alpha`, `pv` (stored as (earlier, later); looked up in either order) |
+| column | `bp`, `t0`, `linvel`, `porosity`, `flowres`, `permeability`, `spermeability`, `n_peaks` |
+| replicate | `rsd_rt`, `rsd_area`, `rsd_height` (2.4) |
+
+**Limits.** `lower`/`upper` with inclusive flags (≥ / > / ≤ / <). `decimals` is required: taken from the limit as
+typed (`0.90` -> 2, `12 000` -> 0), editable, and fixed at 2 for `rsdmax`/`jp_reduced`.
+
+**Evaluation** (`lcqc_spec_eval(summary, ident, specs, run_values = list(), reference = NULL)`, pure; the same in the
+app, the engine and the record step):
+1. Value: by scope, from the summary through the identification, or from `run_values` for `bp`. `Nm_*` needs the
+   column length (`no_value` without one).
+2. `value_printed = lcqc_round_half_up(value, decimals)`, as a string with a decimal point (halves away from zero, with
+   a 1e-9 relative tolerance so that 1.25 stored as 1.2499999999 still rounds to 1.3).
+3. `pass` = the printed value against the limits. `NULL` with a `problem` when there is no value, the peak is
+   `ambiguous` under `pick = flag`, or the peak is `optional_absent`. A missing required peak gives `pass = 0`,
+   `missing_peak`.
+4. Overall (`lcqc_spec_verdict()`), over `severity = 'release'` rows that are not `optional_absent`: any `0` ->
+   `fail`; else any `NULL` -> `incomplete`; else `pass`. `info` rows are printed and never decide.
+5. Flags (4.3) are collected with the result: identification flags, `unassigned_peak`, `ident_mismatch`.
+
+**Free text from tab 9.** `lcqc_spec_parse(text)` reads the forms in use: `>10000`, `≥ 12 000`, `>= 12000`, `NLT
+12000`, `0.8-1.2`, `0,80–1,20` (decimal comma, en dash), `NMT 1.5`, `<= 2.0 %`, and the RU/TR forms `не менее 12000`,
+`не более 1,5`, `en az 12000`, `en fazla 1,5` (F29). A comma followed by exactly three digits and nothing else
+("1,500", "12,000") is refused with reason `ambiguous_comma`, and the editor asks which was meant (R20). It returns
+`list(lower, upper, lower_incl, upper_incl, decimals)`, or `NULL` with the reason. *Take specs from tab 9* (6.3)
+uses it to propose rows; nothing parses free text at run time.
+
+**When an evaluation is stored** (each one an `evaluation` row with its identification and spec rows,
+`results_sha256`, flags and acknowledgements; the newest is current):
+* **At record time** (`cause = 'record'`): when the analysis is linked to a version with specifications, in the same
+  transaction as the analysis. The Save dialog requires back pressure when a `bp` spec exists (F20).
+* **Later** (`lcqc_db_evaluate(db, id, version, reason)`, `cause = 'evaluate'`): an analysis saved before 1.4.0, without
+  a version link, or against a newer version. The values come from `analysis_peak` and `analysis_result`; a reason is
+  needed when the analysis already has a verdict.
+* **Amend run value** (`lcqc_db_amend_run_values(db, id, values, reason)`, `cause = 'amend'`): back pressure or another
+  per-run value given late; the new values are stored in `run_values`.
+* **Resolve identification** (`lcqc_db_resolve_ident(db, id, choice, reason)`, `cause = 'resolve'`): an ambiguous
+  peak resolved by choosing one of its candidates (only peaks of the analysis's own peak table can be chosen).
+
+Amend and resolve are corrections on the record, not processing deviations: they keep `method_match`, need a reason,
+and are listed in the certificate payload (`tests[].evaluation = {no, cause, reason}`), printed only when the
+template asks for it (R8).
+
+`method_match = 0` (the settings were adjusted) does not stop the evaluation. A certificate then needs a deviation
+reference, a reason and a second-login approval (5.5).
+
+### 2.4 Replicate injections and %RSD
+
+* **Group.** Injections of one column with one method version, n ≥ 2, formed by a batch (files that resolve to the
+  same serial, 4.1) or by hand on the Analyses page (6.9). The injection order is the injection time, else the
+  sequence number, else the file order.
+* **No selection of injections** (R4). A group formed by hand must contain every current analysis of that column under
+  that version that is not in a valid group; any left out are invalidated with a reason in the same transaction.
+  A batch group contains every test file of that serial (exclusions need a reason and stay in `batch_item`).
+* **Statistics** (`lcqc_replicate_stats()`): for each named peak (by `lineage_uid`) and each of `rt`, `area` and
+  `height`: n, mean, SD (n − 1), %RSD = 100·SD/mean, min, max; stored as `stats_json`.
+* **Per-peak specs** in a group, by `replicate_stat`: `mean` (default: evaluated on the mean, the certificate prints
+  the mean) or `each` (every injection must pass; the certificate prints the worst value with "n = 5, all within").
+  Each member also keeps its own evaluation (`cause = 'record'`), so its own results never contradict what it shows.
+* **Replicate specs** (`scope = 'replicate'`, one named peak):
+  * `fixed`: `upper` is the %RSD limit (e.g. tR ≤ 0.5 %, area ≤ 2.0 %). These are in-house limits.
+  * `rsdmax` (only `rsd_area`, or `rsd_height` with the "quantified by height" confirmation): %RSDmax = K·B·√n /
+    t(90 %, n−1), K = 0.349, B = `rule_b` (upper limit of the content definition minus 100), t = `stats::qt(0.95,
+    n − 1)`. For 3 ≤ n ≤ 6 as in the pharmacopoeia table; for n > 6 the n = 6 limit is applied with `detail.note =
+    "n > 6: limit for n = 6"` (conservative, never a dead end); n < 3 gives `rsd_n`. Rounded to 2 decimals and stored
+    in `limit_upper` with `detail = {"n", "B", "t", "K"}`. Test: B = 2.0/2.5/3.0 × n = 3-6 (0.41 … 1.27) exactly.
+  * `jp_reduced`: `upper` is the limit for n = 6, converted to the actual n as `upper · √(χ²(0.05, n−1)/(n−1)) /
+    √(χ²(0.05, 5)/5)`. Test: the JP table (1 % -> 0.88 / 0.72 / 0.47 for n = 5 / 4 / 3 … 10 % -> 8.81 / 7.16 / 4.73).
+    **WP1 checks that this table is still in the current JP** after the JP adopted the harmonised chromatography
+    text, and drops `jp_reduced` (code list and CHECK) if it is not.
+  * The method editor states that %RSDmax is meant for the system suitability of an **assay** (peak response of the
+    reference solution) and that a column test mix has no monograph content limit, so B is the lab's choice. The
+    certificate prints "%RSD area ≤ 0.85" and adds "(harmonised %RSDmax, n = 6, B = 2.0)" only when the template's
+    `print_rule_basis` is on (default off) (R5).
+  * The formulas, the table tests and the exact clauses and editions they cite (Ph. Eur. 2.2.46, USP <621>
+    System suitability, JP 2.01) go into `inst/validation/formula_specification.md`.
+* **Group evaluation and verdict** (F8): the group's evaluation (`cause = 'group'`) holds the replicate specs and the
+  per-peak specs under `replicate_stat`; `replicate_group.auto_verdict` is its result. The group's `verdict` (auto, or
+  override with a reason) is the decision: every member's `analysis.verdict` mirrors it with `verdict_source =
+  'group'`, so Phase 2's column status (from the deciding analysis's verdict) works unchanged. A member's own verdict
+  cannot be set (`lcqc_db_set_verdict()` refuses with code `grouped`); `lcqc_db_group_set_verdict(db, group, verdict,
+  reason)` changes the group and every member in one transaction.
+* **Hint, not a rule:** when a fixed %RSD limit is ≤ 2.0 % and n < 5, the editor and the review show "USP <621>
+  System suitability: five replicate injections when the RSD requirement is 2.0 % or less, six above". WP1 confirms
+  the wording against the current USP edition or drops the hint.
+
+### 2.5 Making a test method from the workbench
+
+1. Process one good test chromatogram in tabs 1-8 as today, and type the peak names in tab 9.
+2. *Products & methods > method > New version from current settings* (Phase 2). It copies peaks (with their
+   `lineage_uid`), specs and certificate choices of the newest earlier version when there is one.
+3. **Peaks** > *Take peaks from the loaded chromatogram*: one row per peak in tab 9's peak indices, named from tab
+   9's names, window tR ± 3 %, `pick = flag`. The void marker is preselected as the first peak with k < 0.3.
+4. **Specifications** > *Take specs from tab 9*: rows parsed from the `spec_*` texts. Missing types are added from
+   the metric list: k, Rs, α, p/v, `n_peaks`, tR window and back pressure.
+5. **Certificate**: asymmetry, plates (per column, per metre or both), resolution method, template, expected
+   replicates, wavelength, test mix, pressure unit, reference analysis (when `rt_dev_ref` is used).
+6. *Try on files…*: a dry-run batch (4.2) on any files, without saving: identification, flags and spec results per
+   file, to check windows against real lot-to-lot drift.
+7. *Approve* (2.1 checks).
+
+---
+
+## 3. Headless engine
+
+### 3.1 Inventory first, then one mapping from settings to `chrom_*` arguments
+
+**Engine inventory** (first deliverable of WP2, `design/phase3_engine_inventory.md`, F3). For each step (read,
+baseline, smooth, detect, integ, dconv, psym, tplate, res, pv, retf, sepf, addmets, visc) a table of: every `input$`
+id the tab code reads for the `chrom_*` call; its settings path in `get_current_settings()` (or "not in settings");
+the reactive state it comes from (`sync$…`, `smoothing_temp`, `blank_state()`, closures such as `user_rt_window`);
+its default; and the observer or `update_*_inputs()` branch that fills it, including the automatic ones (smoothing
+auto-estimate, RT auto-fill, PDA wavelength, m/z). Known entries to start from: tab 4 `detect_mode_params()`
+(`pdet_mode`, `rej_*`), the `chrom_detect` call (`apex_pars_*`, `mpts_*`, `crosspts_*`, `sn_win`,
+`blank_state()$data`, `smoothing_temp$smooth`), tab 1 `user_rt_window`, `ad_read_shim()`, `read_data()`. Every
+"not in settings" entry gets a decision: derived in the engine the way the observer derives it, or added to the
+method settings with a default that reproduces today's behaviour (recorded as a settings upgrade in
+`lcqc_settings_upgrade()`). The inventory is reviewed before any builder is written.
+
+New `R/engine_args.R`, internal except the entry point. Each step has a builder that takes the method settings
+(after `lcqc_settings_upgrade()`) and a context, and returns the function and its arguments:
+
+```
+lcqc_step_args(settings, step, ctx = list())
+    # step: read | baseline | smooth | detect | integ | dconv | psym | tplate | res | pv | retf | sepf | addmets | visc
+    # ctx:  chrom (the read data), prev (outputs of earlier steps), ident (2.2), column = list(len_mm, id_mm, dp_um),
+    #       conditions = list(flow, bp, ...), blank (blank chromatogram for S/N), smoothing_applied
+    # -> list(fun = "chrom_detect", args = list(...), notes = character())   # notes: e.g. "t0 from the void marker uracil"
+```
+
+What moves into the package (the app then calls the package versions; behaviour unchanged):
+* `legacy_method_fix()`, `plate_keys_fix()`, `setting_or_default()` -> `lcqc_settings_upgrade(settings)`;
+* `read_data()` and `csv_table_start()` (`utils/data_loading.R`) -> `R/read_csv.R` (`lcqc_read_csv()`, without the
+  `session` argument; the app wrapper keeps its notifications);
+* the pure parts of `ad_read_shim()` (data source, PDA wavelength, m/z) and of `user_rt_window` (the rule, not the
+  closure).
+
+Everything else is **re-implemented** in the builders from the settings JSON, following the inventory, and the tabs
+keep their own code in 1.4.0 (F4). The equivalence test (3.3) is what keeps the two identical.
+
+**Named peaks override numbers** when `ctx$ident` is given (only the `LCQC_PEAK_NUMBER_FIELDS`):
+* t0 = the void marker's peak number when the settings' t0 mode is "peak";
+* `ref` = the reference peak;
+* pairs for Rs, α and p/v = consecutive **detected** peaks for the peak table's Rs column (F22), plus every pair a
+  spec names (by named peaks);
+* `which_peaks` stays `"all"`, so unnamed peaks get results too.
+
+A missing void marker with t0 mode "peak" gives no k (`no_value`), never a k computed from the wrong peak.
+
+### 3.2 `lcqc_process()`
+
+```
+lcqc_process(file, settings, method = NULL, column = list(), conditions = list(), blank = NULL, steps = NULL,
+             format = "auto", progress = NULL)
+    # method = lcqc_db_method_definition() or list(peaks, specs, version fields); NULL = settings only
+    # -> S3 'lcqc_run': list(file = list(name, sha256, md5, size, bytes), metadata, chrom, outputs = <named list of
+    #    chrom_* return values>, ident, unassigned, summary, spec = <lcqc_spec_eval() result or NULL>, auto_verdict,
+    #    flags, log = data.frame(step, fun, seconds, notes, warning), settings_sha256, match_sha256, results_digest,
+    #    lcqc_version)
+lcqc_run_bundle(run)      # results bundle version 2 (Phase 2 bundle + ident + run info; peaks$peak_name unchanged)
+lcqc_run_write(run, file, registry = NULL, batch = NULL)   # format-2 .lcqc (3.4)
+lcqc_file_meta(file, format = "auto")   # list(sample_name, sample_id, acquired_raw, acquired_utc, acquired_source,
+                                        #      instrument_name, acq_method, sequence_no, bp_hint)
+```
+
+* `steps` defaults to the version's `steps` (2.1), run in the fixed order. A step that errors stops the run and
+  returns `flags = "error:<step>"` with the message; the item is recorded as `error` (4.5).
+* Warnings from the `chrom_*` functions go to `log$warning`. Nothing is printed: `cat()` output is captured.
+* The bundle gains `bundle_version = 2L`, `ident` (data.frame), `unassigned`, `conditions$wl` and `run = list(engine
+  = TRUE, batch_uid, item_seq, flags)`. `peaks$peak_name` stays the vendor name, so `lcqc_results_digest()` means what
+  it meant in 1.3.0 (F2). `lcqc_analysis_summary()` reads bundle versions 1 and 2.
+* `lcqc_file_meta()` builds an archive-style entry from the file and calls `.lcqc_raw_file_metadata()` (F26); per
+  format it adds the acquisition method name and the sequence / vial / injection number where the format has them
+  (WP2 checks Shimadzu ASCII and binary, ANDI, CSV: none for CSV), and the pressure hint.
+
+### 3.3 The app: Run all steps, and the equivalence test
+
+* **Run all steps** (status bar, next to the method chip; enabled once a file is loaded). In
+  `utils/db_engine_run.R`, `run_all_steps(session)` triggers the existing apply observers of tabs 2-8 in the method's
+  step order and waits for each step's completion flag in `sync` before the next (a reactive state machine, not a
+  loop that blocks). A step that fails stops the chain and shows which. Steps already done are run again; when the
+  session has peak exclusions or hand-picked pairs, a confirmation lists what will be lost. With an armed version,
+  this is the single-file path of 6.5. Without a database it works the same (the button is not a database feature).
+* **No tab refactor in 1.4.0.** The tab servers keep their argument building and state writes. Refactoring them onto
+  `lcqc_step_args()` is listed for a later release (12).
+* **Equivalence test** (WP2 acceptance, `test-engine-equivalence.R`). For every reference chromatogram (the bundled
+  examples, the Phase 2 fixtures and the Phase 3 synthetic test mixes, 9), tabs 1-8 driven through the app harness
+  (9, `helper-app-harness.R`) and `lcqc_process()` on the same settings give the same `lcqc_results_digest()`; *Run
+  all steps* after *Apply* gives the same digest as pressing the buttons. Any later change to a tab or a builder that
+  breaks this fails the suite.
+
+### 3.4 Batch-made analysis files (format 2) and opening them
+
+```
+header  = list(format = "lcqc-analysis", format_version = 2L, lcqc_version, saved_at, saved_by, computer, r_version,
+               files = <name + md5>, registry = <Phase 2 header$registry>, batch = list(uid, seq, group))
+content = list(kind = "engine", raw_files = list(list(name, bytes, md5, role)), settings, per_run = list(column,
+               conditions, serial, run_values), method = list(version_uid, peaks, specs, cert), results_bundle,
+               run_log, results_digest)
+```
+
+* The package's `LCQC_ANALYSIS_FORMAT_VERSION` (the highest version read) becomes `2L`. The app keeps writing its own
+  `LCQC_ANALYSIS_FORMAT_VERSION <- 1L` (`session_state.R:38`): app files keep their Shiny state and stay format 1,
+  with a version-2 bundle. `lcqc_analysis_file_read()` accepts format 1 and 2, and accepts content without `$state`
+  when `content$kind == "engine"` (F5).
+* **Opening is lazy** (F5). *Open* on a format-2 analysis (from the database, the batch review or Save/load) shows the
+  **analysis page**: header, named peaks, spec results, flags, the chromatogram from the bundle's trace, and the run
+  log, all read-only from the stored file. Nothing is recomputed.
+* **Open in workbench** replays it, in `utils/session_state.R` after the clean-session reload of Phase 0:
+  1. the raw file goes into tab 1 as the restore does;
+  2. `settings` through `lcqc_apply_method()`, then `per_run` (the tracked fields of the Phase 2 link), then the
+     method peaks (armed);
+  3. *Run all steps* (3.3), with the time estimate shown first (deconvolution can take minutes);
+  4. `lcqc_results_digest()` compared with the stored one. Equal: "Opened from the database: A-000124". Different:
+     the chip turns amber ("This LCQC computes different results from the saved ones (saved with LCQC 1.4.0)"). The
+     database keeps the saved results.
+* A replayed analysis saved again is a re-processing of the original (Phase 2, 2.4).
+
+---
+
+## 4. Batch processing
+
+### 4.1 Plan: files, serials, roles, replicates
+
+`lcqc_batch_plan(files, serials = NULL, run_values = NULL, db = NULL, lot = NULL, product = NULL, version = NULL,
+replicates = NULL, blank_pattern = getOption("lcqc.batch_blank_pattern"))` builds one row per file:
+* **Files.** A folder (desktop: the existing `lcqc_roots()` browser, local or UNC; every file of the tab-1 types, not
+  recursive) or a list. **Order**: by injection time when every file has one, else by sequence number, else by a
+  natural sort of the file name (`col2` before `col10`) (R2). The SHA-256 of each file is computed.
+* **Duplicates** (R4). Two files with the same SHA-256 in one batch: the second is refused (`state = 'error'`,
+  reason "same file as row n") and stays in the record. A file already recorded as a valid analysis gets the blocking
+  flag `duplicate`. Two files with the same injection time get `same_injection`.
+* **Metadata** with `lcqc_file_meta()`: Sample Name, Sample ID, acquired time, instrument name, acquisition method,
+  sequence number, pressure hint.
+* **Serial: every source is resolved** (R2). For each row: the pasted serial (one per line, matched to the test rows
+  in the order above), Sample ID, Sample Name and file name, each through `lcqc_db_find_column()` (Phase 2, 4.3).
+  * A pasted list whose length differs from the number of test rows is **refused**, with both counts shown.
+  * All non-empty results agree -> that serial; `serial_source` = the first in the order pasted, Sample ID, Sample
+    Name, file name.
+  * Two non-empty sources disagree -> blocking flag `serial_conflict`: *Next* stays blocked until the row's serial is
+    chosen by hand (`serial_source = 'chosen'`) with a reason (stored in `acks`).
+  * Every candidate is stored in `batch_item.serial_candidates`.
+  * The preview shows file name, Sample ID, Sample Name, pasted serial and the result side by side, with ✓
+    (registered, in the chosen lot or product), ⚠ (a flag) or ✗ (unknown, scrapped or void), and *Register…* inline.
+* **Run values** (back pressure): pasted as two columns `serial <TAB> value` (matched by serial), or one column with
+  exactly one value per test row (else refused), or typed per row, or the file's hint. Shown next to the serial.
+* **Role:** `test`, or `blank` when the name or Sample Name matches the blank pattern (default `blank`, `бланк`,
+  `boş`, `kör`). The blank is used for S/N of the following injections when the method's S/N uses a blank.
+* **Groups:** rows that resolve to the same serial form a replicate group, `injection_no` from the order above. A
+  group size different from the version's `replicates` gives `replicates_n`; a gap in the sequence numbers of one
+  serial gives `injection_gap` (R4).
+* **Consistency** (R26): `instrument_mismatch` (the file's instrument name does not match the chosen instrument's
+  match text), `method_not_linked` (the version's method is not the serial's product's default method),
+  `mixed_acq_method` (more than one acquisition method name in the batch), `retest` (the column already has a
+  deciding analysis: a retest reason code is needed, R28), `status_shipped` (re-certifying a shipped or returned
+  column needs a reason, R23).
+
+### 4.2 Run, and the background job
+
+`lcqc_batch_run(plan, method, workdir, run_values = NULL, progress = NULL)`:
+* Runs `lcqc_process()` for each `test` row. `method = lcqc_db_method_definition(db, version)`. Column dimensions come
+  from each serial's product, flow from the version's conditions, run values from the plan.
+* Writes each run as a format-2 `.lcqc` into `workdir` (`<data dir>/batches/<batch uid>/<seq>.lcqc`) as soon as it
+  is done, plus `plan.json`, `state.json` (per item: done, error, flags) and `summary.json`. Memory holds only
+  summaries. A run continues from `state.json` after an interruption, and stops cleanly between items when a `STOP`
+  file appears in `workdir`.
+* Then computes the replicate statistics and group evaluations (2.4) and the per-item evaluations (2.3).
+* *Try on files…* (2.5) is the same run on a draft version with a temporary workdir; it never saves.
+
+**`db_bg_job()`** (new, `utils/db_pages.R`, F11). `db_bg_task()` stays for short tasks.
+
+```
+db_bg_job(kind, workdir, fun, args, session, on_done = NULL, on_error = NULL)   # -> job handle
+    # one callr::r_bg worker per job; no modal
+    # progress: the app polls workdir/state.json (written by the worker with a write-then-rename) every second
+    #           and updates the status-bar badge "Batch B-…: 7/20" and the open wizard
+    # cancel:   db_bg_job_cancel(job) writes workdir/STOP; the worker finishes the current item and exits
+    # resume:   a new job on the same workdir skips the items state.json marks done
+    # one running job per kind and session; closing the wizard does not stop it
+    # test mode (option lcqc.bg_sync = TRUE): runs synchronously and writes the same files
+```
+
+One worker by default (`lcqc.batch_workers`); deconvolution makes runs slow, and the estimate shown before *Run* says
+so. When the app closes, the worker ends with it; the batch is resumed from its folder.
+
+### 4.3 Review and flags
+
+`lcqc_batch_summary(batch, lang)` gives one row per column (a group or a single injection): serial, product, lot,
+number of injections, retest count and the previous result; each release spec as value + PASS/FAIL (the mean for
+groups) with the %RSD columns; `auto_verdict`; flags.
+
+**Flags** (code list `flag`, each with its label and help text in `lcqc_labels()`):
+
+| Flag | Blocking | Meaning |
+|---|---|---|
+| `missing:<peak>`, `optional_absent:<peak>` | no | a required peak not found (its specs fail) / an optional one |
+| `ambiguous:<peak>`, `contested:<peak>`, `anchor_missing:<peak>` | yes | several candidates; a peak claimed by two windows; anchor not found |
+| `unassigned_peak` | yes | a detected peak above `unassigned_max_pct` that no window claimed (impurity, split or extra peak) |
+| `ident_mismatch` | yes | the record-time identification differs from the run's |
+| `target_short` | yes | Target Peaks found fewer peaks than asked |
+| `replicates_n`, `injection_gap`, `same_injection`, `duplicate` | yes | 4.1 |
+| `serial_conflict`, `serial_other_lot`, `status_shipped`, `retest` | yes | 4.1 |
+| `instrument_mismatch`, `method_not_linked` | yes | 4.1 |
+| `serial_unknown` | blocks *Next* | the row must be registered, chosen or excluded |
+| `mixed_acq_method` | no | 4.1 |
+| `no_bp` | no | a back-pressure spec but no value: the verdict is `incomplete` until a value is given |
+| `error:<step>` | (item not saved) | processing error |
+
+A **blocking** flag needs an acknowledgement on that row with a reason before a certificate can be requested for it
+(R3). Acknowledgements made in the review are stored in `batch_item.acks` and in the evaluation's `acks`; later ones
+in the request (`cert_request.acks`). `retest` needs a `retest_reason` code, `status_shipped` the reason for
+re-certifying. Saving does not need acknowledgements; requesting a certificate does.
+
+Per row: *Open* (the stored-results page, 3.4) and *Open in workbench* (replay; the batch row is remembered in the
+session), *Exclude* (reason), *Set serial* (reason), *Acknowledge* (flag, reason), a run-value cell, and a thumbnail of
+the trace over the product reference.
+
+**A row processed by hand.** When the analyst opens a row in the workbench, changes something and saves it from the
+Save dialog (a normal 1.3.0 save, linked to the column), the batch save later finds that analysis by the row's raw
+SHA-256 (`analysis_raw_file`, valid, same column, saved after the batch started) and uses it for the row
+(`source = 'app'`) instead of the engine file (F26). The review shows "processed by hand: A-000131".
+
+### 4.4 Save (and request certificates)
+
+`lcqc_db_batch_save(db, batch, instrument, test_mix, analyst, decisions = NULL, reasons = list(), acks = list(),
+retest_reasons = list(), request = FALSE, langs = NULL, progress = NULL)` runs as one `db_bg_job`, with the Phase 2
+discipline: archive copies outside transactions, short write transactions.
+1. The `batch_run` row is written (status `saving`) unless it exists (resume).
+2. Each column group: one archive put of its files (`analyses/`), then one write transaction with the analyses (the
+   Phase 2 `lcqc_db_record` internals, with `batch_id`, `injection_no`, `retest_of` set to the column's prior
+   deciding analysis with its `retest_reason` (F6), the evaluation, the verdicts), then the `replicate_group` row,
+   its evaluation and the members' `group_id` (group first, F8), the `batch_item` rows, the status recomputation,
+   `record_sha256` (manifest v2) and the events.
+   * Decisions from the review (an overridden verdict, an excluded file, a chosen serial) need their reasons.
+   * The analysis `uid` was made when the item ran, so a resumed save skips items already written.
+3. A final transaction writes the excluded and error items, the counts, the archived `summary.json` (kind `batch`),
+   the batch report PDF (`lcqc_batch_report()`, kind `batch_report`, subject = the first saved analysis plus the lot
+   or product when the batch has only one; no document when nothing was saved, F19) and `saving -> saved`.
+4. With `request = TRUE`: a certificate **request** (5.5) for every group or single analysis whose `auto_verdict` is
+   `pass` and whose blocking flags are all acknowledged; the others are listed with the reason. Each request reserves
+   its number. Nothing is issued here: the approver approves from the Approvals list (6.7).
+
+The working folder is deleted after `saved`, once its files are verified in the archive. A batch left in `saving`
+shows on the Batches page with *Resume* (needs its working folder) or *Abandon* (reason).
+
+### 4.5 What the record keeps
+
+* Every file of a saved batch is a `batch_item`: saved (with its analysis and source), excluded (reason) or error
+  (message, including refused duplicates), with all serial candidates, flags and acknowledgements. The batch report
+  lists them; the forward trace of a lot lists the batches and their excluded items.
+* Each engine-made analysis keeps its own `.lcqc` (format 2) with the raw bytes.
+* The batch's `settings_sha256` is the version's. Each analysis's `method_match` is computed by
+  `lcqc_method_match()` (2.1), the same way for engine and hand-processed rows.
+
+---
+
+## 5. Certificates
+
+### 5.1 Column test certificate: content (default layout)
+
+A4 portrait (Letter in 1.4.1). One page in the normal case; the peak and specification tables continue on page 2
+when long. Every item below is a template switch (5.3).
+
+1. **Header**: logo (left, up to 45 × 18 mm); company block (right: name, address lines, phone, web, e-mail); title
+   (5.10 "Terms", editable per language); certificate number and revision ("Rev. 1, supersedes CC-2027-00012 rev. 0"
+   when reissued), issue date.
+2. **Column**: product name, part number, phase, USP class (`usp_class`, e.g. L1), dimensions (L × i.d. mm), particle
+   size (µm), pore size (Å), serial number, lot number, packing date, storage solvent. Optional lot block: %C, surface
+   area and the phase's endcapping text from the lot properties and the product (R25).
+3. **Test conditions**: mobile phase, flow (mL/min), temperature (°C), detection (`wl`), injection volume (µL), test mix
+   with its lot and expiry, instrument with its qualification reference, test date (**date only**, company time zone,
+   R22), back pressure in the method's unit with "system pressure subtracted" when `bp_corrected`, method name and
+   version, number of injections.
+4. **Chromatogram**: the column's chromatogram at full resolution (from the analysis file; the 1,500-point trace only
+   as a fallback), named peaks numbered by `seq`. For a group, injection 1, and the caption says so. (Reference overlay:
+   1.4.1, 5.8.)
+5. **Peak table**: No., name (in the rendition's language), tR (min), k (header names the t0 marker: "k (t0: uracil)"),
+   N per column and/or per metre (`plates_per`, the label naming the method: "N (USP, half height)/column"),
+   asymmetry ("Symmetry factor, 5 % height" or "Asymmetry factor b/a, 10 % height", R6), Rs to the adjacent
+   detected peak (marked † when that peak is unnamed, F22), α when the template asks, concentration when given. Values
+   use the spec's decimals wherever a spec exists for that metric and peak, else the template's (R20). For a group the
+   values are means, and an extra block gives %RSD of tR and area per peak.
+6. **Specifications**: analyte, parameter, specification ("≥ 12 000", "0.90–1.30", "≤ 180 bar", "%RSD area ≤ 0.85"),
+   result as printed, Conforms / Does not conform per row. Info rows are marked "for information".
+7. **Result**: a boxed overall result in the rendition's verdict wording (5.10).
+8. **Statements**: free text per language from the template. The default block (editable) contains the decision rule
+   ("Results are rounded to the number of digits of the limit and compared directly with it (simple acceptance, no
+   guard band)") and "The results relate only to the column identified above" (ISO/IEC 17025 7.8.6, 7.8.2.1, R7),
+   plus "The column was tested under the conditions above; results under other conditions may differ".
+9. **Release**: tested by (analyst, test date); approved by (the signatory's registered name and title, approval date
+   and time, company time zone). Optional blank lines for a handwritten signature.
+10. **Footer, on every page**: certificate number and revision, "page x of y", form number with the template version
+    ("QA-F-012 · template v3"), "Electronically generated; verify with code 3FA2-91C0-7B" (R27), the lookup URL as
+    text when set, and "LCQC 1.4.0 · A-000124 · record 3fa291c0…". With a deviation, "Deviation ref. DV-0042" when the
+    template asks (R10).
+
+### 5.2 Lot certificate of analysis (1.4.1 by default, Q6)
+
+Same header, footer, release and statements; the title is per language (5.10). The criteria come from the product
+line's approved `lot_spec_version` (R11), whose `items_json` holds:
+
+```
+[ {"type": "property", "name": "psd_span", "upper": 1.6, "decimals": 2, "severity": "release",
+   "label": {"en": "Particle size distribution, span", "ru": "...", "tr": "..."}},
+  {"type": "property", "name": "carbon_pct", "lower": 16.5, "upper": 18.5, "decimals": 1, "severity": "release"},
+  {"type": "stat", "metric": "k", "peak_lineage": "<lineage_uid of toluene>", "stat": "mean",
+   "lower": 2.8, "upper": 3.4, "decimals": 2, "severity": "release"},
+  {"type": "stat", "metric": "N_USP", "peak_lineage": "<naphthalene>", "stat": "rsd", "upper": 8, "decimals": 1,
+   "severity": "info"} ]
+```
+
+Property names are canonical `lot_property` keys; `psd_span` and `psd_d90_d10` are computed from d10/d50/d90 when not
+entered (F23).
+1. **Lot**: lot number, material, manufactured on, supplier and supplier lot (optional), the products packed from it.
+2. **Physical properties**: one row per `property` item: label, method, source reference and test date (new
+   `lot_property.source_ref`, `tested_on`, R12), specification, result, conforms.
+3. **Chromatographic lot statistics** (`lcqc_db_lot_stats()`): one row per `stat` item: metric × named peak (by
+   `lineage_uid`) × statistic (n, mean, SD, %RSD, min, max) over the basis columns' deciding analyses (group means for
+   groups). Basis: **every tested column** by default (`basis = 'tested'`; `passed` is an option), and the certificate
+   always prints "n tested / passed / failed" (R13). Statistics are per method version; deciding analyses under
+   different versions are refused unless the lot specification lists those versions in `equivalent_versions`. Fewer
+   basis columns than `min_columns` (default 3) is refused.
+4. **Columns** (optional appendix page): serial, product, test date, verdict and certificate number.
+5. **Overlay** (optional): up to 30 of the lot's chromatograms overlaid or offset-stacked (Phase 2 trace files).
+6. **Result**: issued only when every release item conforms. A failing lot gives a downloadable, unnumbered "lot
+   report" marked "Not a certificate".
+
+The payload freezes every property value (with source and date) and the basis: the request links every basis column
+(`subject`) and its deciding analysis (`basis`) (R12). Columns tested after issue give an informational notice
+("n columns tested since"), not a basis change (R13).
+
+### 5.3 Templates
+
+A template (`cert_template`, kind `column` or `lot`) has versions (`cert_template_version`): draft (editable) ->
+approved (frozen by trigger; only approved versions issue) -> retired (R11). *Edit* on an approved version makes a new
+draft copy; approving it retires the previous one. Product lines point to the template; a method version can point to
+another one; issue uses that template's approved version. `layout_json` is validated by `lcqc_template_validate()`,
+which also fills in defaults:
+
+```
+{ "page": "A4",
+  "languages": {"default": "en", "allowed": ["en","ru","tr","en+ru","en+tr"]},
+  "company": {"name": {"en": "...", "ru": "...", "tr": "..."}, "address": {"en": ["...", "..."], ...},
+              "phone": "...", "web": "...", "email": "..."},
+  "title": {"en": "Column Test Certificate", "ru": "Паспорт хроматографической колонки", "tr": "Kolon Test Sertifikası"},
+  "accent": "#1F4E79",
+  "sections": [{"id": "column", "on": true, "lot_block": false}, {"id": "conditions", "on": true},
+               {"id": "chromatogram", "on": true, "reference_overlay": false}, {"id": "peaks", "on": true,
+               "alpha": false}, {"id": "specs", "on": true, "print_rule_basis": false}, {"id": "result", "on": true},
+               {"id": "statements", "on": true}, {"id": "release", "on": true, "signature_lines": false}],
+  "statements": {"en": ["<decision rule>", "<results relate only to>", "..."], "ru": [...], "tr": [...]},
+  "form_number": "QA-F-012",
+  "deviation_print": "ref" | "none",
+  "evaluation_print": false,
+  "retest_after_return_print": true,
+  "order_ref_token": false,
+  "lookup": {"url": "https://www.example.com/coa?pn={part_number}&sn={serial}", "print_url": true, "qr": false},
+  "decimals": {"rt": 3, "k": 2, "N": 0, "asym": 2, "Rs": 2, "alpha": 2} }
+```
+
+* **Which template.** Column certificate: the method version's `cert_template_id`, else the product line's, else
+  the template whose uid is `meta.default_cert_template_uid` (F25). The app creates "LCQC default" (draft, with the
+  default statements) on first use and asks for it to be completed and approved. Lot certificate: the line's
+  `lot_template_id`.
+* **Logo.** PNG or JPEG, archived as kind `asset`, referenced by the version's `logo_sha256`, read with `magick` and
+  scaled to at most 800 px. SVG and PDF logos are refused, with the reason.
+* **Editing** a draft goes through `row_version`, with an event holding the old and new JSON; approval and retirement
+  through `lcqc_db_template_status()`.
+* **Preview** (`lcqc_certificate_pdf(..., preview = TRUE)`) draws "PREVIEW – NOT A CERTIFICATE" and no number, from
+  the newest passing analysis of a product using the template, or from a built-in synthetic payload.
+* `lookup.qr` is accepted and ignored until 1.4.1 (5.7). `page` other than A4 is refused until 1.4.1 (F28).
+
+### 5.4 Numbering
+
+* Formats are database-wide in `meta` (`cert_format_column`, `cert_format_lot`), edited on the Settings page. Tokens:
+  `{YYYY}`, `{YY}`, `{#…}` (a zero-padded counter of that width) and literal text. A format with `{YYYY}` or `{YY}`
+  restarts each calendar year **in the company time zone** (`meta.company_tz`, R21); the period is that year.
+* **Reserve** (`.lcqc_cert_reserve(con, kind, at)`, inside the request transaction): `INSERT INTO cert_number … SELECT
+  COALESCE(MAX(seq), 0) + 1 … WHERE kind = ? AND period = ?` under `BEGIN IMMEDIATE` (F24), with a `reserve` event.
+* **Use** at approval (the issue transaction sets `cert_number.document_id`), or **lapse** with the reason when the
+  request is rejected or withdrawn (same transaction). A failure while drawing, archiving or writing at approval does
+  not consume the number: nothing was written, the request stays pending with its number, and the approval can be
+  repeated (renditions already archived are content-addressed and are simply found again).
+* The quick check lists pending requests older than 30 days (a reminder, not an error). The Settings page lists
+  lapsed numbers. Every number is on a certificate, on a pending request, or lapsed with a reason. Numbers are never
+  reused; changing the format renumbers nothing.
+
+### 5.5 Request, approve, reissue, void
+
+**Rules** (`.lcqc_cert_rules(con, request)`, one function used by the dry run `lcqc_db_certificate_check()`, by the
+request, and again at approval, where the basis may have changed; Phase 4 adds "signed and released" here). Each rule
+returns a code, a state (ok / warn / refuse) and parameters; the text comes from `lcqc_labels()`. For a **column
+certificate**:
+1. The basis analyses are current (not invalidated, not superseded by a re-processing) and recorded for this column;
+   for a group, the group is valid. The basis is either one analysis with `verdict_source = 'auto'`, or one group with
+   group `verdict_source = 'auto'`.
+2. The basis evaluation's `auto_verdict` is `pass`, and the column's deciding analysis (`v_column_latest`) is in the
+   basis (a later retest means requesting from the retest).
+3. Every blocking flag of the basis evaluations is acknowledged with a reason (at save or in the request) (R3).
+4. The column is not `scrapped` or `void`; the lot is not `blocked` (a blocked lot needs a reason). A `shipped` or
+   `returned` column needs a reason, and the template may print "Re-test after return" (R23).
+5. `method_match = 1`, or a **deviation**: a deviation reference (`DV-…`, the lab's own number) and a reason; the
+   approver must then be a different login (R10).
+6. The instrument was qualified on the injection date (`qualified_until`); the test mix was not expired on the
+   injection date. Either failure is a refusal unless handled as a deviation. An instrument without
+   `qualified_until` is a warning, or a refusal when `meta.require_qualification = 1` (R15).
+7. An approved template version resolves (5.3), and every requested language is allowed.
+8. There is no issued certificate and no pending request for the column (else this is a reissue, or the request is
+   refused by the unique index).
+
+Lot certificates: the lot is not blocked; an approved lot specification exists; at least `min_columns` basis columns;
+one method version or declared-equivalent versions; every release item conforms.
+
+**Approval rules** (at approval only): the approving login is an active `signatory`; when the request has a deviation,
+or `meta.cert_four_eyes = 1`, it differs from the requester's login and from the `saved_by` login of every basis
+analysis. Otherwise self-approval is allowed and recorded (`certificate.self_approved = 1`, printed nowhere).
+
+* **Request** (`lcqc_db_certificate_request(db, column | lot, basis = NULL, langs, deviation = NULL, acks = list(),
+  reason = NULL)`): the rules; then one write transaction: reserve the number, insert `cert_request` (`pending`) with
+  the frozen basis (uids of analyses, group, evaluations), the `request` event. Refusals are returned with their
+  rules; nothing is written.
+* **Approve** (`lcqc_db_certificate_approve(db, requests, reason = NULL)`, one request at a time inside, F10):
+  1. re-check the rules and the approval rules (refuse: the request stays pending and shows why);
+  2. build the payload with `issued_at` = `approved_at` = now, the signatory's name and title, and the number;
+  3. hash it; derive the verify code (first 10 hex digits) and check it against the database (read); on a clash use
+     12 digits;
+  4. draw every requested rendition (5.10) to temporary files;
+  5. `lcqc_archive_put(kind = "document")` for each;
+  6. one write transaction: the `document` row (kind, number, revision, `column_id`/`lot_id`, `analysis_id` = the
+     first basis analysis, `file_sha256` = the first rendition, `issued_at` from the payload), `certificate`,
+     `certificate_test`, `certificate_file` rows, `document_link` rows (basis analyses as `subject`, group members as
+     `replicate`, for a lot every column as `subject` and its deciding analysis as `basis`), the `cert_number` link,
+     `cert_request` -> `approved`, for a reissue the old document `issued -> superseded`, and the `approve` and
+     `issue` events. A verify-code clash found here (a race) retries this step once with the longer code.
+  A failure in 4-6 leaves the request pending with its number (5.4); the error is shown and logged.
+* **Reject** (`lcqc_db_certificate_reject(db, request, reason)`) and **withdraw** (`…_withdraw()`): status, reason,
+  number lapsed, event.
+* **Reissue** (`lcqc_db_certificate_reissue(db, id, reason, basis = NULL, langs = NULL)`): a request for the same
+  number with revision + 1 and `supersedes_id`, built from the current basis and the current approved template
+  version; approved like any request. Typical reasons: a template correction, a retest, a column re-certified after
+  return. **Another language is not a reissue** (5.6).
+* **Void** (`lcqc_db_certificate_void(db, id, reason, customer_notified = NULL)`): `issued -> void`; the number stays
+  used. For a shipped column the dialog lists its shipments and order references and records "customer notified
+  (date, how)" in the event (R23). The column card shows void certificates struck through.
+
+Dialog guide line (R24): *Reissue* = the certificate was wrong but the test is right (typo, template, retest); *Void* =
+the certificate must not exist (wrong column, wrong data); *Retest* = a new injection; *Add language* = another
+rendition of the same certificate.
+
+### 5.6 Payload, renditions and verification
+
+The payload is the canonical JSON (sorted keys, `auto_unbox`, `digits = NA`, the canonicaliser of the settings hash)
+of everything any rendition prints, plus what makes it traceable. It is **language-neutral**: names, labels, titles and
+statements are stored for every language, and numbers as values plus printed strings with a decimal point.
+
+```
+{ "payload_version": 1, "kind": "column_certificate", "number": "CC-2027-00012", "revision": 0,
+  "supersedes": null | {"number", "revision", "reason"}, "issued_at": "...Z", "company_tz": "Europe/Istanbul",
+  "template": {"uid", "name", "version_no", "layout": {...}, "logo_sha256"},
+  "labels": {"en": {...}, "ru": {...}, "tr": {...}},          # lcqc_labels() as used
+  "column": {"uid", "serial", "part_number", "product_name", "phase", "usp_class", "length_mm", "id_mm", "particle_um",
+             "pore_A", "lot_number", "packed_on", "storage_solvent", "lot_block": null | {...}},
+  "tests": [ {"seq": 1, "method": {"name", "version_no", "uid", "settings_sha256", "match"},
+              "analyses": [{"uid", "number": "A-000124", "record_sha256", "file_sha256", "injection_no"}],
+              "group": null | {"uid", "n", "stats", "record_sha256"},
+              "evaluation": {"uid", "no", "cause", "reason", "results_sha256"},
+              "flags_acknowledged": [{"flag", "reason", "by"}],
+              "test_date", "analyst", "instrument": {"name", "model", "serial_no", "qualification_ref", "qualified_until"},
+              "test_mix": {"name", "lot_number", "expires_on"}, "conditions": {...}, "bp": {"value", "unit", "corrected"},
+              "peaks": [{"seq", "name": {"en","ru","tr"}, "rt", "k", "N", "Nm", "asym", "Rs", "Rs_adjacent_named",
+                         "alpha", "conc"}],
+              "specs": [{"seq", "label": {...}, "metric", "peak", "peak2", "scope", "lower", "upper", "lower_incl",
+                         "upper_incl", "decimals", "unit", "rule", "value", "printed", "pass", "severity", "detail"}] } ],
+  "verdict": "pass",
+  "figure": {"analysis_file_sha256", "reference": null | {"analysis_uid", "file_sha256"}},
+  "release": {"analyst", "requested_by", "approved_by": "<login>", "approved_name", "approved_title", "approved_at",
+              "self_approved"},
+  "deviation": null | {"ref", "reason"}, "retest_after_return": false, "order_ref": null,
+  "lookup": {"url": "https://...&sn=C18-2026000123"},
+  "software": {"lcqc_version", "r_version", "db_uid", "db_name"} }
+```
+
+* `payload_sha256` = SHA-256 of that JSON; `verify_code` = the first 10 hex digits upper-case as `XXXX-XXXX-XX` (12
+  digits on a clash). One code per certificate, whatever the language.
+* **Renditions** (R14). Each language (`en`, `ru`, `tr`, or a pair) is drawn from the same payload and stored as a
+  `certificate_file` row. *Add language* (`lcqc_db_certificate_render(db, id, lang)`) adds a rendition to an issued
+  certificate later, without a reissue (event `render`; no approval needed because nothing new is certified).
+* **Verification.**
+  * By number or code: the search box finds certificate numbers and verification codes (`lcqc_db_search()` kinds).
+  * By file: *Trace > Verify a certificate PDF* (`lcqc_db_certificate_verify(db, file = …)`) hashes a PDF and
+    compares it with every rendition. "Genuine: CC-2027-00012 rev 0 (Russian), issued 2027-01-14, status issued";
+    "not issued by this database"; or, when the number in the file exists but the hash differs, "not the issued
+    copy (re-saved, stamped or altered): check by the verification code". The help explains that the code is the
+    main check (R27).
+* **Reproducibility.** A rendition is drawn only from the payload, the analysis files (by hash) and the logo (by hash).
+  The deep check (Phase 2, 2.3) re-draws a sample with `.cert_draw(..., dump = TRUE)`, which returns the list of text
+  strings the drawing code placed, and compares it with a dump made the same way from the stored payload; it also
+  re-hashes the payload. No `pdftools` in package code (F13).
+
+### 5.7 Lookup URL (QR code in 1.4.1)
+
+* `lookup.url` tokens: `{serial}`, `{part_number}`, `{lot}`, `{number}`, `{revision}`, `{verify}`, `{uid}`, URL-encoded
+  (UTF-8). LCQC does not host anything. Printed as text in the footer when `print_url` is on.
+* **1.4.1:** `lookup.qr = true` draws a QR code (byte mode, level M, versions 1-10, up to 213 bytes) with an encoder in
+  `R/qr.R` (Reed-Solomon over GF(256), about 300 lines, no dependency), tested against reference matrices made once
+  with the CRAN `qrcode` package on the developer's PC (F27).
+* **Export for web upload** (`lcqc_db_certificate_export(db, ids, dir, lang = NULL,
+  name = "{part_number}_{serial}_{number}_r{revision}_{lang}.pdf")`): copies issued renditions out of the archive,
+  plus `index.csv` (serial, part number, lot, number, revision, language, status, issued at, verification code,
+  file). Superseded and void certificates are listed with their status. Pending requests are never exported.
+
+### 5.8 Overlay against the reference chromatogram (1.4.1 by default)
+
+* The overlay reference is `product.reference_analysis_id` at issue time, stored as a `reference` link and in the
+  payload. It is a picture, never judged.
+* The `rt_dev_ref` **criterion** uses the version's frozen `reference_analysis_id` instead (R17).
+* Drawing: both chromatograms at full resolution, the reference dashed grey, the column solid in the accent colour,
+  no normalisation by default ("max = 1" is a template option). The caption names the reference serial and number.
+* Batch review thumbnails use the 1,500-point traces (fast, cached per PC); they are in 1.4.0.
+
+### 5.9 Shipping, concessions and changes after issue
+
+* **Ship gate** (`lcqc_db_ship()`). The line's policy is `cert_policy`, or, when NULL, `require` for a line with a
+  column template and `none` otherwise (Q4):
+  * `none`: no certificate check; `warn`: a column without an issued certificate, or with one under review, shows ⚠
+    and needs a confirmation (logged); `require`: such a column is refused, with the reason.
+  * **Whatever the policy** (R9), a column whose deciding verdict is an override from fail to pass (`verdict_source =
+    'override'`, `auto_verdict = 'fail'`) is refused unless an active **concession** exists for that analysis or group.
+* **Concession** (`lcqc_db_concession(db, column, ref, reason)`): written by a signatory login other than the login of
+  the override; it records the concession / NC reference and reason. *Withdraw* needs a reason. Certificates are never
+  issued on an override, with or without a concession.
+* **Basis changed** (`v_certificate_basis`): an analysis behind the certificate was invalidated, re-processed or given
+  another verdict; the column's deciding analysis is no longer in the basis (a retest saved with or without the
+  relation, F6); for a lot, a basis column's deciding analysis moved, or a lot property changed after issue (R12). The
+  column card shows a red banner "Certificate CC-2027-00012 no longer matches the record: reissue or void"; the
+  Columns page gets the chip "Certificate to review"; for a shipped column the Phase 2 Attention flag is set through
+  the same recompute. The change itself warns first ("this analysis is the basis of certificate CC-…") and needs a
+  reason.
+
+### 5.10 Rendering, labels and number formats
+
+* `R/cert_pdf.R` uses the `.rpt_*` flow layout (headings, key-value columns, tables, plots, pagination, frame) and adds
+  a two-column header with logo and company block, a result box, signature lines, the every-page footer and bilingual
+  labels ("Serial number / Серийный номер" on one line, or two lines when it does not fit). A4 only in 1.4.0.
+* **Labels** come from `lcqc_labels(lang)` (8): metric names, units, roles, problems, flags, rule codes, verdict words,
+  section titles; non-ASCII escaped in the R source. The payload stores the labels it used.
+* **Number format** (`.cert_number_format(lang)`, F14, R19): EN decimal point; RU and TR decimal comma; thousands
+  separated by a thin space in all three ("12 000", "1,25" in RU). A bilingual rendition uses its first language's
+  rule throughout. Payload strings always use a decimal point; formatting happens only when drawing.
+* **Terms** (defaults, confirmed by the native-speaker QC review in WP6, editable per template):
+  * column: "Column Test Certificate" / "Паспорт хроматографической колонки" / "Kolon Test Sertifikası";
+  * lot: "Certificate of Analysis" / "Паспорт качества партии сорбента" / "Analiz Sertifikası";
+  * overall and per row: "Conforms" / "Соответствует" / "Uygun"; "Does not conform" / "Не соответствует" / "Uygun
+    değil";
+  * asymmetry: "Symmetry factor, 5 % height (USP T, Ph. Eur. As)" and "Asymmetry factor b/a, 10 % height", with a
+    footnote giving the formulas, in every language; never a bare "As" or "Tf" (R6).
+* Fonts: `sans`/`serif` on `cairo_pdf` (Arial and Times New Roman on Windows, which cover Cyrillic and Turkish; DejaVu
+  or Liberation on Linux). Brand fonts are not supported.
+* The chromatogram is a small ggplot from the bundle's corrected signal and the named peaks (`.cert_chrom_plot()`).
+* Files are drawn to a temporary path and copied (the existing workaround for '%' in paths). Default name
+  `CC-2027-00012_r0_C18-2026000123_en.pdf`.
+
+---
+
+## 6. App UX
+
+### 6.1 The lab's day and the clicks it costs
+
+| Task | With Phase 3 | Clicks |
+|---|---|---|
+| Set up a product's test method (once per method version) | Process one test file in tabs 1-8 -> *New version from current settings* -> **Peaks** *Take peaks from the loaded chromatogram* -> **Specifications** *Take specs from tab 9*, add k / Rs / bp rows -> **Certificate** choices -> *Try on files…* -> *Approve* | one-off form |
+| Test the 20 columns of lot L and request certificates | Lot page -> *Test columns of this lot…* -> choose the folder -> check the side-by-side serial list (fix any ⚠/✗) -> *Run* -> review -> acknowledge any blocking flags (reason per row) -> *Save and request certificates* | 8-10 + exceptions |
+| Approve them (approver) | Approvals -> filter "batch B-…" -> check the list (values, flags, acknowledgements) -> *Approve 20* -> *Download* (zip) | 3-4 |
+| One column, one file | load the file (chip links it) -> *Apply* method -> *Run all steps* -> *Save to database* (specs shown, verdict preselected, [✓] Request certificate) -> *Save*; the approver approves | 4-5 + 2 |
+| 5 replicate injections of one column | batch with 5 files of that serial (as above), or Analyses: select the column's analyses -> *Replicate statistics* -> *Save as group* -> *Request certificate* | 8 / 4 |
+| Back pressure forgotten / ambiguous peak | Analyses -> row -> *Amend run value* or *Resolve identification* -> value or peak -> reason | 3-4 |
+| Lot certificate (1.4.1) | Lot page -> *Lot certificate…* (items from the lot specification) -> *Preview* -> *Request*; the approver approves | 3-4 + 2 |
+| Reissue after a template correction | column card -> certificate -> *Reissue* -> reason -> *Request*; the approver approves | 3 + 2 |
+| Add a Russian copy of an issued certificate | column card -> certificate -> *Add language* -> RU | 3 |
+| Void a certificate | column card -> certificate -> *Void* -> reason (and "customer notified" for a shipped column) | 2-3 |
+| A customer sends a certificate | search box: the number or the verification code -> column card; or Trace -> *Verify a certificate PDF* | 2 |
+| Ship passed columns | as Phase 2; refused per line when a certificate is missing or under review, and always for an overridden fail without a concession | 0 |
+| Find columns that passed but have no certificate | Columns -> lot filter -> chip "Passed, no certificate" -> *Request certificates…* | 3 |
+
+Each row is an acceptance scenario of WP5 (9), driven with testServer, as in Phase 2.
+
+### 6.2 Where it lives
+
+* **Database > Batches** (new page after Columns in `LCQC_DB_PAGES`, icon `layer-group`): the batches (number, date,
+  lot, product, method version, files, pass/fail/incomplete/excluded, status) and the unsaved batches on this PC
+  (from the working folders); *New batch…*; detail view with items, groups, flags and acknowledgements, report and
+  certificates; *Resume* / *Abandon* for `saving`.
+* **Database > Approvals** (new page, icon `stamp`; a count badge on the tab when the signed-in login is a signatory
+  and requests are pending): pending requests (column or lot, basis, verdict, flags and acknowledgements, deviation,
+  requester, age), filters by batch, lot and product; *Preview* (watermarked); *Approve* (one or many), *Reject*
+  (reason). Non-signatories see the list read-only, with *Withdraw* for their own requests.
+* **Products & methods**: the version detail gets **Peaks**, **Specifications** and **Certificate** sections; sub-tabs
+  **Certificate templates** and **Lot specifications** (1.4.1 for the latter's use; the editor is in 1.4.0 only if
+  Q6 keeps lot certificates in 1.4.0).
+* **Columns**: toolbar *Test a batch…* and *Request certificates…*; a certificate mark on tiles (✓ issued, ⧗ pending,
+  ! to review); chips "Passed, no certificate", "Pending approval" and "Certificate to review". **Column card**: a
+  **Certificates** section (number, revision, status, renditions, issued at/by, verification code; *Download*, *Add
+  language*, *Reissue*, *Void*), pending requests, concessions, and *Request certificate* when the rules allow it.
+* **Lots**: lot page header *Test columns of this lot…* and (1.4.1) *Lot certificate…*; the "certified" badge.
+* **Analyses**: *Replicate statistics*, *Evaluate against method version…*, *Amend run value*, *Resolve
+  identification*, *Request certificate*; verdict-source icons (auto / manual / override / group) and a popover with
+  the current evaluation's spec results, flags and earlier evaluations. A format-2 row opens the stored-results page;
+  *Open in workbench* replays it (3.4).
+* **Trace**: *Verify a certificate PDF*; certificates, requests and batches in forward and backward traces; search
+  kinds for certificate number, verification code and batch number.
+* **Settings**: a *Certificates* card (6.11).
+* **Main window**: *Run all steps* in the status bar; on the chip, `Method: RP standard v3 · 4 named peaks [Apply]`;
+  in tab 9, *Preview certificate* when the linked version has a peak table and a template. The tab-9 report itself is
+  unchanged.
+
+### 6.3 Method editor (version detail)
+
+* **Peaks**: an editable table (seq, name, RU name, TR name, role, by rt/rrt, target, from, to, anchor, pick,
+  required, on certificate, concentration), *Take peaks from the loaded chromatogram*, *Add peak*. A plot of the
+  loaded chromatogram shows the windows as shaded bands labelled by name, and unassigned peaks in red. Validation
+  runs on every edit (overlaps, missing anchor, second void marker, a release-spec peak whose pick is not `flag`).
+* **Specifications**: an editable table (seq, analyte, metric, second analyte for pairs, lower, upper, ≥/>, ≤/<,
+  decimals, rule, B, label EN/RU/TR, unit, release/info, on certificate), *Take specs from tab 9*, *Add*. The metric
+  picker is grouped by scope, with labels from `lcqc_labels()`. A live column shows the value on the loaded, armed
+  chromatogram with its result. %RSD rows show "limit at n = 3/4/5/6"; choosing `rsdmax` shows the note on assays
+  (2.4) and forces 2 decimals.
+* **Certificate**: asymmetry (radio: "Symmetry factor, 5 % height (USP T, Ph. Eur. As)" / "Asymmetry factor b/a,
+  10 % height"), plates (method; per column / per metre / both), resolution method, template, expected injections and
+  statistic (mean / each), detection `wl`, test mix name, pressure unit and "system pressure subtracted", unassigned
+  peak threshold, reference analysis (picker; needed for `rt_dev_ref`). *Preview certificate*.
+* *Try on files…* opens the batch wizard in dry-run mode with this draft.
+* Approved versions are read-only. *New version from current settings* copies these sections (with lineage).
+
+### 6.4 Template and lot specification editors
+
+**Templates** (a list of templates with their versions and statuses; the editor works on a draft version):
+* company block per language (*copy EN to RU/TR* as a start), title per language, logo upload, accent colour;
+* section switches (lot block, α column, reference overlay (1.4.1), rule basis, signature lines);
+* statements per language (the default block with the decision rule pre-filled), form number, deviation printing,
+  evaluation printing, "re-test after return", order-reference token;
+* lookup URL with a "test with serial …" box that shows the expanded URL;
+* decimals;
+* *Preview* in each allowed language; *Approve* (reason optional) / *Retire* (reason); *New version* from an approved
+  one. Templates are assigned on the product line form (column template, lot template, certificate policy).
+
+**Lot specifications** (per product line): the items table (property or statistic, metric, peak by name -> lineage,
+statistic, limits, decimals, release/info), the method and equivalent versions, the basis (tested / passed) and the
+minimum number of columns; *Approve* / *Retire*; *New version*.
+
+### 6.5 The single-file path
+
+* **Apply** on the chip also arms the version's peak table. After integration the app identifies the peaks
+  (`lcqc_identify_peaks()`) and:
+  * fills only the `LCQC_PEAK_NUMBER_FIELDS` inputs (tab 8's t0 peak, Rs/α/p-v pairs and RRT reference, tab 9's
+    peak indices and names). Each field is tracked like the Phase 2 link fields: a field the user changed is kept,
+    and a notice lists it. Mode fields are never touched, so `method_match` stays 1 (F1);
+  * shows a chip line `4/4 peaks named` or `3/4 · naphthalene missing · 1 unassigned peak`.
+* **Run all steps** runs the rest (3.3).
+* **Save dialog** when the linked version has specifications:
+  * the results table becomes the specification table (analyte, parameter, specification, value as printed, result,
+    problem), with the flags; blocking flags can be acknowledged here (reason per flag);
+  * the verdict is preselected from `auto_verdict`; `incomplete` shows "Incomplete" and leaves the verdict undecided.
+    Choosing against the automatic verdict opens a reason box (`override`); fail -> pass also says that shipping will
+    need a concession;
+  * back pressure is **required** when a `bp` spec exists and tab 9 has no value (F20);
+  * a retest relation needs a retest reason code (R28);
+  * "[✓] Request a certificate after saving (template …, languages …)" appears when the rules of 5.5 would pass;
+    otherwise it is greyed, with the reasons.
+
+  Without specifications the dialog is as in 1.3.0.
+* Tab 9's spec text fields show "from method v3" when filled from the version (they are still only report texts).
+
+### 6.6 Batches page and wizard
+
+A large `db_modal` in five steps, with *Back* at every step:
+1. **Files**: folder (desktop: the `lcqc_roots()` browser) or upload (web: `fileInput(multiple = TRUE)`); the count
+   and types; the method version, preselected from the lot's or product's approved default (any approved version; a
+   draft only in *Try on files*).
+2. **Serials and roles**: the plan table (4.1): file name, Sample ID, Sample Name, pasted serial and the result side by
+   side, ✓/⚠/✗, source, role, group, injection and sequence columns. *Paste serials…* (refused when the count differs),
+   *Register…*, per-row edits. *Next* is blocked while any row is ✗ or has an unresolved `serial_conflict`, unless
+   excluded.
+3. **Run settings**: instrument (from the files' match text), test mix (remembered per PC; expired on the injection
+   date -> it can only be used as a deviation, 5.5), analyst, run values (type or paste, 4.1), the blank file, the
+   time estimate. *Run*.
+4. **Progress**: rows fill in as they finish (`db_bg_job`). The modal can be closed and the work goes on; the badge
+   brings it back. *Cancel* stops after the current file; *Resume* continues.
+5. **Review**: the summary table (4.3) with colours, flags, thumbnails, *Open*, *Open in workbench*, *Exclude*,
+   *Acknowledge*, *Override verdict* (reason). Then *Save* or *Save and request certificates* (languages). *Batch
+   report* (PDF) before and after saving; before saving it is marked "not saved".
+
+### 6.7 Certificate dialogs and the Approvals page
+
+Shared by the card, the Columns toolbar (bulk), the Save dialog, the batch review and the Approvals page
+(`server_modules/db_cert_server.R`):
+* **Request**: the dry-run checks (✓/⚠/✗ per rule of 5.5, from codes), template version, languages, acknowledgements
+  still missing (reason per flag), deviation reference and reason when needed, a reason when re-certifying a shipped
+  column, *Preview*, *Request*. No approver field: the approver is whoever approves.
+* **Bulk request**: one row per selected column with its check; *Request n certificates*; rows that cannot be
+  requested are listed with the reason.
+* **Approve** (Approvals page): one or many selected requests; the dialog shows, per request, the verdict, the flags
+  and their acknowledgements, any deviation (which needs another login), and self-approval when it applies. *Approve*
+  runs in a `db_bg_job` with progress; *Download* at the end (zip of the renditions). Shown only to active signatories.
+* **Reject**, **Withdraw**, **Reissue**, **Void**, **Add language**: a reason (`db_reason_modal`) where needed; the
+  guide line of 5.5 at the top of each.
+* **Concession** (column card, for an overridden fail): reference, reason; only for a signatory other than the
+  overriding login.
+
+### 6.8 Lot certificate dialog (1.4.1 by default)
+
+Lot header and status; the lot specification's items with current values and results; missing properties as links
+to the Properties grid (with source and date fields); the basis (n tested / passed / failed, method versions) and
+its minimum; languages; *Preview*; *Request* (only when every release item conforms; otherwise *Download lot report*,
+unnumbered).
+
+### 6.9 Replicate statistics (Analyses page)
+
+Select analyses of one column -> a table per named peak: n, mean, SD, %RSD of tR, area and height. When they share a
+method version with replicate specs, those specs are shown with their limits and results. *Save as replicate group*
+(`lcqc_db_group_save()`) checks the completeness rule (2.4): any current analysis of that column and version that is
+not selected and not in a valid group is listed, and must be added or invalidated with a reason in the same step. A
+reason is needed when any member's existing verdict changes. Then *Request certificate*. Analyses of different
+versions or columns are refused, with the reason.
+
+### 6.10 Trace, search and verification
+
+* The forward trace of a lot lists its batches (number, date, items, excluded items with reasons), the certificates
+  and requests of its columns and of the lot, and concessions. The backward trace of a serial shows the certificates
+  (number, revision, status, renditions, verification code, requested by, approved by and at), superseded and void
+  ones struck through, and every evaluation with its cause.
+* `lcqc_db_search()` kinds: `certificate_number`, `verify_code`, `batch_number` (B-…), `group_number` (G-…).
+* *Verify a certificate PDF* (5.6).
+
+### 6.11 Settings
+
+*Certificates* card: number formats (with a live example and the next number), company time zone, the **signatory
+register** (login, display name, title per language, active; adding, editing or retiring one needs a reason and is
+logged; the current login is offered as a new entry), "always a second person" (`cert_four_eyes`), "instrument
+qualification required" (`require_qualification`), the default template, lapsed numbers. "Batch working folder"
+(default `<data dir>/batches`) and the number of batch workers are per-PC preferences. There is no "approver name on
+this PC" (R1).
+
+---
+
+## 7. R package API vs app code
+
+Same conventions as Phase 2 (5): classed conditions, write functions take `reason`, all SQL in the package and
+parameterised, every database function behind `.lcqc_need_db()`.
+
+### 7.1 Package (`R/`), exported unless marked internal
+
+`R/method_spec.R`, `R/labels.R` (WP1)
+
+```
+LCQC_PEAK_NUMBER_FIELDS                   # 2.1
+lcqc_method_match(settings, version_settings, named = FALSE)   # 1/0; named = TRUE drops LCQC_PEAK_NUMBER_FIELDS too
+.lcqc_settings_hash_core(settings)        # internal
+lcqc_labels(lang = "en", what = NULL)     # 8: metrics, units, roles, problems, flags, rules, verdicts, sections, codes
+lcqc_spec_metrics()                       # data.frame(metric, scope, unit, source); labels via lcqc_labels()
+lcqc_spec_parse(text)                     # -> list(lower, upper, lower_incl, upper_incl, decimals) or NULL + attr(reason)
+lcqc_spec_format(spec, lang = "en")       # "≥ 12 000", "0,90–1,30" (ru), "≤ 180 bar", "%RSD area ≤ 0.85"
+lcqc_round_half_up(x, digits)
+lcqc_identify_peaks(peaks, method_peaks, choice = NULL, unassigned_max_pct = 0.5)   # 2.2
+lcqc_spec_eval(summary, ident, specs, run_values = list(), reference = NULL)        # 2.3 -> data.frame + attr(flags)
+lcqc_spec_verdict(results, specs)         # pass | fail | incomplete
+lcqc_replicate_stats(summaries, idents, quantities = c("rt", "area", "height"))   # 2.4
+lcqc_replicate_eval(summaries, idents, specs, stat = c("mean", "each"))
+lcqc_rsd_limit(rule = c("fixed", "rsdmax", "jp_reduced"), n, b = NULL, limit6 = NULL)
+lcqc_flags()                              # data.frame(flag, blocking, help_key): the flag list of 4.3
+```
+
+`R/db_methods.R` (WP1, additions)
+
+```
+lcqc_db_method_version_new(db, method, settings, conditions = list(), change_note, copy_from = NULL, steps = NULL)
+    # conditions keys + wl, mix, bp_unit, bp_corrected; copy_from (default: the newest earlier version) copies peaks
+    # (with lineage_uid, anchors remapped), specs (peaks remapped) and certificate choices
+lcqc_db_method_definition_save(db, version_id, peaks = NULL, specs = NULL, cert = NULL, row_version)
+    # draft only; one transaction: peaks updated in place by uid, new ones inserted (anchors first), specs remapped by
+    # peak uid, removed rows deleted after their specs; bumps method_version.row_version (F15)
+lcqc_db_method_definition(db, version_id) # list(version, settings, conditions, steps, peaks, specs, cert): engine input
+```
+
+`R/db_eval.R` (WP1)
+
+```
+lcqc_db_evaluate(db, id, version = NULL, reason = NULL)          # 2.3, cause 'evaluate'
+lcqc_db_amend_run_values(db, id, values, reason)                 # cause 'amend'
+lcqc_db_resolve_ident(db, id, choice, reason)                    # cause 'resolve'
+lcqc_db_evaluations(db, id)                                      # every evaluation of an analysis or group
+lcqc_db_spec_results(db, ids, current = TRUE)                    # long data.frame for the Analyses page, exports, Phase 6
+lcqc_db_group_save(db, analyses, invalidate = list(), reason = NULL)   # 2.4, 6.9; completeness rule
+lcqc_db_group_set_verdict(db, id, verdict, reason)
+lcqc_db_group_invalidate(db, id, reason)
+lcqc_db_acknowledge(db, eval_id, flags, reasons)                 # acknowledgements outside a batch or request
+```
+
+`R/read_csv.R`, `R/engine_args.R`, `R/engine.R`, `R/batch.R` (WP2, WP3)
+
+```
+lcqc_read_csv(file_path, header, sep, dec, tr = identity)   # moved from utils/data_loading.R (read_data, csv_table_start)
+lcqc_settings_upgrade(settings)           # legacy_method_fix + plate_keys_fix + setting_or_default, moved from the app
+lcqc_step_args(settings, step, ctx = list())          # 3.1
+lcqc_process(file, settings, method = NULL, column = list(), conditions = list(), blank = NULL, steps = NULL,
+             format = "auto", progress = NULL)        # 3.2 -> 'lcqc_run'
+lcqc_run_bundle(run); lcqc_run_write(run, file, registry = NULL, batch = NULL)
+lcqc_file_meta(file, format = "auto")
+lcqc_batch_plan(files, serials = NULL, run_values = NULL, db = NULL, lot = NULL, product = NULL, version = NULL,
+                replicates = NULL, blank_pattern = getOption("lcqc.batch_blank_pattern"))   # 4.1 -> data.frame
+lcqc_batch_run(plan, method, workdir, run_values = NULL, progress = NULL)    # 4.2 -> 'lcqc_batch'
+lcqc_batch_load(workdir)                  # resume / review an unsaved batch
+lcqc_batch_summary(batch, lang = "en")    # 4.3
+```
+
+`R/analysis_file.R`, `R/analysis_summary.R` (WP2): format version 2 read/write (content kind `engine` accepted);
+bundle version 2 in `lcqc_analysis_summary()` (with `ident`; `peak_name` unchanged).
+
+`R/db_batch.R` (WP3)
+
+```
+lcqc_db_batch_save(db, batch, instrument = NULL, test_mix = NULL, analyst = NULL, decisions = NULL, reasons = list(),
+                   acks = list(), retest_reasons = list(), request = FALSE, langs = NULL, progress = NULL)  # 4.4
+lcqc_db_batch_abandon(db, id, reason)
+lcqc_db_batches(db, lot = NULL, product = NULL, from = NULL, to = NULL, status = NULL)
+lcqc_db_batch(db, id)                     # list(run, items, groups, analyses, requests, documents)
+```
+
+`R/db_cert.R`, `R/db_lot_cert.R` (WP4)
+
+```
+lcqc_template_validate(layout)            # defaults filled, problems listed
+lcqc_db_template_save(db, values, id = NULL, row_version = NULL, logo = NULL, reason = NULL)   # draft versions
+lcqc_db_template_status(db, version_id, status, reason = NULL)    # approve / retire
+lcqc_db_template_for(db, column = NULL, lot = NULL, version = NULL)   # -> approved template version
+lcqc_db_signatory_save(db, login, display_name, title = list(), status = "active", reason)
+lcqc_db_signatories(db, status = "active")
+lcqc_db_certificate_check(db, column = NULL, basis = NULL, lot = NULL, langs = NULL, deviation = NULL)   # dry run
+lcqc_db_certificate_request(db, column = NULL, basis = NULL, lot = NULL, langs, deviation = NULL, acks = list(),
+                            reason = NULL)            # -> list(request_id, number) or a classed refusal
+lcqc_db_certificate_approve(db, requests, reason = NULL, progress = NULL)   # -> data.frame(request, document, ok, error)
+lcqc_db_certificate_reject(db, request, reason); lcqc_db_certificate_withdraw(db, request, reason)
+lcqc_db_certificate_requests(db, status = "pending", column = NULL, lot = NULL, batch = NULL)
+lcqc_db_certificate_payload(db, request)  # -> list (5.6), no write (preview)
+lcqc_db_certificate_reissue(db, id, reason, basis = NULL, langs = NULL)    # -> a request
+lcqc_db_certificate_void(db, id, reason, customer_notified = NULL)
+lcqc_db_certificate_render(db, id, lang)  # add a language rendition
+lcqc_db_certificates(db, column = NULL, lot = NULL, status = NULL, from = NULL, to = NULL)
+lcqc_db_certificate_file(db, id, lang = NULL)   # verified local copy (= lcqc_archive_get)
+lcqc_db_certificate_verify(db, text = NULL, file = NULL)
+lcqc_db_certificate_export(db, ids, dir, lang = NULL, name = "{part_number}_{serial}_{number}_r{revision}_{lang}.pdf")
+lcqc_db_concession(db, column, ref, reason); lcqc_db_concession_withdraw(db, id, reason)
+lcqc_db_cert_lapse(db, kind, number, reason)
+lcqc_db_lot_spec_save(db, line, values, id = NULL, row_version = NULL, reason = NULL)    # 1.4.1 use
+lcqc_db_lot_spec_status(db, id, status, reason = NULL)
+lcqc_db_lot_stats(db, lot, lspec = NULL)
+.lcqc_cert_reserve(con, kind, at); .lcqc_cert_rules(con, request); .lcqc_cert_number_format(format, n, date, tz)
+```
+
+`R/cert_pdf.R` (WP4)
+
+```
+lcqc_certificate_pdf(payload, file, lang, chrom = NULL, ref_chrom = NULL, logo = NULL, preview = FALSE)
+lcqc_batch_report(batch, file, lang = "en")          # batch summary PDF (also from a saved batch)
+.cert_draw(payload, lang, ..., dump = FALSE); .cert_number_format(lang); .cert_chrom_plot(chrom, peaks, ref, accent)
+```
+
+Changes to Phase 2 functions:
+* `lcqc_db_record()` gains `batch = NULL`, `group = NULL`, `injection_no = NULL`, `run_values = NULL`, `acks = NULL`,
+  `retest_reason = NULL` (required with `retest_of`), `verdict_reason = NULL`; it evaluates when the version has
+  specs and computes `method_match` with `lcqc_method_match()`.
+* `lcqc_db_set_verdict()` sets `verdict_source`, needs a reason against `auto_verdict`, refuses grouped analyses
+  (code `grouped`).
+* `lcqc_db_invalidate()` applies the group rule (1.3) and the basis warning (5.9).
+* `lcqc_db_ship()` applies the certificate policy and the concession rule (5.9).
+* `lcqc_db_add_document()` refuses the certificate kinds.
+* `lcqc_db_column()` returns `certificates`, `requests` and `concessions`; `lcqc_db_search()` gets the new kinds.
+* `lcqc_db_trace()` returns `batches`, `requests`, `certificates`, `evaluations`, and the trace PDF and CSV print them.
+* `lcqc_record_manifest()` is versioned (1.5); `.lcqc_manifest_rows()` by version; group record hashes.
+* `lcqc_db_check()` registers `certificates` (pending requests older than 30 days, payload hashes, renditions present
+  in the archive, deep re-draw sample by text dump) and `groups` (record hashes).
+* `lcqc_archive_put()` kinds `asset`, `batch`; `.lcqc_archive_dirs`, `.lcqc_archive_ext`, the archive check.
+* `.lcqc_db_status_entity()` gains `document`, `batch`, `cert_request`, `template_version`, `lot_spec_version`.
+* Products: `storage_solvent`, `usp_class` in `lcqc_db_product_save()` and the product import mapping; instruments:
+  `qualified_until`, `qualification_ref`; lot properties: `source_ref`, `tested_on` (in the save functions and the
+  lot import).
+
+New condition classes: `lcqc_spec_parse` (with `$reason`), `lcqc_method_incomplete`, `lcqc_engine_step` (with
+`$step`), `lcqc_batch_resume`, `lcqc_cert_rules` (with `$rules`), `lcqc_cert_approval` (with `$rules`),
+`lcqc_cert_number`. Rule and refusal results carry codes and parameters; their text comes from `lcqc_labels()`.
+
+### 7.2 App (`inst/shiny-app/`)
+
+| File | Content |
+|---|---|
+| `utils/db_engine_run.R` (new; sourced automatically as a `db_*` file) | `run_all_steps()` (the observer chain of 3.3), the replay helpers of 3.4 |
+| `utils/db_pages.R` | `db_bg_job()`, `db_bg_job_cancel()` (4.2) |
+| `utils/db_method.R` | arming after *Apply* (`lcqc_apply_method`, `db_apply_method_version`): fills only `LCQC_PEAK_NUMBER_FIELDS`, tracked like the link fields (6.5) |
+| `utils/db_link.R` | `method_match` through `lcqc_method_match()`; the batch row of an *Open in workbench* |
+| `utils/data_loading.R` | `read_data()` becomes a wrapper of `lcqc_read_csv()` (notifications kept) |
+| `utils/session_state.R` | lazy open and replay of format-2 files (3.4); keeps writing format 1 |
+| `server_modules/settings_server.R` | uses `lcqc_settings_upgrade()` from the package |
+| `server_modules/db_batches_server.R`, `ui_modules/db_batches_ui.R` (new) | Batches page, wizard (6.6), review, resume/abandon, the status-bar badge |
+| `server_modules/db_approvals_server.R`, `ui_modules/db_approvals_ui.R` (new) | Approvals page (6.2, 6.7) |
+| `server_modules/db_method_editor_server.R` (new) | Peaks / Specifications / Certificate sections, called from `db_products_server.R` |
+| `server_modules/db_templates_server.R` (new) | Certificate templates and Lot specifications sub-tabs and editors |
+| `server_modules/db_cert_server.R` (new) | request / bulk request / approve / reject / withdraw / reissue / void / add language / concession / lot certificate dialogs |
+| `server_modules/db_save_server.R` | specification table, flags and acknowledgements, automatic verdict with override reason, required back pressure, retest reason, *Request certificate after saving* (6.5) |
+| `db_columns_server.R`, `db_lots_server.R`, `db_analyses_server.R`, `db_trace_server.R`, `db_settings_server.R`, `db_products_server.R`, `db_registers_server.R` | the additions of 6.2 and 6.11; product, instrument and lot-property fields |
+| `status_bar_ui.R` / `status_bar_server.R` | *Run all steps* button, batch badge |
+| `tab9_report_server.R` | *Preview certificate* |
+| `ui_modules/db_ui.R` | two `LCQC_DB_PAGES` entries (`batches`, `approvals`) |
+| tab servers 1-8 | unchanged in 1.4.0 (F4) |
+
+`app.R` is not edited: every new app file is a `db_*` file, found by name (`app.R:110-116`); pages are found through
+`LCQC_DB_PAGES`. The functional test harness sources a fixed list (`test-shiny-functional.R:307-309`); the new
+`helper-app-harness.R` sources what it needs itself.
+
+---
+
+## 8. i18n, help, desktop, dependencies
+
+* **Labels in the package** (F14). `lcqc_labels(lang)` (`R/labels.R`) is the one table for metric names, units,
+  roles, problems, flags with their help texts, rule codes, verdict words, section titles and code labels used on
+  certificates and in the Phase 3 screens; the app's Phase 3 modules call it instead of repeating these strings in
+  JSON. Non-ASCII is escaped in the source. The i18n completeness test checks that every code of 1.4 has EN, RU and TR.
+* **App strings.** New files sort after `zz_db_tables.json`: `zz_p3_batch.json`, `zz_p3_cert.json`,
+  `zz_p3_method.json`, `zz_p3_messages.json`. The Phase 2 rules hold: no repeated English key across files, distinct
+  labels for codes, the cross-file conflict test. About 350 strings (fewer than the draft's 400, because code labels
+  moved to `lcqc_labels()`).
+* **Terms** (fixed once, used everywhere; certificate wording in 5.10): "Incomplete" / "Не завершено" / "Eksik" is the
+  one word for the undecided automatic result, in the Save dialog, the review, the Analyses page and the help (R24);
+  "Request certificate", "Approve", "Concession", "Rendition / language copy" get one term each in each language.
+* **Number formats**: 5.10.
+* **Help.** `db_method_help_{en,ru,tr}.md` (peak tables, windows, pick rules, unassigned peaks, specifications,
+  rounding and the decision rule, %RSD rules and their limits of use, making a method), `db_batch_help_{en,ru,tr}.md`
+  (plans, serial sources and conflicts, replicates and completeness, flags and acknowledgements, exclusions, resume),
+  `db_cert_help_{en,ru,tr}.md` (templates and their versions, signatories, request and approval, numbering, issue
+  rules, deviations, concessions, reissue/void/add language, verification and what "not the issued copy" means, lot
+  certificates). Keys appended to `helpfiles.json`.
+* **Validation documents.** `inst/validation/formula_specification.md` gains %RSD, %RSDmax (clause and edition, n > 6
+  rule), JP reduced-n (if kept), the rounding and decision rule, and the identification rules.
+  `inst/validation/certificates.md` is new: content, request/approval and its pre-Phase 4 limits (Windows login only,
+  the signatory register editable by anyone with a logged reason), numbering, verification. Input for Phase 5.
+* **Dependencies: none new.** Imports unchanged; `pdftools` (Suggests) is used only under `tests/`, never in `R/` or
+  the app, so `build_desktop.R` does not bundle it (F13). The desktop `required_pkgs` and the frozen bundle are
+  unchanged.
+* **Desktop self-test** (`desktop/app/selftest.R`) gains: draw a synthetic certificate in EN, RU, TR and EN+RU in
+  `tempdir()` and check that each PDF opens and is non-empty and that the text dump contains the number and the
+  verdict word; run `lcqc_process()` on the bundled example with a two-peak method.
+* **Desktop README / DEVELOPER.md**: certificates (where the PDFs are, export for the website), signatories, batch
+  working folders (in `LCQC_DATA_DIR`, per user; uninstall leaves them).
+
+---
+
+## 9. Test plan
+
+All tests use temporary folders; no browser tests. Helpers:
+* `helper-p3.R`: `fake_testmix(serial, shift = 0, impurity = FALSE, split = FALSE, noise = 0.2, format = "csv",
+  acquired = NULL, seq_no = NULL)` writes a synthetic test-mix chromatogram (EMG peaks for uracil, toluene,
+  naphthalene and biphenyl; optional impurity between toluene and naphthalene, optional split peak; Sample ID =
+  serial) whose N, Tf, As and Rs are known analytically (as the Phase 1 conformance tests do); `fake_method(db)` makes
+  an approved version with 4 peaks, 8 specs and replicates = 1, an approved template version and one signatory;
+  `local_test_db()` comes from Phase 2; `as_login(login, code)` runs code under another actor login; `fake_run(serial,
+  method, verdict = "pass", flags = character())` builds an `lcqc_run` with known results without the engine, so
+  WP3 and WP4 can be built and tested before WP2 lands.
+* `helper-app-harness.R` (F12, WP2, about 0.5 session): one `testServer()` over a wrapper server that calls the tab
+  1-8 module servers with a shared `sync`; an echo loop that applies the `update*Input` messages sent by the modules
+  back to their inputs (generalising `fn_module_env`/`fn_echo` of `test-shiny-functional.R`); helpers to load a file,
+  set inputs, click a tab's apply button and wait for its completion flag; *Apply method* through the real
+  `lcqc_apply_method()` with its input updates echoed. It sources the app files it needs itself.
+
+| File | Covers |
+|---|---|
+| `test-db-schema.R` (extended) | migration 2 statements; every refusal of the list at the end of 1.2 with its `lcqc:<code>:` prefix; partial unique indexes; `lot_property_history` on update and delete; `v_certificate_basis` for an invalidated, re-processed, verdict-changed basis, a later test with and without `retest_of`, a lot basis column whose decider moved, and a lot property changed after issue |
+| `test-db-migration.R` (extended) | a 1.3.0 database fixture (`fixtures/db/db-1.3.0.sqlite`, made once on LCQC 1.3.0 by the hand-run script `fixtures/db/make_db_1.3.0.R`) upgraded to 2: data kept, every v1 `record_sha256` verifies, event chain verifies, `company_tz` set; a 1.3.0-schema connection (schema mocked) opens it read-only and its record check reports "not checked" (WP0) |
+| `test-spec.R` | `lcqc_spec_parse` on 30+ strings (EN/RU/TR forms "не менее", "не более", "en az", "en fazla", decimal commas, ≥ ≤ NLT NMT, en-dash ranges, units, `ambiguous_comma` for "1,500" and "12,000", invalid strings with reasons); `lcqc_round_half_up` (1.25 -> 1.3, 2.675 -> 2.68, 1.24 -> 1.2, -1.25 -> -1.3); evaluation per scope; inclusive/exclusive bounds at the printed value; verdict pass/fail/incomplete; `info` and `optional_absent` never decide; `.cert_number_format` per language and bilingual |
+| `test-rsd.R` | `lcqc_rsd_limit("rsdmax")` reproduces B 2.0/2.5/3.0 × n 3-6 exactly; n = 2 -> `rsd_n`; n = 7 and 10 -> the n = 6 limit with the note; `jp_reduced` reproduces the JP table (if kept); `lcqc_replicate_stats` against hand-computed values; `mean` vs `each` |
+| `test-ident.R` | rt and rrt windows; `flag` (default), `largest`, `nearest` (each flagged `ambiguous`); one peak claimed by two windows: the nearer keeps it, the other falls back to its next candidate (`contested`) or is missing; missing required vs optional (`optional_absent`); missing anchor; `choice` (`resolved`); **the impurity case: numbers shift, names do not, and `unassigned_peak` is raised**; split peak -> `ambiguous` or `unassigned_peak`; same result from bundle peaks and from `analysis_peak` |
+| `test-engine.R` | `lcqc_settings_upgrade` on 1.0.0, 1.1.x and 1.2.0 method files (same results as the app's functions before the move); `lcqc_read_csv` runs without Shiny on the CSV fixtures (F30); `lcqc_step_args` per step on fixture settings (argument lists captured once from the tab code into `fixtures/engine/args-<step>.rds` by a hand-run script); named roles override only `LCQC_PEAK_NUMBER_FIELDS`; `lcqc_process` on the synthetic test mixes gives the analytic N/Tf/As/Rs within the Phase 1 tolerances; an error in a step gives `error:<step>`; nothing printed (`expect_silent`); `lcqc_file_meta` per format (sequence numbers where present) |
+| `test-engine-equivalence.R` (harness) | for each reference chromatogram: tabs 1-8 driven through their buttons vs `lcqc_process()` -> identical `lcqc_results_digest()`; *Run all steps* after *Apply* gives the same digest as the buttons |
+| `test-analysis-file.R` (extended) | format 2 round trip; content kind `engine` without `$state` accepted; the 1.3.0 reader (a frozen copy kept in the test) refuses format 2 with `lcqc_analysis_newer`; app files of 1.4.0 are still format 1 and open in it |
+| `test-db-methods.R` (extended) | definition save on a draft (peaks updated in place, specs remapped, removed peak with its specs, anchors first) under `foreign_keys = ON`; frozen after approval; `copy_from` keeps `lineage_uid` and remaps anchors and spec peaks; approval checks incl. the *confirm* items; `method_match`: arm, save -> 1; change a mode field -> 0; Phase 2 hashes unchanged |
+| `test-db-eval.R` | evaluation at record; `lcqc_db_evaluate` on a pre-1.4.0 analysis names its peaks through `v_analysis_peak_named` while its results digest is unchanged (F2); amend back pressure -> new evaluation, verdict follows when `auto`, stays when `override`; resolve identification; manifest v2 and `results_sha256` change with each evaluation; v1 records untouched |
+| `test-db-group.R` | group verdict mirrored to members (`verdict_source = 'group'`), each member keeps its own evaluation; member-level verdict refused (`grouped`); group verdict override needs a reason; completeness rule (a left-out analysis must be added or invalidated); invalidating a member invalidates the group and reverts the others -> column status recomputed; group record hash |
+| `test-db-batch.R` | plan: natural sort and injection-time order; every serial source resolved; conflict -> `serial_conflict`; pasted list of the wrong length refused; run values by serial and by row count; duplicates in one batch refused, `same_injection`, `injection_gap`; blank role; replicate grouping; consistency flags; run + save of 6 columns with one 3-injection group, one failed column, one excluded file, one refused duplicate and one processing error: rows in every table, statuses, `batch_item` for all files with candidates and acks, counts; `retest_of` and `retest_reason` set for a column tested before; a hand-processed row linked by raw SHA-256; **resume after a forced stop between two group transactions writes nothing twice**; `STOP` file honoured; abandon needs a reason |
+| `test-db-cert.R` | request reserves a number (per year in the company time zone, stubbed clock across New Year in UTC+3); approval creates document, certificate, test, renditions, links; reject/withdraw lapse the number; a failed draw leaves the request pending with its number; one pending request and one issued certificate per column; **two connections requesting the same column at once: one is refused and no number is consumed** (F30); every rule of 5.5 refused with its code (not passed, `incomplete`, override, unacknowledged blocking flag, invalidated analysis, newer retest, scrapped column, blocked lot, shipped column without a reason, deviation without a reference, unqualified instrument, expired test mix, no approved template); approval rules (non-signatory refused; deviation approved by the requester refused; four-eyes on: self-approval refused; off: recorded); reissue: same number, revision + 1, old superseded; add language without reissue; void keeps the number; payload hash and verify code (clash -> 12 digits); verify by number, code and every rendition (genuine, not the issued copy, unknown); export names and `index.csv`; ship gate none/warn/require and the default from the template; overridden fail refused without a concession, allowed with one, refused again after it is withdrawn; concession by the overriding login refused; basis changed after invalidation, re-processing and retest; trace and search include certificates |
+| `test-cert-pdf.R` | column certificates in en, ru, tr, en+ru: `pdftools::pdf_fonts()` all embedded, `pdf_text()` contains the expected RU/TR strings, the number on every page, the verification code and the verdict word; decimal comma in ru and tr; one page for 4 peaks and 10 specs; long tables paginate with the footer on every page; preview watermark and no number; logo in PNG and JPEG; `.cert_draw(dump = TRUE)` equals the text of the drawn PDF |
+| `test-shiny-db-batch.R` (WP5, testServer) | the wizard on a temporary folder of synthetic files: side-by-side plan, paste serials (and a wrong count), conflicts, register inline, run (`db_bg_job` synchronous), review flags, acknowledge, exclude, save, save and request; the 6.1 rows "test 20 columns", "approve them" and "replicates" as scenarios |
+| `test-shiny-db-cert.R` (WP5, testServer) | method editor (take peaks, take specs, edit, approve with confirmations); template editor (draft, preview, approve, new version); signatory register; Save dialog with specs (preselected verdict, override reason, required back pressure, acknowledgements, request after saving); Approvals page (approve many, reject, self-approval and deviation rules); card reissue / void / add language / concession; the remaining 6.1 rows |
+| existing | `test-shiny-syntax.R` picks up the new files; the i18n completeness and cross-file conflict tests cover `zz_p3_*.json` and `lcqc_labels()`; `test-session-state.R` covers lazy open and replay; every Phase 2 test passes unchanged except where this document changes a rule (ship gate, verdict source, retest reason), and those tests are updated, not deleted |
+
+**Performance acceptance** (developer PC, local disk, one worker, no deconvolution): `lcqc_process()` median < 3 s per
+synthetic test-mix file; a 20-file batch < 90 s from *Run* to review; save of 20 columns < 30 s; 20 certificates
+approved (EN, one rendition each) < 60 s; one certificate drawn < 2 s; the Batches and Approvals pages open < 300 ms
+with 500 saved batches and 200 pending requests.
+
+**Manual checks in WP6**: a certificate printed on paper in RU and TR and read by a native speaker who knows QC (terms
+of 5.10); a 20-column batch on the network-share test setup of Phase 2 (two clients), with one client approving while
+the other saves; the approval flow with two Windows logins.
+
+---
+
+## 10. Work packages
+
+Interfaces are fixed by this document: the DDL (1.2), the function signatures and condition classes (7.1), the app
+contracts (7.2). Every work package can be built on the defaults of section 12; none waits for an answer.
+
+**Order:** WP0 (before 1.3.0 ships) -> WP1 M1 -> (WP1 rest ∥ WP2) -> WP3 (needs M1 and `lcqc_process()`; develops
+against `fake_run()` until WP2 lands) -> WP4 (needs WP1; WP3 only for "request after batch save") -> WP5 (needs the
+WP1-4 interfaces; the method and template editors can start after WP1) -> WP6.
+
+**Ownership of shared pieces:**
+
+| Shared piece | Owner | Others |
+|---|---|---|
+| Migration 0002, codes, `lcqc_labels()`, manifest v2, `lcqc_identify_peaks()`, `lcqc_spec_eval()`, `lcqc_method_match()`, `lcqc_flags()` | WP1 (in M1) | everyone calls them |
+| `lcqc_step_args()`, `lcqc_process()`, `lcqc_read_csv()`, bundle v2, format 2, the app harness | WP2 | WP3 consumes runs; WP5's Run all steps and replay |
+| `db_bg_job()` | WP3 | WP4/WP5 (bulk approval, batch wizard) |
+| `.lcqc_cert_rules()`, the request/approval functions | WP4 | WP5 shows their results; Phase 4 extends them |
+| `db_cert_server.R` dialogs | WP5 | the card, Columns, Lots, Analyses, Save dialog, batch review, Approvals |
+| i18n | `zz_p3_*.json` = WP5 | `lcqc_labels()` = WP1 (codes) and WP4 (certificate words) |
+
+### WP0 — 1.3.0 pre-release guard — about 0.1 session
+* `lcqc_db_check()` record check (`db_maint.R:195`): when the database schema is newer than `LCQC_DB_SCHEMA`, skip the
+  record hashes and report "made by a newer LCQC: not checked". Test with a mocked schema 2.
+* **Acceptance**: the test; nothing else in 1.3.0 changes. (If 1.3.0 has shipped without it, WP1 sets `min_reader = 2`
+  instead, Q7.)
+
+### WP1 — Schema, methods, identification, evaluation (package) — about 2.5 sessions
+* **M1 (first, blocking)**: migration 0002 in `R/db_schema.R` (with its `r` step), codes and status entities in
+  `R/db_codes.R`, archive kinds, manifest v2 and group record hashes, `lcqc_labels()` with every code, `lcqc_flags()`,
+  `LCQC_PEAK_NUMBER_FIELDS` and `lcqc_method_match()`, `lcqc_identify_peaks()`, `lcqc_spec_eval()`,
+  `lcqc_spec_verdict()`, `lcqc_round_half_up()`, `lcqc_spec_metrics()`, `helper-p3.R`, `test-db-schema.R` additions,
+  `test-db-migration.R` with the 1.3.0 fixture.
+* Rest: `lcqc_spec_parse()`, `lcqc_spec_format()`, `lcqc_rsd_limit()` (and the JP and USP edition checks of 2.4),
+  `lcqc_replicate_stats()`, `lcqc_replicate_eval()`; `lcqc_db_method_definition_save()`, `copy_from`, approval checks,
+  definition; evaluation inside `lcqc_db_record()` (with `retest_reason`, acks, run values); `R/db_eval.R` (evaluate,
+  amend, resolve, groups, acknowledgements); verdict sources in `lcqc_db_set_verdict()`; the group rule in
+  `lcqc_db_invalidate()`; product/instrument/lot-property fields in the save and import functions; the formula
+  specification pages; tests `spec`, `rsd`, `ident`, `db-methods`, `db-eval`, `db-group`.
+* **Acceptance**: listed tests green; the pharmacopoeia tables reproduced; a 1.3.0 database upgrades with every record
+  hash valid; `R CMD check` clean for the new files.
+
+### WP2 — Headless engine (package; no tab refactor) — about 3-4 sessions
+* Stage A (about 0.5): the engine inventory (`design/phase3_engine_inventory.md`, 3.1), reviewed before any builder;
+  argument fixtures captured from the tab code by the hand-run script.
+* Stage B: `lcqc_settings_upgrade()` and `lcqc_read_csv()` moved (the app calls them); `lcqc_step_args()` for read,
+  baseline, smooth, detect, integ, then dconv, psym, tplate, res, pv, retf, sepf, addmets, visc; named-role overrides.
+* Stage C: `lcqc_process()`, bundle v2, format 2 read/write, `lcqc_file_meta()` per format (sequence numbers,
+  acquisition method, pressure hint); the app harness (0.5) and `test-engine-equivalence.R`.
+* **Acceptance**: `test-engine.R` and `test-engine-equivalence.R` green on every reference chromatogram; every
+  existing tab, shinytest2 and testServer test passes unchanged; `lcqc_process()` performance target of 9.
+
+### WP3 — Batches (package + job runner) — about 2 sessions
+* `lcqc_batch_plan/run/load/summary` (serial resolution, ordering, flags, run values, groups, consistency checks);
+  `db_bg_job()`; `R/db_batch.R` (save with groups first, retest relation, acks, hand-processed rows, resume, abandon,
+  queries); `lcqc_batch_report()`; tests `db-batch`.
+* **Acceptance**: listed tests green; a 20-column synthetic batch runs and saves within the targets; a forced stop and
+  resume write nothing twice.
+
+### WP4 — Certificates (package) — about 2.5 sessions (+1 for the lot certificate if Q6 keeps it in 1.4.0)
+* `R/db_cert.R` (templates and versions, signatories, rules, request, approval, reject/withdraw, reissue, void,
+  renditions, lapse, payload, verify, export, concessions, ship gate, basis view use); `R/cert_pdf.R` (column
+  certificate, labels and number formats, footer, figure, text dump); Phase 2 changes of 7.1 (ship, search, trace,
+  check); `inst/validation/certificates.md`; tests `db-cert`, `cert-pdf`.
+* 1.4.1 part (or here, per Q6): `R/db_lot_cert.R` (lot specifications, `lcqc_db_lot_stats()`, lot certificate
+  request and drawing), the reference overlay, the QR encoder (`R/qr.R`, `test-qr.R`), Letter geometry.
+* **Acceptance**: listed tests green; fonts embedded and RU/TR strings present; 20 approvals within the target; a
+  failed draw leaves a pending request with its number; verification recognises a genuine, a re-saved and a foreign
+  PDF.
+
+### WP5 — App — about 3-3.5 sessions
+* Method editor, template editor (and lot specification editor per Q6), signatory register and Certificates card,
+  Batches page and wizard with the badge, Approvals page, certificate dialogs, Save dialog changes, column card,
+  Columns/Lots/Analyses/Trace additions, arming after Apply, *Run all steps* (observer chain), lazy open and replay of
+  format-2 files, tab-9 preview; `zz_p3_*.json`; help files; `test-shiny-db-batch.R`, `test-shiny-db-cert.R`.
+* **Acceptance**: every 1.4.0 row of 6.1 passes as a testServer scenario; with no database the app behaves as 1.3.0
+  (Run all steps still works); with a 1.3.0-schema database the upgrade prompt appears and nothing else changes; the
+  i18n conflict test passes.
+
+### WP6 — Release integration — about 1 session
+* RU/TR review of all new keys and of `lcqc_labels()` and the certificate terms by a QC-literate native speaker; help
+  complete; self-test additions; desktop README and DEVELOPER notes; NEWS (verdicts become automatic when specs
+  exist; certificates need approval by a registered signatory; ship gate default; overridden fails need a
+  concession; certificate numbering); the manual checks of 9; version 1.4.0.
+* **Acceptance**: no untranslated key; the self-test passes in a clean Windows Sandbox for an ASCII and a non-ASCII
+  user; the manual checks recorded in `inst/validation/`.
+
+**Size.** 1.4.0 as recommended (Q6): WP0 0.1 + WP1 2.5 + WP2 3-4 + WP3 2 + WP4 2.5 + WP5 3-3.5 + WP6 1 = **about
+14-15 sessions**. 1.4.1 (lot certificate and lot specifications, reference overlay, QR code, Letter): **about 2-2.5
+sessions**, with no migration. The plan's estimate was 5-8; the difference is the engine's real size (F3), the
+two-step release and the flag discipline (R1-R4), and numbered evaluations (R8). Further cuts that keep the schema:
+*Try on files* (use a normal batch and abandon it, -0.3), replicate groups formed by hand (batch groups only, -0.3),
+the stored-results page for format 2 (open always replays, -0.3). The engine, the request/approval split and the
+blocking flags must not be cut.
+
+---
+
+## 11. Hooks for Phase 4 (signatures, audit trail), built now but not used
+
+* **Signatures** sign hashes that exist already: `certificate.payload_sha256`; `analysis.record_sha256` (manifest v2
+  includes the evaluation's `results_sha256`, the verdict and its source); `replicate_group.record_sha256`.
+* **Approval** is already a separate action bound to a login (`signatory`). Phase 4 replaces the register with
+  personal accounts and re-authentication, and adds one rule to `.lcqc_cert_rules()` and the approval rules: "approved
+  by a signature with meaning *released*". No column changes; the request stage is where a reviewer signature fits.
+* **Enforced sequence** (11.10(f)): every certificate goes through `.lcqc_cert_rules()` twice (request and approval),
+  which requires saved, current, evaluated analyses with an automatic pass and acknowledged flags.
+* **Audit trail**: every new write logs events with reasons: evaluations and corrections, verdict overrides,
+  acknowledgements, exclusions, chosen serials, requests, approvals, rejections, reissues, voids, renditions, lapses,
+  concessions, template and lot specification edits and approvals, signatory changes, method peak and spec edits while
+  a draft, and the batch decisions.
+* **Locked records**: certificates, requests, evaluations, identification and spec results, batch items and property
+  history are immutable by trigger. Approved method versions, template versions and lot specifications are frozen.
+* **Multi-test certificates**: `certificate_test` and the payload's `tests` array take several tests without a
+  migration (R18).
+* **Compliance mode** switches that need no schema change: `cert_four_eyes = 1` forced; deviations forbidden;
+  `require_qualification = 1`; `cert_policy = require` for every line.
+
+---
+
+## 12. Risks and open questions
+
+### Decided here (with reasons)
+
+* The engine reads the settings JSON through one mapper; the tabs are not refactored in 1.4.0; equivalence is tested
+  on every reference chromatogram; *Run all steps* is the observer chain.
+* Batch-made files are format 2, opened lazily (stored results), replayed only on request with a digest check.
+* Identification by RT or RRT window, `flag` by default, explicit rules for contested, missing and unassigned peaks;
+  names stored per evaluation; `analysis_peak.peak_name` stays the vendor's.
+* Specifications are structured, frozen with the method version and evaluated on the value rounded as printed; the
+  decision rule is printed. Evaluations are numbered and never overwritten.
+* Replicates are complete groups; the pharmacopoeia %RSDmax rule only on responses; each member keeps its own result
+  and mirrors the group's decision.
+* Certificates are requested, then approved by a registered login; the payload is language-neutral; languages are
+  renditions; numbers are reserved at request and lapse only with a reason.
+* Templates and lot specifications are versioned and frozen on approval.
+* Every blocking flag needs an acknowledgement with a reason before a certificate can be requested.
+* An overridden fail ships only under a concession approved by a second login.
+* No new dependencies; grid PDF only; A4 in 1.4.0.
+
+### Later (not in 1.4.x)
+
+* Refactoring tabs 1-8 onto `lcqc_step_args()` (removes the duplicate argument building; the equivalence test makes
+  it safe).
+* A product-line test plan with several methods per certificate (R18; the schema is ready).
+* A "no shoulder" criterion (needs a validated shoulder detector, R16).
+
+### Risks
+
+1. **Engine and tab code drift.** Two implementations of the argument building exist until the refactor. Mitigation:
+   the inventory, argument fixtures captured from the tabs, the equivalence test on every reference chromatogram, and
+   a rule that a tab change touching a `chrom_*` call updates the builder in the same commit (stated in DEVELOPER.md).
+2. **Wrong peak named -> wrong certificate.** Mitigation: `pick = flag` by default; `unassigned_peak`, `contested`
+   and `ident_mismatch` block until acknowledged; *Try on files* before approval; the certificate prints tR.
+3. **Approval fatigue** (the approver clicks *Approve 20* without looking). Mitigation: the Approvals page shows flags,
+   acknowledgements and deviations per row before the button, and approval is logged per certificate. Phase 4 adds
+   re-authentication.
+4. **The signatory register is editable by anyone before Phase 4.** Mitigation: every change is logged with login
+   and reason and appears in the trace; the limit is stated in `certificates.md`.
+5. **Rounding disputes.** Mitigation: the decision rule is printed; the unrounded value is kept; `decimals` is
+   editable per spec.
+6. **Engine differences between LCQC versions.** Mitigation: the replay digest check marks them; stored results stay
+   what the certificate printed; NEWS lists numeric changes.
+7. **Network share during bulk approval.** Mitigation: Phase 2 discipline (archive copies outside transactions, short
+   transactions); a failed approval leaves the request pending with its number.
+8. **Size** (14-15 sessions for 1.4.0 against a 5-8 estimate). The deferrable parts are named in 10.
+
+### Questions for the user (each has the default this design uses; none blocks a work package)
+
+* **Q1. Certificate number format.** Default `CC-{YYYY}-{#####}` (columns), `LC-{YYYY}-{####}` (lots), yearly restart
+  in the company time zone. A setting (6.11), changeable before the first certificate. Affects WP4 (default only).
+* **Q2. Approval.** Default: approval is a separate action by a registered signatory (Windows login); self-approval
+  allowed and recorded; a second person required for deviations and concessions; "always a second person" off.
+  Handwritten signature lines off. Affects WP4 (approval rules, a setting) and WP5 (Approvals page).
+* **Q3. Online lookup.** Default: the lookup URL printed as text when configured, *Export for web upload*; QR code in
+  1.4.1. Affects WP4 (export) and 1.4.1.
+* **Q4. Shipping without a certificate.** Default: `require` for a line with a column template, `none` for other
+  lines; overridden fails always need a concession. A per-line setting. Affects WP4 (ship gate).
+* **Q5. Branding and samples.** Default: a template "LCQC default" with placeholders. Needed for a real-looking sample
+  in WP6: logo, company block in EN/RU/TR, form number, statements, and any certificate you issue or receive today.
+  Affects only the final layout polish (WP4/WP6).
+* **Q6. Release split.** Default: 1.4.0 = test methods, identification, specifications, evaluations, batches, column
+  certificates with request/approval; 1.4.1 = lot certificate and lot specifications, reference overlay, QR code,
+  Letter paper (schema already in 0002, no migration). Alternative: everything in 1.4.0 (+2-2.5 sessions). Affects
+  WP4 and WP5 scope.
+* **Q7. 1.3.0 guard.** Default: WP0 goes into 1.3.0 before it ships, so a 1.3.0 PC can open a 1.4.0 database
+  read-only. If 1.3.0 ships first, `min_reader = 2` (1.3.0 PCs then refuse the upgraded database). Affects WP0 and
+  WP1 M1.
+* **Q8. Lot certificate basis.** Default: all tested columns, at least 3, n tested / passed / failed printed, one
+  method version unless declared equivalent. Per lot specification. Affects WP4 (1.4.1 part).
+* **Q9. Russian (and Turkish) wording.** Default: "Паспорт хроматографической колонки", "Паспорт качества партии
+  сорбента", "Соответствует / Не соответствует"; "Kolon Test Sertifikası", "Analiz Sertifikası", "Uygun / Uygun
+  değil"; decimal comma on RU and TR renditions. Confirmed by a QC-literate native speaker in WP6; editable per
+  template. Affects WP4 (labels) and WP6.
+* **Q10. Instrument qualification.** Default: checked when `qualified_until` is filled, a warning when it is empty;
+  "qualification required" off. Affects WP4 (rule 6).
