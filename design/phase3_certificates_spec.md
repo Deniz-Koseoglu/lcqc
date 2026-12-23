@@ -7,8 +7,9 @@ name: which peak is uracil (the void marker), which is toluene and which is naph
 window. It also holds the specifications (for example N of naphthalene ≥ 12 000, symmetry factor 0.90–1.30, back
 pressure ≤ 180 bar, Rs ≥ 2.0). LCQC then:
 * judges each test against the specifications by itself. The Save dialog shows every specification with its value and
-  PASS/FAIL, and the verdict is preselected. Changing it needs a reason; an overridden fail gets no certificate,
-  and every column ships with one (Q4).
+  PASS/FAIL, and the verdict is preselected. Changing it needs a reason; the operator may override a fail, and the
+  column is then marked *Overridden* inside LCQC, with no notification to anyone (Q4, 2026-12-23). Every column ships
+  with a certificate.
 * processes a whole folder of test files in one go (a **batch**). Each file is matched to its column serial number
   from the Sample ID, the Sample Name, the file name or a pasted list; when two of these disagree, LCQC stops and
   asks. Several files of the same serial count as replicate injections, with %RSD of retention time and area checked
@@ -48,7 +49,9 @@ button runs tabs 2-8 at once after *Apply method*. Tabs 1-9 otherwise stay as th
 3. **Online lookup.** DECIDED 2026-12-23: a lookup link printed as text, an export of PDFs named for upload, and a QR
    code (wanted by the user: moved into 1.4.0).
 4. **Shipping without a certificate.** DECIDED 2026-12-23: not allowed. Every column ships with an issued certificate,
-   on every product line; an overridden fail gets no certificate, so it cannot ship (retest or scrap it).
+   on every product line. The operator may override a failed specification: the column is marked *Overridden* inside
+   LCQC only (no notification, no second person) and can be certified and shipped; how the certificate shows it is
+   question 11.
 5. **Branding and samples.** Please send your logo (PNG, at least 600 px wide), your company name and address in
    EN/RU/TR, your form number, any quality statements, and a certificate you issue today or one you received from a
    column maker.
@@ -98,7 +101,7 @@ picks one. S/N may use an optional blank injection.
 | Evaluation storage | A numbered, append-only `evaluation` (per analysis or group) with its identification and spec rows. A later evaluation (late back pressure, a resolved identification, a new version) is a new row with a reason; the latest is current | Every correction is on the record, nothing is overwritten, and a Phase 4 signature can cover the evaluation's hash (F16, F20, R8) |
 | Comparing a value with a limit | Rounded half-up to the spec's `decimals`, then compared; the certificate prints that rounded value and states the rule (simple acceptance, no guard band) | The pharmacopoeial convention, and ISO/IEC 17025 7.8.6 asks for the decision rule to be stated (R7) |
 | Automatic verdict | `pass` when every release spec passes; `fail` when any fails (a missing required peak fails its specs); `incomplete` when nothing fails but something could not be evaluated | Missing data must not pass or fail a column by accident |
-| Overriding the verdict | Allowed with a reason (`verdict_source = 'override'`). **A certificate needs an automatic pass.** Every column ships with an issued certificate (Q4, decided 2026-12-23), so a column overridden from fail to pass cannot ship: retest or scrap it. (Concessions do not open the ship gate in 1.4.0.) | ISO 9001 8.7: release of nonconforming output needs a concession by a relevant authority (R9) |
+| Overriding the verdict | Allowed with a reason (`verdict_source = 'override'`). **A certificate needs an automatic pass.** Every column ships with an issued certificate (Q4, decided 2026-12-23), and the operator may override a fail: the column is marked *Overridden* inside LCQC only, nobody is notified, no second person (Q4 as clarified 2026-12-23); it can then be certified and shipped, with the certificate truthful about the measured values (Q11). No concessions. | ISO 9001 8.7: release of nonconforming output needs a concession by a relevant authority (R9) |
 | Replicates | Injections of one serial form a **replicate group**. Per-peak metrics on the group mean by default (`each` = every injection must pass). %RSD of tR, area and height per named peak with fixed limits; the harmonised %RSDmax rule only on %RSD of area (or height when quantified by height). Each member keeps its own evaluation; the group's verdict is the decision | The CDS model; the pharmacopoeia rule applies to responses in assays only (R5, F8) |
 | Release of a certificate | **Request** (analyst; number reserved) then **approve** (a registered signatory's Windows login; the printed name comes from the register). Self-approval allowed and recorded, also with a deviation (Q2, decided 2026-12-23); refused only when the "always a second person" setting is on | A typed approver name is a false release record waiting to happen (R1, R10) |
 | Certificate storage | `document` (kinds `column_certificate`, `lot_certificate`) + `certificate` with the frozen, language-neutral **payload**, its SHA-256 and a printed verification code; `certificate_test` (one row in 1.4.0); `certificate_file` per language rendition | The payload makes the PDF reproducible and gives Phase 4 a hash to sign; languages are renditions, not reissues (R14, R18) |
@@ -190,6 +193,11 @@ its `event` rows in the same transaction. New:
 sql = c(<the statements below, one per element>), r = function(con) <sets meta.company_tz to Sys.timezone(), or 'UTC'
 when unknown>)`. Everything is additive (new tables, nullable or defaulted columns, indexes, seed rows, re-created
 triggers). `min_reader_schema` stays 1 **only if WP0 is in 1.3.0** (1.6, Q7); otherwise it is 2.
+
+*Implementation note (WP1):* `.lcqc_db_sql_0002` in `R/db_schema.R` is the SQL between the markers below as of commit
+4b0e1cc (135 statements, generated by the same splitter as `design/phase3_check_ddl.py`). A comment after the `;` of an
+`ALTER TABLE` line is an R comment above its element there, because RSQLite warns about text after the statement.
+When this DDL changes, regenerate the vector rather than editing it by hand.
 
 <!-- 0002 begin -->
 
@@ -1019,7 +1027,8 @@ adjacent pairs / all peaks).
 
 *Implementation note (WP1):* `LCQC_PEAK_NUMBER_FIELDS` has the 13 paths above plus `perf$res$ks_peak_index`,
 `perf$sepf$ks_peak_index` (as the WP2 note says) and `perf$retf$peaks_manual` (the peaks of the k table). Without a
-peak table, `lcqc_method_match()` also accepts the version's stored `settings_sha256` instead of its settings.
+peak table, `lcqc_method_match()` also accepts the version's stored `settings_sha256` instead of its settings; any
+other text (the stored `settings_json`, say) is refused, so that it cannot silently give 0 (review of M1).
 
 **Approval checks** (`lcqc_db_method_version_status(..., "approved")`, refused with `lcqc_db_rule`, code
 `method_incomplete`, listing the problems; items marked *confirm* can be approved with a confirmation recorded in the
@@ -1075,6 +1084,13 @@ unassigned (the blocking `ambiguous` flag covers them; after *Resolve* the uncho
 after contested ones were dropped; (e) an `rrt` peak whose anchor is not an `rt` peak (nor chosen) is `anchor_missing`;
 (f) a wrong `choice` (unknown uid, a peak not in the table) is refused with class `lcqc_ident_choice`. The result also
 carries `attr(, "candidates")` (method peak uid -> candidate peak numbers) and `attr(, "flags")`.
+
+*Implementation note (WP1, review of M1):* (g) window bounds are compared with a relative tolerance of 1e-9, because
+an `rrt` is a quotient (3.45 / 3 is just above 1.15 in binary); (h) rule (a) also holds across the rounds: an
+undecided `rt` window drops a candidate an `rrt` peak picked (contested) and is decided again among the rest, and an
+`rrt` peak anchored on it is then placed; (i) every wrong `choice` (unnamed, a uid twice, one peak for two method
+peaks, not a whole peak number) has class `lcqc_ident_choice`; (j) `required`, `lower_incl` and `upper_incl` given as
+text or logical are read as 1/0 (`"1"`, `"true"`, ...), anything else (NA included) is refused instead of read as 0.
 
 ### 2.3 Specifications and their evaluation
 
@@ -1132,11 +1148,35 @@ reference, a reason and a second-login approval (5.5).
 
 *Implementation note (WP1):* `lcqc_spec_eval()` gives a `replicate` spec on a single analysis `pass = NA`, problem
 `rsd_n`, detail `{"n":1}` (a member's own evaluation is then `incomplete`; the group's evaluation decides). A `bp` spec
-takes `run_values$bp` and otherwise the summary's own `bp` (tab 9); with neither, `no_value` and the flag `no_bp`. A spec
+takes `run_values[["bp"]]` (exact name) and otherwise the summary's own `bp` (tab 9, a bare number taken as bar), the
+latter only when `run_values$bp_unit` is `"bar"`, with detail `{"source":"file"}` (review of M1: a method in psi must
+not compare a bar value with its limit; the caller passes the method's `bp_unit`); with neither, `no_value` and the
+flag `no_bp`. Rounding (step 2) uses a 1e-10 relative tolerance, not 1e-9: 1e-9 rounds 12000.49999 up to 12001, and
+1e-10 still rounds 1.2499999999 to 1.3. `spermeability` (stored in mm², about 4e-8) is evaluated and printed in
+10⁻¹⁴ m² (value × 1e8, unit code `1e-14 m2`), since `decimals` is at most 6. A spec
 on a peak with `anchor_missing` is `no_value` with detail `{"flag":"anchor_missing"}`; for a pair the worse problem of
 its two peaks counts (`missing_peak` before `optional_absent`, `ambiguous`, `no_value`). `lcqc_spec_verdict()` with no
 deciding row (no release spec, or all `optional_absent`) is `incomplete`. A spec row's unit is not converted (a
 `bp_unit` other than the limit's is the method editor's concern).
+
+*Implementation note (WP1, parse and format):* `lcqc_spec_parse()` (`R/spec_format.R`) refuses a text with a condition
+of class `lcqc_spec_parse` carrying `$reason` (`empty`, `ambiguous_comma`, `no_operator`, `unrecognised`, `reversed`,
+`decimals`) and `$text`, instead of returning `NULL` with an attribute (R cannot set an attribute on `NULL`); the
+editor catches it per row. Besides the forms above it reads `=>`/`=<`, `not less/more than`, `min`/`max`, `не ниже`,
+`свыше`, `более`/`менее` (strict), `en çok`, `asgari`/`azami`, ranges `a to b`, `a...b`, `between a and b`, `от a до
+b`, `a ile b arası`, and `a ± b`; thousands grouped by spaces (also no-break and thin), apostrophes, or commas/points
+when a decimal mark of the other kind or several groups make it unambiguous (`12,000.5`, `1.000,5`, `1,000,000`);
+a comma after a leading 0 (`0,800`) is a decimal comma. A bare number is refused (`no_operator`: minimum or
+maximum?). The unit typed after the number is returned as `attr(, "unit")`, not converted. `lcqc_spec_format(spec,
+lang = "en", basis = FALSE)` has a third argument: `basis = TRUE` appends the rule basis ("(Harmonised %RSDmax, n =
+6, B = 2.0)", the template's `print_rule_basis`); the rule name comes from `lcqc_labels(lang, "limit_rule")`. It
+writes thousands with a thin space (U+2009) from five integer digits on ("12 000", but "5000"), a minus sign
+(U+2212), an en dash for an inclusive range (spaced when a limit is negative), "> a and ≤ b" (и / ve) when a bound is
+exclusive, the unit label of `lcqc_labels(lang, "unit")` (the spec's `unit`, else the metric's), and "%RSD area" /
+"%RSD площади" / "%RSD alan" (tR, height) before a replicate limit. A rule limit comes from `limit_upper` (an
+evaluation's effective limit), else is computed for `spec$n`; without either it prints "≤ %RSDmax" or the n = 6
+limit with "(n = 6)". The number format is the internal `.lcqc_format_number(x, decimals, lang)`, meant to be reused
+by `.cert_number_format()` of WP4.
 
 ### 2.4 Replicate injections and %RSD
 
@@ -1177,6 +1217,35 @@ deciding row (no release spec, or all `optional_absent`) is `incomplete`. A spec
 * **Hint, not a rule:** when a fixed %RSD limit is ≤ 2.0 % and n < 5, the editor and the review show "USP <621>
   System suitability: five replicate injections when the RSD requirement is 2.0 % or less, six above". WP1 confirms
   the wording against the current USP edition or drops the hint.
+
+*Implementation note (WP1, replicates):* `R/replicates.R`.
+* **JP check:** the reduced-n table is still in the JP after the harmonised text: it is in General Information G1
+  *System Suitability* <G1-2-181>, 2.1.2 (not in 2.01 itself, which says "in principle 6" and allows fewer injections
+  with an equivalent limit), in the revision made with the harmonised JP 2.00 (PMDA English text 001-2111eng, 2021).
+  `jp_reduced` stays (code list and CHECK unchanged). A later JP edition was not checked.
+* **JP rounding:** the JP tabulates the limit times the factor rounded to 4 decimals (0.8807, 0.7155, 0.4732); with
+  the exact factor of the formula above, 10 % at n = 4 is 7.15 where the table says 7.16. `lcqc_rsd_limit()` rounds
+  the factor to 4 decimals, which reproduces all 18 values. `jp_reduced` with n = 6 gives `upper`; n > 6 gives `upper`
+  with the note "n > 6: limit for n = 6", as `rsdmax` does.
+* **%RSDmax:** checked against the harmonised text in the PMDA's English JP 2.00 ("System repeatability – assay of an
+  active substance or an excipient", Table 2.00-1); K = 0.349 as printed, t = `qt(0.95, n - 1)`, detail `t` rounded
+  to 3 decimals. All 12 values are reproduced with the exact computation.
+* **USP hint: dropped for now.** The "five / six injections" sentence is USP national text; it could not be checked
+  against the official USP–NF (subscription; USP's PDF of the harmonised chapter could not be downloaded). Secondary
+  sources (an instrument-vendor note of 2024) still quote it. WP5 does not show the hint until someone with USP–NF
+  access confirms the wording (then it can be added with that citation). Recorded in `formula_specification.md`, open
+  items.
+* `lcqc_rsd_limit(rule, n, b, limit6)` returns `list(limit, problem, detail)`; for `fixed`, `limit6` is the limit
+  itself (needs n ≥ 2).
+* `lcqc_replicate_stats()` returns a data.frame (`peak_id`, `lineage_uid`, `name`, `quantity`, `n`, `n_total`, `mean`,
+  `sd`, `rsd`, `min`, `max`) with `attr(, "values")` (one column per injection).
+* `lcqc_replicate_eval(summaries, idents, specs, stat, run_values = NULL, reference = NULL)` has two more arguments
+  than 7.1 (per-injection back pressure, the reference for `rt_dev_ref`), which the member evaluations need. It
+  returns the columns of `lcqc_spec_eval()` with `attr(, "flags")` and `attr(, "stats")`. `each` shows the injection
+  with the smallest margin to a limit (furthest outside when one fails), detail `{"stat","n","injection",
+  "all_within"}`; `mean` the mean of the unrounded values, detail `{"stat","n"}`. A required peak missing in any
+  injection fails (`missing_peak`, detail `{"injections":[...]}`); an optional peak absent from every injection is
+  `optional_absent`; absent from some only, `no_value`.
 
 ### 2.5 Making a test method from the workbench
 
@@ -1351,8 +1420,8 @@ replicates = NULL, blank_pattern = getOption("lcqc.batch_blank_pattern"))` build
 * **Groups:** rows that resolve to the same serial form a replicate group, `injection_no` from the order above. A
   group size different from the version's `replicates` gives `replicates_n`; a gap in the sequence numbers of one
   serial gives `injection_gap` (R4).
-* **Consistency** (R26): `instrument_mismatch` (the file's instrument name does not match the chosen instrument's
-  match text), `method_not_linked` (the version's method is not the serial's product's default method),
+* **Consistency** (R26): `instrument_mismatch` (only when an instrument is chosen and has a match text: the file's
+  instrument name does not match it; Q10), `method_not_linked` (the version's method is not the serial's product's default method),
   `mixed_acq_method` (more than one acquisition method name in the batch), `retest` (the column already has a
   deciding analysis: a retest reason code is needed, R28), `status_shipped` (re-certifying a shipped or returned
   column needs a reason, R23).
@@ -1649,9 +1718,9 @@ certificate**:
    `returned` column needs a reason, and the template may print "Re-test after return" (R23).
 5. `method_match = 1`, or a **deviation**: a deviation reference (`DV-…`, the lab's own number) and a reason; the
    approver must then be a different login (R10).
-6. The instrument was qualified on the injection date (`qualified_until`); the test mix was not expired on the
-   injection date. Either failure is a refusal unless handled as a deviation. An instrument without
-   `qualified_until` is a warning, or a refusal when `meta.require_qualification = 1` (R15).
+6. The test mix was not expired on the injection date (a refusal unless handled as a deviation). Instrument
+   qualification (Q10, decided 2026-12-23: optional and off) is checked only when `meta.require_qualification = 1`
+   and an instrument is chosen; choosing an instrument is optional.
 7. An approved template version resolves (5.3), and every requested language is allowed.
 8. There is no issued certificate and no pending request for the column (else this is a reissue, or the request is
    refused by the unique index).
@@ -1775,10 +1844,13 @@ statements are stored for every language, and numbers as values plus printed str
   does not exist). Consequences:
   * every line needs an approved column template: a line without its own uses the company default template
     (*Settings*, 6.11); with no approved template at all, shipping is refused with "set up a certificate template";
-  * a certificate needs an automatic pass, so every product's approved test method needs specifications (a method
-    without them gives `manual` verdicts, which cannot be certified);
-  * a column whose deciding verdict is an override from fail to pass gets no certificate and cannot ship: it is
-    retested or scrapped;
+  * a certificate needs an automatic pass or an operator's override, so every product's approved test method needs
+    specifications (a method without them gives `manual` verdicts, which cannot be certified);
+  * a column whose deciding verdict is an override from fail to pass (clarified by the user 2026-12-23) is certified
+    and shipped like any other. It carries an **Overridden** mark inside LCQC only: a badge on the column tile and
+    card, a filter on the Columns and Analyses pages, the reason in its history and trace reports. Nobody is notified
+    and no second person is involved. The certificate never states that a measured value conforms to a printed limit
+    it does not meet (Q11 decides how the overridden parameter is printed);
   * columns shipped before 1.4.0 keep their shipped state; re-shipping a returned one needs a certificate (an older
     analysis can be evaluated against the method version's specifications, `lcqc_db_evaluate()`, 2.3).
 * **Concession**: not built in 1.4.0. With Q4 (every column ships with a certificate) and certificates never issued on
@@ -1912,8 +1984,8 @@ minimum number of columns; *Approve* / *Retire*; *New version*.
   * the results table becomes the specification table (analyte, parameter, specification, value as printed, result,
     problem), with the flags; blocking flags can be acknowledged here (reason per flag);
   * the verdict is preselected from `auto_verdict`; `incomplete` shows "Incomplete" and leaves the verdict undecided.
-    Choosing against the automatic verdict opens a reason box (`override`); fail -> pass also says that the column
-    will get no certificate and so cannot ship (Q4);
+    Choosing against the automatic verdict opens a reason box (`override`); fail -> pass marks the column
+    *Overridden* (inside LCQC only, Q4);
   * back pressure is **required** when a `bp` spec exists and tab 9 has no value (F20);
   * a retest relation needs a retest reason code (R28);
   * "[✓] Request a certificate after saving (template …, languages …)" appears when the rules of 5.5 would pass;
@@ -2296,6 +2368,19 @@ WP1-4 interfaces; the method and template editors can start after WP1) -> WP6.
 Tests: `test-db-maint.R` (schema mocked one lower) and `test-db-migration.R` (the upgraded 1.3.0 fixture opened with
 `LCQC_DB_SCHEMA = 1`).
 
+*Implementation note (WP0, review of M1):* the guard in this working tree is mixed into schema-2 code, so it cannot
+ship in 1.3.0 as it is, and b53d250 (1.3.0 without the guard) reports every version-2 record of an upgraded database
+as "changed outside LCQC". `design/phase3_wp0_for_1.3.0.patch` is the WP0-only change against b53d250: `records` reads
+`PRAGMA user_version` inline (no `groups` check, nothing else of M1), and the deep `summaries` check lists analyses of
+a later file format (`analysis.format_version` above `LCQC_ANALYSIS_FORMAT_VERSION`, or `lcqc_analysis_newer` from the
+file) in one `info` note "made by a newer LCQC: not checked" instead of an error per analysis; with its tests
+(`test-db-maint.R`, `test-db-archive.R`: 187 expectations pass on b53d250). Release order: apply it on b53d250, release
+and tag v1.3.0 from that commit, then put M1 on top. `min_reader = 1L` of 0002 is safe only then; if 1.3.0 ships
+without the patch, set it to 2 (Q7). The same deep-check guard is in this tree. The records check also reports, per
+analysis, an unknown manifest version (class `lcqc_db_manifest_version`; the other records are still checked) and a
+version-1 record with a version-2 field set (`auto_verdict`, `verdict_source`, `retest_reason`, `batch_id`,
+`group_id`, `injection_no`, `eval_id`), which no hash covers.
+
 ### WP1 — Schema, methods, identification, evaluation (package) — about 2.5 sessions
 * **M1 (first, blocking)**: migration 0002 in `R/db_schema.R` (with its `r` step), codes and status entities in
   `R/db_codes.R`, archive kinds, manifest v2 and group record hashes, `lcqc_labels()` with every code, `lcqc_flags()`,
@@ -2356,7 +2441,7 @@ Tests: `test-db-maint.R` (schema mocked one lower) and `test-db-migration.R` (th
 * RU/TR review of all new keys and of `lcqc_labels()` and the certificate terms by a QC-literate native speaker; help
   complete; self-test additions; desktop README and DEVELOPER notes; NEWS (verdicts become automatic when specs
   exist; certificates need approval by a registered signatory; every column ships with a certificate; overridden
-  fails cannot ship; certificate numbering); the manual checks of 9; version 1.4.0.
+  fails are marked inside LCQC and can ship; certificate numbering); the manual checks of 9; version 1.4.0.
 * **Acceptance**: no untranslated key; the self-test passes in a clean Windows Sandbox for an ASCII and a non-ASCII
   user; the manual checks recorded in `inst/validation/`.
 
@@ -2410,7 +2495,8 @@ blocking flags must not be cut.
   renditions; numbers are reserved at request and lapse only with a reason.
 * Templates and lot specifications are versioned and frozen on approval.
 * Every blocking flag needs an acknowledgement with a reason before a certificate can be requested.
-* Every column ships with an issued certificate; an overridden fail gets none and cannot ship (Q4).
+* Every column ships with an issued certificate (Q4); an overridden fail is marked inside LCQC only and can ship;
+  the certificate is never false about a measured value (Q11).
 * No new dependencies; grid PDF only; A4 in 1.4.0.
 
 ### Later (not in 1.4.x)
@@ -2451,8 +2537,17 @@ blocking flags must not be cut.
 * **Q3. Online lookup.** DECIDED 2026-12-23: the lookup URL printed as text when configured, *Export for web upload*,
   and the QR code, which moves into 1.4.0 (WP4).
 * **Q4. Shipping without a certificate.** DECIDED 2026-12-23: never allowed. Every column on every line ships with an
-  issued certificate (5.9); no per-line policy; overridden fails get no certificate and cannot ship; concessions are
-  not built in 1.4.0. Affects WP4 (ship gate) and WP5 (Save dialog wording).
+  issued certificate (5.9); no per-line policy; no concessions. Clarified the same day: the operator may override a
+  failed specification; the column is then marked *Overridden* inside LCQC only (nobody notified, no second person)
+  and is certified and shipped. Affects WP4 (ship gate, certificate rules) and WP5 (marks, filters, Save dialog).
+* **Q11. How a certificate shows an overridden result.** OPEN. Constraint (not negotiable in LCQC): a certificate never
+  prints "Conforms" next to a measured value that lies outside the limit printed beside it, because that would be a
+  false statement to the customer. Default proposed: each specification may have two limits, an internal **release
+  limit** (judges the test; the one that can be overridden) and a **certificate limit** (printed; empty = same as the
+  release limit). An override is certifiable when the value still meets the certificate limit, and the certificate
+  then prints the certificate limit and "Conforms"; when it fails the certificate limit too, the certificate prints the
+  true value with "Does not conform" next to it (the overall release stays the manufacturer's decision). Affects WP1
+  (spec model: `cert_lower`/`cert_upper`) and WP4.
 * **Q5. Branding and samples.** Default: a template "LCQC default" with placeholders. Needed for a real-looking sample
   in WP6: logo, company block in EN/RU/TR, form number, statements, and any certificate you issue or receive today.
   Affects only the final layout polish (WP4/WP6).
@@ -2471,5 +2566,8 @@ blocking flags must not be cut.
   wrong: LCQC is for column QC only, 2026-12-23), "Соответствует / Не соответствует"; "Kolon Test Sertifikası",
   "Kolon Partisi Sertifikası", "Uygun / Uygun değil"; decimal comma on RU and TR renditions. Confirmed by a QC-literate native speaker in WP6; editable per
   template. Affects WP4 (labels) and WP6.
-* **Q10. Instrument qualification.** Default: checked when `qualified_until` is filled, a warning when it is empty;
-  "qualification required" off. Affects WP4 (rule 6).
+* **Q10. Instrument qualification.** DECIDED 2026-12-23: optional and off. `qualified_until` is an optional field
+  that is only printed when filled; no warning when empty, no refusal (rule 6 checks only the test mix expiry);
+  `require_qualification` stays a setting, off. **Choosing an instrument is optional too** (some labs have one): with
+  one registered instrument it is preselected; with none, nothing is asked and `instrument_mismatch` never fires.
+  Affects WP4 (rule 6) and WP5.
