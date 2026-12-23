@@ -53,9 +53,9 @@ button runs tabs 2-8 at once after *Apply method*. Tabs 1-9 otherwise stay as th
    on every product line. A failed column is released by changing the specification on the fly (saved as a new
    specification, or kept as a one-off specification for that column, marked inside LCQC only), never by printing a
    false result (Q11).
-5. **Branding and samples.** Please send your logo (PNG, at least 600 px wide), your company name and address in
-   EN/RU/TR, your form number, any quality statements, and a certificate you issue today or one you received from a
-   column maker.
+5. **Branding and samples.** DECIDED 2026-12-23: LCQC is a general system for all column manufacturers and ships
+   only with placeholder templates (placeholder logo, company block, form number and statements), which each maker
+   adjusts and saves as its own templates. No company's branding is built in.
 6. **Release split.** Default: 1.4.0 = test methods, batches and column certificates with QR code; 1.4.1 = lot
    certificate, reference overlay and Letter paper. The database change is made once, in 1.4.0.
 7. **1.3.0 before release.** Default: a small guard goes into 1.3.0 before it ships, so that a 1.3.0 PC can still read
@@ -956,6 +956,11 @@ hold is a code list with labels. `.lcqc_db_status_entity()` also accepts the tab
 `asset` only as `.png`/`.jpg`/`.jpeg` (stored `.png` or `.jpg`) and stores `batch` as `.json`; the creation of a database
 does not make the `assets`/`batches` folders (they are made on first use).
 
+*Implementation note (WP1, database side):* `eval_cause` and `event_action` also have `acknowledge`: an
+acknowledgement outside a batch or a request (`lcqc_db_acknowledge()`) is a new evaluation with the same rows and
+`results_sha256` and the acknowledgements added, because evaluations are never changed (4.3). Both have labels in
+`lcqc_labels()` (RU/TR for the WP6 review).
+
 ### 1.5 Record manifests (version 2)
 
 `analysis.manifest_version` selects the field list of `lcqc_record_manifest()`. Version 1 is unchanged, so the
@@ -977,8 +982,9 @@ group manifest hashes `members` and `stats_json` as the stored JSON text. `resul
 `.lcqc_eval_results_sha256(ident, specs)` over `.lcqc_hash_fields()`: per identification row (by `peak_id`) the method
 peak uid, `peak_no`, `n_candidates`, `flag`; per spec row (by `spec_id`) the spec uid, `value`, `value_printed`, the
 two limits, `pass`, `problem`, `detail` (ids instead of uids when no uid is given). The group hashes are a check of
-their own (`groups`, after `records`). Not yet done in M1: `lcqc_db_record()` still writes manifest version 1 (it moves
-to version 2 with the evaluation at record time, WP1 rest).
+their own (`groups`, after `records`). From WP1 rest on, `lcqc_db_record()` writes every new analysis with manifest
+version 2 (with or without an evaluation), and every Phase 3 write that sets a version-2 field (verdict source,
+evaluation, group) moves the analysis to version 2 in the same statement.
 
 ### 1.6 What LCQC 1.3.0 sees
 
@@ -1043,6 +1049,24 @@ event):
   needs the "quantified by height" confirmation (R5);
 * an `rt_dev_ref` spec needs `reference_analysis_id` (R17);
 * `wl` is filled.
+
+*Implementation note (WP1, database side):* the checks apply to a version with named peaks or specifications; a
+version without either (a 1.3.0-style method) is approved as before, so `wl` is not required there (the ship gate of
+WP4 needs specifications anyway). Problems are returned as `data.frame(code, confirm, detail)` in `$problems` of the
+condition (class `lcqc_method_incomplete` and `lcqc_db_rule`, code `method_incomplete`) and in
+`lcqc_db_method_definition()$problems`; codes: `anchor_not_rt`, `spec_peak`, `void_count`, `reference_count`,
+`window_overlap`*, `pick_not_flag`*, `target_mode`*, `steps`, `replicates`, `rsd_height`*, `reference_missing`,
+`wl_missing` (* = confirmable). `lcqc_db_method_version_status()` gains `confirm = NULL` (codes, or `TRUE` for all);
+the confirmed codes go into the status event (`detail.confirmed`). Window overlap is checked among required `rt`
+peaks and among required `rrt` peaks of the same anchor. The steps are checked only when the version has its own list
+(derived steps contain what the specs need). Conditions `wl`, `mix`, `bp_unit` (bar, psi, MPa; refused otherwise) and
+`bp_corrected` (stored as JSON `true`/`false`) are accepted by `lcqc_db_method_version_new()` and by the `cert` list
+of `lcqc_db_method_definition_save()`. `copy_from` also copies these four conditions when `conditions` does not give
+them, not the steps (they belong to the session that made the version); `copy_from = FALSE` copies nothing. In
+`lcqc_db_method_definition_save()` a peak window given only as `target` is target ± 3 % (the editor's default), and
+`anchor` names another row of the table by uid or name; kept peaks are parked on temporary seq/name/role values inside
+the transaction so that renumbering or swapping names never trips the unique indexes. `lcqc_db_method_definition()`
+also returns `steps_derived` and `problems`.
 
 ### 2.2 Named peaks and identification
 
@@ -1169,6 +1193,23 @@ its two peaks counts (`missing_peak` before `optional_absent`, `ambiguous`, `no_
 deciding row (no release spec, or all `optional_absent`) is `incomplete`. A spec row's unit is not converted (a
 `bp_unit` other than the limit's is the method editor's concern).
 
+*Implementation note (WP1, database side):* (a) a draft version can still change, so `lcqc_db_record()` does not
+evaluate against it and `lcqc_db_evaluate()` refuses it (`version_draft`); a version without specifications is refused
+too (`no_specs`). (b) At record time `verdict = NA` takes the automatic verdict (pass or fail; `incomplete` leaves it
+undecided); another verdict is an override and needs `verdict_reason` (code `verdict_override`); the reason is in the
+event detail (`analysis` has no reason column). (c) For a later evaluation the rule of 1.3 is applied as follows: `auto`
+(or no verdict) follows, `override` stays, a member of a valid group keeps the group's verdict, and a verdict set by
+hand before 1.4.0 (`verdict_source` NULL or `manual`) is kept and marked `auto` when it agrees, `override` when it does
+not (re-evaluating history never changes a column's status by itself; the reason the evaluation needs is that
+override's reason). (d) A later evaluation keeps the run values and (same version only) the identification choices of
+the current one, merged with the new ones, and its acknowledgements of flags still raised; flags it cannot recompute
+from the stored results (`ident_mismatch`, `target_short`, plan flags) are carried within the same version, except
+`ident_mismatch` after a resolve. (e) `lcqc_db_resolve_ident()` is refused for a member of a valid replicate group
+(`grouped`): `stats_json` is frozen, so the group must be invalidated and formed again. (f) The analysis's
+`method_version_id` is not changed by an evaluation against another version (it records the settings used; the
+evaluation row records the version evaluated against). (g) `lcqc_db_record_check()` gains `run_values = NULL` and
+returns `evaluation` (what the record step would store) for the Save dialog.
+
 *Implementation note (WP1, parse and format):* `lcqc_spec_parse()` (`R/spec_format.R`) refuses a text with a condition
 of class `lcqc_spec_parse` carrying `$reason` (`empty`, `ambiguous_comma`, `no_operator`, `unrecognised`, `reversed`,
 `decimals`) and `$text`, instead of returning `NULL` with an attribute (R cannot set an attribute on `NULL`); the
@@ -1256,6 +1297,18 @@ by `.cert_number_format()` of WP4.
   "all_within"}`; `mean` the mean of the unrounded values, detail `{"stat","n"}`. A required peak missing in any
   injection fails (`missing_peak`, detail `{"injections":[...]}`); an optional peak absent from every injection is
   `optional_absent`; absent from some only, `no_value`.
+
+*Implementation note (WP1, database side):* `lcqc_db_group_save()` passes each member's run values (from its current
+evaluation, with the method's `bp_unit`) and the version's reference analysis to `lcqc_replicate_eval()`, and stores
+its `attr(, "stats")` (without the per-injection values) as `stats_json`. Members: valid column tests of one column
+whose current evaluations are of one version (codes `group_n`, `group_column`, `group_version`, `not_evaluated`,
+`grouped`, `invalidated`); completeness counts every current column test of that column evaluated under that version
+(or linked to it and not evaluated) that is in no valid group (`group_incomplete` with `$missing`). Hand-made groups
+are ordered by `injected_at`, then the order given (no sequence number is stored for an analysis), and set
+`injection_no`. Fewer members than `replicates` gives the group flag `replicates_n`. `lcqc_db_record(group = )` joins a
+group only when its `members` already list the new analysis's uid (the batch writes the group after its members' uids
+are fixed, F8; code `group_member`), and refuses a verdict given for a member (`grouped`). A group override reason is
+stored in `replicate_group.verdict_reason`.
 
 ### 2.5 Making a test method from the workbench
 
@@ -2223,6 +2276,19 @@ New condition classes: `lcqc_spec_parse` (with `$reason`), `lcqc_method_incomple
 `$step`), `lcqc_batch_resume`, `lcqc_cert_rules` (with `$rules`), `lcqc_cert_approval` (with `$rules`),
 `lcqc_cert_number`. Rule and refusal results carry codes and parameters; their text comes from `lcqc_labels()`.
 
+*Implementation note (WP1, database side):* signatures as built: `lcqc_db_method_version_status(db, version_id, to,
+reason = NULL, confirm = NULL)`; `lcqc_db_method_definition_save()` requires `row_version` (`NULL` skips the check)
+and returns `list(version_id, row_version, peaks, specs)`; `lcqc_db_record_check(..., run_values = NULL)` returns
+`evaluation`; `lcqc_db_record()` returns `eval_id`, `auto_verdict`, `verdict`, `verdict_source` and `flags` besides
+the 1.3.0 fields, and accepts `uid` (as before) for a batch member; `lcqc_db_invalidate()` returns
+`group_invalidated` and `certificates` (numbers of issued certificates whose basis is the analysis: the warning of
+5.9); `lcqc_db_evaluations(db, id)` takes an analysis or a group (`"G-000034"` or its uid);
+`lcqc_db_spec_results(db, ids, current = TRUE)` covers analyses (group results: `replicate_spec_result` via
+`lcqc_db_evaluations()`). `lcqc_db_set_relation()` is unchanged: a relation corrected later has no `retest_reason`
+(it has its own reason). The app's Save dialog (`db_save_server.R:566`) does not pass `retest_reason` yet, so a retest
+saved from it is refused with `lcqc_db_reason_needed` (code `retest_reason`) until WP5 adds the field
+(`test-shiny-db-record.R` scenario "a new injection on the same column" fails until then).
+
 ### 7.2 App (`inst/shiny-app/`)
 
 | File | Content |
@@ -2561,9 +2627,10 @@ blocking flags must not be cut.
   specification actually applied, so the certificate is always true: it prints those limits and the result against
   them. Fail -> pass verdict overrides are replaced by this; pass -> fail stays. Affects WP1 (evaluation with
   `cause = 'one_off'` and a frozen spec set), WP4 (certificate prints the applied spec) and WP5 (dialogs, marks).
-* **Q5. Branding and samples.** Default: a template "LCQC default" with placeholders. Needed for a real-looking sample
-  in WP6: logo, company block in EN/RU/TR, form number, statements, and any certificate you issue or receive today.
-  Affects only the final layout polish (WP4/WP6).
+* **Q5. Branding and samples.** DECIDED 2026-12-23: LCQC ships only with placeholder templates ("LCQC default" and the
+  starting layouts of 5.3, with a placeholder logo, company block, form number and generic statements in EN/RU/TR);
+  each manufacturer adjusts them and saves its own templates. No company's branding or sample certificate is built
+  in or needed. Affects WP4/WP6 (placeholder content only).
 * **Q6. Release split.** Default: 1.4.0 = test methods, identification, specifications, evaluations, batches, column
   certificates with request/approval, the QR code (Q3) and the layout editor with live preview and template files
   (5.3, the user's wish of 2026-12-23); 1.4.1 = lot certificate and lot specifications, reference overlay, Letter
