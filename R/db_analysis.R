@@ -1412,20 +1412,26 @@ lcqc_db_import_analyses <- function(db, files, serials = NULL, verdicts = NULL, 
   if (scope != "deep") return(out)
   add <- function(severity, object, detail) out[nrow(out) + 1L, ] <<- list("summaries", severity, object, detail)
   rows <- lcqc_db_read(db, function(con) {
-    DBI::dbGetQuery(con, "SELECT a.analysis_id, a.file_sha256, a.results_status, t.trace_sha256, f.rel_path AS trace_rel
+    DBI::dbGetQuery(con, "SELECT a.analysis_id, a.file_sha256, a.results_status, a.format_version, t.trace_sha256,
+                                 f.rel_path AS trace_rel
                             FROM analysis a LEFT JOIN analysis_trace t ON t.analysis_id = a.analysis_id
                             LEFT JOIN archive_file f ON f.sha256 = t.trace_sha256 ORDER BY a.analysis_id")
   })
   root <- .lcqc_archive_root(db)
   n <- nrow(rows)
+  #analyses saved in a later file format (by a newer LCQC) cannot be read here: they are listed in one note, never
+  #reported as unreadable (guard for LCQC 1.4.0, design/phase3_certificates_spec.md 1.6, WP0)
+  newer <- integer()
   for (i in seq_len(n)) {
     if (is.function(progress)) try(progress(i / n, "summaries"), silent = TRUE)
     id <- rows$analysis_id[i]
     obj <- .lcqc_a_number(id)
+    if (isTRUE(rows$format_version[i] > LCQC_ANALYSIS_FORMAT_VERSION)) { newer <- c(newer, id); next }
     local <- tryCatch(lcqc_archive_get(db, rows$file_sha256[i]), error = function(e) e)
     if (inherits(local, "error")) { add("error", obj, paste("file not readable:", conditionMessage(local))); next }
     sm <- tryCatch(.lcqc_read_for_record(local)$summary, error = function(e) e)
     unlink(local)
+    if (inherits(sm, "lcqc_analysis_newer")) { newer <- c(newer, id); next }
     if (inherits(sm, "error")) { add("error", obj, paste("analysis not readable:", conditionMessage(sm))); next }
     stored <- lcqc_db_analysis_digest(db, id)$results_digest
     if (!identical(stored, lcqc_results_digest(sm$peaks, sm$results))) {
@@ -1442,6 +1448,11 @@ lcqc_db_import_analyses <- function(db, files, serials = NULL, verdicts = NULL, 
       }
       unlink(tf)
     }
+  }
+  if (length(newer)) {
+    add("info", paste(length(newer), if (length(newer) == 1L) "analysis" else "analyses"),
+        paste0(.lcqc_db_newer_records, " (saved in a later file format: ",
+               paste(.lcqc_a_number(utils::head(newer, 20L)), collapse = ", "), if (length(newer) > 20L) ", ...", ")"))
   }
   out
 }

@@ -72,7 +72,9 @@
 #' analysis record hash and the shipping records of every column), \code{archive} (archived files: present, unchanged,
 #' orphans) and \code{summaries} (\code{"deep"}: the stored results are extracted again from every archived analysis),
 #' and \code{backups} (age of the last snapshot, second backup target). A check that cannot run is reported as a
-#' problem of that check; the others still run.
+#' problem of that check; the others still run. On a database made by a newer LCQC (schema above this LCQC's) the
+#' record hashes are not checked: \code{records} reports the note "made by a newer LCQC: not checked" instead; an
+#' analysis saved in a later file format is listed in one such note of \code{summaries}, not reported as unreadable.
 #'
 #' Unless the database is open read-only, the run writes one event (\code{database}/\code{check}) with the counts and
 #' the list of problems, and updates \code{last_check}, \code{last_check_scope} and \code{last_check_problems} in the
@@ -185,14 +187,23 @@ lcqc_db_check <- function(db, scope = c("quick", "full", "deep"), progress = NUL
   .lcqc_db_problems("chain", "error", paste("event", bad$event_id), bad$problem)
 }
 
-#records (full, deep): every analysis.record_sha256 against its manifest; shipments against the column mirror.
+#What the record checks say when the database was made by a newer LCQC (schema above LCQC_DB_SCHEMA): its records may
+#carry manifest versions this LCQC does not know, so their hashes are not checked rather than reported as altered
+#(guard for LCQC 1.4.0 databases, design/phase3_certificates_spec.md 1.6, WP0).
+.lcqc_db_newer_records <- "made by a newer LCQC: not checked"
+
+#records (full, deep): every analysis.record_sha256 against its manifest; shipments against the column mirror. The
+#record hashes are skipped on a database of a newer schema.
 .lcqc_db_check_records <- function(db, scope, progress = NULL) {
   if (scope == "quick") return(.lcqc_db_problems())
   lcqc_db_read(db, function(con) {
     DBI::dbExecute(con, "BEGIN")
     on.exit(try(DBI::dbExecute(con, "COMMIT"), silent = TRUE), add = TRUE)
     p <- .lcqc_db_problems()
-    rows <- .lcqc_manifest_rows(con)
+    sv <- as.integer(DBI::dbGetQuery(con, "SELECT user_version AS v FROM pragma_user_version")$v)
+    newer <- isTRUE(sv > LCQC_DB_SCHEMA)
+    rows <- if (newer) data.frame() else .lcqc_manifest_rows(con)
+    if (newer) p <- rbind(p, .lcqc_db_problems("records", "info", "record hashes", .lcqc_db_newer_records))
     stored <- DBI::dbGetQuery(con, "SELECT analysis_id, record_sha256 FROM analysis ORDER BY analysis_id")
     if (nrow(rows)) {
       json <- vapply(seq_len(nrow(rows)), function(i) .lcqc_manifest_json(rows[i, , drop = FALSE]), character(1))

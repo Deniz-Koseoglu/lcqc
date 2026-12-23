@@ -355,3 +355,29 @@ test_that("snapshot while another process writes every 500 ms: every write succe
                    "ok")
   expect_identical(snap$sha256, lcqc_sha256(snap$file))
 })
+
+test_that("WP0: on a database of a newer schema the record check reports 'not checked' instead of altered records", {
+  db <- local_test_db()
+  withr::local_options(lcqc.db_snapshot_quiet_s = 0)
+  ids <- db_test_seed(db)
+  a <- lcqc_db_write(db, function(con, ctx) db_test_analysis(con, ctx, column_id = ids$columns[1], verdict = "pass"))
+  ck <- lcqc_db_check(db, "full")
+  expect_identical(nrow(ck$problems[ck$problems$check == "records", ]), 0L)
+  #a newer LCQC (mocked) upgrades the database to schema 2 and may write records this LCQC cannot verify
+  m2 <- list(version = 2L, name = "0002_test", min_reader = 1L, sql = "CREATE TABLE zz_new (id INTEGER PRIMARY KEY)",
+             r = NULL)
+  local({
+    local_mocked_bindings(LCQC_DB_SCHEMA = 2L)
+    up <- lcqc_db_upgrade(lcqc_db_open(db$path, actor = test_db_actor()), migrations = c(.lcqc_db_migrations, list(m2)))
+    expect_identical(lcqc_db_status(up$path)$schema, 2L)
+  })
+  old <- lcqc_db_open(db$path, actor = test_db_actor())
+  expect_identical(old$readonly_reason, "newer")
+  con <- raw_db_con(db$path)
+  DBI::dbExecute(con, "UPDATE analysis SET analyst = 'written by the newer LCQC' WHERE analysis_id = ?", params = list(a))
+  ck <- lcqc_db_check(old, "full")
+  p <- ck$problems[ck$problems$check == "records", ]
+  expect_identical(c(p$severity, p$object, p$detail), c("info", "record hashes", .lcqc_db_newer_records))
+  expect_identical(ck$summary$status[ck$summary$check == "records"], "ok")
+  expect_identical(nrow(lcqc_db_check(old, "quick")$problems[lcqc_db_check(old, "quick")$problems$check == "records", ]), 0L)
+})
