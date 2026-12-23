@@ -8932,6 +8932,11 @@
       "tr": "Hedef pikler: alıkonma süreleri %s olan tutulan pikler benzer yükseklikteki piklerle kaynaşık olduğundan sıralama alanları, bu piklerin hepsinin altından geçen düz çizginin üzerinde, aralarındaki vadilerden bölünerek ölçüldü."
     },
     {
+      "en": "Target peaks: the kept peaks at retention times %s ride on the tail or front of a larger peak, so their ranking area was measured above an exponential skim of that peak's flank.",
+      "ru": "Целевые пики: сохранённые пики со временами удерживания %s расположены на хвосте или фронте более крупного пика, поэтому их площадь для ранжирования измерена над линией экспоненциального срезания склона этого пика.",
+      "tr": "Hedef pikler: alıkonma süreleri %s olan tutulan pikler daha büyük bir pikin kuyruğunda veya önünde yer aldığından sıralama alanları, o pikin eğimine üstel sıyırma ile çizilen çizginin üzerinde ölçüldü."
+    },
+    {
       "en": "Target peaks: all %s candidate peaks are of similar size, with no clear drop between them; check the target number of peaks (%s).",
       "ru": "Целевые пики: все кандидаты в пики (%s) близки по размеру, и явного спада между ними нет; проверьте целевое число пиков (%s).",
       "tr": "Hedef pikler: %s pik adayının tümü benzer büyüklükte ve aralarında belirgin bir düşüş yok; hedef pik sayısını (%s) kontrol edin."
