@@ -12,8 +12,8 @@
     },
     {
       "en": "Choose whether the critical width should be determined automatically or specified manually.",
-      "ru": "Выберите, должна ли критическая ширина определяться автоматически или указываться вручную.",
-      "tr": "Kritik genişliğin otomatik olarak belirlenmesi mi yoksa manuel olarak belirtilmesi mi gerektiğini seçin."
+      "ru": "Выберите, определять критическую ширину автоматически или вручную.",
+      "tr": "Kritik genişliğin otomatik olarak mı yoksa manuel olarak mı belirleneceğini seçin."
     },
     {
       "en": "Click this button to apply the selected integration settings to your data.",
@@ -37,7 +37,7 @@
     },
     {
       "en": "This displays the currently selected integration method from the Basic tab.",
-      "ru": "Здесь отображается текущий выбранный метод интеграции на вкладке «Базовый».",
+      "ru": "Здесь отображается текущий выбранный метод интеграции на вкладке «Основные».",
       "tr": "Bu, Temel sekmesinden seçili mevcut entegrasyon yöntemini görüntüler."
     }
   ]

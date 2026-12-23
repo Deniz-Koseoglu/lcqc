@@ -40,10 +40,11 @@ kullanımdan kaldırır ve onaylı bir sürüm değiştirilemez. *Uygulamaya yü
 uygular. Ürünün **varsayılan test yöntemini** belirleyin; LCQC o ürünün her kolonu için onaylı sürümünü önerir.
 
 #### Lotlar
-**Yeni lot**: lot numarası (serisinin lot şablonuyla denetlenir), türü (*dolgu malzemesi lotu* = dökme dolgu malzemesi,
-*dolum lotu* = bir dolum partisi), üst lot, malzeme, üretim tarihi, tedarikçi ve tedarikçi lotu ile dolgu malzemesi
-sertifikasındaki **özellikler** (partikül boyutu, gözenek boyutu, yüzey alanı, karbon yükü...; adlar önerilir, her ad
-kullanılabilir). **Sertifika ekle**, sertifika dosyasını lotla birlikte arşivler. Bir lot *açık*, *bloke* veya *kapalı*
+**Yeni lot**: lot numarası (serisinin lot şablonuyla denetlenir), malzeme, üretim tarihi, tedarikçi ve tedarikçi lotu ile
+dolgu malzemesi sertifikasındaki **özellikler** (partikül boyutu, gözenek boyutu, yüzey alanı, karbon yükü...; adlar
+önerilir, her ad kullanılabilir). Lot, dolgu malzemesi lotudur (dökme dolgu malzemesi): numarası raporlara ve
+sertifikalara yazılır. Tür (*dolgu malzemesi lotu* veya *dolum lotu* = bir dolum partisi) ve üst lot yalnızca
+veritabanında zaten iki düzeyli lotlar, yani dolum lotları veya üst lotu olan lotlar varsa (örneğin bir içe aktarmadan sonra) gösterilir. **Sertifika ekle**, sertifika dosyasını lotla birlikte arşivler. Bir lot *açık*, *bloke* veya *kapalı*
 olur: bloke bir lottan yeni kolonlar bir neden gerektirir ve sevk edilemez; kapalı bir lota yeniden açılana kadar yeni
 kolon eklenemez.
 
@@ -57,7 +58,8 @@ CSV dosyası. **İleriye doğru izleme**, lottan yapılan her şeyi listeler.
 **Yeni kolonlar**: ürünü ve lotu seçin (oluşturmak için yeni bir lot numarası yazın), tarihi, dolum istasyonunu,
 donanım lotunu ve dolduranı girin; ardından ya **İlk seri no + adet** (LCQC serinin sıradaki boş seri numarasını önerir;
 son rakam grubu basamak sayısını koruyarak artar) ya da her satıra bir tane olacak şekilde yapıştırılan veya okutulan bir
-**liste** kullanın. Her seri numarası yazılmadan önce denetlenir: ✓ yeni, ⚠ şablona uymuyor, ✗ zaten var.
+**liste** kullanın. Her seri numarası yazılmadan önce denetlenir: ✓ yeni, ⚠ şablona uymuyor, ✗ zaten var (numaranın ait
+olduğu ürün de gösterilir); seri numaraları tüm şirkette benzersizdir.
 
 Kolonlarını duruma göre renklendirilmiş **kutucuklar** halinde görmek için **bir lot** seçin: dolduruldu (gri), testte
 (mavi), uygun (yeşil), uygun değil (kırmızı), sevk edildi (mor), iade edildi (turuncu). ↻ bir yeniden testi, ⚠ açık bir

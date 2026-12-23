@@ -25,7 +25,7 @@ biçiminde eğrinin standart sapması $\sqrt{2}\sigma$'dır). Gauss modelinin op
 parametresi vardır ve bu nedenle hesaplama açısından ucuzdur, ancak kromatografik verilerde sıkça görülen **önde
 yayılma (fronting) veya kuyruklanma (tailing) olaylarını karşılayamaz**.
 
-**Üstel Olarak Değiştirilmiş Gauss (EMG)**
+**Üstel Modifiyeli Gauss (EMG)**
 : EMG modeli (örn. Li, [1995](https://www.doi.org/10.1093/chromsci/33.10.568);
 Nikitas *et al.*, [2001](https://doi.org/10.1016/S0021-9673(01)00524-6);
 Caballero *et al.*, [2002](https://doi.org/10.1016/S0021-9673(02)00194-2);
@@ -112,7 +112,7 @@ bir dekonvolüsyonu hızlandırmanın en basit yoludur.
 #### Gelişmiş seçenekler
 **Gelişmiş** sekmesi ek seçenekler sunar:
 
-**Optimizasyon Metodu**
+**Optimizasyon Yöntemi**
 : Yinelemeli uydurma sırasında yakınsamaya ulaşmak için kullanılan algoritma(lar). Seçenekler arasında **Nelder-Mead**,
 **Broyden-Fletcher-Goldfarb-Shanno (BFGS)** ve sınırlı varyantı (**L-BFGS-B**) ile **Benzetilmiş Tavlama** bulunur.
 Varsayılan olarak tüm algoritmalar kullanılır ve her pik grubu için yukarıdaki hataya göre en iyi performansı gösteren

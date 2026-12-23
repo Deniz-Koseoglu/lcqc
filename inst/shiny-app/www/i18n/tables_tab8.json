@@ -27,7 +27,7 @@
     },
     {
       "en": "Full Width (FW)",
-      "tr": "Tam Geniş. (FW)",
+      "tr": "Tam Genişlik (FW)",
       "ru": "Полная ширина (FW)"
     },
     {
@@ -47,17 +47,17 @@
     },
     {
       "en": "Ret. Time (min)",
-      "tr": "Alıkonma Zamanı (dk)",
+      "tr": "Alıkonma Süresi (dk)",
       "ru": "Время удерживания (мин)"
     },
     {
       "en": "Ret. Time 1 (min)",
-      "tr": "Alıkonma Zamanı 1 (dk)",
+      "tr": "Alıkonma Süresi 1 (dk)",
       "ru": "Время удерживания 1 (мин)"
     },
     {
       "en": "Ret. Time 2 (min)",
-      "tr": "Alıkonma Zamanı 2 (dk)",
+      "tr": "Alıkonma Süresi 2 (dk)",
       "ru": "Время удерживания 2 (мин)"
     },
     {
@@ -102,22 +102,22 @@
     },
     {
       "en": "Units",
-      "tr": "Birim",
-      "ru": "Единицы Измерения"
+      "tr": "Birimler",
+      "ru": "Единицы"
     },
     {
       "en": "dimensionless",
       "tr": "boyutsuz",
-      "ru": "безразмерная величина"
+      "ru": "безразмерный"
     },
     {
       "en": "mm sec<sup>-1</sup>",
-      "tr": "mm saniye<sup>-1</sup>",
+      "tr": "mm sn<sup>-1</sup>",
       "ru": "мм с<sup>-1</sup>"
     },
     {
       "en": "mm<sup>2</sup> sec<sup>-1</sup> bar<sup>-1</sup>",
-      "tr": "mm<sup>2</sup> saniye<sup>-1</sup> bar<sup>-1</sup>",
+      "tr": "mm<sup>2</sup> sn<sup>-1</sup> bar<sup>-1</sup>",
       "ru": "мм<sup>2</sup> с<sup>-1</sup> бар<sup>-1</sup>"
     },
     {

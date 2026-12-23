@@ -1,4 +1,4 @@
-# lcqc 1.3.0 (development)
+# lcqc 1.3.0
 
 Changes since LCQC 1.1.1. The app and the Windows desktop version change together with the package.
 
@@ -67,7 +67,7 @@ one the app works as before.
   * **Analyses**: the history of saved analyses, filtered by product, lot, serial number, date, result, analyst,
     instrument, test mix or order reference. Open an analysis in the app as it was saved, overlay chromatograms,
     compare results side by side, or follow a result (for example N of one peak) across a lot.
-  * **Lots**, **Products & methods** (product lines with optional serial and lot number patterns, products, test
+  * **Lots** (one level: the media lot, whose number goes on reports), **Products & methods** (product lines with optional serial and lot number patterns, products, test
     methods with approved versions that *Apply method* loads), **Registers** (instruments and test mixes).
   * **Trace**: forward and backward trace reports for complaints and recalls, as PDF (English, Russian or Turkish)
     or CSV, from a lot, a serial number, an order or return reference, a hardware lot, a packing station, a test-mix
@@ -75,7 +75,8 @@ one the app works as before.
   * **Settings**: where the database is, creating, opening, sharing (*Copy and use the copy...*), backups, restore,
     integrity checks and upgrades.
 * **Import** of product lines, products, lots, columns, instruments and test mixes from CSV or Excel files, with a
-  dry run, and of older `.lcqc` files into the analysis history.
+  dry run, and of older `.lcqc` files into the analysis history. Serial numbers are unique across the company: the
+  import and *New columns* refuse a serial number that another product already has, and name that product.
 * **Saving an analysis.** When the file name or Sample ID of a chromatogram contains a registered serial number, LCQC
   links the analysis to that column, shows it in a column chip in the status bar and fills the report fields (part
   number, lot, dimensions). *Save to database* asks for the verdict (pass, fail or decide later) and saves in a few

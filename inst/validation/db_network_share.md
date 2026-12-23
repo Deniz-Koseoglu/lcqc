@@ -1,6 +1,6 @@
 # LCQC database on a network share: validation protocol
 
-LCQC version 1.3.0 (development). This document defines how the shared use of an LCQC database (one SQLite file
+LCQC version 1.3.0. This document defines how the shared use of an LCQC database (one SQLite file
 in a folder on a Windows file share or NAS, used by several PCs at once, with no server) is validated: what is
 tested, how, and what counts as a pass. It closes the "network share" part of the test plan of
 `design/phase2_database_spec.md` (sections 3 and 7) and its question Q3 (a two-PC test on the lab's real share before

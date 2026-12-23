@@ -58,7 +58,7 @@
     {
       "en": "2. Baseline Correction",
       "ru": "2. Коррекция базовой линии",
-      "tr": "2. Temel Çizgi Düzeltme"
+      "tr": "2. Taban Çizgisi Düzeltme"
     },
     {
       "en": "3. Smoothing",
@@ -92,7 +92,7 @@
     },
     {
       "en": "9. Reporting",
-      "ru": "9. Отчетность",
+      "ru": "9. Отчётность",
       "tr": "9. Raporlama"
     },
     {
@@ -173,7 +173,7 @@
     {
       "en": "Adjust the 'Threshold' parameter, which defines the position of the baseline relative to the noise component of the signal (between 0 and 1).",
       "ru": "Настройте параметр 'Порог', который определяет положение базовой линии относительно шумовой составляющей сигнала (между 0 и 1).",
-      "tr": "Sinyalin gürültü bileşenine göre baz çizgisinin konumunu tanımlayan 'Eşik' parametresini ayarlayın (0 ile 1 arasında)."
+      "tr": "Sinyalin gürültü bileşenine göre taban çizgisinin konumunu tanımlayan 'Eşik' parametresini ayarlayın (0 ile 1 arasında)."
     },
     {
       "en": "Amplitude Fraction (0.001-50%)",
@@ -207,8 +207,8 @@
     },
     {
       "en": "Enable detection and mitigation of closely eluting (bunched) peaks.",
-      "ru": "Включите обнаружение и смягчение близко элюирующих (сгруппированных) пиков.",
-      "tr": "Yakın çıkış yapan (toplu) piklerin tespitini ve azaltılmasını etkinleştirin."
+      "ru": "Включите обнаружение и компенсацию близко элюирующихся (сгруппированных) пиков.",
+      "tr": "Birbirine çok yakın elüe olan (kümelenmiş) piklerin tespitini ve etkisinin azaltılmasını etkinleştirin."
     },
     {
       "en": "Enter the dead time (t0) of the column in minutes. This is required for linear velocity and permeability calculations.",
@@ -243,7 +243,7 @@
     {
       "en": "Missing required analytical results (theoretical plates or chromatogram plot).",
       "ru": "Отсутствуют необходимые аналитические результаты (теоретические тарелки или график хроматограммы).",
-      "tr": "Gerekli analitik sonuçlar eksik (teorik tabakalar veya kromatogram grafiği)."
+      "tr": "Gerekli analitik sonuçlar eksik (teorik plakalar veya kromatogram grafiği)."
     },
     {
       "en": "Peak indices out of range (",
@@ -263,7 +263,7 @@
     {
       "en": "Select the column from your CSV file that represents the time (or retention time) values for your chromatogram.",
       "ru": "Выберите столбец из CSV-файла, представляющий значения времени (или времени удерживания) для вашей хроматограммы.",
-      "tr": "CSV dosyanızdan kromatogramınız için zaman (veya alıkonma zamanı) değerlerini temsil eden sütunu seçin."
+      "tr": "CSV dosyanızdan kromatogramınız için zaman (veya alıkonma süresi) değerlerini temsil eden sütunu seçin."
     },
     {
       "en": "Select the first peak(s) for separation factor calculation.",
@@ -273,7 +273,7 @@
     {
       "en": "Select the method(s) for calculating the number of theoretical plates (N).",
       "ru": "Выберите метод(ы) для расчета числа теоретических тарелок (N).",
-      "tr": "Teorik tabaka sayısını (N) hesaplamak için yöntem(ler)i seçin."
+      "tr": "Teorik plaka sayısını (N) hesaplamak için yöntem(ler)i seçin."
     },
     {
       "en": "Select the peaks used to calculate the retention factor (k′).",
@@ -293,7 +293,7 @@
     {
       "en": "Set the 'Precision' (error tolerance) required for the baseline correction algorithm to reach convergence. Smaller values lead to higher precision but longer computation times.",
       "ru": "Установите 'Точность' (допуск ошибки), необходимую для сходимости алгоритма коррекции базовой линии. Меньшие значения приводят к более высокой точности, но более длительному времени вычислений.",
-      "tr": "Baz çizgisi düzeltme algoritmasının yakınsamaya ulaşması için gereken 'Hassasiyeti' (hata toleransı) ayarlayın. Daha küçük değerler daha yüksek hassasiyete ancak daha uzun hesaplama sürelerine yol açar."
+      "tr": "Taban çizgisi düzeltme algoritmasının yakınsamaya ulaşması için gereken 'Hassasiyeti' (hata toleransı) ayarlayın. Daha küçük değerler daha yüksek hassasiyete ancak daha uzun hesaplama sürelerine yol açar."
     },
     {
       "en": "Specify the character used to separate columns in your CSV file (e.g., comma, semicolon, or tab).",
@@ -528,7 +528,7 @@
     {
       "en": "Show Peak IDs",
       "ru": "Показать ID пиков",
-      "tr": "Pik Kimliklerini Göster"
+      "tr": "Pik ID'lerini Göster"
     },
     {
       "en": "Hide Peak IDs",
@@ -557,13 +557,13 @@
     },
     {
       "en": "Select All",
-      "ru": "Выбрать всё",
+      "ru": "Выбрать все",
       "tr": "Tümünü Seç"
     },
     {
       "en": "Deselect All",
-      "ru": "Снять выбор со всего",
-      "tr": "Tüm Seçimi Kaldır"
+      "ru": "Снять все",
+      "tr": "Tümünün Seçimini Kaldır"
     },
     {
       "en": "Pairs Assignment",
@@ -622,8 +622,8 @@
     },
     {
       "en": "RT",
-      "ru": "ВУ",
-      "tr": "AS"
+      "ru": "RT",
+      "tr": "RT"
     },
     {
       "en": "Pair %d",
@@ -748,17 +748,17 @@
     {
       "en": "EP — European Pharmacopoeia plate count. N = 5.54 × (tR / W½)² using the peak width at half height.",
       "ru": "EP — число теоретических тарелок по Европейской фармакопее. N = 5,54 × (tR / W½)² по ширине пика на половине высоты.",
-      "tr": "EP — Avrupa Farmakopesi teorik tabaka sayısı. N = 5,54 × (tR / W½)², yarı yükseklikteki pik genişliği kullanılarak."
+      "tr": "EP — Avrupa Farmakopesi teorik plaka sayısı. N = 5,54 × (tR / W½)², yarı yükseklikteki pik genişliği kullanılarak."
     },
     {
       "en": "EMG — Plate count from the Exponentially Modified Gaussian model (Foley-Dorsey).",
       "ru": "EMG — число тарелок по модели экспоненциально модифицированной гауссианы (Foley-Dorsey).",
-      "tr": "EMG — Üstel Modifiye Gaussian modelinden tabaka sayısı (Foley-Dorsey)."
+      "tr": "EMG — Üstel Modifiyeli Gauss modelinden plaka sayısı (Foley-Dorsey)."
     },
     {
       "en": "Tf — USP tailing factor. (a + b) / 2a, measured at 5% peak height by USP <621>. Ideal range: 0.8 – 1.2.",
-      "ru": "Tf — фактор хвостования USP. (a + b) / 2a, измеряется на 5% высоты пика согласно USP <621>. Идеальный диапазон: 0,8 – 1,2.",
-      "tr": "Tf — USP kuyruklanma faktörü. (a + b) / 2a, USP <621>'e göre %5 pik yüksekliğinde ölçülür. İdeal aralık: 0,8 – 1,2."
+      "ru": "Tf — коэффициент хвостования (USP). (a + b) / 2a, измеряется на 5% высоты пика согласно USP <621>. Идеальный диапазон: 0,8 – 1,2.",
+      "tr": "Tf — USP kuyruklama faktörü. (a + b) / 2a, USP <621>'e göre %5 pik yüksekliğinde ölçülür. İdeal aralık: 0,8 – 1,2."
     },
     {
       "en": "left",
@@ -882,18 +882,18 @@
     },
     {
       "en": "Eta",
-      "ru": "Эта",
+      "ru": "Eta",
       "tr": "Eta"
     },
     {
       "en": "Lambda — ALS smoothing exponent (applied as 10^lambda). Higher values give smoother baselines. Valid range: 0-12.",
       "ru": "Лямбда — экспонента сглаживания ALS (применяется как 10^lambda). Большие значения дают более гладкие базовые линии. Допустимый диапазон: 0-12.",
-      "tr": "Lambda — ALS yumuşatma üssü (10^lambda olarak uygulanır). Daha yüksek değerler daha pürüzsüz temel çizgiler verir. Geçerli aralık: 0-12."
+      "tr": "Lambda — ALS yumuşatma üssü (10^lambda olarak uygulanır). Daha yüksek değerler daha pürüzsüz taban çizgileri verir. Geçerli aralık: 0-12."
     },
     {
       "en": "p — ALS asymmetry weight (positive). Smaller values pull the baseline below the signal more aggressively. Valid range: 0.001-0.999.",
       "ru": "p — весовой коэффициент асимметрии ALS (положительный). Меньшие значения сильнее тянут базовую линию ниже сигнала. Допустимый диапазон: 0.001-0.999.",
-      "tr": "p — ALS asimetri ağırlığı (pozitif). Daha küçük değerler temel çizgiyi sinyalin altına daha agresif şekilde çeker. Geçerli aralık: 0.001-0.999."
+      "tr": "p — ALS asimetri ağırlığı (pozitif). Daha küçük değerler taban çizgisini sinyalin altına daha agresif şekilde çeker. Geçerli aralık: 0.001-0.999."
     },
     {
       "en": "Precision — ALS convergence tolerance. Smaller values require tighter convergence. Valid range: 1e-12 to 1.",
@@ -908,7 +908,7 @@
     {
       "en": "Threshold — baseline position relative to the noise component. 0 = noise floor, 1 = noise ceiling. Valid range: 0-1.",
       "ru": "Порог — положение базовой линии относительно шумовой составляющей. 0 = пол шума, 1 = потолок шума. Допустимый диапазон: 0-1.",
-      "tr": "Eşik — gürültü bileşenine göre temel çizginin konumu. 0 = gürültü tabanı, 1 = gürültü tavanı. Geçerli aralık: 0-1."
+      "tr": "Eşik — gürültü bileşenine göre taban çizgisinin konumu. 0 = gürültü tabanı, 1 = gürültü tavanı. Geçerli aralık: 0-1."
     },
     {
       "en": "Alpha — high-pass filter coefficient. Values closer to 1 retain more low-frequency signal. Valid range: 0-1.",
@@ -918,7 +918,7 @@
     {
       "en": "Baseline Fraction — fraction of low-intensity segments assumed to be baseline. Valid range: 0.01-1.",
       "ru": "Доля базовой линии — доля сегментов с низкой интенсивностью, считающихся базовой линией. Допустимый диапазон: 0.01-1.",
-      "tr": "Temel Çizgi Oranı — temel çizgi olarak kabul edilen düşük yoğunluklu segmentlerin oranı. Geçerli aralık: 0.01-1."
+      "tr": "Taban Çizgisi Oranı — taban çizgisi olarak kabul edilen düşük yoğunluklu segmentlerin oranı. Geçerli aralık: 0.01-1."
     },
     {
       "en": "Segments — number of segments to divide the filtered signal into. Upper bound = one tenth of the chromatogram length, so each segment is wide enough for a meaningful standard deviation. Valid range: 2 to N/10.",
@@ -943,7 +943,7 @@
     {
       "en": "Degree — polynomial fit degree. Higher degrees fit more complex baselines but can become numerically unstable. Valid range: 1-12.",
       "ru": "Степень — степень полиномиальной аппроксимации. Более высокие степени описывают более сложные базовые линии, но могут становиться численно неустойчивыми. Допустимый диапазон: 1-12.",
-      "tr": "Derece — polinom uyum derecesi. Daha yüksek dereceler daha karmaşık temel çizgilere uyar ancak sayısal olarak kararsız hale gelebilir. Geçerli aralık: 1-12."
+      "tr": "Derece — polinom uyum derecesi. Daha yüksek dereceler daha karmaşık taban çizgilerine uyar ancak sayısal olarak kararsız hale gelebilir. Geçerli aralık: 1-12."
     },
     {
       "en": "Precision — polynomial-fit convergence tolerance. Smaller values require tighter convergence. Valid range: 1e-8 to 1.",
@@ -993,7 +993,7 @@
     {
       "en": "Click \"Calculate Baseline\" to generate output.",
       "ru": "Нажмите «Вычислить базовую линию», чтобы создать вывод.",
-      "tr": "Çıktı oluşturmak için \"Temel Çizgiyi Hesapla\" düğmesine tıklayın."
+      "tr": "Çıktı oluşturmak için \"Taban Çizgisini Hesapla\" düğmesine tıklayın."
     },
     {
       "en": "Click \"Apply Smoothing\" to generate output.",
@@ -1068,7 +1068,7 @@
     {
       "en": "Apply baseline correction to see the corrected chromatogram here.",
       "ru": "Примените коррекцию базовой линии, чтобы увидеть исправленную хроматограмму здесь.",
-      "tr": "Düzeltilmiş kromatogramı burada görmek için temel çizgi düzeltmesini uygulayın."
+      "tr": "Düzeltilmiş kromatogramı burada görmek için taban çizgisi düzeltmesini uygulayın."
     },
     {
       "en": "Use Visual Select or Auto-generate",
@@ -1133,7 +1133,7 @@
     {
       "en": "USP — USP plate count. N = 16 × (tR / Wtan)², using the tangent width Wtan: the distance between the points where the tangents at the inflection points meet the baseline.",
       "ru": "USP — число теоретических тарелок по USP. N = 16 × (tR / Wtan)², где Wtan — ширина по касательным: расстояние между точками, в которых касательные в точках перегиба пересекают базовую линию.",
-      "tr": "USP — USP teorik tabaka sayısı. N = 16 × (tR / Wtan)², Wtan teğet genişliği kullanılarak: dönüm noktalarındaki teğetlerin taban çizgisini kestiği noktalar arasındaki uzaklık."
+      "tr": "USP — USP teorik plaka sayısı. N = 16 × (tR / Wtan)², Wtan teğet genişliği kullanılarak: dönüm noktalarındaki teğetlerin taban çizgisini kestiği noktalar arasındaki uzaklık."
     },
     {
       "en": "Save/load",

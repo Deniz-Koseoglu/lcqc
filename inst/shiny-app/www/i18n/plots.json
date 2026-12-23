@@ -38,7 +38,7 @@
     {
       "en": "Retention Time (min)",
       "ru": "Время удерживания (мин)",
-      "tr": "Alıkonma zamanı (dk)"
+      "tr": "Alıkonma Süresi (dk)"
     },
     {
       "en": "Signal Intensity",
@@ -123,7 +123,7 @@
     {
       "en": "Baseline",
       "ru": "Базовая линия",
-      "tr": "Baz Çizgisi"
+      "tr": "Taban Çizgisi"
     },
     {
       "en": "Intensity",
@@ -133,7 +133,7 @@
     {
       "en": "Applying Baseline Correction",
       "ru": "Применение коррекции базовой линии",
-      "tr": "Baz Çizgisi Düzeltmesi Uygulanıyor"
+      "tr": "Taban Çizgisi Düzeltmesi Uygulanıyor"
     },
     {
       "en": "Could not identify Time or Signal column for fallback plot.",

@@ -2,22 +2,22 @@
   "translation": [
     {
       "en": "Retention Time (Start)",
-      "tr": "Alıkonma Zamanı (Başlangıç)",
+      "tr": "Alıkonma Süresi (Başlangıç)",
       "ru": "Время удерживания (Начало)"
     },
     {
       "en": "Retention Time (Apex)",
-      "tr": "Alıkonma Zamanı (Tepe)",
+      "tr": "Alıkonma Süresi (Tepe)",
       "ru": "Время удерживания (Вершина)"
     },
     {
       "en": "Accurate Retention Time (Apex)",
-      "tr": "İsabetli Alıkonma Zamanı (Tepe)",
+      "tr": "İsabetli Alıkonma Süresi (Tepe)",
       "ru": "Точное время удерживания (Вершина)"
     },
     {
       "en": "Retention Time (End)",
-      "tr": "Alıkonma Zamanı (Son)",
+      "tr": "Alıkonma Süresi (Son)",
       "ru": "Время удерживания (Конец)"
     },
     {
@@ -33,7 +33,7 @@
     {
       "en": "Peak Area",
       "tr": "Pik Alanı",
-      "ru": "Площадь Пика"
+      "ru": "Площадь пика"
     }
   ]
 }

@@ -70,6 +70,12 @@ db_lots_server <- function(id, i18n, sync, config, main_input, main_session = NU
       rev()
       db_call(lcqc::lcqc_db_list, "lot", include_inactive = TRUE, limit = 100000L, session = session, alert = FALSE)
     })
+    # One lot level, the media lot (spec 9, Q2, decided 2026-12-23). Kind and parent lot are shown only when the
+    # database already holds packing lots or lots under a parent lot (imported, or made before the decision).
+    two_levels <- reactive({
+      x <- all_lots()
+      !is.null(x) && nrow(x) > 0 && (any(x$kind %in% "packing") || any(!is.na(x$parent_lot_id)))
+    })
     observe({
       l <- lines()
       req(!is.null(l))
@@ -90,13 +96,15 @@ db_lots_server <- function(id, i18n, sync, config, main_input, main_session = NU
     })
     output$table <- DT::renderDataTable({
       x <- lots()
+      lv <- isTRUE(two_levels())
       df <- data.frame(x$lot_number, vapply(x$kind, function(k) db_code_text("lot_kind", k, tr), ""), db_txt(x$line_name),
                        db_txt(x$material), db_fmt_date(x$manufactured_on), db_txt(x$supplier_lot),
                        db_txt(x$parent_lot_number), vapply(x$status, function(s) as.character(db_badge("lot", s, tr)), ""),
                        x$n_columns, stringsAsFactors = FALSE)
       names(df) <- c(tr("Lot number"), tr("Kind"), tr("Product line"), tr("Material"), tr("Made on"), tr("Supplier lot"),
                      tr("Parent lot"), tr("Status"), tr("Columns"))
-      db_dt(df, escape = setdiff(seq_along(df), 8))
+      if (!lv) df <- df[, -c(2, 7), drop = FALSE]   # (one lot level: no Kind, no Parent lot)
+      db_dt(df, escape = setdiff(seq_along(df), if (lv) 8 else 6))
     })
     sel <- reactiveVal(NULL)
     observeEvent(input$table_rows_selected, {
@@ -142,7 +150,8 @@ db_lots_server <- function(id, i18n, sync, config, main_input, main_session = NU
           tags$h4(icon("boxes-stacked"), " ", tr("Lot"), " ", l$lot_number, " ", db_badge("lot", l$status, tr),
                   if (isTRUE(l$pattern_ok == 0)) tags$span(class = "lcqc-db-warn", title = tr("Does not match the lot pattern"), " \u26a0")),
           div(class = "lcqc-db-kv",
-              tags$span(tr("Kind")), tags$span(db_code_text("lot_kind", l$kind, tr)),
+              if (isTRUE(two_levels()) || !identical(l$kind, "media")) tagList(tags$span(tr("Kind")),
+                                                                                tags$span(db_code_text("lot_kind", l$kind, tr))),
               tags$span(tr("Product line")), tags$span(db_txt(l$line_name)),
               tags$span(tr("Material")), tags$span(db_txt(l$material)),
               tags$span(tr("Made on")), tags$span(db_fmt_date(l$manufactured_on)),
@@ -302,6 +311,8 @@ db_lots_server <- function(id, i18n, sync, config, main_input, main_session = NU
       ln <- lines()
       al <- all_lots()
       if (!is.null(l)) al <- al[al$lot_id != l$lot_id, , drop = FALSE]
+      # kind and parent lot only with two-level data (two_levels()) or for a lot that has them
+      lv <- isTRUE(two_levels()) || (!is.null(l) && (!identical(l$kind, "media") || !is.na(l$parent_lot_id)))
       prop_rows(prop_grid(props))
       v <- function(f) if (is.null(l)) "" else db_txt(l[[f]])
       db_modal(session, modalDialog(
@@ -313,10 +324,10 @@ db_lots_server <- function(id, i18n, sync, config, main_input, main_session = NU
                  selectInput(ns("lf_line"), trp("Product line"), choices = c(stats::setNames("", trp("No line")),
                                                                             stats::setNames(as.character(ln$line_id), ln$name)),
                              selected = if (is.null(l) || is.na(l$line_id)) "" else as.character(l$line_id)),
-                 radioButtons(ns("lf_kind"), trp("Kind"), inline = TRUE, choiceValues = c("media", "packing"),
-                              choiceNames = list(trp("Media lot"), trp("Packing lot")),
-                              selected = if (is.null(l)) "media" else l$kind),
-                 selectizeInput(ns("lf_parent"), trp("Parent lot"), choices = c(stats::setNames("", trp("None")),
+                 if (lv) radioButtons(ns("lf_kind"), trp("Kind"), inline = TRUE, choiceValues = c("media", "packing"),
+                                      choiceNames = list(trp("Media lot"), trp("Packing lot")),
+                                      selected = if (is.null(l)) "media" else l$kind),
+                 if (lv) selectizeInput(ns("lf_parent"), trp("Parent lot"), choices = c(stats::setNames("", trp("None")),
                                                                               stats::setNames(as.character(al$lot_id), al$lot_number)),
                                 selected = if (is.null(l) || is.na(l$parent_lot_id)) "" else as.character(l$parent_lot_id))),
           column(6,
@@ -332,7 +343,7 @@ db_lots_server <- function(id, i18n, sync, config, main_input, main_session = NU
         uiOutput(ns("lf_extra")),
         footer = tagList(modalButton(trp("Cancel")), actionButton(ns("lf_save"), trp("Save"), class = "btn-primary"))
       ), if (is.null(l)) "lot_new" else "lot_edit")
-      edit_row(list(lot = l, props = props))
+      edit_row(list(lot = l, props = props, levels = lv))
     }
     observeEvent(input$new, lot_form())
     observeEvent(input$edit, {
@@ -410,9 +421,13 @@ db_lots_server <- function(id, i18n, sync, config, main_input, main_session = NU
         if (length(gone)) props <- rbind(props, data.frame(name = gone, value_num = NA_real_, value_text = NA_character_,
                                                            unit = NA_character_, method = NA_character_, stringsAsFactors = FALSE))
       }
-      vals <- list(lot_number = db_val(input$lf_number), kind = input$lf_kind %||% "media",
+      # (without the kind and parent fields in the form: a new lot is a media lot, an edited lot keeps both)
+      lv <- isTRUE(e$levels)
+      vals <- list(lot_number = db_val(input$lf_number),
+                   kind = if (lv) input$lf_kind %||% "media" else if (is.null(e$lot)) "media" else e$lot$kind,
                    line = if (nzchar(input$lf_line %||% "")) as.numeric(input$lf_line) else NA,
-                   parent_lot = if (nzchar(input$lf_parent %||% "")) as.numeric(input$lf_parent) else NA,
+                   parent_lot = if (!lv) { if (is.null(e$lot)) NA else e$lot$parent_lot_id }
+                                else if (nzchar(input$lf_parent %||% "")) as.numeric(input$lf_parent) else NA,
                    material = db_val(input$lf_material), manufactured_on = db_date_val(input$lf_made),
                    supplier = db_val(input$lf_supplier), supplier_lot = db_val(input$lf_supplier_lot),
                    notes = db_val(input$lf_notes))

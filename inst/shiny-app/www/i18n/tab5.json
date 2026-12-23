@@ -17,13 +17,13 @@
     },
     {
       "en": "Integration Summary Information",
-      "tr": "Entegrasyon Özet Bilgi",
-      "ru": "Информация об интеграции"
+      "tr": "Entegrasyon Özet Bilgisi",
+      "ru": "Сводная информация об интеграции"
     },
     {
       "en": "Basics",
       "tr": "Temel",
-      "ru": "Основы"
+      "ru": "Основные"
     },
     {
       "en": "Perpendicular Drop",
@@ -63,7 +63,7 @@
     {
       "en": "Advanced",
       "tr": "Gelişmiş",
-      "ru": "Продвинутый"
+      "ru": "Расширенные"
     },
     {
       "en": "Skim Ratio",
@@ -78,7 +78,7 @@
     {
       "en": "Critical Width",
       "tr": "Kritik Genişlik",
-      "ru": "Критическая Ширина"
+      "ru": "Критическая ширина"
     },
     {
       "en": "Determine critical width automatically",

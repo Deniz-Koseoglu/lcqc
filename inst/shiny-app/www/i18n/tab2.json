@@ -3,17 +3,17 @@
     {
       "en": "Baseline Correction",
       "ru": "Коррекция базовой линии",
-      "tr": "Temel Çizgi Düzeltme"
+      "tr": "Taban Çizgisi Düzeltme"
     },
     {
       "en": "Baseline Fraction",
       "ru": "Доля базовой линии",
-      "tr": "Temel Çizgi Oranı"
+      "tr": "Taban Çizgisi Oranı"
     },
     {
       "en": "Baseline Correction Method",
       "ru": "Метод коррекции базовой линии",
-      "tr": "Temel Çizgi Düzeltme Yöntemi"
+      "tr": "Taban Çizgisi Düzeltme Yöntemi"
     },
     {
       "en": "Linear",
@@ -58,7 +58,7 @@
     {
       "en": "Calculate Baseline",
       "ru": "Рассчитать базовую линию",
-      "tr": "Temel Çizgiyi Hesapla"
+      "tr": "Taban Çizgisini Hesapla"
     },
     {
       "en": "Current Method:",
@@ -67,7 +67,7 @@
     },
     {
       "en": "Basics",
-      "ru": "Базовый",
+      "ru": "Основные",
       "tr": "Temel"
     },
     {
@@ -208,7 +208,7 @@
     {
       "en": "Select baseline correction algorithm",
       "ru": "Выберите алгоритм коррекции базовой линии",
-      "tr": "Temel çizgi düzeltme algoritmasını seçin"
+      "tr": "Taban çizgisi düzeltme algoritmasını seçin"
     },
     {
       "en": "Linear or cubic baseline fitting",

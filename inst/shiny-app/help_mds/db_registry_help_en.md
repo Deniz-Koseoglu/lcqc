@@ -38,10 +38,11 @@ it, and an approved version cannot be changed. *Load into the app* applies a ver
 Set the product's **default test method** so that LCQC offers its approved version for every column of that product.
 
 #### Lots
-**New lot**: the lot number (checked against the lot pattern of its line), kind (*media lot* = bulk packing material,
-*packing lot* = a packing batch), parent lot, material, date made, supplier and supplier lot, and the **properties**
-from the media certificate (particle size, pore size, surface area, carbon load...; names are offered, any name is
-allowed). **Attach CoA** archives the certificate file with the lot. A lot is *open*, *blocked* or *closed*: new columns
+**New lot**: the lot number (checked against the lot pattern of its line), material, date made, supplier and supplier
+lot, and the **properties** from the media certificate (particle size, pore size, surface area, carbon load...; names
+are offered, any name is allowed). A lot is the media lot (the bulk packing material): its number goes on reports and
+certificates. The kind (*media lot* or *packing lot*, a packing batch) and the parent lot are shown only when the
+database already holds two-level lots (packing lots or lots with a parent lot), for example from an import. **Attach CoA** archives the certificate file with the lot. A lot is *open*, *blocked* or *closed*: new columns
 from a blocked lot need a reason and cannot be shipped; a closed lot takes no new columns until it is reopened.
 
 The lot page shows its columns as tiles and its **Results**: the current test of every column with key metrics (choose
@@ -53,7 +54,8 @@ with the mean and plus or minus 3 SD lines, and a CSV file. **Forward trace** li
 **New columns**: choose the product and the lot (type a new lot number to create it), the date, packing station,
 hardware lot and who packed them, then either **First serial + count** (LCQC suggests the next free serial of the line;
 the last run of digits counts up and keeps its width) or a **list** pasted or scanned one per line. Each serial is
-checked before anything is written: ✓ new, ⚠ does not match the pattern, ✗ exists already.
+checked before anything is written: ✓ new, ⚠ does not match the pattern, ✗ exists already (the product that has the
+number is shown); serial numbers are unique across the company.
 
 Choose **one lot** to see its columns as **tiles** coloured by status: packed (grey), in test (blue), passed (green),
 failed (red), shipped (purple), returned (orange). ↻ marks a retest, ⚠ an open attention. The **table** view shows

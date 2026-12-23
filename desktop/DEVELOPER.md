@@ -16,7 +16,8 @@ desktop/
                              UpdateCheck.cs (update check) and Strings.cs (Turkish / Russian texts)
   launcher/LCQC.ico / .manifest
   installer/LCQC.iss         Inno Setup 6 script (per-user installer; all-users on request)
-  sandbox/Test-InSandbox.ps1 install / run / uninstall test in Windows Sandbox
+  sandbox/Test-InSandbox.ps1 install / run / uninstall test in Windows Sandbox (-UserTests: other Windows users)
+  sandbox/UserProbe.R        database probe the sandbox test runs as a test user (never shipped)
 ```
 
 `desktop/` is excluded from the R package (`.Rbuildignore`).
@@ -124,7 +125,14 @@ support.
    the published setup (`-LocalBuild`: the one in the build folder), runs the self-test and smoke test,
    starts the app, screenshots it and closes it, repeats in the app's own window if the sandbox lacked the
    WebView2 Runtime, uninstalls, and smoke-tests the portable zip. Results land in
-   `<out>\sandbox-test\run-<time>` (`SUMMARY.txt`, logs, screenshots).
+   `<out>\sandbox-test\run-<time>` (`SUMMARY.txt`, logs, screenshots; `-ResultsDir` to change). Use
+   `-BuildDir <out>` for a build folder other than the default. When the launcher, the installer or the
+   database code changed, add `-UserTests` (about 40 minutes more; `-SkipStandard` runs only these): inside the
+   sandbox it creates local users with non-ASCII names, installs and runs LCQC as each of them, with 8.3 short
+   names on and then off (`fsutil 8dot3name set 1`, the "Türker Ayan" case), and checks `LCQC_DATA_DIR` (ASCII; the
+   private `%ProgramData%\LCQC\users\<SID>` folder and its permissions), the self-test, "Create in Documents", a
+   database reopening after a restart, a non-ASCII `LCQC_DB_PATH`, and that uninstalling keeps the preferences,
+   the outbox and the databases.
 5. Publish a GitHub release `v<ver>` with the setup and the portable zip attached, and offer `sources\` from
    the same place. Do not mark it draft or pre-release. The app's update check reads GitHub's "latest
    release", so publishing it is what tells users about the new version.

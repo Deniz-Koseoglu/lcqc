@@ -18,7 +18,7 @@
     {
       "en": "Invalid baseline correction method",
       "ru": "Неверный метод коррекции базовой линии",
-      "tr": "Geçersiz baz çizgisi düzeltme yöntemi"
+      "tr": "Geçersiz taban çizgisi düzeltme yöntemi"
     },
     {
       "en": "No chromatogram data loaded. Please load a file first.",

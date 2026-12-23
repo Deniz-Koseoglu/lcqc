@@ -94,9 +94,9 @@ column packed from a lot and every order a column was shipped against,
 with an analysis history (overlays, comparisons, trends) and forward and
 backward trace reports. The database is one SQLite file with an archive
 of the saved analyses, in a local folder or shared by a few PCs from a
-network folder; no server is needed. It is optional, needs the
-suggested packages DBI and RSQLite, and can also be used from R through
-the `lcqc_db_*()` functions.
+network folder; no server is needed. It is optional, needs the suggested
+packages DBI and RSQLite, and can also be used from R through the
+`lcqc_db_*()` functions.
 
 ### Windows desktop version
 
@@ -139,9 +139,9 @@ The main workflow of `lcqc` is supported by the following key functions:
 - `chrom_tplate` Calculates the number of theoretical plates ***N*** and
   other useful metrics such as the reduced plate height ***h*** and
   separation impedance ***E*** for detected peaks. Method `"USP"` is the
-  plate number of the harmonized pharmacopoeias (USP \<621\>, Ph.
-  Eur. 2.2.46, JP 2.00: peak width at half height); the tangent-width
-  method of the USP before 2022 is `"TAN"`.
+  plate number of the harmonized pharmacopoeias (USP \<621\>, Ph. Eur.
+  2.2.46, JP 2.00: peak width at half height); the tangent-width method
+  of the USP before 2022 is `"TAN"`.
 
 - `chrom_asym` Assesses peak asymmetry using various well-known metrics
   such as the tailing factor ***T<sub>f</sub>*** and asymmetry factor
@@ -152,10 +152,10 @@ The main workflow of `lcqc` is supported by the following key functions:
   functions calculate retention factors ***k*** (and the relative
   retention to a reference peak), separation factors $\alpha$,
   resolution ***R***, and peak-to-valley ratios ***p/v*** as key metrics
-  of column selectivity (separation quality).
-  Since the fundamental resolution equation (method `"sepret"`) uses
-  both ***k*** and $\alpha$, `chrom_res` alone may be used to retrieve
-  all three metrics (with `verbose_res = TRUE`).
+  of column selectivity (separation quality). Since the fundamental
+  resolution equation (method `"sepret"`) uses both ***k*** and
+  $\alpha$, `chrom_res` alone may be used to retrieve all three metrics
+  (with `verbose_res = TRUE`).
 
 - `chrom_export` and `lcqc_render` Export the results and plots to a CSV
   file and image files, or compile a PDF column performance report. By
@@ -261,13 +261,13 @@ as input:
 tplate <- chrom_tplate(detres, method = c("FW","S5","EP","inf"), show_widths = FALSE)
 tplate$results
 #>   group peak      N_FW      N_S5      N_EP     N_inf
-#> 1     1    1  11343.99  8465.197  17432.57  18762.95
-#> 2     2    2  18325.96 14331.666  26659.25  28518.04
-#> 3     3    3  46803.68 37579.061  68703.71  73405.02
-#> 4     4    4  61874.56 49043.407  91146.09  96697.26
-#> 5     5    5  77659.88 60902.023 111916.18 119541.32
-#> 6     6    6  87316.27 67838.747 127842.65 136260.12
-#> 7     7    7 114737.77 92423.111 166005.38 177042.02
+#> 1     1    1  11343.99  8465.197  17416.86  18762.95
+#> 2     2    2  18325.96 14331.666  26635.21  28518.04
+#> 3     3    3  46803.68 37579.061  68641.76  73405.02
+#> 4     4    4  61874.56 49043.407  91063.90  96697.26
+#> 5     5    5  77659.88 60902.023 111815.27 119541.32
+#> 6     6    6  87316.27 67838.747 127727.37 136260.12
+#> 7     7    7 114737.77 92423.111 165855.70 177042.02
 ```
 
 Asymmetry metrics and TPA (including visualizations) are calculated via
@@ -325,19 +325,19 @@ sepf$results
 res <- chrom_res(detres, method = "all", ks = c(t0,"manual"))
 res$results
 #>   id1 id2 type1 type2       rt1       rt2   res_W0  res_Wtan res_W50_1
-#> 1   1   2     B     B  6.470013  9.905643 4.773137 15.364046 15.644833
-#> 2   2   3     B     B  9.905643 13.112687 4.805105 14.164018 14.468895
-#> 3   3   4     B     B 13.112687 15.788143 4.309098 12.738354 13.058275
-#> 4   4   5     B     B 15.788143 17.314803 2.363372  7.132707  7.327343
-#> 5   5   6     B     B 17.314803 20.372569 4.674625 13.713298 14.043976
-#> 6   6   7     B     B 20.372569 22.005209 2.475063  7.090433  7.346413
+#> 1   1   2     B     B  6.470013  9.905643 4.773137 15.364046 15.698047
+#> 2   2   3     B     B  9.905643 13.112687 4.805105 14.164018 14.518109
+#> 3   3   4     B     B 13.112687 15.788143 4.309098 12.738354 13.102691
+#> 4   4   5     B     B 15.788143 17.314803 2.363372  7.132707  7.352266
+#> 5   5   6     B     B 17.314803 20.372569 4.674625 13.713298 14.091744
+#> 6   6   7     B     B 20.372569 22.005209 2.475063  7.090433  7.371401
 #>   res_W50_2 res_seprt
-#> 1 15.651093 12.874423
-#> 2 14.474685 13.351441
-#> 3 13.063500 11.976994
-#> 4  7.330275  7.023676
-#> 5 14.049595 12.991842
-#> 6  7.349352  7.109701
+#> 1 15.651093 12.868618
+#> 2 14.474685 13.345420
+#> 3 13.063500 11.971593
+#> 4  7.330275  7.020508
+#> 5 14.049595 12.985983
+#> 6  7.349352  7.106495
 ```
 
 Finally, the results may be compiled into a PDF column performance

@@ -37,10 +37,10 @@ recommend a second backup target (another disk or server) or IT backing up the f
 until one is set.
 
 **Questions for you.** Everything else is decided in this document, with the reasons in section 9.
-1. **Are serial numbers unique across the whole company, or can two SKUs have the same serial?** We assume unique, so
-   a scanned serial finds exactly one column.
-2. **Which lot number goes on reports and certificates: the media (bulk packing material) batch, or a separate
-   packing-run number?** We assume the media lot, with the packing run described by its date and packing station.
+1. *Decided by you on 2026-12-23:* serial numbers are unique across the whole company, so a scanned serial finds
+   exactly one column.
+2. *Decided by you on 2026-12-23:* one lot level is enough. The media (bulk packing material) lot goes on reports and
+   certificates, with the packing run described by its date and packing station.
 3. **Can someone run a 30-minute test with two PCs on your real network share before go-live?** We supply the script
    and checklist. Please also tell us which share or NAS will hold the database. Without this test, the release notes
    will say that shared use was validated only on a test setup.
@@ -107,7 +107,7 @@ order/delivery reference per column, searchable; every lot of every SKU traceabl
 | `STRICT` tables (Integrity) | Not used | DB Browser for SQLite before 3.13 cannot open STRICT schemas, and IT will inspect the file; LCQC is the only writer and validates types |
 | Method versions: none (MVP), settings only (Integrity), settings + specs + automatic verdict (Workflow) | `test_method` + `method_version` (frozen settings and test conditions, draft/approved/retired), product default method, Apply method, `method_match` per analysis. **Specifications and automatic pass/fail stay in Phase 3** | The plan's Phase 2 needs "selects the product's approved test method" and "every analysis records the version it used"; spec parsing of free text is the riskiest piece and belongs with Phase 3 named peaks |
 | Verdict | Manual (Pass / Fail / Decide later); the Save dialog shows the key results next to the tab-9 specification texts | Specs are free text today |
-| Lot levels | One level in the UI; `lot.kind` and `lot.parent_lot_id` exist now (nullable) | Costs nothing; open question Q2 decides whether the UI shows packing batches |
+| Lot levels | One level in the UI; `lot.kind` and `lot.parent_lot_id` exist now (nullable) | Costs nothing; Q2 (decided 2026-12-23: one level) keeps packing batches out of the UI, the columns stay for later |
 | Results: raw column names (MVP), metric codes + `metric_def` table (Integrity), curated codes (Workflow) | Canonical codes from one R mapping table (`lcqc_metric_map()`); any unmapped numeric column stored as `<source>.<column>`; per-peak identity in `analysis_peak` | Lossless, no migration for new metrics, readable codes for Phase 3 specs; labels live in R/i18n, not in the DB |
 | Results seal `results_sha256` (Integrity) | Not in Phase 2; result tables are append-only by trigger and the deep check re-extracts from the archived file | The archived `.lcqc` is the record; the seal can be added in Phase 4 |
 | Trace points | 1,500 points, min/max buckets, float32, stored as a small immutable archive file (`traces/`), indexed by `analysis_trace`; cached per PC | Between the three proposals; ~12 KB per analysis. Kept out of the database file so the file stays ~25 MB/year and the daily snapshot holds its lock for about a second (critique 6) |
@@ -2206,15 +2206,17 @@ classes (5.1), and the app contracts (5.2: `session$userData$lcqc_db`, `lcqc_db_
 
 ### Questions for the user (each has the default this design uses)
 
-* **Q1. Serial numbers unique company-wide, or only within a SKU?** Default: company-wide (ignoring case), so a
+* **Q1. Serial numbers unique company-wide, or only within a SKU?** DECIDED by the user on 2026-12-23: unique
+  company-wide (the default below). Default: company-wide (ignoring case), so a
   scanned serial identifies one column. If two SKUs can share a serial, the key becomes (part number, serial) and
   every serial entry also needs the SKU.
-* **Q2. One lot level, or packing batches too: which lot number goes on reports and certificates?** Default: one
+* **Q2. One lot level, or packing batches too: which lot number goes on reports and certificates?** DECIDED by the
+  user on 2026-12-23: one lot level, the media lot (the default below). Default: one
   level, the media lot, filled into the tab-9 Batch Number; the packing run is described by packing date and station
   on each column; the lot is required for new columns (only legacy imports may lack it). The schema already allows
   packing batches under a media lot (`kind`, `parent_lot_id`); say if customers or certificates need a packing-batch
   number, or if some columns (e.g. bought-in pre-packed ones) have no known lot.
-* **Q3. Can the two-PC test be run on your real share before go-live, and on which share or NAS?** The script and a
+* **Q3. Can the two-PC test be run on your real share before go-live, and on which share or NAS?** OPEN. The script and a
   30-minute checklist are supplied (7). If not, the release notes say shared use was validated on a two-client test
   setup only.
 

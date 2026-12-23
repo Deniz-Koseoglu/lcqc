@@ -1,10 +1,10 @@
 ### Yumuşatma
 
-Bu modül, baz çizgisi düzeltmesi yapıldıktan sonra (yapılmışsa) sinyal ile birinci ve ikinci türevlerin 
+Bu modül, taban çizgisi düzeltmesi yapıldıktan sonra (yapılmışsa) sinyal ile birinci ve ikinci türevlerin 
 yumuşatılması için tasarlanmıştır. **Temel** sekmesi iki açılır liste içerir:
 
 * **Sinyal Yumuşatma Yöntemi**: **Seçilmemiş** (yumuşatma yok), **Dikdörtgen**, **Üçgen** (varsayılan) veya iki
-  Savitzky-Golay filtresinden biri (**Kuadratik** veya **Kuartik**). 2. sekmede baz çizgisi düzeltilmiş sinyale
+  Savitzky-Golay filtresinden biri (**Kuadratik** veya **Kuartik**). 2. sekmede taban çizgisi düzeltilmiş sinyale
   uygulanır.
 * **Türev Yumuşatma Yöntemi**: **Seçilmemiş**, **Dikdörtgen** veya **Üçgen** (varsayılan). Pik algılamanın (4. sekme)
   ve yumuşatma nokta ve geçiş sayısının otomatik tahmininin dayandığı sinyalin birinci ve ikinci türevleri için
@@ -31,7 +31,7 @@ Son olarak, dijital yumuşatma polinom filtreleri olarak da bilinen Savitzky-Gol
 sayısında kuartik filtre dar piklerin yüksekliğini ve genişliğini daha iyi korur, ancak gürültüyü daha az giderir.
 
 Bu adımı çalıştırmak için **Yumuşatma Uygula** düğmesine (sinyal yöntemi **Seçilmemiş** ise **Atla** düğmesine)
-tıklayın; düğme her iki sekmede de bulunur. Ardından grafikte **Orijinal Sinyal**, **Düzeltilmiş Sinyal** (baz çizgisi
+tıklayın; düğme her iki sekmede de bulunur. Ardından grafikte **Orijinal Sinyal**, **Düzeltilmiş Sinyal** (taban çizgisi
 düzeltmesinden sonra) ve **Yumuşatılmış Sinyal** gösterilir ve **Pik Algılama** sekmesinin (4. sekme) kilidi açılır.
 Pik algılama, bu düğmeyle uygulanan yumuşatma ayarlarını kullanır (sonradan değiştirilen bir ayar ancak yumuşatma
 yeniden uygulandığında etkili olur). Farklı bir yumuşatma uygulamak pik algılama ve sonraki sekmelerin sonuçlarını

@@ -27,7 +27,7 @@
     },
     {
       "en": "Signal-to-Noise Ratio",
-      "tr": "Sinyal-Gürültü Oranı",
+      "tr": "Sinyal/Gürültü Oranı",
       "ru": "Сигнал/Шум"
     },
     {
@@ -92,48 +92,48 @@
     },
     {
       "en": "RT at derivative maximum",
-      "tr": "Türev maksimumunda AZ",
-      "ru": "ВУ максимума по производной"
+      "tr": "Türev maksimumunda RT",
+      "ru": "RT максимума по производной"
     },
     {
       "en": "RT at signal maximum",
-      "tr": "Sinyal maksimumunda AZ",
-      "ru": "ВУ максимума по сигналу"
+      "tr": "Sinyal maksimumunda RT",
+      "ru": "RT максимума по сигналу"
     },
     {
       "en": "RT at final maximum",
-      "tr": "Nihai maksimumda AZ",
-      "ru": "ВУ конечного максимума"
+      "tr": "Nihai maksimumda RT",
+      "ru": "RT конечного максимума"
     },
     {
       "en": "RT at peak start",
-      "tr": "Pik başında AZ",
-      "ru": "ВУ на старте пика"
+      "tr": "Pik başında RT",
+      "ru": "RT на старте пика"
     },
     {
       "en": "RT at peak end",
-      "tr": "Pik sonunda AZ",
-      "ru": "ВУ в конце пика"
+      "tr": "Pik sonunda RT",
+      "ru": "RT в конце пика"
     },
     {
       "en": "RT at left upslope",
-      "tr": "Sol yukarı eğim noktasında AZ",
-      "ru": "ВУ левой точки подъёма"
+      "tr": "Sol yukarı eğim noktasında RT",
+      "ru": "RT левой точки подъёма"
     },
     {
       "en": "RT at right upslope",
-      "tr": "Sağ yukarı eğim noktasında AZ",
-      "ru": "ВУ правой точки подъёма"
+      "tr": "Sağ yukarı eğim noktasında RT",
+      "ru": "RT правой точки подъёма"
     },
     {
       "en": "RT at left inflection point",
-      "tr": "Sol dönüm noktasında AZ",
-      "ru": "ВУ левой точки перегиба"
+      "tr": "Sol dönüm noktasında RT",
+      "ru": "RT левой точки перегиба"
     },
     {
       "en": "RT at right inflection point",
-      "tr": "Sağ dönüm noktasında AZ",
-      "ru": "ВУ правой точки перегиба"
+      "tr": "Sağ dönüm noktasında RT",
+      "ru": "RT правой точки перегиба"
     },
     {
       "en": "Candidate",

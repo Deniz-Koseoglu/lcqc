@@ -2,22 +2,22 @@
   "translation": [
     {
       "en": "Left Boundary Retention Time",
-      "tr": "Sol Sınır Alıkonma Zamanı",
+      "tr": "Sol Sınır Alıkonma Süresi",
       "ru": "Время удерживания левой границы"
     },
     {
       "en": "Right Boundary Retention Time",
-      "tr": "Sağ Sınır Alıkonma Zamanı",
+      "tr": "Sağ Sınır Alıkonma Süresi",
       "ru": "Время удерживания правой границы"
     },
     {
       "en": "Initial Peak Apex Retention Time",
-      "tr": "İlk Pik Tepesi Alıkonma Zamanı",
+      "tr": "İlk Pik Tepesi Alıkonma Süresi",
       "ru": "Начальное время удерживания вершины пика"
     },
     {
       "en": "Accurate Peak Apex Retention Time",
-      "tr": "Hassas Pik Tepesi Alıkonma Zamanı",
+      "tr": "Hassas Pik Tepesi Alıkonma Süresi",
       "ru": "Точное время удерживания вершины пика"
     },
     {
@@ -33,7 +33,7 @@
     {
       "en": "Peak Area",
       "tr": "Pik Alanı",
-      "ru": "Площадь Пика"
+      "ru": "Площадь пика"
     },
     {
       "en": "Peak Height",

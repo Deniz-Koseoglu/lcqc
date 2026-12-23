@@ -696,10 +696,13 @@ db_columns_new_outputs <- function(input, output, session, products, lots, lines
     pat <- if (!is.null(ln) && nrow(ln)) ln$serial_pattern else NA_character_
     policy <- if (!is.null(ln) && nrow(ln)) ln$pattern_policy else "warn"
     pok <- tryCatch(lcqc::lcqc_pattern_check(s, pat), error = function(e) rep(TRUE, length(s)))
-    state <- ifelse(keys %in% lcqc::lcqc_key(ex$serial %||% character(0)), "exists",
+    ex_keys <- lcqc::lcqc_key(ex$serial %||% character(0))
+    state <- ifelse(keys %in% ex_keys, "exists",
                     ifelse(duplicated(keys), "duplicate_input",
                            ifelse(pok, "ok", if (identical(policy, "refuse")) "pattern_refused" else "pattern")))
-    data.frame(serial = s, state = state, stringsAsFactors = FALSE)
+    # serial numbers are unique across the company (spec 9, Q1): an existing one names the product that has it
+    owner <- if (length(ex_keys) && !is.null(ex$part_number)) ex$part_number[match(keys, ex_keys)] else rep(NA_character_, length(s))
+    data.frame(serial = s, state = state, owner = ifelse(state == "exists", owner, NA_character_), stringsAsFactors = FALSE)
   })
   output$nc_preview <- renderUI({
     s <- nc_serials()
@@ -716,7 +719,8 @@ db_columns_new_outputs <- function(input, output, session, products, lots, lines
         div(style = "max-height: 220px; overflow-y: auto; font-size: 12.5px;",
             lapply(seq_len(nrow(ch)), function(i) div(icon_of(ch$state[i]), " ", ch$serial[i],
                                                       if (ch$state[i] != "ok") tags$span(class = "lcqc-db-muted",
-                                                        paste0(" (", db_code_text("add_problem", ch$state[i], tr), ")"))))))
+                                                        paste0(" (", db_code_text("add_problem", ch$state[i], tr),
+                                                               if (!is.na(ch$owner[i])) paste0(": ", ch$owner[i]), ")"))))))
   })
   output$nc_extra <- renderUI({
     ch <- nc_check()

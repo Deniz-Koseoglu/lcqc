@@ -7,8 +7,8 @@
     },
     {
       "en": "Deconvolution Summary Information",
-      "tr": "Dekonvolüsyon Özet Bilgileri",
-      "ru": "Информация о Деконволюции"
+      "tr": "Dekonvolüsyon Özet Bilgisi",
+      "ru": "Сводная информация о деконволюции"
     },
     {
       "en": "Warning: Main results table element not found in deconvolution results.",
@@ -53,7 +53,7 @@
     {
       "en": "Simple Gaussian",
       "tr": "Basit Gauss",
-      "ru": "Гаусс (простой)"
+      "ru": "Простая гауссова"
     },
     {
       "en": "None (perpendicular drop)",
@@ -62,28 +62,28 @@
     },
     {
       "en": "Exponentially-Modified Gaussian (EMG)",
-      "tr": "Üstel Olarak Değiştirilmiş Gauss (EMG)",
-      "ru": "Экспоненциально-модифицированный Гаусс (EMG)"
+      "tr": "Üstel Modifiyeli Gauss (EMG)",
+      "ru": "Экспоненциально-модифицированная гауссова (EMG)"
     },
     {
       "en": "Exponential-Gaussian Hybrid (EGH)",
       "tr": "Üstel-Gauss Hibrit (EGH)",
-      "ru": "Гибридный Экспоненциально-Гауссовый (EGH)"
+      "ru": "Экспоненциально-гауссова гибридная (EGH)"
     },
     {
       "en": "Empirically-Transformed Gaussian (ETG)",
       "tr": "Ampirik Olarak Dönüştürülmüş Gauss (ETG)",
-      "ru": "Эмпирически Преобразованный Гауссовый (ETG)"
+      "ru": "Эмпирически преобразованная гауссова (ETG)"
     },
     {
       "en": "Optimization Method",
-      "tr": "Optimizasyon Metodu",
-      "ru": "Метод Оптимизации"
+      "tr": "Optimizasyon Yöntemi",
+      "ru": "Метод оптимизации"
     },
     {
       "en": "Basics",
       "tr": "Temel",
-      "ru": "Основы"
+      "ru": "Основные"
     },
     {
       "en": "Deconvolution Method",
@@ -93,7 +93,7 @@
     {
       "en": "Critical Width",
       "tr": "Kritik Genişlik",
-      "ru": "Критическая Ширина"
+      "ru": "Критическая ширина"
     },
     {
       "en": "Model baseline-resolved peaks",

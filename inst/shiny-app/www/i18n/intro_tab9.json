@@ -42,7 +42,7 @@
     },
     {
       "en": "Enter the concentration units to display in the report.",
-      "ru": "Введите единицы концентрации для отображения в отчете.",
+      "ru": "Введите единицы концентрации для отображения в отчёте.",
       "tr": "Raporda görüntülenecek konsantrasyon birimlerini girin."
     },
     {
@@ -52,7 +52,7 @@
     },
     {
       "en": "Enter the document number for the report.",
-      "ru": "Введите номер документа для отчета.",
+      "ru": "Введите номер документа для отчёта.",
       "tr": "Rapor için belge numarasını girin."
     },
     {
@@ -62,7 +62,7 @@
     },
     {
       "en": "Enter the injection volume.",
-      "ru": "Введите объем инъекции.",
+      "ru": "Введите объём инжекции.",
       "tr": "Enjeksiyon hacmini girin."
     },
     {
@@ -87,7 +87,7 @@
     },
     {
       "en": "Generate the PDF report.",
-      "ru": "Сгенерируйте PDF-отчет.",
+      "ru": "Сгенерируйте PDF-отчёт.",
       "tr": "PDF raporunu oluşturun."
     },
     {
@@ -112,17 +112,17 @@
     },
     {
       "en": "Select which type of chromatogram chart to include in the report.",
-      "ru": "Выберите, какой тип графика хроматограммы включить в отчет.",
-      "tr": "Rapora hangi tür kromatogram grafiğinin dahil edileceğini seçin."
+      "ru": "Выберите, какой тип графика хроматограммы включить в отчёт.",
+      "tr": "Rapora dahil edilecek kromatogram grafiği türünü seçin."
     },
     {
       "en": "Set the report font size.",
-      "ru": "Установите размер шрифта отчета.",
+      "ru": "Установите размер шрифта отчёта.",
       "tr": "Rapor yazı tipi boyutunu ayarlayın."
     },
     {
       "en": "This module allows you to generate a comprehensive HPLC column performance report in PDF format.",
-      "ru": "Этот модуль позволяет создавать комплексный отчет о производительности ВЭЖХ-колонки в формате PDF.",
+      "ru": "Этот модуль позволяет создавать комплексный отчёт о производительности ВЭЖХ-колонки в формате PDF.",
       "tr": "Bu modül, PDF formatında kapsamlı bir HPLC kolon performans raporu oluşturmanızı sağlar."
     },
     {
@@ -132,7 +132,7 @@
     },
     {
       "en": "View report generation messages.",
-      "ru": "Просмотрите сообщения о генерации отчета.",
+      "ru": "Просмотрите сообщения о генерации отчёта.",
       "tr": "Rapor oluşturma mesajlarını görüntüleyin."
     },
     {

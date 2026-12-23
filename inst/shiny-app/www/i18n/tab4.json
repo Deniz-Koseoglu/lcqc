@@ -278,7 +278,7 @@
     {
       "en": "Enable FastChrom Baseline Correction",
       "ru": "Включить коррекцию базовой линии FastChrom",
-      "tr": "FastChrom Temel Çizgi Düzeltmesini Etkinleştirin"
+      "tr": "FastChrom Taban Çizgisi Düzeltmesini Etkinleştirin"
     },
     {
       "en": "Reset Filters",
@@ -497,12 +497,12 @@
     },
     {
       "en": "Manually specify a fixed amplitude threshold for peak detection.",
-      "ru": "Вручную укажите фиксированный амплитудный порог для детекции пиков.",
-      "tr": "Pik tespiti için sabit bir genlik eşiği manuel olarak belirleyin."
+      "ru": "Вручную укажите фиксированный порог амплитуды для обнаружения пиков.",
+      "tr": "Pik tespiti için sabit bir genlik eşiğini manuel olarak belirtin."
     },
     {
       "en": "Adjust the amplitude fraction used by the selected thresholding method.",
-      "ru": "Настройте долю амплитуды, используемую выбранным методом порогового отсечения.",
+      "ru": "Настройте долю амплитуды, используемую выбранным методом пороговой обработки.",
       "tr": "Seçilen eşikleme yöntemi tarafından kullanılan genlik oranını ayarlayın."
     },
     {
@@ -572,13 +572,13 @@
     },
     {
       "en": "Choose whether to use an automatic or manual amplitude threshold for peak detection.",
-      "ru": "Выберите использование автоматического или ручного амплитудного порога для детекции пиков.",
-      "tr": "Pik tespiti için otomatik veya manuel genlik eşiği kullanmayı seçin."
+      "ru": "Выберите, использовать ли автоматический или ручной порог амплитуды для обнаружения пиков.",
+      "tr": "Pik tespiti için otomatik veya manuel genlik eşiği kullanılıp kullanılmayacağını seçin."
     },
     {
       "en": "Enable detection and mitigation of closely eluting (bunched) peaks.",
-      "ru": "Включает обнаружение и компенсацию плотно сгруппированных пиков.",
-      "tr": "Birbirine çok yakın elüe olan (kümelenmiş) piklerin tespitini ve azaltılmasını etkinleştirir."
+      "ru": "Включите обнаружение и компенсацию близко элюирующихся (сгруппированных) пиков.",
+      "tr": "Birbirine çok yakın elüe olan (kümelenmiş) piklerin tespitini ve etkisinin azaltılmasını etkinleştirin."
     },
     {
       "en": "Enable or disable FastChrom baseline correction: the straight start-end baseline of each baseline-resolved peak (group) is forced through signal points that lie below it, and the peak then starts and ends where its signal rises above that baseline.",
@@ -597,7 +597,7 @@
     },
     {
       "en": "Manual Peak Filtering",
-      "ru": "Ручной отбор пиков",
+      "ru": "Ручная фильтрация пиков",
       "tr": "Manuel Pik Filtreleme"
     },
     {
@@ -612,7 +612,7 @@
     },
     {
       "en": "Deselect All",
-      "ru": "Снять выделение",
+      "ru": "Снять все",
       "tr": "Tümünün Seçimini Kaldır"
     },
     {
@@ -747,12 +747,12 @@
     },
     {
       "en": "Excluded",
-      "ru": "Исключено",
-      "tr": "Hariç"
+      "ru": "Исключён",
+      "tr": "Hariç Tutuldu"
     },
     {
       "en": "excluded",
-      "ru": "исключено",
+      "ru": "исключён",
       "tr": "hariç tutuldu"
     },
     {

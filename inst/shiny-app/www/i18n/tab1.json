@@ -42,7 +42,7 @@
     },
     {
       "en": "Basic",
-      "ru": "Базовый",
+      "ru": "Основные",
       "tr": "Temel"
     },
     {
@@ -67,12 +67,12 @@
     },
     {
       "en": "RT Lower",
-      "ru": "Мин. ВУ",
+      "ru": "Мин. RT",
       "tr": "RT Alt Sınır"
     },
     {
       "en": "RT Upper",
-      "ru": "Макс. ВУ",
+      "ru": "Макс. RT",
       "tr": "RT Üst Sınır"
     },
     {
@@ -517,7 +517,7 @@
     },
     {
       "en": "Your RT Lower / RT Upper limits are applied to this file. Clear them to use the full chromatogram.",
-      "ru": "К этому файлу применены заданные вами пределы «Мин. ВУ» / «Макс. ВУ». Очистите их, чтобы использовать всю хроматограмму.",
+      "ru": "К этому файлу применены заданные вами пределы «Мин. RT» / «Макс. RT». Очистите их, чтобы использовать всю хроматограмму.",
       "tr": "RT Alt Sınır / RT Üst Sınır değerleriniz bu dosyaya uygulandı. Kromatogramın tamamını kullanmak için bunları temizleyin."
     },
     {

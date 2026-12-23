@@ -1,13 +1,13 @@
-### Temel Çizgi Düzeltme
+### Taban Çizgisi Düzeltme
 
-Bu modül, çeşitli algoritmalar kullanarak içe aktarılan kromatogram üzerinde baz çizgisi düzeltmesi yapar. 
-**Temel** sekmesi, çeşitli düzeltme yöntemleri arasında seçim yapmak için **Temel Çizgi Düzeltme Yöntemi** açılır
+Bu modül, çeşitli algoritmalar kullanarak içe aktarılan kromatogram üzerinde taban çizgisi düzeltmesi yapar. 
+**Temel** sekmesi, çeşitli düzeltme yöntemleri arasında seçim yapmak için **Taban Çizgisi Düzeltme Yöntemi** açılır
 listesini içerir:
 
 **Yinelemeli Asimetrik En Küçük Kareler (ALS)**
 : 2. dereceden sonlu fark cezası ile ağırlıklı Eilers (yani Whittaker-Henderson) yumuşatmasına dayanan yinelemeli 
-yakınsama (Eilers, [2003](https://doi.org/10.1021/ac034173t)). Her yinelemede mevcut baz çizgisinin üstündeki noktalar
-**p**, altındakiler ise 1 − **p** ağırlığını alır; böylece küçük bir **p** değeri baz çizgisini piklerin altında tutar.
+yakınsama (Eilers, [2003](https://doi.org/10.1021/ac034173t)). Her yinelemede mevcut taban çizgisinin üstündeki noktalar
+**p**, altındakiler ise 1 − **p** ağırlığını alır; böylece küçük bir **p** değeri taban çizgisini piklerin altında tutar.
 Ayrıntılı açıklama ve örnekler için örneğin Peng *et al.* ([2010](https://www.doi.org/10.1016/j.aca.2010.08.033))
 çalışmasına bakınız.
 
@@ -15,23 +15,23 @@ Ayrıntılı açıklama ve örnekler için örneğin Peng *et al.* ([2010](https
 : Chang *et al.* ([2007](https://doi.org/10.1016/j.jmr.2007.05.008)) tarafından geliştirilen, sinyal yoğunluğu 
 yüksek kromatogramlar ve spektrumlar için gürbüz bir algoritma. Sinyal yüksek geçiren bir filtreden geçirilir ve
 segmentlere bölünür; gürültü düzeyi standart sapması en düşük segmentlerden tahmin edilir, bu düzeyin iki katını aşan
-noktalar (ve çevrelerindeki bir pencere) sinyal kabul edilir ve baz çizgisi kalan noktalardan enterpole edilir.
+noktalar (ve çevrelerindeki bir pencere) sinyal kabul edilir ve taban çizgisi kalan noktalardan enterpole edilir.
 
 **Kök Hata Ayarlamalı Yinelemeli Yumuşatma Spline'ları (ISREA)**
-: Baz çizgisini tahmin etmek için yumuşatma spline'larını kullanır (Xu *et al.*, [2021](https://www.doi.org/10.1177/0003702820955245)).
+: Taban çizgisini tahmin etmek için yumuşatma spline'larını kullanır (Xu *et al.*, [2021](https://www.doi.org/10.1177/0003702820955245)).
 
 **Modifiye Polinom Uydurma (ModPolyFit)**
 : Lieber & Mahadevan-Jansen ([2003](https://www.doi.org/10.1366/000370203322554518)) tarafından geliştirilen, 
-otomatik polinom uydurmasına dayanan yinelemeli baz çizgisi düzeltme algoritması.
+otomatik polinom uydurmasına dayanan yinelemeli taban çizgisi düzeltme algoritması.
 
-Baz çizgisi düzeltmesi, **Seçilmemiş** (varsayılan) seçilerek tamamen atlanabilir.
+Taban çizgisi düzeltmesi, **Seçilmemiş** (varsayılan) seçilerek tamamen atlanabilir.
 
-Bu adımı çalıştırmak için **Temel Çizgiyi Hesapla** düğmesine (**Seçilmemiş** seçiliyse **Atla** düğmesine) tıklayın;
-düğme her iki sekmede de bulunur. Ardından grafikte **Orijinal Sinyal**, **Baz Çizgisi** ve **Düzeltilmiş Sinyal**
-(orijinal sinyal eksi baz çizgisi) gösterilir ve **Yumuşatma** sekmesinin (3. sekme) kilidi açılır. Yeniden hesaplamak
-için ayarları değiştirip düğmeye tekrar tıklayın. Pik algılama (4. sekme), burada hesaplanan baz çizgisi düzeltmesini
-hesaplandığı ayarlarla (**Negatifleri Kaldır** dahil) kullanır; sonradan değiştirilen bir ayar ancak baz çizgisi yeniden
-hesaplandığında etkili olur. Farklı bir baz çizgisi hesaplamak yumuşatma, pik algılama ve sonraki sekmelerin sonuçlarını
+Bu adımı çalıştırmak için **Taban Çizgisini Hesapla** düğmesine (**Seçilmemiş** seçiliyse **Atla** düğmesine) tıklayın;
+düğme her iki sekmede de bulunur. Ardından grafikte **Orijinal Sinyal**, **Taban Çizgisi** ve **Düzeltilmiş Sinyal**
+(orijinal sinyal eksi taban çizgisi) gösterilir ve **Yumuşatma** sekmesinin (3. sekme) kilidi açılır. Yeniden hesaplamak
+için ayarları değiştirip düğmeye tekrar tıklayın. Pik algılama (4. sekme), burada hesaplanan taban çizgisi düzeltmesini
+hesaplandığı ayarlarla (**Negatifleri Kaldır** dahil) kullanır; sonradan değiştirilen bir ayar ancak taban çizgisi yeniden
+hesaplandığında etkili olur. Farklı bir taban çizgisi hesaplamak yumuşatma, pik algılama ve sonraki sekmelerin sonuçlarını
 siler; bu adımların yeniden çalıştırılması gerekir.
 <br></br>
 #### Gelişmiş seçenekler
@@ -40,17 +40,17 @@ siler; bu adımların yeniden çalıştırılması gerekir.
 ve yönteme özgü seçenekler içerir (varsayılan değerler parantez içindedir):
 
 1. **ALS** seçenekleri, üs olarak girilen yumuşatma gücünü (**Lambda**, 6) içerir: kullanılan ikinci türev cezası
-10<sup>Lambda</sup> olduğundan, daha yüksek değerler daha sert ve daha düzgün bir baz çizgisi verir (aralık 0-12). Diğer
+10<sup>Lambda</sup> olduğundan, daha yüksek değerler daha sert ve daha düzgün bir taban çizgisi verir (aralık 0-12). Diğer
 seçenekler pozitif artıkların ağırlığı (**p**, 0,001; aralık 0,001-0,999; LCQC negatif pikleri
 algılamaz, bkz. Pik Tespiti yardımı), yakınsamaya ulaşmak için gereken hata toleransı (**Hassasiyet**, 1e-8; aralık 1e-12 ile 1 arası) ve maksimum
 yineleme sayısıdır (**Maksimum Yineleme**, 50; aralık 1-10000).
 
-2. **Chang Yöntemi** seçenekleri, baz çizgisinin gürültü bileşenine göre konumunu (**Eşik**, 0,5; aralık 0-1: 0,5 baz
+2. **Chang Yöntemi** seçenekleri, taban çizgisinin gürültü bileşenine göre konumunu (**Eşik**, 0,5; aralık 0-1: 0,5 baz
 çizgisini gürültünün ortasına yerleştirir, daha düşük değerler onu aşağı, daha yüksek değerler yukarı, gürültü standart
 sapmasının en fazla iki katı kadar kaydırır), yüksek geçiren filtre parametresini (**Alfa**, 0,95; aralık 0-1), baz
-çizgisi olarak kabul edilen filtrelenmiş sinyalin düşük yoğunluklu segmentlerinin oranını (**Temel Çizgi Oranı**, 0,2;
+çizgisi olarak kabul edilen filtrelenmiş sinyalin düşük yoğunluklu segmentlerinin oranını (**Taban Çizgisi Oranı**, 0,2;
 aralık 0,01-1), filtrelenmiş sinyalin bölüneceği segment sayısını (**Segmentler**, 100), nokta cinsinden sinyal
-penceresi boyutunu (**Sinyal Penceresi**, 10; tek bir değer bir sonraki çift sayıya yükseltilir) ve baz çizgisi uydurma
+penceresi boyutunu (**Sinyal Penceresi**, 10; tek bir değer bir sonraki çift sayıya yükseltilir) ve taban çizgisi uydurma
 yöntemini (**Uydurma Yöntemi**: varsayılan **Doğrusal** enterpolasyon veya çok daha yavaş olan **Kübik** yumuşatma
 spline'ı) içerir. **Segmentler** 2'den, **Sinyal Penceresi** 1'den başlayarak kromatogramın veri noktası sayısının
 onda birine kadar olabilir.
@@ -63,10 +63,10 @@ hassasiyeti (**Hassasiyet**, 0,001; aralık 1e-8 ile 1 arası) ve maksimum yinel
 aralık 1-10000) içerir.
 
 Tüm yöntemler ayrıca düzeltilmiş sinyalden negatif değerlerin kaldırılması (**Negatifleri Kaldır**, varsayılan olarak
-açık) seçeneğini içerir: hesaplanan baz çizgisinin orijinal sinyalin üstünde kaldığı her yerde baz çizgisi sinyale
-indirilir; böylece baz çizgisi hiçbir zaman orijinal sinyali aşmaz ve düzeltilmiş sinyal hiçbir zaman negatif olmaz.
+açık) seçeneğini içerir: hesaplanan taban çizgisinin orijinal sinyalin üstünde kaldığı her yerde taban çizgisi sinyale
+indirilir; böylece taban çizgisi hiçbir zaman orijinal sinyali aşmaz ve düzeltilmiş sinyal hiçbir zaman negatif olmaz.
 
-Her değer siz yazarken kontrol edilir: aralığı dışındaki bir değer veya boş bir kutu işaretlenir ve düzeltilene kadar **Temel Çizgiyi
+Her değer siz yazarken kontrol edilir: aralığı dışındaki bir değer veya boş bir kutu işaretlenir ve düzeltilene kadar **Taban Çizgisini
 Hesapla** düğmesi devre dışı kalır.
 
 ---

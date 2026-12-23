@@ -92,13 +92,13 @@
     },
     {
       "en": "Peak Symmetry Summary Information",
-      "tr": "Pik Simetrisi Özet Bilgileri",
-      "ru": "Информация о вычислении симметрии"
+      "tr": "Pik Simetrisi Özet Bilgisi",
+      "ru": "Сводная информация о симметрии пиков"
     },
     {
       "en": "Basics",
       "tr": "Temel",
-      "ru": "Основы"
+      "ru": "Основные"
     },
     {
       "en": "Modelling Method",
@@ -123,7 +123,7 @@
     {
       "en": "Critical Width",
       "tr": "Kritik Genişlik",
-      "ru": "Критическая Ширина"
+      "ru": "Критическая ширина"
     },
     {
       "en": "Show widths",
@@ -138,12 +138,12 @@
     {
       "en": "Advanced",
       "tr": "Gelişmiş",
-      "ru": "Продвинутый"
+      "ru": "Расширенные"
     },
     {
       "en": "Optimization Method",
       "tr": "Optimizasyon Yöntemi",
-      "ru": "Метод Оптимизации"
+      "ru": "Метод оптимизации"
     },
     {
       "en": "Modelled Peaks Plot",

@@ -183,7 +183,7 @@
     {
       "en": "Particle diameter is required for the reduced plate height (h) calculation.",
       "ru": "Для расчёта приведённой высоты тарелки (h) требуется диаметр частиц.",
-      "tr": "İndirgenmiş tabaka yüksekliği (h) hesaplaması için partikül çapı gereklidir."
+      "tr": "İndirgenmiş plaka yüksekliği (h) hesaplaması için partikül çapı gereklidir."
     },
     {
       "en": "The dead time (t0) must be greater than zero.",

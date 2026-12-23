@@ -199,11 +199,13 @@ check("Background deconvolution worker (callr)", {
 
 app_dir <- system.file("shiny-app", package = "lcqc")
 app <- NULL
-check("Shiny app loads (app.R + all modules sourced)", {
+# (local(): on.exit() inside a check's top-level braces would never run, and the working directory would stay in
+# the app folder for the rest of the self-test. shinyAppDir() itself also sources app.R from the app folder.)
+check("Shiny app loads (app.R + all modules sourced)", local({
   owd <- setwd(app_dir); on.exit(setwd(owd))
   app <<- quiet(shiny::shinyAppDir(app_dir))
   "ok"
-})
+}))
 
 check("Temporary folder is writable", {
   f <- tempfile("selftest-")
@@ -215,6 +217,8 @@ check("Temporary folder is writable", {
 if (!is.null(app)) {
   # The mock session must not open the user's own database (lock probe, daily snapshot on a network share): it gets
   # an empty per-PC data folder of its own and no configured database path; restored afterwards.
+  # (The working directory needs no setting here: testServer() runs the app's onStart, which moves to the app
+  # folder, and its onStop moves back.)
   db_env <- Sys.getenv(c("LCQC_DATA_DIR", "LCQC_DB_PATH", "LCQC_INSTALL_DIR"), unset = NA)
   Sys.setenv(LCQC_DATA_DIR = file.path(tempdir(), "selftest-data"))
   Sys.unsetenv(c("LCQC_DB_PATH", "LCQC_INSTALL_DIR"))

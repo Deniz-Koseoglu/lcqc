@@ -1,6 +1,6 @@
 # LCQC formula specification: system-suitability metrics
 
-LCQC version 1.2.0. This document defines every system-suitability metric LCQC reports, the pharmacopoeia text it
+LCQC version 1.3.0. This document defines every system-suitability metric LCQC reports, the pharmacopoeia text it
 implements, where it is computed, and the test that verifies it. The harmonized chromatography chapters make the user
 responsible for checking that software calculations are equivalent to the pharmacopoeia; this document and the tests it
 names are that evidence.

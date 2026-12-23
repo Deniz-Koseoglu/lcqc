@@ -676,6 +676,15 @@ lcqc_import_template <- function(what = c("lines", "products", "lots", "columns"
     } else {
       .lcqc_import_lookup(con, cache, entity, key)
     }
+    #serial numbers are unique across the company (spec 9, Q1): a serial registered under another product is an
+    #error, not a column to skip or to fill from this row
+    if (what == "columns" && !is.na(existing) && !is.null(row$product_id) && !is.na(row$product_id)) {
+      ep <- DBI::dbGetQuery(con, "SELECT c.product_id, p.part_number FROM lc_column c JOIN product p
+                                  ON p.product_id = c.product_id WHERE c.column_id = ?", params = list(as.numeric(existing)))
+      if (nrow(ep) && !isTRUE(as.numeric(ep$product_id) == as.numeric(row$product_id))) {
+        err("serial already registered for product ", ep$part_number, " (serial numbers are unique across the company)")
+      }
+    }
   }
   if (!is.na(key)) cache[[ck]] <- TRUE
   problem <- if (length(c(errors, warns))) paste(c(errors, warns), collapse = "; ") else NA_character_

@@ -2,8 +2,8 @@
   "translation": [
     {
       "en": "RT (min)",
-      "tr": "AZ (dk)",
-      "ru": "ВУ (мин)"
+      "tr": "RT (dk)",
+      "ru": "RT (мин)"
     },
     {
       "en": "Area",
@@ -32,7 +32,7 @@
     },
     {
       "en": "Name",
-      "tr": "Pik adı",
+      "tr": "İsim",
       "ru": "Название"
     },
     {

@@ -18,7 +18,7 @@
     {
       "en": "No baseline corrected data available. Please perform baseline correction first.",
       "ru": "Нет данных с коррекцией базовой линии. Сначала выполните коррекцию базовой линии.",
-      "tr": "Baz çizgisi düzeltilmiş veri mevcut değil. Lütfen önce baz çizgisi düzeltmesi yapın."
+      "tr": "Taban çizgisi düzeltilmiş veri mevcut değil. Lütfen önce taban çizgisi düzeltmesi yapın."
     },
     {
       "en": "The selected data have too few points for this smoothing (number of smoothing points and passes). Use fewer points or passes, or widen the retention time range.",

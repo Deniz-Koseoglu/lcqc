@@ -62,6 +62,73 @@ test_that("4.1 columns packed: New columns by first serial + count, live check, 
   })
 })
 
+test_that("New columns: a serial of another product is refused and names that product (serials unique company-wide)", {
+  skip_if_no_db()
+  e <- db_app_test_env()
+  db_test_local()
+  db <- local_test_db()
+  l1 <- lcqc_db_line_save(db, list(name = "C18 classic", serial_pattern = "C18-####"))
+  p1 <- lcqc_db_product_save(db, list(part_number = "50015-150", line = l1))
+  p2 <- lcqc_db_product_save(db, list(part_number = "50015-250", line = l1))
+  lcqc_db_lot_save(db, list(lot_number = "L2612", line = l1))
+  lcqc_db_columns_add(db, "C18-0007", p1, "L2612")
+  shiny::testServer(e$db_columns_server, args = db_page_args(), {
+    db_page_open(e, session, db)
+    session$setInputs(new = 1)
+    session$setInputs(nc_product = as.character(p2), nc_lot = "L2612", nc_mode = "range", nc_first = "C18-0006", nc_count = 2)
+    pv <- html_of(output$nc_preview)
+    expect_match(pv, "Exists already: 50015-150", fixed = TRUE)
+    expect_match(html_of(output$nc_go_ui), "Create 1 columns", fixed = TRUE)
+    session$setInputs(nc_go = 1)
+    x <- lcqc_db_list(db, "column")
+    expect_identical(x$part_number[x$serial == "C18-0007"], "50015-150")
+    expect_identical(x$part_number[x$serial == "C18-0006"], "50015-250")
+  })
+})
+
+test_that("one lot level: no kind or parent lot in the Lots page until the database holds packing lots", {
+  skip_if_no_db()
+  e <- db_app_test_env()
+  db_test_local()
+  db <- local_test_db()
+  l1 <- lcqc_db_line_save(db, list(name = "C18 classic"))
+  lid <- lcqc_db_lot_save(db, list(lot_number = "L-1", line = l1))
+  shiny::testServer(e$db_lots_server, args = db_page_args(), {
+    db_page_open(e, session, db)
+    expect_false(two_levels())
+    tab <- paste(as.character(output$table), collapse = "")   #(DT: JSON with the header HTML)
+    expect_false(grepl("Parent lot", tab, fixed = TRUE))
+    expect_false(grepl("Media lot", tab, fixed = TRUE))
+    session$setInputs(new = 1)
+    expect_false(edit_row()$levels)
+    #a stale kind input (from an earlier form) is not used: a new lot is a media lot without a parent
+    session$setInputs(lf_number = "L-2", lf_line = "", lf_kind = "packing", lf_parent = as.character(lid), lf_save = 1)
+    x <- lcqc_db_lot(db, "L-2")$lot
+    expect_identical(x$kind, "media")
+    expect_true(is.na(x$parent_lot_id))
+    e$db_navigate("lots", kind = "lot", id = lid, label = "L-1", session = session)
+    session$flushReact()
+    expect_false(grepl(">Kind<", html_of(output$detail), fixed = TRUE))
+  })
+  #two-level data (imported, or made before the decision): kind and parent lot are shown and kept
+  lcqc_db_lot_save(db, list(lot_number = "P-1", kind = "packing", parent_lot = lid, line = l1))
+  shiny::testServer(e$db_lots_server, args = db_page_args(), {
+    db_page_open(e, session, db)
+    expect_true(two_levels())
+    expect_match(paste(as.character(output$table), collapse = ""), "Parent lot", fixed = TRUE)
+    p <- lcqc_db_lot(db, "P-1")$lot
+    e$db_navigate("lots", kind = "lot", id = p$lot_id, label = "P-1", session = session)
+    session$flushReact()
+    session$setInputs(edit = 1)
+    expect_true(edit_row()$levels)
+    session$setInputs(lf_number = "P-1", lf_line = as.character(l1), lf_kind = "packing", lf_parent = as.character(lid),
+                      lf_material = "C18", lf_save = 1)
+    p <- lcqc_db_lot(db, "P-1")$lot
+    expect_identical(c(p$kind, p$material), c("packing", "C18"))
+    expect_equal(p$parent_lot_id, lid)
+  })
+})
+
 #A registry with tested columns: lot L-A of P-150 with C18-0001..0003 (fixture), analyses recorded through the
 #package: C18-0001 pass, C18-0002 fail, C18-0003 untested; C18-0004 / 0005 (lot L-A1) pass.
 db_tested_fixture <- function(db) {
@@ -762,7 +829,7 @@ test_that("the Database tab with its pages: a scanned serial opens the column ca
 
 # ---- i18n -------------------------------------------------------------------------------------------------------------------------
 
-test_that("i18n: every text of the registry pages has EN/RU/TR; zz_db keys never clash with another file; unknown codes raw", {
+test_that("i18n: every text of the registry pages has EN/RU/TR; no English key has two RU or TR texts; unknown codes raw", {
   skip_if(shiny_app_dir == "", "Shiny app directory not found")
   e <- db_app_test_env()
   i18n_dir <- file.path(shiny_app_dir, "www", "i18n")
@@ -786,6 +853,11 @@ test_that("i18n: every text of the registry pages has EN/RU/TR; zz_db keys never
   }
   expect_length(unique(clash), 0)
   if (length(clash)) message("i18n conflicts: ", paste(unique(clash), collapse = " | "))
+  #any English key found in several files (or twice in one) has one RU and one TR text: the merge keeps the first
+  #file in alphabetical order, so a second text would never be shown and the wording would depend on file names
+  multi <- vapply(split(entries, entries$en), function(x) length(unique(x$ru)) > 1 || length(unique(x$tr)) > 1, TRUE)
+  expect_length(names(multi)[multi], 0)
+  if (any(multi)) message("i18n keys with more than one RU or TR text: ", paste(names(multi)[multi], collapse = " | "))
   #every literal text of the WP3 pages is a key somewhere
   keys <- unique(entries$en)
   src <- c(file.path(shiny_app_dir, "utils", "db_pages.R"),

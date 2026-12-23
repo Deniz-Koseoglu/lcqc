@@ -5,7 +5,7 @@ kullanarak kromatografik pikleri otomatik olarak tespit etmek, filtrelemek ve s�
 Pik tepeleri, dönüm noktaları, yükseliş noktaları ile başlangıç ve bitiş noktaları, özel ve endüstri standardı 
 algoritmaların bir kombinasyonu kullanılarak belirlenir. Her yeni pik tespiti, sonraki sekmelerin sonuçlarını
 (entegrasyon, dekonvolüsyon, pik simetrisi ve piklere dayalı performans metrikleri) siler; bunların yeniden
-hesaplanması gerekir. Kolona özel metrikler ve viskozite korunur. Pikler, 2. ve 3. sekmelerde uygulanan baz çizgisi
+hesaplanması gerekir. Kolona özel metrikler ve viskozite korunur. Pikler, 2. ve 3. sekmelerde uygulanan taban çizgisi
 düzeltmesi ve yumuşatma ile tespit edilir. Uzun kromatogramlarda (örneğin 100.000'den fazla veri noktalı bir GC
 analizinde) pik tespiti bir dakika veya daha uzun sürebilir.
 
@@ -221,7 +221,7 @@ pikler (böyle bir tespit yoksa gösterilen pikler) arasındaki aralığını g�
   üçte ikisi), grup taban çizgisinin üzerinde, sinyal birimi çarpı dosyanın zaman birimi cinsinden (ör. mAU x dk) (pik
   tablosunun **Pik tepesinin alanı** sütunu).
 
-**Pik yüksekliği**, **Sinyal-Gürültü Oranı** veya **Pik tepesinin alanı** sütunundaki bir **tire** (-), değerin
+**Pik yüksekliği**, **Sinyal/Gürültü Oranı** veya **Pik tepesinin alanı** sütunundaki bir **tire** (-), değerin
 ölçülemediği anlamına gelir: değer, ölçüldüğü taban çizgisinin üzerinde değildir (ör. bir omzun tepesi grubunun en alçak
 noktaları üzerindedir veya dönüm noktaları kayan bir sinyalde çok uzakta yer alır). Böyle bir değer pikin bir özelliği
 değil, bir ölçüm hatasıdır; bu nedenle ona ait filtre piki asla kaldırmaz. **Bilgi** sekmesi bunun kaç piki ilgilendirdiğini
@@ -229,7 +229,7 @@ belirtir. Tepesi kendi başlangıcı ile bitişi arasındaki düz çizginin üze
 kaynaşık bir pik adayı gerçek bir pik değildir (komşusuyla arasında çukur olmayan bir tümsektir - kendi tepesi olmayan ve böyle bir çukur gösteren bir aday bunun yerine omuz, S, olarak listelenir -, bir pikin yamacındaki gürültüdür veya
 kayan bir sinyaldeki bir çöküntüdür): hiçbir filtre ayarlanmamışken de her zaman, sınırını paylaştığı komşu pikle birleştirilir (böylece sinyalin hiçbir kısmı kaybolmaz) ya da kaldırılır ve **Bilgi** sekmesi kaç
 tane olduğunu belirtir. Tepesi sıfır sinyalin altında kalan ve yüksekliği h gürültüsünün üzerine çıkmayan (S/N en fazla 2) pikler de kaldırılır (**Bilgi** sekmesi bunları listeler; gerçek bir pik sinyal düzeyi ne olursa olsun tutulur):
-taban çizgisi sıfırın altındaysa taban çizgisi düzeltmesi uygulayın. Yalnızca **Sinyal-Gürültü Oranı** sütunundaki bir
+taban çizgisi sıfırın altındaysa taban çizgisi düzeltmesi uygulayın. Yalnızca **Sinyal/Gürültü Oranı** sütunundaki bir
 tire (yükseklik gösterilirken), kromatogramın gürültüsünün tahmin edilemediği anlamına gelir (piklerin dışında en az 10
 noktalık bir sinyal bölümü yoktur veya sinyal orada hiç gürültü içermez); bu durumda **Sinyal/Gürültü** filtresi
 uygulanmaz ve **Bilgi** sekmesi bunu belirtir.
@@ -254,7 +254,7 @@ tutulan pikten geniş değildir ve yalnızca eksik bir dönüm noktası nedeniyl
 Zaman veya sinyal değeri eksik (ya da sonsuz) olan veri noktaları pik tespitinden önce çıkarılır; kaç tane olduğu
 **Bilgi** sekmesinde belirtilir. Alıkonma süreleri bir veri noktasından diğerine artmalıdır. Tepesi sıfır sinyalin
 altında kalan küçük pikler (S/N en fazla 2) tutulmaz: bir kromatogramın taban çizgisi sıfırın altındaysa (bazı GC-FID çıktılarında olduğu
-gibi), pik tespitinden önce **2. Temel Çizgi Düzeltme** sekmesinde bir taban çizgisi düzeltmesi uygulayın. Pik tespiti
+gibi), pik tespitinden önce **2. Taban Çizgisi Düzeltme** sekmesinde bir taban çizgisi düzeltmesi uygulayın. Pik tespiti
 yapılamadığında, bir mesaj nedenini ve neyin değiştirilmesi gerektiğini açıklar.
 <br></br>
 #### Gelişmiş seçenekler

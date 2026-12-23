@@ -157,7 +157,7 @@
     },
     {
       "en": "Full Width (FW)",
-      "ru": "Полная Ширина (FW)",
+      "ru": "Полная ширина (FW)",
       "tr": "Tam Genişlik (FW)"
     },
     {
@@ -352,8 +352,8 @@
     },
     {
       "en": "Flow Rate (mL/min) — mobile-phase flow rate. Valid range: 0.02-100 mL/min.",
-      "ru": "Скорость потока (мл/мин) — скорость потока подвижной фазы. Допустимый диапазон: 0.02-100 мл/мин.",
-      "tr": "Akış Hızı (mL/dk) — mobil faz akış hızı. Geçerli aralık: 0.02-100 mL/dk."
+      "ru": "Скорость потока (мл/мин) — скорость потока подвижной фазы. Допустимый диапазон: 0,02-100 мл/мин.",
+      "tr": "Akış Hızı (mL/dk) — mobil faz akış hızı. Geçerli aralık: 0,02-100 mL/dk."
     },
     {
       "en": "Mobile-phase flow rate. Valid range: 0.02-100 mL/min.",
@@ -502,7 +502,7 @@
     },
     {
       "en": "Exponentially-Modified Gaussian",
-      "ru": "Экспоненциально-модифицированный Гауссов (EMG)",
+      "ru": "Экспоненциально-модифицированная гауссова (EMG)",
       "tr": "Üstel Modifiyeli Gauss (EMG)"
     },
     {

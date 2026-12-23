@@ -33,7 +33,7 @@
     {
       "en": "No initial baseline correction was applied.",
       "ru": "Начальная коррекция базовой линии не применялась.",
-      "tr": "Başlangıç baz çizgisi düzeltmesi uygulanmadı."
+      "tr": "Başlangıç taban çizgisi düzeltmesi uygulanmadı."
     },
     {
       "en": "The chromatogram signal was smoothed using method: %s with %s points and %s passes.",
@@ -88,7 +88,7 @@
     {
       "en": "FastChrom baseline correction was carried out with a critical width of %s.",
       "ru": "Коррекция базовой линии FastChrom была выполнена с критической шириной %s.",
-      "tr": "FastChrom baz çizgisi düzeltmesi %s kritik genişlik ile gerçekleştirildi."
+      "tr": "FastChrom taban çizgisi düzeltmesi %s kritik genişlik ile gerçekleştirildi."
     },
     {
       "en": "Following peak picking and removal, a total of %s peaks were detected:",
@@ -182,7 +182,7 @@
     },
     {
       "en": "Total Peak Analysis (TPA) was carried out on %s baseline-resolved peaks out of %s total peaks (or %s baseline-resolved peaks).",
-      "ru": "Общий анализ пиков (TPA) был проведен для %s пиков с разрешенной базовой линией из %s общего числа пиков (или %s пиков с разрешенной базовой линией).",
+      "ru": "Полный анализ пиков (TPA) был проведен для %s пиков с разрешенной базовой линией из %s общего числа пиков (или %s пиков с разрешенной базовой линией).",
       "tr": "Toplam Pik Analizi (TPA), %s toplam pik arasından %s taban çizgisi çözünürlüklü pik için (veya %s taban çizgisi çözünürlüklü pik) gerçekleştirildi."
     },
     {
@@ -238,12 +238,12 @@
     {
       "en": "Theoretical Plate number calculation was attempted for all of %s peaks.",
       "ru": "Расчет числа теоретических тарелок был выполнен для всех %s пиков.",
-      "tr": "Teorik Tabaka sayısı hesaplaması tüm %s pik için denendi."
+      "tr": "Teorik Plaka sayısı hesaplaması tüm %s pik için denendi."
     },
     {
       "en": "Theoretical Plate number calculation was attempted for %s out of %s peaks.",
       "ru": "Расчет числа теоретических тарелок был выполнен для %s из %s пиков.",
-      "tr": "Teorik Tabaka sayısı hesaplaması %s pik için %s pik arasından denendi."
+      "tr": "Teorik Plaka sayısı hesaplaması %s pik için %s pik arasından denendi."
     },
     {
       "en": "Dead time was equal to the retention time of peak %s (%s %s).",
@@ -273,7 +273,7 @@
     {
       "en": "Height Equivalents to a Theoretical Plate (HETP) and reduced plate heights (h) were calculated.",
       "ru": "Были рассчитаны высотные эквиваленты теоретической тарелки (HETP) и приведенные высоты тарелок (h).",
-      "tr": "Teorik Tabaka Yükseklik Eşdeğerleri (HETP) ve indirgenmiş tabaka yükseklikleri (h) hesaplandı."
+      "tr": "Teorik Plaka Yükseklik Eşdeğerleri (HETP) ve indirgenmiş plaka yükseklikleri (h) hesaplandı."
     },
     {
       "en": "Separation Impedance (E) was calculated.",
@@ -362,12 +362,12 @@
     },
     {
       "en": "USP Tailing Factor",
-      "ru": "Коэффициент хвоста USP",
-      "tr": "USP Kuyruk Faktörü"
+      "ru": "Коэффициент хвостования (USP)",
+      "tr": "USP Kuyruklama Faktörü"
     },
     {
       "en": "Asymmetry Factor",
-      "ru": "Фактор асимметрии",
+      "ru": "Коэффициент асимметрии (As)",
       "tr": "Asimetri Faktörü"
     },
     {
@@ -472,7 +472,7 @@
     },
     {
       "en": "Simple Gaussian",
-      "ru": "Простой гауссов",
+      "ru": "Простая гауссова",
       "tr": "Basit Gauss"
     },
     {
@@ -482,18 +482,18 @@
     },
     {
       "en": "Exponentially-Modified Gaussian (EMG)",
-      "ru": "Экспоненциально-модифицированный Гауссов (EMG)",
+      "ru": "Экспоненциально-модифицированная гауссова (EMG)",
       "tr": "Üstel Modifiyeli Gauss (EMG)"
     },
     {
       "en": "Exponential-Gaussian Hybrid",
-      "ru": "Экспоненциально-Гауссов гибрид",
+      "ru": "Экспоненциально-гауссова гибридная",
       "tr": "Üstel-Gauss Hibrit"
     },
     {
       "en": "Empirically-Transformed Gaussian",
-      "ru": "Эмпирически-преобразованный Гауссов",
-      "tr": "Deneysel Dönüştürülmüş Gauss"
+      "ru": "Эмпирически преобразованная гауссова",
+      "tr": "Ampirik Olarak Dönüştürülmüş Gauss"
     },
     {
       "en": "Full-Width",
@@ -502,13 +502,13 @@
     },
     {
       "en": "Half-Width (variant 1)",
-      "ru": "Полуширина (вариант 1)",
-      "tr": "Yarı Genişlik (varyant 1)"
+      "ru": "Ширина на половине высоты (вариант 1)",
+      "tr": "Yarı yükseklikte genişlik (varyant 1)"
     },
     {
       "en": "Half-Width (variant 2)",
-      "ru": "Полуширина (вариант 2)",
-      "tr": "Yarı Genişlik (varyant 2)"
+      "ru": "Ширина на половине высоты (вариант 2)",
+      "tr": "Yarı yükseklikte genişlik (varyant 2)"
     },
     {
       "en": "Separation/Retention Factor",
@@ -698,7 +698,7 @@
     {
       "en": "Theoretical Plates Summary Information",
       "ru": "Сводная информация о теоретических тарелках",
-      "tr": "Teorik Tabakalar Özet Bilgisi"
+      "tr": "Teorik Plakalar Özet Bilgisi"
     },
     {
       "en": "Additional Metrics Summary Information",

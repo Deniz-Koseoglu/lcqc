@@ -7,7 +7,7 @@
     },
     {
       "en": "Reporting",
-      "ru": "Отчетность",
+      "ru": "Отчётность",
       "tr": "Raporlama"
     },
     {
@@ -72,7 +72,7 @@
     },
     {
       "en": "Report Options",
-      "ru": "Параметры отчета",
+      "ru": "Параметры отчёта",
       "tr": "Rapor Seçenekleri"
     },
     {
@@ -122,7 +122,7 @@
     },
     {
       "en": "Additional Performance Metrics",
-      "ru": "Дополнительные показатели",
+      "ru": "Дополнительные показатели производительности",
       "tr": "Ek Performans Metrikleri"
     },
     {
@@ -147,7 +147,7 @@
     },
     {
       "en": "Report Content",
-      "ru": "Содержание отчета",
+      "ru": "Содержание отчёта",
       "tr": "Rapor İçeriği"
     },
     {
@@ -217,7 +217,7 @@
     },
     {
       "en": "Injection Volume (µL)",
-      "ru": "Объем инъекции (мкл)",
+      "ru": "Объём инжекции (мкл)",
       "tr": "Enjeksiyon Hacmi (µL)"
     },
     {
@@ -232,7 +232,7 @@
     },
     {
       "en": "Report Font Size",
-      "ru": "Размер шрифта отчета",
+      "ru": "Размер шрифта отчёта",
       "tr": "Rapor Yazı Tipi Boyutu"
     },
     {
@@ -242,7 +242,7 @@
     },
     {
       "en": "Report Generation",
-      "ru": "Генерация отчета",
+      "ru": "Генерация отчёта",
       "tr": "Rapor Oluşturma"
     },
     {
@@ -262,7 +262,7 @@
     },
     {
       "en": "Generate Report",
-      "ru": "Сгенерировать отчет",
+      "ru": "Сгенерировать отчёт",
       "tr": "Rapor Oluştur"
     },
     {
@@ -327,7 +327,7 @@
     },
     {
       "en": "Reset",
-      "ru": "Сброс",
+      "ru": "Сбросить",
       "tr": "Sıfırla"
     },
     {
@@ -398,21 +398,21 @@
     {
       "en": "Select which type of chromatogram chart to include in the report.",
       "ru": "Выберите, какой тип графика хроматограммы включить в отчёт.",
-      "tr": "Rapora dahil edilecek kromatogram grafik türünü seçin."
+      "tr": "Rapora dahil edilecek kromatogram grafiği türünü seçin."
     },
     {
       "en": "AH — Area-Height plate count. N = 2π × (tR × H / A)², using the peak height H and the peak area A.",
       "ru": "AH — число теоретических тарелок по методу «площадь–высота». N = 2π × (tR × H / A)², по высоте пика H и площади пика A.",
-      "tr": "AH — Alan-Yükseklik yöntemiyle teorik tabaka sayısı. N = 2π × (tR × H / A)², pik yüksekliği H ve pik alanı A kullanılarak."
+      "tr": "AH — Alan-Yükseklik yöntemiyle teorik plaka sayısı. N = 2π × (tR × H / A)², pik yüksekliği H ve pik alanı A kullanılarak."
     },
     {
       "en": "S5 — 5-sigma plate count. N = 25 × (tR / W4.4)², using the 5σ peak width measured at 4.4% of peak height.",
       "ru": "S5 — число теоретических тарелок по методу 5σ. N = 25 × (tR / W4,4)², по ширине пика 5σ, измеренной на 4,4% высоты пика.",
-      "tr": "S5 — 5-sigma yöntemiyle teorik tabaka sayısı. N = 25 × (tR / W4,4)², pik yüksekliğinin %4,4'ünde ölçülen 5σ pik genişliği kullanılarak."
+      "tr": "S5 — 5-sigma yöntemiyle teorik plaka sayısı. N = 25 × (tR / W4,4)², pik yüksekliğinin %4,4'ünde ölçülen 5σ pik genişliği kullanılarak."
     },
     {
       "en": "As — Asymmetry factor. b / a, measured at 10% peak height. Ideal range: 0.8 – 1.2.",
-      "ru": "As — фактор асимметрии. b / a, измеряется на 10% высоты пика. Идеальный диапазон: 0,8 – 1,2.",
+      "ru": "As — коэффициент асимметрии. b / a, измеряется на 10% высоты пика. Идеальный диапазон: 0,8 – 1,2.",
       "tr": "As — Asimetri faktörü. b / a, %10 pik yüksekliğinde ölçülür. İdeal aralık: 0,8 – 1,2."
     },
     {

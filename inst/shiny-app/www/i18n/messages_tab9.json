@@ -12,7 +12,7 @@
     },
     {
       "en": "Error generating report: ",
-      "ru": "Ошибка при создании отчета: ",
+      "ru": "Ошибка при создании отчёта: ",
       "tr": "Rapor oluşturma hatası: "
     },
     {
@@ -32,12 +32,12 @@
     },
     {
       "en": "Generating Performance Report",
-      "ru": "Создание отчета о производительности",
+      "ru": "Создание отчёта о производительности",
       "tr": "Performans Raporu Oluşturuluyor"
     },
     {
       "en": "Generating report...",
-      "ru": "Создание отчета...",
+      "ru": "Создание отчёта...",
       "tr": "Rapor oluşturuluyor..."
     },
     {
@@ -67,17 +67,17 @@
     },
     {
       "en": "Report generated successfully in ",
-      "ru": "Отчет успешно создан в ",
+      "ru": "Отчёт успешно создан в ",
       "tr": "Rapor başarıyla oluşturuldu: "
     },
     {
       "en": "Report generation failed: ",
-      "ru": "Создание отчета не удалось: ",
+      "ru": "Создание отчёта не удалось: ",
       "tr": "Rapor oluşturma başarısız: "
     },
     {
       "en": "Report successfully generated at: ",
-      "ru": "Отчет успешно создан по адресу: ",
+      "ru": "Отчёт успешно создан по адресу: ",
       "tr": "Rapor başarıyla oluşturuldu: "
     },
     {

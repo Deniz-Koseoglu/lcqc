@@ -102,7 +102,7 @@
     },
     {
       "en": "No data points lie between RT Lower and RT Upper, so the later tabs are not available. Change or clear RT Lower / RT Upper.",
-      "ru": "Между «Мин. ВУ» и «Макс. ВУ» нет ни одной точки данных, поэтому следующие вкладки недоступны. Измените или очистите «Мин. ВУ» / «Макс. ВУ».",
+      "ru": "Между «Мин. RT» и «Макс. RT» нет ни одной точки данных, поэтому следующие вкладки недоступны. Измените или очистите «Мин. RT» / «Макс. RT».",
       "tr": "RT Alt Sınır ile RT Üst Sınır arasında hiç veri noktası yok, bu nedenle sonraki sekmeler kullanılamıyor. RT Alt Sınır / RT Üst Sınır değerlerini değiştirin veya temizleyin."
     },
     {

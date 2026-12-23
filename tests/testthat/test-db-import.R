@@ -140,6 +140,35 @@ test_that("dry run reports every row; errors are reported and valid rows committ
   expect_identical(lcqc_db_read(db, function(con) .lcqc_db_chain_verify(con))$problem, character())
 })
 
+test_that("serial numbers are unique across the company: a serial of another product is an error, never skipped or filled", {
+  db <- import_db()
+  lcqc_db_product_save(db, list(part_number = "50015-250", line = "C18 classic"))
+  lcqc_db_lot_save(db, list(lot_number = "L-002", line = "C18 classic"))
+  #a legacy column without a lot (fields left empty, so a fill would show)
+  expect_identical(lcqc_db_import(db, data.frame(serial = "C18-0001", product = "50015-150"), "columns",
+                                  dry_run = FALSE)$action, "create")
+  d <- data.frame(serial = c("c18-0001", "C18-0001"), product = c("50015-250", "50015-150"), lot = c("L-002", "L-001"),
+                  packing_station = c("S9", "S2"), stringsAsFactors = FALSE)
+  for (ex in c("skip", "fill_empty")) {
+    r <- lcqc_db_import(db, d[1, ], "columns", existing = ex, dry_run = FALSE)
+    expect_identical(r$action, "error")
+    expect_match(r$problem, "serial already registered for product 50015-150", fixed = TRUE)
+    expect_match(r$problem, "unique across the company", fixed = TRUE)
+  }
+  #nothing of the other product's row reached the column
+  c1 <- lcqc_db_get(db, "column", key = "C18-0001")
+  expect_true(is.na(c1$lot_id))
+  expect_true(is.na(c1$packing_station))
+  expect_identical(lcqc_db_history(db, "column", "C18-0001")$action, "create")
+  #the same product: skipped or filled as before
+  expect_identical(lcqc_db_import(db, d[2, ], "columns")$action, "skip")
+  expect_identical(lcqc_db_import(db, d[2, ], "columns", existing = "fill_empty", dry_run = FALSE)$action, "update")
+  expect_identical(lcqc_db_get(db, "column", key = "C18-0001")$packing_station, "S2")
+  #and lcqc_db_columns_add() refuses it for any product
+  a <- lcqc_db_columns_add(db, "C18-0001", "50015-250", "L-002")
+  expect_identical(a$problem, "exists")
+})
+
 test_that("legacy columns: statuses passed, failed, shipped (with shipment), scrapped; no lot", {
   db <- import_db()
   d <- data.frame(serial = c("C18-0101", "C18-0102", "C18-0103", "C18-0104", "C18-0105", "C18-0106"),

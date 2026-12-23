@@ -38,7 +38,7 @@
     {
       "en": "Define filters to reject peaks based on signal-to-noise ratio, height, width, or area.",
       "ru": "Определите фильтры для отклонения пиков на основе отношения сигнал/шум, высоты, ширины или площади.",
-      "tr": "Sinyal-gürültü oranı, yükseklik, genişlik veya alana göre pikleri reddetmek için filtreler tanımlayın."
+      "tr": "Sinyal/gürültü oranı, yükseklik, genişlik veya alana göre pikleri reddetmek için filtreler tanımlayın."
     },
     {
       "en": "Enable or disable FastChrom baseline correction, which moves the outer boundaries of baseline-resolved peaks inwards where the signal dips below their straight start-end baseline.",

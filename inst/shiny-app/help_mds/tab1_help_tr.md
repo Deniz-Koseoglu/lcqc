@@ -138,9 +138,9 @@ ve siz sınırları değiştirene veya temizleyene kadar sonraki sekmeler kilitl
 otomatik olarak doldurulmuş sınırlar temizlenir.
 
 **Yeni bir kromatogram yeni bir analiz başlatır.** Başka bir dosya yüklemek ya da veri kaynağını, kromatogramı, RT
-sınırlarını veya zaman ve sinyal sütunlarını değiştirmek, sonraki tüm adımların sonuçlarını (temel çizgi düzeltmesinden
+sınırlarını veya zaman ve sinyal sütunlarını değiştirmek, sonraki tüm adımların sonuçlarını (taban çizgisi düzeltmesinden
 performans metriklerine kadar) siler, çünkü bunlar önceki kromatograma aittir; adımların ayarları korunur. Adımlar yeni
-kromatogram için yeniden çalıştırılana kadar 3-9. sekmeler yeniden kilitlenir: 2. sekmede **Temel Çizgiyi Hesapla**
+kromatogram için yeniden çalıştırılana kadar 3-9. sekmeler yeniden kilitlenir: 2. sekmede **Taban Çizgisini Hesapla**
 (veya **Atla**), 3. sekmede **Yumuşatma Uygula** (veya **Atla**), 4. sekmede **Pik Noktası Algılamayı Uygula** ve
 ardından sonraki sekmelerin gerektirdiği adımlar. 8. sekmede hesaplanan kolona özel metrikler ve viskozite kromatograma
 bağlı değildir ve korunur.
