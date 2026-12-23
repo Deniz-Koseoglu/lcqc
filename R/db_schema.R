@@ -766,18 +766,22 @@ BEGIN SELECT RAISE(ABORT, 'lcqc:status_change: status change not allowed'); END;
   group_id     INTEGER REFERENCES replicate_group(group_id),
   eval_no      INTEGER NOT NULL CHECK (eval_no >= 1),   -- 1, 2, ... per analysis or group; the highest is current
   version_id   INTEGER NOT NULL REFERENCES method_version(version_id),
-  cause        TEXT NOT NULL,             -- record | evaluate | amend | resolve | group
+  cause        TEXT NOT NULL,             -- record | evaluate | amend | resolve | group | acknowledge | one_off
+  spec_json    TEXT,                      -- one-off specification (2.3, Q11): the complete set applied, canonical JSON;
+                                          -- NULL: the version's own specifications
   run_values   TEXT,                      -- JSON of the per-run values used, e.g. {"bp": 165, "bp_unit": "bar"}
   ident_choice TEXT,                      -- JSON {method peak uid: peak_no} chosen by hand (cause 'resolve')
   flags        TEXT,                      -- JSON array of flag codes (4.3)
   acks         TEXT,                      -- JSON {flag: reason} acknowledged when saved
-  reason       TEXT,                      -- required for evaluate (when a verdict exists), amend and resolve
+  reason       TEXT,                      -- required for evaluate (when a verdict exists), amend, resolve and one_off
   auto_verdict TEXT NOT NULL,             -- pass | fail | incomplete
   results_sha256 TEXT NOT NULL CHECK (length(results_sha256) = 64),   -- identification + spec rows, canonical (1.5)
   evaluated_at TEXT NOT NULL,
   evaluated_by TEXT NOT NULL,
   lcqc_version TEXT NOT NULL,
   CHECK ((analysis_id IS NULL) <> (group_id IS NULL)),
+  CHECK (spec_json IS NULL OR (json_valid(spec_json) AND json_type(spec_json) = 'array'
+                               AND json_array_length(spec_json) > 0)),
   UNIQUE (analysis_id, eval_no),
   UNIQUE (group_id, eval_no)
 );)---",

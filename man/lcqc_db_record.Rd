@@ -32,7 +32,10 @@ lcqc_db_record(
   run_values = NULL,
   acks = NULL,
   retest_reason = NULL,
-  verdict_reason = NULL
+  verdict_reason = NULL,
+  specs = NULL,
+  spec_reason = NULL,
+  spec_save = c("one_off", "version")
 )
 }
 \arguments{
@@ -55,7 +58,8 @@ column tests decide the status of a column.}
 
 \item{method_version}{The method version used (\code{version_id} or uid), or \code{NULL}.}
 
-\item{instrument}{The instrument (id, uid or name), or \code{NULL}.}
+\item{instrument}{The instrument (id, uid or name), or \code{NULL}: choosing an instrument is optional (Q10;
+\code{\link{lcqc_db_default_instrument}} offers the only one registered), and nothing about it is checked here.}
 
 \item{instrument_source}{How it was chosen: \code{"metadata"}, \code{"remembered"} or \code{"chosen"}.}
 
@@ -107,13 +111,33 @@ always the method's: a \code{bp_unit} given here is refused.}
 \code{lcqc_db_codes()$retest_reason} (\code{"instrument_fault"}, \code{"equilibration"},
 \code{"injection_error"}, \code{"oos_investigation"}, \code{"other"}).}
 
-\item{verdict_reason}{The reason for a verdict against the automatic verdict (an override); required then.}
+\item{verdict_reason}{The reason for a \code{"fail"} against the automatic verdict (an override); required then.
+A \code{"pass"} against it is refused (Q11): the specification is changed instead
+(\code{\link{lcqc_db_spec_one_off}}, or \code{specs} here).}
+
+\item{specs}{The specification set changed in the Save dialog (Q11, design/phase3_certificates_spec.md 6.5), as
+for \code{\link{lcqc_db_spec_one_off}} (columns left out keep the version's values), applied in the same
+transaction; \code{NULL}: the version's own. Needs \code{method_version} (\code{"no_version"}) and is refused for
+a member of a replicate group (\code{"grouped"}).}
+
+\item{spec_reason}{With \code{specs}, required: the reason (a one-off specification) or the change note (a new
+specification).}
+
+\item{spec_save}{With \code{specs}: \code{"one_off"} (default) evaluates this analysis against the set, the method
+version unchanged (its evaluation stores the set, \code{spec_source = "one_off"}); \code{"version"} first saves
+the set as a new method version, approved at once by the operator's login, as
+\code{\link{lcqc_db_spec_save_version}} does (refused for a version that is not the method's approved one,
+\code{"version_not_current"}, or while a draft of the method is open, \code{"draft_exists"}), and the analysis is
+linked to it and evaluated against it.}
 }
 \value{
 A \code{list} with \code{analysis_id}, \code{uid}, \code{sha256} (of the file), \code{column_status} (the
 column's status afterwards, or \code{NA}), \code{attention} (\code{TRUE} when the column's release basis
 changed), and (LCQC 1.4.0) \code{eval_id}, \code{auto_verdict}, \code{verdict}, \code{verdict_source} and
-\code{flags} (\code{NA} / empty without an evaluation).
+\code{flags} (\code{NA} / empty without an evaluation), and \code{group_invalidated} (the replicate group
+invalidated because this analysis re-processes one of its members, or \code{NA}), \code{spec_source}
+(\code{"version"}, \code{"one_off"}, or \code{NA} without an evaluation), \code{version_id} (the method version
+linked) and \code{version_no} (of the version saved with \code{spec_save = "version"}, else \code{NA}).
 }
 \description{
 Records a complete analysis (\code{.lcqc} file): archives the file and its trace, and stores in one
@@ -141,8 +165,10 @@ hash-chained history, and the record hash (\code{record_sha256}, record manifest
 \code{run_values} and the method's \code{bp_unit}) and the evaluation stored in the same transaction (cause
 \code{"record"}), with its flags (\code{ident_mismatch} when the run's identification in the results bundle
 differs) and \code{acks}. The verdict is then the automatic one: \code{verdict = NA} takes it (pass or fail; an
-\code{"incomplete"} evaluation leaves the verdict undecided), the same verdict is \code{"auto"}, another one is an
-override and needs \code{verdict_reason} (\code{lcqc_db_reason_needed}, code \code{"verdict_override"}). Without
+\code{"incomplete"} evaluation leaves the verdict undecided), the same verdict is \code{"auto"}, a \code{"fail"}
+against it is an override and needs \code{verdict_reason} (\code{lcqc_db_reason_needed}, code
+\code{"verdict_override"}), and a \code{"pass"} against it is refused (\code{lcqc_db_rule}, code
+\code{"override_pass"}: change the specification, \code{\link{lcqc_db_spec_one_off}}). Without
 specifications a verdict given is \code{"manual"}. A member of a replicate group carries the group's verdict
 (\code{"group"}; a verdict given is refused). The method match is \code{\link{lcqc_method_match}} (without the
 peak-number fields when the version has named peaks). A retest needs \code{retest_reason}

@@ -23,7 +23,8 @@ lcqc_db_analyses(
   current_only = TRUE,
   unlinked = FALSE,
   key_metrics = NULL,
-  limit = 5000L
+  limit = 5000L,
+  spec_source = NULL
 )
 }
 \arguments{
@@ -67,10 +68,15 @@ re-processing, not repeated by a current retest).}
 (\code{\link{lcqc_db_peak_select}}), e.g. \code{list(list(metric = "N_USP", peak = list(by = "min")))}.}
 
 \item{limit}{The largest number of rows (default 5,000).}
+
+\item{spec_source}{\code{NULL} (all), or \code{"one_off"} and/or \code{"version"}: only analyses whose current
+evaluation applied a one-off specification (\code{\link{lcqc_db_spec_one_off}}) or the version's own
+specifications. Another value is an error.}
 }
 \value{
 A \code{data.frame}, newest first (by the time saved), with \code{analysis_id}, \code{a_number}
 (\code{"A-000124"}), the analysis fields, the column, product and lot, method version, instrument, test mix,
+\code{spec_source} (\code{"one_off"}: the One-off spec mark; \code{"version"}; \code{NA} without an evaluation),
 \code{is_current} and \code{retested}. Each key metric adds a column named \code{"<metric> [<selector>]"} with the
 value and a column with the suffix \code{" flag"}: \code{NA} when one peak matched, else \code{"no peak"} or
 \code{"<n> peaks"} (the value is then \code{NA}, never taken from the wrong peak).

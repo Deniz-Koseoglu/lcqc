@@ -206,7 +206,7 @@ lcqc_db_check <- function(db, scope = c("quick", "full", "deep"), progress = NUL
   kind <- match.arg(kind)
   key <- if (kind == "group") "group_id" else "analysis_id"
   tab <- if (kind == "group") "replicate_spec_result" else "analysis_spec_result"
-  ev <- DBI::dbGetQuery(con, sprintf("SELECT eval_id, results_sha256 FROM evaluation WHERE %s IS NOT NULL
+  ev <- DBI::dbGetQuery(con, sprintf("SELECT eval_id, results_sha256, spec_json FROM evaluation WHERE %s IS NOT NULL
                                        ORDER BY eval_id", key))
   if (!nrow(ev)) return(numeric())
   id <- if (kind == "group") NULL else
@@ -221,7 +221,11 @@ lcqc_db_check <- function(db, scope = c("quick", "full", "deep"), progress = NUL
                                        WHERE e.%s IS NOT NULL", tab, key))
   ids <- if (is.null(id)) list() else split(id, id$eval_id)
   sps <- split(sp, sp$eval_id)
-  h <- vapply(as.character(ev$eval_id), function(e) .lcqc_eval_results_sha256(ids[[e]], sps[[e]]), character(1))
+  #a one-off evaluation also hashes the specification set it applied (Q11)
+  h <- vapply(seq_len(nrow(ev)), function(i) {
+    e <- as.character(ev$eval_id[i])
+    .lcqc_eval_results_sha256(ids[[e]], sps[[e]], ev$spec_json[i])
+  }, character(1))
   ev$eval_id[is.na(ev$results_sha256) | h != ev$results_sha256]
 }
 

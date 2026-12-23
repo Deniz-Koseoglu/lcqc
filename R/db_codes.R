@@ -18,7 +18,7 @@
 #' \code{event_action} and \code{transition_mode}; from LCQC 1.4.0 (Phase 3: test methods, identification,
 #' specifications, batches and certificates) also \code{peak_role}, \code{ident_by}, \code{ident_pick},
 #' \code{ident_flag}, \code{spec_scope}, \code{limit_rule}, \code{spec_severity}, \code{spec_problem},
-#' \code{auto_verdict}, \code{verdict_source}, \code{eval_cause}, \code{retest_reason},
+#' \code{auto_verdict}, \code{verdict_source}, \code{eval_cause}, \code{spec_source}, \code{retest_reason},
 #' \code{plates_per}, \code{replicate_stat}, \code{asym_metric}, \code{plate_metric}, \code{res_metric},
 #' \code{batch_status}, \code{batch_item_state}, \code{batch_item_role}, \code{batch_item_source},
 #' \code{template_kind}, \code{template_version_status}, \code{request_status}, \code{lot_basis}, \code{cert_lang},
@@ -64,7 +64,7 @@ lcqc_db_codes <- function() {
                      "unship", "repack", "attention", "attention_resolved", "import", "migrate", "backup", "check",
                      "move", "restore", "recovered", "went_back", "archive_issue", "evaluate", "amend", "resolve",
                      "group", "batch_save", "reserve", "lapse", "request", "approve", "reject", "withdraw", "issue",
-                     "render", "supersede", "void", "acknowledge"),
+                     "render", "supersede", "void", "acknowledge", "one_off"),
     transition_mode = c("manual", "auto", "ship", "import", "repack", "certificate"),
     #Phase 3 (schema 2; design/phase3_certificates_spec.md, 1.4)
     peak_role = c("void", "reference", "analyte"),
@@ -79,7 +79,11 @@ lcqc_db_codes <- function() {
     verdict_source = c("auto", "manual", "override", "group"),
     #acknowledge: flags acknowledged outside a batch or a request (lcqc_db_acknowledge(), a copy of the current
     #evaluation with the acknowledgements added; evaluations are never changed)
-    eval_cause = c("record", "evaluate", "amend", "resolve", "group", "acknowledge"),
+    #one_off: evaluated against a one-off specification (lcqc_db_spec_one_off(), Q11): the set applied is stored with
+    #the evaluation (spec_json); the method version is unchanged
+    eval_cause = c("record", "evaluate", "amend", "resolve", "group", "acknowledge", "one_off"),
+    #where the specifications of an evaluation came from: the method version's own, or a one-off set (Q11)
+    spec_source = c("version", "one_off"),
     retest_reason = c("instrument_fault", "equilibration", "injection_error", "oos_investigation", "other"),
     plates_per = c("column", "m", "both"),
     replicate_stat = c("mean", "each"),
@@ -444,7 +448,11 @@ lcqc_record_manifest <- function(con, analysis_id) {
 #[uid], peak_no, n_candidates, flag), as lcqc_identify_peaks() returns or analysis_ident holds; specs:
 #data.frame(spec_id, [spec_uid], value, value_printed, limit_lower, limit_upper, pass, problem, detail), as
 #lcqc_spec_eval() returns or analysis_spec_result / replicate_spec_result hold. Either may be NULL or empty.
-.lcqc_eval_results_sha256 <- function(ident, specs) {
+#applied: the one-off specification set of the evaluation (evaluation.spec_json, Q11), or NULL / NA for the
+#version's own specifications; when given, its text is hashed after the rows, so that the record and group hashes
+#(which cover results_sha256) also cover the limits, decimals and inclusive flags that were applied. Without it the
+#hash is the one of WP1 (no evaluation written before changes its hash).
+.lcqc_eval_results_sha256 <- function(ident, specs, applied = NULL) {
   col <- function(d, k) if (k %in% names(d)) d[[k]] else rep(NA, nrow(d))
   num <- function(x) { x <- suppressWarnings(as.numeric(x)); x[!is.finite(x)] <- NA_real_; x }
   txt <- function(x) { x <- as.character(x); x[!is.na(x) & !nzchar(x)] <- NA_character_; x }
@@ -465,6 +473,10 @@ lcqc_record_manifest <- function(con, analysis_id) {
     hi <- num(col(specs, "limit_upper")); ps <- num(col(specs, "pass")); pr <- txt(col(specs, "problem"))
     de <- txt(col(specs, "detail"))
     for (i in seq_len(nrow(specs))) f <- c(f, list(key[i], v[i], vp[i], lo[i], hi[i], ps[i], pr[i], de[i]))
+  }
+  #any stored text, '' included (evaluation.spec_json NULL is the version's own set; review of the WP1 follow-up)
+  if (!is.null(applied) && length(applied) && !is.na(applied[1])) {
+    f <- c(f, list("applied", enc2utf8(as.character(applied[1]))))
   }
   lcqc_sha256(text = do.call(.lcqc_hash_fields, f))
 }

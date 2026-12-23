@@ -62,12 +62,26 @@ returned column, the column is flagged for attention (see \code{.lcqc_db_column_
 From LCQC 1.4.0 (design/phase3_certificates_spec.md 1.3, 2.4): \code{lcqc_db_set_verdict()} records where the
 verdict comes from (\code{verdict_source}): \code{"auto"} when it is the automatic verdict of the current
 evaluation, \code{"override"} when it is set against it (a reason is then always needed, code
-\code{"verdict_override"}), \code{"manual"} for an analysis without an evaluation. The verdict of a member of a
+\code{"verdict_override"}), \code{"manual"} for an analysis without an evaluation (a manual \code{"pass"} follows
+the automatic verdict of a later evaluation that does not confirm it, \code{\link{lcqc_db_evaluate}}). Only a
+\code{"fail"} can be set
+against the automatic verdict: a \code{"pass"} against a fail or an incomplete evaluation is refused
+(\code{lcqc_db_rule}, code \code{"override_pass"}; Q11: the specification is changed instead,
+\code{\link{lcqc_db_spec_one_off}}). The verdict of a member of a
 valid replicate group is changed only through the group (\code{\link{lcqc_db_group_set_verdict}}; refused with
 code \code{"grouped"}). Invalidating a member of a valid replicate group invalidates the group in the same
 transaction (reason "member A-000412 invalidated: ..."); the other members go back to their own automatic
 verdicts and the column's status is recomputed. A member of a valid replicate group cannot be linked to another
-column (or unlinked) while the group is valid (code \code{"grouped"}).
+column (or unlinked) while the group is valid (code \code{"grouped"}). A relation that makes an analysis the
+re-processing of a member of a valid replicate group (here or in \code{\link{lcqc_db_record}}) supersedes that
+member, so the group is invalidated in the same transaction (reason "member A-000412 superseded by re-processing
+A-000415: ..."), as for an invalidated member; \code{lcqc_db_set_relation()} then returns
+\code{group_invalidated}. The other way round, an analysis whose re-processing is unlinked from it, pointed to
+another analysis or invalidated is current again: a valid replicate group of its column and method version that
+does not hold it no longer holds every current injection (no selection of injections), so it is invalidated in the
+same transaction (reason "A-000412 current again (re-processing A-000415 unlinked): ...");
+\code{lcqc_db_set_relation()} and \code{lcqc_db_invalidate()} return those groups as
+\code{groups_invalidated_current} (\code{integer(0)}: none).
 }
 \seealso{
 \code{\link{lcqc_db_record}}

@@ -24,14 +24,17 @@ evaluation.}
 \code{lcqc_db_evaluations()}: a \code{data.frame}, one row per evaluation with \code{eval_id}, \code{uid},
 \code{analysis_id}, \code{group_id}, \code{eval_no}, \code{cause}, \code{reason}, \code{version_id},
 \code{method_name}, \code{version_no}, \code{auto_verdict}, \code{flags}, \code{acks}, \code{run_values},
-\code{ident_choice} (the stored JSON texts), \code{results_sha256}, \code{evaluated_at}, \code{evaluated_by},
-\code{lcqc_version} and \code{current}. \code{lcqc_db_spec_results()}: a \code{data.frame}, one row per analysis,
-evaluation and specification: \code{analysis_id}, \code{a_number}, \code{eval_id}, \code{eval_no}, \code{cause},
+\code{ident_choice}, \code{spec_json} (the stored JSON texts; \code{spec_json} is the specification set of a
+one-off specification, else \code{NA}), \code{results_sha256}, \code{evaluated_at}, \code{evaluated_by},
+\code{lcqc_version}, \code{current} and \code{spec_source} (\code{"version"} or \code{"one_off"}).
+\code{lcqc_db_spec_results()}: a \code{data.frame}, one row per analysis, evaluation and specification: \code{analysis_id}, \code{a_number}, \code{eval_id}, \code{eval_no}, \code{cause},
 \code{auto_verdict}, \code{current}, \code{spec_id}, \code{spec_uid}, \code{seq}, \code{metric}, \code{scope},
 \code{peak}, \code{peak_lineage}, \code{peak2}, \code{peak2_lineage}, \code{lower}, \code{upper},
 \code{lower_incl}, \code{upper_incl}, \code{decimals}, \code{limit_rule}, \code{unit}, \code{severity},
-\code{value}, \code{value_printed}, \code{limit_lower}, \code{limit_upper}, \code{pass}, \code{problem} and
-\code{detail}.
+\code{value}, \code{value_printed}, \code{limit_lower}, \code{limit_upper}, \code{pass}, \code{problem},
+\code{detail} and \code{spec_source}. For an evaluation against a one-off specification (\code{spec_source =
+"one_off"}, \code{\link{lcqc_db_spec_one_off}}) the limits, inclusive flags, decimals, rule, unit and severity
+are those of the set applied; a specification the set removed has no row.
 }
 \description{
 \code{lcqc_db_evaluations()} lists every evaluation of an analysis or a replicate group, the newest

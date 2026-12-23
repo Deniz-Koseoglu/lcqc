@@ -15,7 +15,7 @@ A named \code{list} of \code{character} vectors: \code{column_status}, \code{lot
 \code{event_action} and \code{transition_mode}; from LCQC 1.4.0 (Phase 3: test methods, identification,
 specifications, batches and certificates) also \code{peak_role}, \code{ident_by}, \code{ident_pick},
 \code{ident_flag}, \code{spec_scope}, \code{limit_rule}, \code{spec_severity}, \code{spec_problem},
-\code{auto_verdict}, \code{verdict_source}, \code{eval_cause}, \code{retest_reason},
+\code{auto_verdict}, \code{verdict_source}, \code{eval_cause}, \code{spec_source}, \code{retest_reason},
 \code{plates_per}, \code{replicate_stat}, \code{asym_metric}, \code{plate_metric}, \code{res_metric},
 \code{batch_status}, \code{batch_item_state}, \code{batch_item_role}, \code{batch_item_source},
 \code{template_kind}, \code{template_version_status}, \code{request_status}, \code{lot_basis}, \code{cert_lang},

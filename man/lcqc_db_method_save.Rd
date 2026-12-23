@@ -79,8 +79,8 @@ version. \code{NULL}: derived from the definition when it runs (see \code{\link{
 \item{reason}{The reason; required to retire a version.}
 
 \item{confirm}{For approval: the codes of the approval checks the user confirmed (\code{"window_overlap"},
-\code{"pick_not_flag"}, \code{"target_mode"}, \code{"rsd_height"}), or \code{TRUE} for all of them. They are
-recorded in the event.}
+\code{"pick_not_flag"}, \code{"target_mode"}, \code{"rsd_height"}, \code{"draft_older"}), or \code{TRUE} for all
+of them. They are recorded in the event.}
 
 \item{product}{A product: its id or part number.}
 }
@@ -105,7 +105,10 @@ The named peaks, specifications and certificate choices are edited with
 \code{\link{lcqc_db_method_definition_save}} while the version is a draft.
 
 Approving a version retires the approved version before it in the same transaction (one approved version per
-method). An approved or retired version cannot be changed (the database refuses it). Retiring needs a reason.
+method). A draft numbered below the approved version (made before it, e.g. before a specification was saved from a
+test with \code{\link{lcqc_db_spec_save_version}}) would drop the newer version's changes: it is refused
+(\code{lcqc_db_rule}, code \code{"draft_older"}) unless \code{confirm} includes \code{"draft_older"}.
+An approved or retired version cannot be changed (the database refuses it). Retiring needs a reason.
 Every change is recorded as an event.
 
 A version with named peaks or specifications (LCQC 1.4.0) is approved only when its definition is complete

@@ -153,8 +153,71 @@ test_that("invalidating a member invalidates the group; the others go back to th
   expect_identical(gi$column_status, "in_test")
   expect_db_error(lcqc_db_group_invalidate(db, g2$group_id, reason = "again"), "lcqc_db_rule", "invalidated")
   expect_db_error(lcqc_db_group_set_verdict(db, g2$group_id, "pass", reason = "x"), "lcqc_db_rule", "invalidated")
-  expect_identical(lcqc_db_set_verdict(db, x$a[3], "pass", reason = "decided alone")$column_status, "passed")
+  #its own evaluation is incomplete (a %RSD needs replicates): a pass by hand is refused (Q11), a rejection is not
+  expect_db_error(lcqc_db_set_verdict(db, x$a[3], "pass", reason = "decided alone"), "lcqc_db_rule", "override_pass")
+  expect_identical(lcqc_db_set_verdict(db, x$a[3], "fail", reason = "decided alone")$column_status, "failed")
   expect_hashes_ok(db)
+})
+
+#WP1 follow-up (open doubt of the WP1 review): superseding a member by a re-processing invalidates its group in the
+#same transaction, as invalidating it does (1.3).
+
+test_that("a re-processing of a member, recorded or set as a relation, invalidates the group with a reason", {
+  skip_if_no_replicates()
+  db <- local_test_db()
+  x <- group_fixture(db)
+  g <- lcqc_db_group_save(db, x$a)
+  expect_identical(db_status(db, "C18-0001")$status, "passed")
+  #recorded as the re-processing of member 1
+  rp <- rec_testmix(db, "C18-0001", method_version = x$version, injected_at = inj(1), saved_at = t0 + 5000,
+                    run_values = list(bp = 150), reprocess_of = x$a[1])
+  expect_equal(rp$group_invalidated, g$group_id)
+  gr <- grow(db, g$group_id)
+  expect_false(is.na(gr$invalidated_at))
+  expect_match(gr$invalid_reason, sprintf("member A-%06d superseded by re-processing A-%06d", x$a[1], rp$analysis_id),
+               fixed = TRUE)
+  for (id in x$a[2:3]) {
+    expect_identical(arow(db, id)$verdict_source, "auto")
+    expect_true(is.na(arow(db, id)$verdict))                         #their own evaluations are incomplete
+  }
+  ev <- q(db, "SELECT detail FROM event WHERE analysis_id = ? AND action = 'create'", rp$analysis_id)
+  expect_equal(jsonlite::fromJSON(ev$detail)$group_invalidated, g$group_id)
+  expect_hashes_ok(db)
+  #a new group of the current injections, then a relation set afterwards: the same rule
+  g2 <- lcqc_db_group_save(db, c(rp$analysis_id, x$a[2:3]))
+  other <- rec_testmix(db, "C18-0001", saved_at = t0 + 6000)
+  expect_true(is.na(lcqc_db_set_relation(db, other$analysis_id, retest_of = x$a[2], reason = "a retest")$group_invalidated))
+  expect_true(is.na(grow(db, g2$group_id)$invalidated_at))            #a retest supersedes nothing
+  sr <- lcqc_db_set_relation(db, other$analysis_id, reprocess_of = x$a[3], reason = "integrated again")
+  expect_equal(sr$group_invalidated, g2$group_id)
+  expect_match(grow(db, g2$group_id)$invalid_reason,
+               sprintf("member A-%06d superseded by re-processing A-%06d: integrated again", x$a[3], other$analysis_id),
+               fixed = TRUE)
+  expect_identical(q(db, "SELECT reason FROM event WHERE entity = 'replicate_group' AND entity_id = ?
+                          AND action = 'invalidate'", g2$group_id)$reason,
+                   sprintf("member A-%06d superseded by re-processing A-%06d: integrated again", x$a[3],
+                           other$analysis_id))
+  expect_hashes_ok(db)
+})
+
+test_that("a re-processing of a member cannot join the member's own group", {
+  skip_if_no_replicates()
+  db <- local_test_db()
+  x <- group_fixture(db)
+  uid <- lcqc_db_new_uid(db)
+  #a group (as a batch writes it) that lists a member to come and an existing analysis
+  gid <- lcqc_db_write(db, function(con, ctx) {
+    u1 <- DBI::dbGetQuery(con, "SELECT uid FROM analysis WHERE analysis_id = ?", params = list(x$a[1]))$uid
+    g <- .lcqc_db_insert(con, "replicate_group", list(column_id = x$r$columns[["C18-0001"]], method_version_id = x$version,
+                                                      n = 2L, members = jsonlite::toJSON(c(u1, uid)), stats_json = "{}",
+                                                      verdict_source = "auto", record_sha256 = strrep("0", 64),
+                                                      created_at = ctx$at, created_by = ctx$login))
+    DBI::dbExecute(con, "UPDATE analysis SET group_id = ? WHERE analysis_id = ?", params = list(g, x$a[1]))
+    g
+  })
+  expect_db_error(rec_testmix(db, "C18-0001", method_version = x$version, group = gid, uid = uid,
+                              run_values = list(bp = 150), reprocess_of = x$a[1]), "lcqc_db_rule", "grouped")
+  expect_true(is.na(grow(db, gid)$invalidated_at))
 })
 
 test_that("a batch writes its members with their uids first: lcqc_db_record() joins a group that lists it", {

@@ -50,11 +50,17 @@ The identification and the specification results are computed by \code{\link{lcq
 results digest of the analysis do not change (the names of the method's peaks are read through
 \code{v_analysis_peak_named}). The evaluation keeps the run values, the choices and the acknowledgements of flags
 that are still raised, and stores the SHA-256 of its rows; the analysis moves to record manifest version 2.
+\code{lcqc_db_evaluate()} is always against the version's own specifications (it ends a one-off specification,
+\code{\link{lcqc_db_spec_one_off}}); an amended run value or a resolved identification under the same version keeps
+the one-off specification of the current evaluation.
 
 The verdict: when it came from the automatic verdict (or there was none), it follows the new automatic verdict
 (\code{"incomplete"} leaves it undecided) and a \code{verdict} event is written; an overridden verdict stays (the
 new automatic verdict is shown next to it); a verdict set by hand before LCQC 1.4.0 stays, marked \code{"auto"}
-when it agrees and \code{"override"} when it does not. The column's status is recomputed.
+when it agrees and \code{"override"} when it does not. A verdict set by hand on an analysis without an evaluation
+(\code{"manual"}) stays the same way, except a \code{"pass"} the new evaluation does not confirm: a pass is never
+set by hand against the automatic verdict (Q11), so it follows the automatic verdict (\code{"fail"}, or undecided
+for \code{"incomplete"}) with a \code{verdict} event. The column's status is recomputed.
 
 Refused: an invalidated analysis; a draft method version (it can still change) or one without specifications
 (\code{lcqc_db_rule}, codes \code{"version_draft"}, \code{"no_specs"}); an analysis without a version link and no

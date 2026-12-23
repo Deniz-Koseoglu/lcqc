@@ -10,7 +10,8 @@ lcqc_db_record_check(
   column = NULL,
   summary = NULL,
   new_column = NULL,
-  run_values = NULL
+  run_values = NULL,
+  specs = NULL
 )
 }
 \arguments{
@@ -27,6 +28,9 @@ as for \code{\link{lcqc_db_record}}), to check its serial against the product li
 
 \item{run_values}{The per-run values for the evaluation preview (\code{list(bp = )}), as for
 \code{\link{lcqc_db_record}}.}
+
+\item{specs}{A specification set changed in the dialog (as \code{specs} of \code{\link{lcqc_db_record}}): the
+evaluation preview is against it, with the same checks and defaults; \code{NULL}: the version's own.}
 }
 \value{
 A \code{list} with
@@ -50,8 +54,11 @@ without the peak-number fields when the version has named peaks), \code{FALSE}, 
 against its product line's pattern (\code{ok = FALSE} with policy \code{"refuse"}: refused; \code{"warn"}: the
 user must confirm, see \code{new_column} of \code{\link{lcqc_db_record}}); else \code{NULL};}
 \item{evaluation}{when the method version has specifications: what the record step would store,
-\code{list(version_id, ident, results, flags, auto_verdict, run_values)} (see \code{\link{lcqc_spec_eval}});
-else \code{NULL}.}
+\code{list(version_id, ident, results, flags, auto_verdict, run_values, spec_source, applied, changes)} (see
+\code{\link{lcqc_spec_eval}}; with \code{specs}, against the set changed in the dialog: \code{applied} its rows
+with the defaults filled in, \code{changes} as in the event); else \code{NULL};}
+\item{instrument_default}{the only active instrument (\code{instrument_id}, \code{uid}, \code{name}), offered
+by default, or \code{NULL} (none or several; choosing an instrument is optional, Q10).}
 }
 }
 \description{

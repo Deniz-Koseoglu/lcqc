@@ -1139,7 +1139,12 @@ lcqc_db_repack <- function(db, serial, reason, lot = NULL, packed_on = Sys.Date(
 #' @details Column filters: \code{product} and \code{lot} (ids or numbers; a lot includes its child lots),
 #' \code{status} (one or more), \code{attention} (\code{TRUE}), \code{packed_from} and \code{packed_to} (dates),
 #' \code{station}, \code{hardware_lot}, \code{order_ref} (any shipment, not only the open one),
-#' \code{pattern_mismatch} (\code{TRUE}) and \code{serial} (one or more serial numbers). For the other entities, a
+#' \code{pattern_mismatch} (\code{TRUE}), \code{serial} (one or more serial numbers) and \code{spec_source}
+#' (\code{"one_off"} and/or \code{"version"}: the column's deciding analysis was evaluated against a one-off
+#' specification or the version's own, \code{\link{lcqc_db_spec_one_off}}; another value is an error). The column
+#' list has \code{spec_source}
+#' of the deciding analysis (\code{"one_off"}: the One-off spec mark; \code{NA} without an evaluation), and so do the
+#' \code{analyses} of \code{lcqc_db_column()}. For the other entities, a
 #' filter named like a column of the table (for example \code{status}, \code{line_id}, \code{method_id}) selects rows
 #' with that value (several values allowed).
 #'
@@ -1172,12 +1177,15 @@ lcqc_db_list <- function(db, entity, filters = list(), include_inactive = FALSE,
       params <<- c(params, p)
     }
     if (def$entity == "column") {
-      base <- "SELECT c.*, p.part_number, p.name AS product_name, l.lot_number, v.analysis_id AS deciding_analysis_id,
-                      a.verdict AS latest_verdict, a.saved_at AS tested_at, v.n_analyses, v.n_retests
+      #spec_source of the deciding analysis (Phase 3, Q11): the One-off spec mark of a column (schema 2 only)
+      v2 <- isTRUE(.lcqc_con_schema(con) >= 2L)
+      base <- paste0("SELECT c.*, p.part_number, p.name AS product_name, l.lot_number, v.analysis_id AS deciding_analysis_id,
+                      a.verdict AS latest_verdict, a.saved_at AS tested_at, v.n_analyses, v.n_retests,
+                      ", if (v2) .lcqc_sql_spec_source("a") else "NULL", " AS spec_source
                  FROM lc_column c JOIN product p ON p.product_id = c.product_id
                  LEFT JOIN lot l ON l.lot_id = c.lot_id
                  LEFT JOIN v_column_latest v ON v.column_id = c.column_id
-                 LEFT JOIN analysis a ON a.analysis_id = v.analysis_id"
+                 LEFT JOIN analysis a ON a.analysis_id = v.analysis_id")
       f <- filters
       if (!is.null(f$product)) {
         ids <- vapply(as.list(f$product), function(x) as.numeric(.lcqc_db_find_id(con, "product", x)), numeric(1))
@@ -1199,6 +1207,10 @@ lcqc_db_list <- function(db, entity, filters = list(), include_inactive = FALSE,
             list(lcqc_key(f$order_ref)[1]))
       }
       if (isTRUE(f$pattern_mismatch)) add("c.pattern_ok = 0")
+      if (!is.null(f$spec_source)) {
+        ss <- .lcqc_spec_source_in(f$spec_source)
+        if (!length(ss) || !v2) add("0") else add(paste(.lcqc_sql_spec_source("a"), "IN", .lcqc_in(length(ss))), as.list(ss))
+      }
       if (!is.null(f$serial)) {
         #(one or more serial numbers or column ids; the app checks a list of typed or scanned serials in one read)
         sk <- unique(lcqc_key(as.character(unlist(f$serial))))
@@ -1272,12 +1284,13 @@ lcqc_db_column <- function(db, serial) {
                            params = list(.lcqc_param(col$lot_id)))
     shipments <- DBI::dbGetQuery(con, "SELECT * FROM shipment WHERE column_id = ? ORDER BY shipped_on, shipment_id",
                                  params = list(id))
-    analyses <- DBI::dbGetQuery(con, "
+    analyses <- DBI::dbGetQuery(con, paste0("
       SELECT a.analysis_id, a.uid, a.saved_at, a.injected_at, a.purpose, a.verdict, a.verdict_by, a.verdict_at,
              a.method_version_id, m.name AS method_name, mv.version_no, a.method_match, i.name AS instrument_name,
              a.instrument_source, t.name AS test_mix_name, t.lot_number AS test_mix_lot, a.analyst, a.retest_of,
              a.reprocess_of, a.invalidated_at, a.invalid_reason, a.origin, a.results_status, a.file_sha256,
              a.record_sha256, a.lcqc_version, a.row_version,
+             ", if (isTRUE(.lcqc_con_schema(con) >= 2L)) .lcqc_sql_spec_source("a") else "NULL", " AS spec_source,
              (a.analysis_id IN (SELECT analysis_id FROM v_analysis_current)) AS current,
              (a.analysis_id = (SELECT analysis_id FROM v_column_latest WHERE column_id = a.column_id)) AS deciding
         FROM analysis a
@@ -1285,7 +1298,7 @@ lcqc_db_column <- function(db, serial) {
         LEFT JOIN test_method m ON m.method_id = mv.method_id
         LEFT JOIN instrument i ON i.instrument_id = a.instrument_id
         LEFT JOIN test_mix t ON t.test_mix_id = a.test_mix_id
-       WHERE a.column_id = ? ORDER BY a.saved_at, a.analysis_id", params = list(id))
+       WHERE a.column_id = ? ORDER BY a.saved_at, a.analysis_id"), params = list(id))
     analyses$current <- as.logical(analyses$current)
     analyses$deciding <- !is.na(analyses$deciding) & as.logical(analyses$deciding)
     documents <- DBI::dbGetQuery(con, "
@@ -1501,4 +1514,65 @@ lcqc_db_find_instrument <- function(db, texts) {
     }
   }
   empty
+}
+
+#' @title The instrument offered by default
+#'
+#' @description Choosing an instrument is optional (design/phase3_certificates_spec.md Q10, decided 2026-12-23): a lab
+#' with one instrument registers it once and it is preselected in the Save dialog and the batch wizard; with none,
+#' nothing is asked.
+#'
+#' @param db An open database (\code{\link{lcqc_db_open}}).
+#'
+#' @return A one-row \code{data.frame} (\code{instrument_id}, \code{uid}, \code{name}) of the only active instrument,
+#' or \code{NULL} when none or several are registered (the user chooses, or leaves it empty).
+#'
+#' @details Nothing about the instrument is required: \code{\link{lcqc_db_record}} accepts \code{instrument = NULL};
+#' its qualification (\code{qualified_until}, \code{qualification_ref}) is optional and checked only when the setting
+#' \code{meta.require_qualification} is \code{1} (off by default) and an instrument was chosen; the batch flag
+#' \code{instrument_mismatch} is raised only when an instrument is chosen and has a match text.
+#'
+#' @seealso \code{\link{lcqc_db_find_instrument}}
+#' @export
+lcqc_db_default_instrument <- function(db) {
+  .lcqc_need_db()
+  lcqc_db_read(db, .lcqc_default_instrument_con)
+}
+
+#The instrument offered by default inside a transaction (lcqc_db_default_instrument(), lcqc_db_record_check()): the
+#only active instrument (instrument_id, uid, name), or NULL.
+.lcqc_default_instrument_con <- function(con) {
+  ins <- DBI::dbGetQuery(con, "SELECT instrument_id, uid, name FROM instrument WHERE status = 'active' ORDER BY name")
+  if (nrow(ins) == 1L) ins else NULL
+}
+
+#The batch flag instrument_mismatch (4.1, Q10) inside a transaction: TRUE only when an instrument is chosen, it has a
+#match text, and the file names an instrument (instrument_name) that none of the match lines finds (case ignored,
+#substring, as lcqc_db_find_instrument()). No instrument chosen, no match text, or a file without an instrument name:
+#FALSE.
+.lcqc_instrument_mismatch <- function(con, instrument_id, instrument_name) {
+  if (is.null(instrument_id) || !length(instrument_id) || is.na(instrument_id[1])) return(FALSE)
+  if (.lcqc_blank(instrument_name)) return(FALSE)
+  m <- DBI::dbGetQuery(con, "SELECT match_text FROM instrument WHERE instrument_id = ?",
+                       params = list(.lcqc_id(instrument_id)))$match_text
+  if (!length(m) || .lcqc_blank(m)) return(FALSE)
+  lines <- trimws(strsplit(m, "\n", fixed = TRUE)[[1]])
+  lines <- stringi::stri_trans_tolower(lines[nzchar(lines)], locale = "en")
+  if (!length(lines)) return(FALSE)
+  x <- stringi::stri_trans_tolower(enc2utf8(as.character(instrument_name[1])), locale = "en")
+  !any(stringi::stri_detect_fixed(x, lines))
+}
+
+#The instrument part of certificate rule 6 (5.5, Q10) inside a transaction: qualification is optional and off; it is
+#checked only when meta.require_qualification is '1' and an instrument is chosen. on: the injection date (a Date or
+#text 'YYYY-MM-DD'). Returns NULL (nothing to object), or list(code = "instrument_unqualified" (no qualified_until) |
+#"instrument_qualification_expired", qualified_until).
+.lcqc_instrument_qualification <- function(con, instrument_id, on = Sys.Date()) {
+  if (is.null(instrument_id) || !length(instrument_id) || is.na(instrument_id[1])) return(NULL)
+  if (!identical(trimws(.lcqc_db_meta_get(con, "require_qualification")), "1")) return(NULL)
+  q <- DBI::dbGetQuery(con, "SELECT qualified_until FROM instrument WHERE instrument_id = ?",
+                       params = list(.lcqc_id(instrument_id)))$qualified_until
+  if (!length(q) || is.na(q)) return(list(code = "instrument_unqualified", qualified_until = NA_character_))
+  if (q < format(as.Date(on), "%Y-%m-%d")) return(list(code = "instrument_qualification_expired", qualified_until = q))
+  NULL
 }

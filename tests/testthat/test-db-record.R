@@ -450,3 +450,40 @@ test_that("a repacked column stays packed until it is tested again", {
   expect_identical(a2$column_status, "passed")
   expect_identical(lcqc_db_invalidate(db, a2$analysis_id, reason = "wrong mix")$column_status, "packed")
 })
+
+#Phase 3, Q10 (decided 2026-12-23): choosing an instrument is optional; qualification is optional and off.
+test_that("instrument optional (Q10): no instrument needed; the only one offered; qualification and mismatch rules", {
+  db <- local_test_db()
+  #no instrument registered: nothing is offered, and saving needs none
+  expect_null(lcqc_db_default_instrument(db))
+  r <- db_registry_fixture(db)
+  expect_null(lcqc_db_default_instrument(db))                    #two registered: the user chooses (or not)
+  lcqc_db_set_status(db, "instrument", r$instruments[2], "retired", reason = "sold")
+  d <- lcqc_db_default_instrument(db)
+  expect_identical(d$name, "HPLC-1")
+  rec <- db_rec(db, "C18-0001")
+  expect_true(is.na(arow(db, rec$analysis_id)$instrument_id))
+  f <- fake_lcqc()
+  expect_identical(lcqc_db_record_check(db, f, column = "C18-0002")$instrument_default$name, "HPLC-1")
+  lcqc_db_read(db, function(con) {
+    i1 <- r$instruments[1]
+    #qualification: not checked unless meta.require_qualification = 1, and only for a chosen instrument
+    expect_null(.lcqc_instrument_qualification(con, i1, "2027-01-01"))
+    expect_null(.lcqc_instrument_qualification(con, NA, "2027-01-01"))
+    #mismatch: only with an instrument chosen that has a match text, and a file naming an instrument
+    expect_false(.lcqc_instrument_mismatch(con, NA, "Nexera X2"))
+    expect_false(.lcqc_instrument_mismatch(con, r$instruments[2], "Nexera X2"))     #no match text
+    expect_false(.lcqc_instrument_mismatch(con, i1, NA))
+    expect_false(.lcqc_instrument_mismatch(con, i1, "my hplc system"))
+    expect_true(.lcqc_instrument_mismatch(con, i1, "Nexera X2"))
+  })
+  lcqc_db_write(db, function(con, ctx) .lcqc_db_meta_set(con, "require_qualification", "1"))
+  lcqc_db_register_save(db, "instrument", list(qualified_until = "2027-06-30"), id = r$instruments[1])
+  lcqc_db_read(db, function(con) {
+    expect_identical(.lcqc_instrument_qualification(con, r$instruments[2], "2027-01-01")$code, "instrument_unqualified")
+    expect_null(.lcqc_instrument_qualification(con, r$instruments[1], "2027-06-30"))
+    expect_identical(.lcqc_instrument_qualification(con, r$instruments[1], as.Date("2027-07-01"))$code,
+                     "instrument_qualification_expired")
+    expect_null(.lcqc_instrument_qualification(con, NA, "2027-07-01"))
+  })
+})

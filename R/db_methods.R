@@ -167,8 +167,8 @@
 #' @param to The new status: \code{"approved"} or \code{"retired"}.
 #' @param reason The reason; required to retire a version.
 #' @param confirm For approval: the codes of the approval checks the user confirmed (\code{"window_overlap"},
-#' \code{"pick_not_flag"}, \code{"target_mode"}, \code{"rsd_height"}), or \code{TRUE} for all of them. They are
-#' recorded in the event.
+#' \code{"pick_not_flag"}, \code{"target_mode"}, \code{"rsd_height"}, \code{"draft_older"}), or \code{TRUE} for all
+#' of them. They are recorded in the event.
 #' @param product A product: its id or part number.
 #'
 #' @return \code{lcqc_db_method_save()}, \code{lcqc_db_method_version_new()}, \code{lcqc_db_method_version_status()}:
@@ -184,7 +184,10 @@
 #' \code{\link{lcqc_db_method_definition_save}} while the version is a draft.
 #'
 #' Approving a version retires the approved version before it in the same transaction (one approved version per
-#' method). An approved or retired version cannot be changed (the database refuses it). Retiring needs a reason.
+#' method). A draft numbered below the approved version (made before it, e.g. before a specification was saved from a
+#' test with \code{\link{lcqc_db_spec_save_version}}) would drop the newer version's changes: it is refused
+#' (\code{lcqc_db_rule}, code \code{"draft_older"}) unless \code{confirm} includes \code{"draft_older"}.
+#' An approved or retired version cannot be changed (the database refuses it). Retiring needs a reason.
 #' Every change is recorded as an event.
 #'
 #' A version with named peaks or specifications (LCQC 1.4.0) is approved only when its definition is complete
@@ -258,6 +261,44 @@ lcqc_db_method_save <- function(db, name, description = NULL, id = NULL, row_ver
   list(peaks = nrow(pk), specs = nrow(sp))
 }
 
+#A new draft version of method mid (inside a write): settings as JSON text and its SHA-256, conditions (a cleaned
+#list; the certificate conditions of the source version are added when not given), change note, steps text,
+#copy_from (NULL: the newest earlier version; FALSE: none; else a version id or uid) whose certificate choices and
+#definition (named peaks, specifications) are copied. Returns the new version id.
+.lcqc_method_version_new_con <- function(con, ctx, mid, json, sha, cond_in, note, steps_txt, copy_from = NULL) {
+  no_copy <- isFALSE(copy_from)
+  no <- DBI::dbGetQuery(con, "SELECT COALESCE(MAX(version_no), 0) + 1 AS n FROM method_version WHERE method_id = ?",
+                        params = list(mid))$n
+  #the version the definition is copied from: given, or the newest earlier version of the method
+  src <- if (no_copy) NA_integer_ else if (is.null(copy_from)) {
+    s <- DBI::dbGetQuery(con, "SELECT version_id FROM method_version WHERE method_id = ? ORDER BY version_no DESC
+                               LIMIT 1", params = list(mid))$version_id
+    if (length(s)) .lcqc_id(s) else NA_integer_
+  } else {
+    .lcqc_ref_id(con, copy_from, "method_version", "version_id", entity = "method version")
+  }
+  srow <- if (is.na(src)) NULL else .lcqc_db_row(con, .lcqc_db_entity("method_version"), src)
+  cond <- cond_in
+  if (!is.null(srow)) {
+    sc <- .lcqc_method_conditions_read(srow$conditions_json)
+    for (k in setdiff(intersect(.lcqc_method_cert_conditions, names(sc)), names(cond))) cond[[k]] <- sc[[k]]
+  }
+  cjson <- if (length(cond)) .lcqc_canonical_json(cond) else NA_character_
+  row <- list(method_id = mid, version_no = as.integer(no), status = "draft", settings_json = json,
+              settings_sha256 = sha, conditions_json = cjson, change_note = note, steps = steps_txt,
+              lcqc_version = ctx$lcqc_version %||% .lcqc_version(), created_at = ctx$at, created_by = ctx$login)
+  if (!is.null(srow)) for (f in .lcqc_method_cert_fields) row[[f]] <- srow[[f]]
+  vid <- .lcqc_db_insert(con, "method_version", row)
+  copied <- if (is.null(srow)) NULL else .lcqc_method_copy_definition(con, src, vid)
+  .lcqc_db_log(con, ctx, "method_version", vid, "create", to_status = "draft",
+               detail = list(method_id = mid, version_no = as.integer(no), settings_sha256 = sha,
+                             conditions_json = if (is.na(cjson)) NULL else cjson, change_note = note,
+                             steps = if (is.na(steps_txt)) NULL else steps_txt,
+                             copy_from = if (is.na(src)) NULL else src,
+                             peaks = copied$peaks, specs = copied$specs))
+  vid
+}
+
 #' @rdname lcqc_db_method_save
 #' @export
 lcqc_db_method_version_new <- function(db, method, settings, conditions = list(), change_note, copy_from = NULL,
@@ -275,37 +316,8 @@ lcqc_db_method_version_new <- function(db, method, settings, conditions = list()
   steps_txt <- .lcqc_method_steps_text(steps)
   no_copy <- isFALSE(copy_from) || (length(copy_from) == 1L && is.na(copy_from))
   res <- lcqc_db_write(db, function(con, ctx) {
-    mid <- .lcqc_db_find_id(con, "method", method)
-    no <- DBI::dbGetQuery(con, "SELECT COALESCE(MAX(version_no), 0) + 1 AS n FROM method_version WHERE method_id = ?",
-                          params = list(mid))$n
-    #the version the definition is copied from: given, or the newest earlier version of the method
-    src <- if (no_copy) NA_integer_ else if (is.null(copy_from)) {
-      s <- DBI::dbGetQuery(con, "SELECT version_id FROM method_version WHERE method_id = ? ORDER BY version_no DESC
-                                 LIMIT 1", params = list(mid))$version_id
-      if (length(s)) .lcqc_id(s) else NA_integer_
-    } else {
-      .lcqc_ref_id(con, copy_from, "method_version", "version_id", entity = "method version")
-    }
-    srow <- if (is.na(src)) NULL else .lcqc_db_row(con, .lcqc_db_entity("method_version"), src)
-    cond <- cond_in
-    if (!is.null(srow)) {
-      sc <- .lcqc_method_conditions_read(srow$conditions_json)
-      for (k in setdiff(intersect(.lcqc_method_cert_conditions, names(sc)), names(cond))) cond[[k]] <- sc[[k]]
-    }
-    cjson <- if (length(cond)) .lcqc_canonical_json(cond) else NA_character_
-    row <- list(method_id = mid, version_no = as.integer(no), status = "draft", settings_json = json,
-                settings_sha256 = sha, conditions_json = cjson, change_note = note, steps = steps_txt,
-                lcqc_version = ctx$lcqc_version %||% .lcqc_version(), created_at = ctx$at, created_by = ctx$login)
-    if (!is.null(srow)) for (f in .lcqc_method_cert_fields) row[[f]] <- srow[[f]]
-    vid <- .lcqc_db_insert(con, "method_version", row)
-    copied <- if (is.null(srow)) NULL else .lcqc_method_copy_definition(con, src, vid)
-    .lcqc_db_log(con, ctx, "method_version", vid, "create", to_status = "draft",
-                 detail = list(method_id = mid, version_no = as.integer(no), settings_sha256 = sha,
-                               conditions_json = if (is.na(cjson)) NULL else cjson, change_note = note,
-                               steps = if (is.na(steps_txt)) NULL else steps_txt,
-                               copy_from = if (is.na(src)) NULL else src,
-                               peaks = copied$peaks, specs = copied$specs))
-    vid
+    .lcqc_method_version_new_con(con, ctx, .lcqc_db_find_id(con, "method", method), json, sha, cond_in, note,
+                                 steps_txt, if (no_copy) FALSE else copy_from)
   })
   invisible(res)
 }
@@ -315,54 +327,74 @@ lcqc_db_method_version_new <- function(db, method, settings, conditions = list()
 lcqc_db_method_version_status <- function(db, version_id, to, reason = NULL, confirm = NULL) {
   to <- as.character(to)
   res <- lcqc_db_write(db, function(con, ctx) {
-    vid <- .lcqc_db_find_id(con, "method_version", version_id)
-    v <- DBI::dbGetQuery(con, "SELECT method_id, version_no, status FROM method_version WHERE version_id = ?",
-                         params = list(vid))
-    if (identical(v$status, to)) return(vid)
-    tr <- .lcqc_db_transition_row(con, "method_version", v$status, to)
-    if (isTRUE(tr$needs_reason == 1)) .lcqc_db_need_reason(reason, paste0("method version ", v$status, " -> ", to))
-    rs <- .lcqc_db_reason(reason)
-    confirmed <- NULL
-    if (to == "approved") {
-      #the approval checks of spec 2.1 (only for a version with named peaks or specifications)
-      pr <- .lcqc_method_problems(.lcqc_method_def_con(con, vid))
-      if (nrow(pr)) {
-        ok <- if (isTRUE(confirm)) pr$confirm else pr$confirm & pr$code %in% as.character(confirm)
-        if (!all(ok)) {
-          left <- pr[!ok, , drop = FALSE]
-          .lcqc_abort(c("lcqc_method_incomplete", "lcqc_db_rule"),
-                      paste0("The method version cannot be approved yet: ", paste(left$detail, collapse = "; "), "."),
-                      code = "method_incomplete", problems = left,
-                      confirm = unique(left$code[left$confirm]))
-        }
-        confirmed <- unique(pr$code)
-      }
-      prev <- DBI::dbGetQuery(con, "SELECT version_id, version_no FROM method_version WHERE method_id = ?
-                                    AND status = 'approved'", params = list(v$method_id))
-      for (i in seq_len(nrow(prev))) {
-        DBI::dbExecute(con, "UPDATE method_version SET status = 'retired', retired_at = ?, retired_by = ?,
-                             updated_at = ?, updated_by = ?, row_version = row_version + 1 WHERE version_id = ?",
-                       params = list(ctx$at, ctx$login, ctx$at, ctx$login, prev$version_id[i]))
-        .lcqc_db_log(con, ctx, "method_version", prev$version_id[i], "status", from_status = "approved",
-                     to_status = "retired", reason = paste0("superseded by version ", v$version_no),
-                     detail = list(superseded_by = vid))
-      }
-      DBI::dbExecute(con, "UPDATE method_version SET status = 'approved', approved_at = ?, approved_by = ?,
-                           updated_at = ?, updated_by = ?, row_version = row_version + 1 WHERE version_id = ?",
-                     params = list(ctx$at, ctx$login, ctx$at, ctx$login, vid))
-    } else if (to == "retired") {
-      DBI::dbExecute(con, "UPDATE method_version SET status = 'retired', retired_at = ?, retired_by = ?,
-                           updated_at = ?, updated_by = ?, row_version = row_version + 1 WHERE version_id = ?",
-                     params = list(ctx$at, ctx$login, ctx$at, ctx$login, vid))
-    } else {
-      DBI::dbExecute(con, "UPDATE method_version SET status = ?, updated_at = ?, updated_by = ?,
-                           row_version = row_version + 1 WHERE version_id = ?", params = list(to, ctx$at, ctx$login, vid))
-    }
-    .lcqc_db_log(con, ctx, "method_version", vid, "status", from_status = v$status, to_status = to, reason = rs,
-                 detail = if (length(confirmed)) list(confirmed = as.list(confirmed)))
-    vid
+    .lcqc_method_version_status_con(con, ctx, version_id, to, reason, confirm)
   }, reason = reason)
   invisible(res)
+}
+
+#The status change of a method version inside a write (lcqc_db_method_version_status(), and the approval of a version
+#saved from an analysis by lcqc_db_spec_save_version()): the transition and its reason, the approval checks of spec
+#2.1 (confirm: TRUE or the codes confirmed), the approved version before it retired. detail: more fields for its
+#event ('status'). Returns the version id.
+.lcqc_method_version_status_con <- function(con, ctx, version_id, to, reason = NULL, confirm = NULL, detail = NULL) {
+  vid <- .lcqc_db_find_id(con, "method_version", version_id)
+  v <- DBI::dbGetQuery(con, "SELECT method_id, version_no, status FROM method_version WHERE version_id = ?",
+                       params = list(vid))
+  if (identical(v$status, to)) return(vid)
+  tr <- .lcqc_db_transition_row(con, "method_version", v$status, to)
+  if (isTRUE(tr$needs_reason == 1)) .lcqc_db_need_reason(reason, paste0("method version ", v$status, " -> ", to))
+  rs <- .lcqc_db_reason(reason)
+  confirmed <- NULL
+  if (to == "approved") {
+    #the approval checks of spec 2.1 (only for a version with named peaks or specifications)
+    pr <- .lcqc_method_problems(.lcqc_method_def_con(con, vid))
+    if (nrow(pr)) {
+      ok <- if (isTRUE(confirm)) pr$confirm else pr$confirm & pr$code %in% as.character(confirm)
+      if (!all(ok)) {
+        left <- pr[!ok, , drop = FALSE]
+        .lcqc_abort(c("lcqc_method_incomplete", "lcqc_db_rule"),
+                    paste0("The method version cannot be approved yet: ", paste(left$detail, collapse = "; "), "."),
+                    code = "method_incomplete", problems = left,
+                    confirm = unique(left$code[left$confirm]))
+      }
+      confirmed <- unique(pr$code)
+    }
+    prev <- DBI::dbGetQuery(con, "SELECT version_id, version_no FROM method_version WHERE method_id = ?
+                                  AND status = 'approved'", params = list(v$method_id))
+    #a draft older than the approved version was made before it: approving it would retire the newer version and
+    #drop its changes (a specification saved from a test, for example), so it is confirmed explicitly (review of the
+    #WP1 follow-up, finding 2)
+    newer <- prev$version_no[prev$version_no > v$version_no]
+    if (length(newer) && !isTRUE(confirm) && !("draft_older" %in% as.character(unlist(confirm)))) {
+      .lcqc_abort("lcqc_db_rule", paste0("Version ", v$version_no, " is older than the approved version ",
+                                         paste(newer, collapse = ", "), ": approving it retires that version and its ",
+                                         "changes. Confirm (draft_older) to approve it anyway."),
+                  code = "draft_older", confirm = "draft_older", approved_no = as.integer(newer))
+    }
+    if (length(newer)) confirmed <- unique(c(confirmed, "draft_older"))
+    for (i in seq_len(nrow(prev))) {
+      DBI::dbExecute(con, "UPDATE method_version SET status = 'retired', retired_at = ?, retired_by = ?,
+                           updated_at = ?, updated_by = ?, row_version = row_version + 1 WHERE version_id = ?",
+                     params = list(ctx$at, ctx$login, ctx$at, ctx$login, prev$version_id[i]))
+      .lcqc_db_log(con, ctx, "method_version", prev$version_id[i], "status", from_status = "approved",
+                   to_status = "retired", reason = paste0("superseded by version ", v$version_no),
+                   detail = list(superseded_by = vid))
+    }
+    DBI::dbExecute(con, "UPDATE method_version SET status = 'approved', approved_at = ?, approved_by = ?,
+                         updated_at = ?, updated_by = ?, row_version = row_version + 1 WHERE version_id = ?",
+                   params = list(ctx$at, ctx$login, ctx$at, ctx$login, vid))
+  } else if (to == "retired") {
+    DBI::dbExecute(con, "UPDATE method_version SET status = 'retired', retired_at = ?, retired_by = ?,
+                         updated_at = ?, updated_by = ?, row_version = row_version + 1 WHERE version_id = ?",
+                   params = list(ctx$at, ctx$login, ctx$at, ctx$login, vid))
+  } else {
+    DBI::dbExecute(con, "UPDATE method_version SET status = ?, updated_at = ?, updated_by = ?,
+                         row_version = row_version + 1 WHERE version_id = ?", params = list(to, ctx$at, ctx$login, vid))
+  }
+  det <- c(if (length(confirmed)) list(confirmed = as.list(confirmed)), detail)
+  .lcqc_db_log(con, ctx, "method_version", vid, "status", from_status = v$status, to_status = to, reason = rs,
+               detail = if (length(det)) det)
+  vid
 }
 
 #' @rdname lcqc_db_method_save

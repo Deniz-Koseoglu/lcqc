@@ -66,7 +66,12 @@ or scanned text refers to; \code{lcqc_db_history()} returns the recorded changes
 Column filters: \code{product} and \code{lot} (ids or numbers; a lot includes its child lots),
 \code{status} (one or more), \code{attention} (\code{TRUE}), \code{packed_from} and \code{packed_to} (dates),
 \code{station}, \code{hardware_lot}, \code{order_ref} (any shipment, not only the open one),
-\code{pattern_mismatch} (\code{TRUE}) and \code{serial} (one or more serial numbers). For the other entities, a
+\code{pattern_mismatch} (\code{TRUE}), \code{serial} (one or more serial numbers) and \code{spec_source}
+(\code{"one_off"} and/or \code{"version"}: the column's deciding analysis was evaluated against a one-off
+specification or the version's own, \code{\link{lcqc_db_spec_one_off}}; another value is an error). The column
+list has \code{spec_source}
+of the deciding analysis (\code{"one_off"}: the One-off spec mark; \code{NA} without an evaluation), and so do the
+\code{analyses} of \code{lcqc_db_column()}. For the other entities, a
 filter named like a column of the table (for example \code{status}, \code{line_id}, \code{method_id}) selects rows
 with that value (several values allowed).
 

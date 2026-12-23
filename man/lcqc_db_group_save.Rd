@@ -45,7 +45,10 @@ that version (or linked to it and not evaluated) that is not in a valid group mu
 column, each of its own injection (no two with the same raw chromatogram), whose current evaluations are of one
 approved method version and that are in no valid group (codes \code{"group_n"}, \code{"not_current"},
 \code{"same_injection"}, \code{"group_column"}, \code{"group_version"}, \code{"not_evaluated"}, \code{"grouped"},
-\code{"invalidated"}).
+\code{"invalidated"}). Members evaluated against different specification sets (a one-off specification on some)
+are refused (code \code{"group_spec"}, with \code{$analyses}: \code{analysis_id}, \code{a_number},
+\code{spec_source} and \code{spec_set}, the number of the set each is on): apply one set to all of them first
+(\code{\link{lcqc_db_spec_set}} of one, given to \code{\link{lcqc_db_spec_one_off}} of the others).
 
 The injection order is the injection time, else the order given. The statistics are
 \code{\link{lcqc_replicate_stats}} of the members' stored results and identifications, stored as
@@ -60,7 +63,9 @@ While the group is valid, its members cannot be evaluated again, amended, resolv
 (code \code{"grouped"}).
 
 A member's verdict is changed only through the group: \code{lcqc_db_group_set_verdict()} (a reason when a verdict
-exists; against the automatic verdict it is an override, which always needs a reason).
+exists; against the automatic verdict it is an override, which always needs a reason; only a \code{"fail"} can be
+set against it, a \code{"pass"} is refused with code \code{"override_pass"}: change the specification of the
+group instead, \code{\link{lcqc_db_spec_one_off}}).
 \code{lcqc_db_group_invalidate()} (reason required) and the invalidation of any member
 (\code{\link{lcqc_db_invalidate}}) invalidate the group: the other members go back to their own automatic verdicts
 and the column's status is recomputed; a new group can then be formed. Groups are never deleted; their record hash

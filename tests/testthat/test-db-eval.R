@@ -78,14 +78,18 @@ test_that("at record: no back pressure -> incomplete; an override needs a reason
   expect_identical(a1$verdict_source, "auto")
   expect_true("no_bp" %in% a1$flags)
   expect_identical(a1$column_status, "in_test")
-  #a verdict against the automatic one is an override with a reason
-  e <- expect_error(rec_testmix(db, "C18-0002", method_version = fm$version, verdict = "pass"),
+  #a fail against the automatic one is an override with a reason; a pass against it is refused (Q11: the
+  #specification is changed instead, test-db-oneoff.R)
+  e <- expect_error(rec_testmix(db, "C18-0002", method_version = fm$version, verdict = "fail"),
                     class = "lcqc_db_reason_needed")
   expect_identical(e$code, "verdict_override")
-  a2 <- rec_testmix(db, "C18-0002", method_version = fm$version, verdict = "pass",
-                    verdict_reason = "back pressure read from the display: 150 bar")
+  expect_db_error(rec_testmix(db, "C18-0002", method_version = fm$version, verdict = "pass",
+                              verdict_reason = "back pressure read from the display: 150 bar"),
+                  "lcqc_db_rule", "override_pass")
+  a2 <- rec_testmix(db, "C18-0002", method_version = fm$version, verdict = "fail",
+                    verdict_reason = "back pressure read from the display: 250 bar")
   expect_identical(a2$verdict_source, "override")
-  expect_identical(a2$column_status, "passed")
+  expect_identical(a2$column_status, "failed")
   expect_match(q(db, "SELECT detail FROM event WHERE analysis_id = ? AND action = 'create'", a2$analysis_id)$detail,
                "back pressure read from the display")
   #the same verdict as the automatic one is 'auto'

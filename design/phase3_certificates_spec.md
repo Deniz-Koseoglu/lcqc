@@ -1237,6 +1237,62 @@ evaluation's effective limit), else is computed for `spec$n`; without either it 
 limit with "(n = 6)". The number format is the internal `.lcqc_format_number(x, decimals, lang)`, meant to be reused
 by `.cert_number_format()` of WP4.
 
+*Implementation note (WP1 follow-up, Q10/Q11, 2026-12-24):*
+(a) **DDL** (migration `0002`, changed in place since it is not released; the DDL text of 1.2 above is not edited):
+`evaluation.spec_json TEXT` (NULL: the version's own specifications; else the complete set applied, canonical JSON:
+an array in `seq` order, one object per specification with `uid`, `seq`, `metric`, `scope`, `peak_uid`, `peak2_uid`
+and the editable fields `lower`, `upper`, `lower_incl`, `upper_incl`, `decimals`, `limit_rule`, `rule_b`, `severity`,
+`unit`, `label`, `label_ru`, `label_tr`, `on_certificate`). Codes: `eval_cause` and `event_action` + `one_off`; a new
+code list `spec_source` (`version`, `one_off`), labels EN/RU/TR ("One-off spec" / "Разовая спецификация" / "Tek
+seferlik spesifikasyon"; RU/TR for the WP6 review).
+(b) **No `analysis.spec_source` column** (deviation): the mark is derived from the current evaluation
+(`spec_json IS NULL` -> `version`, else `one_off`; no evaluation -> NA), so it has one source and the record hash
+covers it through `eval_results_sha256`. It is exposed as `spec_source` by `lcqc_db_analyses()` (also a filter
+`spec_source =`), `lcqc_db_column()$analyses`, `lcqc_db_list(db, "column")` (of the deciding analysis; filter
+`spec_source`), `lcqc_db_evaluations()` and `lcqc_db_spec_results()` (whose limits, inclusive flags, decimals, rule,
+unit and severity are then the set's; a removed specification has no row; result rows still reference the version's
+`method_spec` rows, so a one-off set can change and remove specifications but not add one).
+(c) **Hash:** `results_sha256` of an evaluation with `spec_json` hashes `("applied", spec_json)` after its rows; an
+evaluation without it hashes as before (no WP1 hash changes). The full check recomputes it with the stored text.
+(d) **`lcqc_db_spec_one_off(db, id, specs, reason)`** (`id` an analysis or `"G-000034"`): `specs` is the table of
+`lcqc_db_method_definition()$specs`, rows by `uid` (or `spec_id`); columns left out keep the version's values; a row
+not given is removed for this test. Refused: a row naming no specification of the version (`spec_new`: a new
+specification needs a new version), a changed metric, scope or peak (`spec_identity`), the editor's rules
+(`.lcqc_def_specs_in()`, `definition`) and approval checks of 2.1 that the change breaks and that cannot be confirmed,
+no row (`no_specs`), the set already applied (`spec_unchanged`), a member of a valid group (`grouped`: apply it to the
+group). The version is the current evaluation's (else the analysis's). The set equal to the version's own ends a
+one-off specification (cause `evaluate`). An amendment or a resolved identification under the same version keeps
+the set; an acknowledgement copies it; `lcqc_db_evaluate()` is always against the version's own specifications. The
+event (`one_off`) carries `spec_changes` (per changed specification: field -> [old, new], or `removed`).
+(e) **Group:** every valid member is evaluated again against the set (cause `one_off`, identification, choices and
+run values unchanged, so `stats_json` stays valid and the group stays valid; the member keeps the group's verdict),
+then the group (cause `one_off`); the group's verdict follows its new automatic verdict unless it was overridden.
+`lcqc_db_group_save()` forms a group only when the members' current evaluations applied the same set (code
+`group_spec`) and evaluates the group against it.
+(f) **`lcqc_db_spec_save_version(db, id, specs, reason, confirm = NULL)`**: the same set rules; only from the
+method's approved version (`version_not_current`). In one transaction: a new version copied from it (settings,
+conditions, certificate choices, named peaks), the specifications changed, change note "Specification changed from
+A-000124: reason", approved by the operator's login (previous approved version retired; the `status` event detail has
+`self_approved`, `saved_from`, `source_version_id`; approval checks the source version had are confirmed, new ones
+need `confirm`), then the analysis evaluated against it (cause `evaluate`, identification choices carried by peak
+lineage and the run's flags kept, since the version is a copy). A group is invalidated ("specification saved as
+version N: reason"), its members are evaluated against the new version and the group is formed again with the same
+members (result `replaced_group`).
+(g) **Overrides (Q11):** a verdict set by hand against the automatic verdict may only reject: `"pass"` against a
+`fail` or `incomplete` evaluation is refused by `lcqc_db_record()`, `lcqc_db_set_verdict()` and
+`lcqc_db_group_set_verdict()` (`lcqc_db_rule`, code `override_pass`); `"fail"` (or undecided) against it stays an
+override with a reason. Old records are read as they are: a stored `override` pass stays, and a verdict set by hand
+before 1.4.0 that disagrees with a later evaluation is still kept and marked `override` (rule (c) of the WP1 note),
+because re-evaluating history never changes a column's status by itself; WP4's rule 1 (`verdict_source = 'auto'`)
+keeps it from being certified.
+(h) **Instrument (Q10):** `lcqc_db_record()` never needed an instrument (unchanged; documented). New:
+`lcqc_db_default_instrument(db)` (the only active instrument, else NULL), `lcqc_db_record_check()$instrument_default`,
+and for WP3/WP4 the internal `.lcqc_instrument_mismatch(con, instrument_id, instrument_name)` (TRUE only with an
+instrument chosen that has a match text and a file naming an instrument none of its lines finds) and
+`.lcqc_instrument_qualification(con, instrument_id, on)` (NULL unless `meta.require_qualification = '1'` and an
+instrument is chosen; then `instrument_unqualified` without `qualified_until`, `instrument_qualification_expired`
+when it is before `on`).
+
 ### 2.4 Replicate injections and %RSD
 
 * **Group.** Injections of one column with one method version, n ≥ 2, formed by a batch (files that resolve to the
@@ -1331,6 +1387,50 @@ its identification and the group's evaluation raises them all (`unassigned_peak`
 or group (`invalidated`). (e) The back-pressure unit is always the method's (`.lcqc_eval_compute()` sets it);
 `lcqc_db_record()` and `lcqc_db_record_check()` check `run_values` as `lcqc_db_amend_run_values()` does (no
 `bp_unit`; `bp` a positive number, code `number`; `NA` means not given at record time).
+
+*Implementation note (WP1 follow-up, group rule):* a re-processing of a member of a valid group supersedes it (the
+member is no longer current), so, as for an invalidated member (1.3), the group is invalidated in the same
+transaction, by `lcqc_db_record(reprocess_of = )` and by `lcqc_db_set_relation(reprocess_of = )`, with the reason
+"member A-000412 superseded by re-processing A-000415: <reason>"; the other members go back to their own automatic
+verdicts and the result (and the event) carries `group_invalidated`. Invalidating was chosen over refusing because the
+group rule of 1.3 already treats a member that stops counting this way, and a re-processing is a correction the
+analyst should not have to prepare by hand; the group is then formed again (6.9) with the re-processing. A retest
+supersedes nothing (no change). A re-processing that would join the very group of the member it supersedes
+(`lcqc_db_record(group = , reprocess_of = )`) is refused (`grouped`).
+
+*Implementation note (review of the WP1 follow-up, 2026-12-24):*
+(a) **Manual pass.** A `manual` pass (set by hand on an analysis without an evaluation) that a later evaluation does
+not confirm follows the automatic verdict (`fail`, or undecided for `incomplete`; source `auto`; a `verdict` event with
+the evaluation's reason): under 1.4.0 a pass is never set by hand against an evaluation (`override_pass`). Only a
+verdict set before 1.4.0 (`verdict_source` NULL) is kept as an `override` (note (g) above); a `manual` fail stays as
+an override.
+(b) **Save as new specification from a group** carries the group's override (verdict, `verdict_reason`, who and when)
+onto the group formed again, with a `verdict` event (`carried_from`), as the one-off path keeps it. It is refused while
+a draft of the method is open (`draft_exists`, with `draft_id` / `draft_no`): approving that draft later would retire
+the saved version. Approving a draft numbered below the approved version needs `confirm` with `draft_older` (refused
+otherwise, code `draft_older`).
+(c) **Group rule, other direction.** An analysis whose re-processing is unlinked, pointed elsewhere
+(`lcqc_db_set_relation()`) or invalidated (`lcqc_db_invalidate()`) is current again; a valid group of its column and
+version without it is invalidated in the same transaction ("A-000412 current again (re-processing A-000415
+unlinked): reason"); both functions return `groups_invalidated_current`.
+(d) **`evaluation.spec_json`** has `CHECK (spec_json IS NULL OR (json_valid(spec_json) AND json_type(spec_json) =
+'array' AND json_array_length(spec_json) > 0))` (0002 changed in place); `.lcqc_eval_results_sha256()` hashes any
+stored text, `''` included. A database made by e82a894 (schema 2 without `spec_json`) is not repaired: that build was
+never released.
+(e) **Editing again.** Columns left out of `specs` keep the values of the set applied now (a one-off specification),
+else the version's; `lcqc_db_spec_set(db, id)` returns the set applied in the shape of
+`lcqc_db_method_definition()$specs` (attributes `version_id`, `spec_source`). The rows evaluated are read back from
+the stored JSON (no precision lost between the group's evaluation and its members'). Ending a one-off that removed a
+specification reports it in `spec_changes` with `added`.
+(f) **Preview and the Save dialog.** `lcqc_db_spec_preview(db, id, specs, run_values = NULL)` computes what
+`lcqc_db_spec_one_off()` would store, read-only (`applied`, `spec_source`, `unchanged`, `changes`, `results`,
+`auto_verdict`, `flags`, `verdict`, `verdict_source`, `problems`). `lcqc_db_record(..., specs, spec_reason, spec_save =
+c("one_off", "version"))` applies a set changed in the Save dialog in the record's own transaction (the record
+evaluation stores the set and `spec_reason`; `"version"` saves and approves the new version first and links the
+analysis to it); `lcqc_db_record_check(..., specs)` previews it.
+(g) **`group_spec`** names the analyses and their sets in the message and carries `$analyses` (`analysis_id`,
+`a_number`, `spec_source`, `spec_set`); `lcqc_db_spec_set()` of one member given to `lcqc_db_spec_one_off()` of the
+others puts them on one set. An unknown `spec_source` filter value is refused.
 
 ### 2.5 Making a test method from the workbench
 
@@ -2310,6 +2410,14 @@ the 1.3.0 fields, and accepts `uid` (as before) for a batch member; `lcqc_db_inv
 (it has its own reason). The app's Save dialog (`db_save_server.R:566`) does not pass `retest_reason` yet, so a retest
 saved from it is refused with `lcqc_db_reason_needed` (code `retest_reason`) until WP5 adds the field
 (`test-shiny-db-record.R` scenario "a new injection on the same column" fails until then).
+
+*Implementation note (WP1 follow-up, specification on the fly, 2026-12-24):* new exported functions
+`lcqc_db_spec_one_off(db, id, specs, reason)`, `lcqc_db_spec_save_version(db, id, specs, reason, confirm = NULL)`,
+`lcqc_db_spec_set(db, id)`, `lcqc_db_spec_preview(db, id, specs, run_values = NULL)` and
+`lcqc_db_default_instrument(db)`; `lcqc_db_record()` gains `specs`, `spec_reason`, `spec_save` (and returns
+`spec_source`, `version_id`, `version_no`), `lcqc_db_record_check()` gains `specs`. New `lcqc_db_rule` codes:
+`override_pass`, `spec_new`, `spec_identity`, `spec_unchanged`, `spec_set`, `group_spec`, `version_not_current`,
+`draft_exists`, `draft_older` (no labels yet for refusal codes: WP5/WP6). See the notes of 2.3 and 2.4.
 
 ### 7.2 App (`inst/shiny-app/`)
 

@@ -195,6 +195,8 @@
 #' as for \code{\link{lcqc_db_record}}), to check its serial against the product line's pattern.
 #' @param run_values The per-run values for the evaluation preview (\code{list(bp = )}), as for
 #' \code{\link{lcqc_db_record}}.
+#' @param specs A specification set changed in the dialog (as \code{specs} of \code{\link{lcqc_db_record}}): the
+#' evaluation preview is against it, with the same checks and defaults; \code{NULL}: the version's own.
 #'
 #' @return A \code{list} with
 #' \describe{
@@ -217,13 +219,17 @@
 #'   against its product line's pattern (\code{ok = FALSE} with policy \code{"refuse"}: refused; \code{"warn"}: the
 #'   user must confirm, see \code{new_column} of \code{\link{lcqc_db_record}}); else \code{NULL};}
 #'   \item{evaluation}{when the method version has specifications: what the record step would store,
-#'   \code{list(version_id, ident, results, flags, auto_verdict, run_values)} (see \code{\link{lcqc_spec_eval}});
-#'   else \code{NULL}.}
+#'   \code{list(version_id, ident, results, flags, auto_verdict, run_values, spec_source, applied, changes)} (see
+#'   \code{\link{lcqc_spec_eval}}; with \code{specs}, against the set changed in the dialog: \code{applied} its rows
+#'   with the defaults filled in, \code{changes} as in the event); else \code{NULL};}
+#'   \item{instrument_default}{the only active instrument (\code{instrument_id}, \code{uid}, \code{name}), offered
+#'   by default, or \code{NULL} (none or several; choosing an instrument is optional, Q10).}
 #' }
 #'
 #' @seealso \code{\link{lcqc_db_record}}
 #' @export
-lcqc_db_record_check <- function(db, file, column = NULL, summary = NULL, new_column = NULL, run_values = NULL) {
+lcqc_db_record_check <- function(db, file, column = NULL, summary = NULL, new_column = NULL, run_values = NULL,
+                                 specs = NULL) {
   .lcqc_need_db()
   run_values <- .lcqc_run_values_in(run_values, na_ok = TRUE)
   sha <- lcqc_sha256(path = file)
@@ -249,7 +255,9 @@ lcqc_db_record_check <- function(db, file, column = NULL, summary = NULL, new_co
                 invalidated_duplicate = if (nrow(inv)) inv[, c("analysis_id", "a_number", "serial", "invalidated_at", "invalid_reason")] else NULL,
                 raw_duplicates = raw, suggested_relation = NULL, method_version = NULL, method_match = NA,
                 column_problems = character(), lot_problems = character(), test_mix_problems = character(),
-                attention_risk = FALSE, serial_pattern = NULL, evaluation = NULL)
+                attention_risk = FALSE, serial_pattern = NULL, evaluation = NULL,
+                #choosing an instrument is optional (Q10): the only one registered is offered
+                instrument_default = .lcqc_default_instrument_con(con))
     if (!is.null(new_column)) {
       serial <- .lcqc_clean_text(new_column$serial)
       product <- tryCatch(.lcqc_ref_id(con, new_column$product, "product", "product_id", keycol = "part_key",
@@ -283,9 +291,16 @@ lcqc_db_record_check <- function(db, file, column = NULL, summary = NULL, new_co
       #the evaluation the record step would store (Phase 3, 6.5): identification, specification results, flags and
       #the automatic verdict
       if (nrow(def$specs)) {
-        ev <- .lcqc_eval_compute(con, summary, def, run_values %||% list(), run_ident = summary$ident %||% bundle$ident)
+        #a specification changed in the dialog (Q11): previewed with the checks and defaults lcqc_db_record() applies
+        plan <- if (!is.null(specs)) .lcqc_spec_plan(def, specs, NA_character_, refuse_same = FALSE)
+        dd <- def
+        if (!is.null(plan)) dd$specs <- plan$applied
+        ev <- .lcqc_eval_compute(con, summary, dd, run_values %||% list(), run_ident = summary$ident %||% bundle$ident,
+                                 spec_json = if (!is.null(plan)) plan$sj)
         out$evaluation <- list(version_id = .lcqc_id(mv$version_id[1]), ident = ev$ident, results = ev$results,
-                               flags = ev$flags, auto_verdict = ev$auto_verdict, run_values = ev$run_values)
+                               flags = ev$flags, auto_verdict = ev$auto_verdict, run_values = ev$run_values,
+                               spec_source = if (is.na(ev$spec_json)) "version" else "one_off",
+                               applied = dd$specs, changes = if (!is.null(plan)) plan$changes else list())
       }
     }
     out
@@ -351,7 +366,8 @@ lcqc_db_record_check <- function(db, file, column = NULL, summary = NULL, new_co
 #' @param purpose \code{"column_test"} (default), \code{"reference"}, \code{"system_check"} or \code{"other"}. Only
 #' column tests decide the status of a column.
 #' @param method_version The method version used (\code{version_id} or uid), or \code{NULL}.
-#' @param instrument The instrument (id, uid or name), or \code{NULL}.
+#' @param instrument The instrument (id, uid or name), or \code{NULL}: choosing an instrument is optional (Q10;
+#' \code{\link{lcqc_db_default_instrument}} offers the only one registered), and nothing about it is checked here.
 #' @param instrument_source How it was chosen: \code{"metadata"}, \code{"remembered"} or \code{"chosen"}.
 #' @param test_mix The test mix (id or uid), or \code{NULL}.
 #' @param analyst Who ran the analysis (text), or \code{NULL}.
@@ -383,12 +399,29 @@ lcqc_db_record_check <- function(db, file, column = NULL, summary = NULL, new_co
 #' @param retest_reason With \code{retest_of}, required: why the column was tested again, a code of
 #' \code{lcqc_db_codes()$retest_reason} (\code{"instrument_fault"}, \code{"equilibration"},
 #' \code{"injection_error"}, \code{"oos_investigation"}, \code{"other"}).
-#' @param verdict_reason The reason for a verdict against the automatic verdict (an override); required then.
+#' @param verdict_reason The reason for a \code{"fail"} against the automatic verdict (an override); required then.
+#' A \code{"pass"} against it is refused (Q11): the specification is changed instead
+#' (\code{\link{lcqc_db_spec_one_off}}, or \code{specs} here).
+#' @param specs The specification set changed in the Save dialog (Q11, design/phase3_certificates_spec.md 6.5), as
+#' for \code{\link{lcqc_db_spec_one_off}} (columns left out keep the version's values), applied in the same
+#' transaction; \code{NULL}: the version's own. Needs \code{method_version} (\code{"no_version"}) and is refused for
+#' a member of a replicate group (\code{"grouped"}).
+#' @param spec_reason With \code{specs}, required: the reason (a one-off specification) or the change note (a new
+#' specification).
+#' @param spec_save With \code{specs}: \code{"one_off"} (default) evaluates this analysis against the set, the method
+#' version unchanged (its evaluation stores the set, \code{spec_source = "one_off"}); \code{"version"} first saves
+#' the set as a new method version, approved at once by the operator's login, as
+#' \code{\link{lcqc_db_spec_save_version}} does (refused for a version that is not the method's approved one,
+#' \code{"version_not_current"}, or while a draft of the method is open, \code{"draft_exists"}), and the analysis is
+#' linked to it and evaluated against it.
 #'
 #' @return A \code{list} with \code{analysis_id}, \code{uid}, \code{sha256} (of the file), \code{column_status} (the
 #' column's status afterwards, or \code{NA}), \code{attention} (\code{TRUE} when the column's release basis
 #' changed), and (LCQC 1.4.0) \code{eval_id}, \code{auto_verdict}, \code{verdict}, \code{verdict_source} and
-#' \code{flags} (\code{NA} / empty without an evaluation).
+#' \code{flags} (\code{NA} / empty without an evaluation), and \code{group_invalidated} (the replicate group
+#' invalidated because this analysis re-processes one of its members, or \code{NA}), \code{spec_source}
+#' (\code{"version"}, \code{"one_off"}, or \code{NA} without an evaluation), \code{version_id} (the method version
+#' linked) and \code{version_no} (of the version saved with \code{spec_save = "version"}, else \code{NA}).
 #'
 #' @details Refused with a classed condition: the same file already saved as a valid analysis
 #' (\code{lcqc_db_duplicate}, with \code{$existing}); the same raw chromatogram saved under another column without
@@ -410,8 +443,10 @@ lcqc_db_record_check <- function(db, file, column = NULL, summary = NULL, new_co
 #' \code{run_values} and the method's \code{bp_unit}) and the evaluation stored in the same transaction (cause
 #' \code{"record"}), with its flags (\code{ident_mismatch} when the run's identification in the results bundle
 #' differs) and \code{acks}. The verdict is then the automatic one: \code{verdict = NA} takes it (pass or fail; an
-#' \code{"incomplete"} evaluation leaves the verdict undecided), the same verdict is \code{"auto"}, another one is an
-#' override and needs \code{verdict_reason} (\code{lcqc_db_reason_needed}, code \code{"verdict_override"}). Without
+#' \code{"incomplete"} evaluation leaves the verdict undecided), the same verdict is \code{"auto"}, a \code{"fail"}
+#' against it is an override and needs \code{verdict_reason} (\code{lcqc_db_reason_needed}, code
+#' \code{"verdict_override"}), and a \code{"pass"} against it is refused (\code{lcqc_db_rule}, code
+#' \code{"override_pass"}: change the specification, \code{\link{lcqc_db_spec_one_off}}). Without
 #' specifications a verdict given is \code{"manual"}. A member of a replicate group carries the group's verdict
 #' (\code{"group"}; a verdict given is refused). The method match is \code{\link{lcqc_method_match}} (without the
 #' peak-number fields when the version has named peaks). A retest needs \code{retest_reason}
@@ -425,10 +460,28 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
                            verdict_note = NULL, retest_of = NULL, reprocess_of = NULL, comment = NULL,
                            documents = list(), origin = "app", reasons = list(), summary = NULL, uid = NULL,
                            archived = NULL, batch = NULL, group = NULL, injection_no = NULL, run_values = NULL,
-                           acks = NULL, retest_reason = NULL, verdict_reason = NULL) {
+                           acks = NULL, retest_reason = NULL, verdict_reason = NULL, specs = NULL,
+                           spec_reason = NULL, spec_save = c("one_off", "version")) {
   .lcqc_need_db()
   .lcqc_check_db(db)
   if (isTRUE(db$readonly)) .lcqc_db_abort_readonly(db)
+  #a specification changed in the Save dialog (Q11, 6.5): applied in the same transaction
+  spec_save <- match.arg(spec_save)
+  if (!is.null(specs)) {
+    if (spec_save == "one_off") {
+      .lcqc_need_reason(spec_reason, "one_off", "A one-off specification needs a reason.")
+    } else {
+      .lcqc_need_reason(spec_reason, "spec_version",
+                        "Saving a new specification needs a reason (it becomes the change note).")
+    }
+    spec_reason <- .lcqc_clean_text(spec_reason)
+    if (!is.null(group)) {
+      .lcqc_abort("lcqc_db_rule", "A member of a replicate group is evaluated with its group: change the group's specification.",
+                  code = "grouped")
+    }
+  } else if (!.lcqc_blank(spec_reason)) {
+    stop("'spec_reason' goes with 'specs'.", call. = FALSE)
+  }
   codes <- lcqc_db_codes()
   purpose <- match.arg(purpose, codes$purpose)
   origin <- match.arg(origin, codes$origin)
@@ -532,15 +585,22 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
     mname <- meta$method_name
     ev <- NULL
     def <- NULL
+    sp <- NULL
+    if (!is.null(specs)) {
+      sp <- .lcqc_record_spec_con(con, ctx, mv, specs, spec_save, spec_reason, basename(file))
+      mv <- sp$version_id
+    }
     if (!is.na(mv)) {
       def <- .lcqc_method_def_con(con, mv)
+      if (!is.null(sp) && !is.na(sp$sj)) def$specs <- .lcqc_spec_set_apply(def$specs, sp$sj)
       v <- def$version
       match <- .lcqc_record_match(rd$bundle$settings %||% rd$content$settings, meta$settings_sha256, v,
                                   nrow(def$peaks) > 0)
       if (is.na(mname)) mname <- paste0(v$method_name, " v", v$version_no)
       #the evaluation of 2.3, from the final peak table (a draft version can still change: not evaluated)
       if (nrow(def$specs) && !identical(v$status, "draft")) {
-        ev <- .lcqc_eval_compute(con, sm, def, run_values %||% list(), run_ident = sm$ident %||% rd$bundle$ident)
+        ev <- .lcqc_eval_compute(con, sm, def, run_values %||% list(), run_ident = sm$ident %||% rd$bundle$ident,
+                                 spec_json = if (!is.null(sp)) sp$sj)
       }
     }
     if (length(acks)) .lcqc_acks_check(acks, if (is.null(ev)) character() else ev$flags)
@@ -571,6 +631,8 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
         verdict <- autov
         vsrc <- "auto"
       } else {
+        #only a rejection is set by hand against the evaluation (Q11): a fail is passed by changing the specification
+        .lcqc_override_pass_refuse(verdict, auto)
         .lcqc_need_reason(verdict_reason, "verdict_override",
                           paste0("The verdict differs from the automatic one (", auto, "): give a reason."))
         vsrc <- "override"
@@ -589,6 +651,13 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
     }
     rt_of <- .lcqc_analysis_ref(con, retest_of)
     rp_of <- .lcqc_analysis_ref(con, reprocess_of)
+    #re-processing a member of the group this analysis joins would leave the group with a superseded member
+    if (!is.na(rp_of) && !is.null(grp) &&
+        .lcqc_same(.lcqc_q(con, "SELECT group_id FROM analysis WHERE analysis_id = ?", rp_of)$group_id, gid)) {
+      .lcqc_abort("lcqc_db_rule", paste0(.lcqc_a_number(rp_of), " is a member of replicate group ", .lcqc_g_number(gid),
+                                         ": its re-processing cannot join the same group."), code = "grouped",
+                  group_id = gid)
+    }
     #a relation to an analysis on another column can change that column's deciding analysis: a shipped one is refused
     #as for the column itself (an imported older analysis is not: it never changes a tested column's status)
     rel_cols <- setdiff(.lcqc_related_columns(con, c(rt_of, rp_of)), col)
@@ -678,9 +747,13 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
     #the evaluation (cause 'record'), then the analysis points to it
     ins <- NULL
     if (!is.null(ev)) {
-      ins <- .lcqc_eval_insert(con, ctx, list(analysis_id = id), mv, ev, "record", acks = acks)
+      ins <- .lcqc_eval_insert(con, ctx, list(analysis_id = id), mv, ev, "record",
+                               reason = if (!is.null(sp)) spec_reason, acks = acks)
       .lcqc_x(con, "UPDATE analysis SET eval_id = ? WHERE analysis_id = ?", ins$eval_id, id)
     }
+    #the group rule (1.3, WP1 follow-up): re-processing a member of a valid replicate group supersedes it, so the group
+    #is invalidated in the same transaction
+    g_sup <- .lcqc_group_superseded_con(con, ctx, rp_of, id, reason_txt)
     rh <- .lcqc_db_record_rehash(con, ctx, id)
     .lcqc_db_log(con, ctx, "analysis", id, "create", analysis_id = id, reason = reason_txt,
                  detail = list(uid = a_uid, file_sha256 = sha, column_id = if (is.na(col)) NULL else col,
@@ -698,13 +771,21 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
                                verdict_reason = if (identical(vsrc, "override")) .lcqc_chr(verdict_reason),
                                flags = if (!is.null(ev)) as.list(ev$flags), acks = if (length(acks)) acks,
                                run_values = if (!is.null(ev) && length(ev$run_values)) ev$run_values,
+                               group_invalidated = if (!is.na(g_sup)) g_sup,
+                               spec_source = if (!is.null(ev)) (if (is.na(ev$spec_json)) "version" else "one_off"),
+                               spec_changes = if (!is.null(sp) && length(sp$changes)) sp$changes,
+                               spec_reason = if (!is.null(sp)) spec_reason,
+                               saved_version_id = if (!is.null(sp) && isTRUE(sp$saved)) sp$version_id,
                                record_sha256 = list(rh$old, rh$new)))
     rc <- if (!is.na(col)) .lcqc_db_column_recompute(con, ctx, col, id) else NULL
     rel <- lapply(rel_cols, function(cl) .lcqc_db_column_recompute(con, ctx, cl, id))
     list(analysis_id = id, uid = a_uid, sha256 = sha, column_status = if (is.null(rc)) NA_character_ else rc$status,
          attention = isTRUE(rc$attention) || any(vapply(rel, function(x) isTRUE(x$attention), logical(1))),
          eval_id = if (is.null(ins)) NA_integer_ else ins$eval_id, auto_verdict = auto, verdict = verdict,
-         verdict_source = vsrc, flags = if (is.null(ev)) character() else ev$flags)
+         verdict_source = vsrc, flags = if (is.null(ev)) character() else ev$flags, group_invalidated = g_sup,
+         spec_source = if (is.null(ev)) NA_character_ else if (is.na(ev$spec_json)) "version" else "one_off",
+         version_id = if (is.na(mv)) NA_real_ else mv,
+         version_no = if (!is.null(sp) && isTRUE(sp$saved)) sp$version_no else NA_integer_)
   }, reason = reason_txt)
 }
 
@@ -766,12 +847,26 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
 #' From LCQC 1.4.0 (design/phase3_certificates_spec.md 1.3, 2.4): \code{lcqc_db_set_verdict()} records where the
 #' verdict comes from (\code{verdict_source}): \code{"auto"} when it is the automatic verdict of the current
 #' evaluation, \code{"override"} when it is set against it (a reason is then always needed, code
-#' \code{"verdict_override"}), \code{"manual"} for an analysis without an evaluation. The verdict of a member of a
+#' \code{"verdict_override"}), \code{"manual"} for an analysis without an evaluation (a manual \code{"pass"} follows
+#' the automatic verdict of a later evaluation that does not confirm it, \code{\link{lcqc_db_evaluate}}). Only a
+#' \code{"fail"} can be set
+#' against the automatic verdict: a \code{"pass"} against a fail or an incomplete evaluation is refused
+#' (\code{lcqc_db_rule}, code \code{"override_pass"}; Q11: the specification is changed instead,
+#' \code{\link{lcqc_db_spec_one_off}}). The verdict of a member of a
 #' valid replicate group is changed only through the group (\code{\link{lcqc_db_group_set_verdict}}; refused with
 #' code \code{"grouped"}). Invalidating a member of a valid replicate group invalidates the group in the same
 #' transaction (reason "member A-000412 invalidated: ..."); the other members go back to their own automatic
 #' verdicts and the column's status is recomputed. A member of a valid replicate group cannot be linked to another
-#' column (or unlinked) while the group is valid (code \code{"grouped"}).
+#' column (or unlinked) while the group is valid (code \code{"grouped"}). A relation that makes an analysis the
+#' re-processing of a member of a valid replicate group (here or in \code{\link{lcqc_db_record}}) supersedes that
+#' member, so the group is invalidated in the same transaction (reason "member A-000412 superseded by re-processing
+#' A-000415: ..."), as for an invalidated member; \code{lcqc_db_set_relation()} then returns
+#' \code{group_invalidated}. The other way round, an analysis whose re-processing is unlinked from it, pointed to
+#' another analysis or invalidated is current again: a valid replicate group of its column and method version that
+#' does not hold it no longer holds every current injection (no selection of injections), so it is invalidated in the
+#' same transaction (reason "A-000412 current again (re-processing A-000415 unlinked): ...");
+#' \code{lcqc_db_set_relation()} and \code{lcqc_db_invalidate()} return those groups as
+#' \code{groups_invalidated_current} (\code{integer(0)}: none).
 #'
 #' @name lcqc_db_analysis_change
 #' @seealso \code{\link{lcqc_db_record}}
@@ -801,6 +896,8 @@ lcqc_db_set_verdict <- function(db, id, verdict, reason = NULL, row_version = NU
     src <- if (is.na(a$auto_verdict)) (if (is.na(verdict)) NA_character_ else "manual")
            else if (.lcqc_same(verdict, autov)) "auto" else "override"
     if (identical(src, "override")) {
+      #only a rejection is set by hand against the evaluation (Q11): a fail is passed by changing the specification
+      .lcqc_override_pass_refuse(verdict, a$auto_verdict)
       .lcqc_need_reason(reason, "verdict_override", paste0("The verdict differs from the automatic one (",
                                                            a$auto_verdict, "): give a reason."))
     }
@@ -837,6 +934,9 @@ lcqc_db_invalidate <- function(db, id, reason, row_version = NULL) {
       .lcqc_group_invalidate_con(con, ctx, g$group_id, paste0("member ", .lcqc_a_number(aid), " invalidated: ",
                                                              .lcqc_clean_text(reason)), skip = aid)
     }
+    #the analysis it re-processed is current again: a valid group of that column and version without it is
+    #invalidated (R4; review of the WP1 follow-up, finding 3)
+    g_again <- .lcqc_group_current_again_con(con, ctx, a$reprocess_of, aid, "invalidated", reason)
     #the certificates this analysis is the basis of (5.9): they are to be reviewed (v_certificate_basis)
     certs <- .lcqc_q(con, "SELECT DISTINCT d.number FROM document_link l JOIN document d ON d.document_id = l.document_id
                             WHERE l.entity = 'analysis' AND l.entity_id = ? AND l.role IN ('subject', 'replicate', 'basis')
@@ -845,9 +945,11 @@ lcqc_db_invalidate <- function(db, id, reason, row_version = NULL) {
     res <- .lcqc_analysis_changed(con, ctx, aid, "invalidate",
                                   list(invalidated_at = list(NULL, ctx$at),
                                        group_invalidated = if (!is.null(g)) .lcqc_id(g$group_id),
+                                       groups_invalidated_current = if (length(g_again)) as.list(g_again),
                                        certificates = if (length(certs)) as.list(certs)), reason,
                                   c(a$column_id, .lcqc_related_columns(con, c(a$retest_of, a$reprocess_of))))
     res$group_invalidated <- if (is.null(g)) NA_integer_ else .lcqc_id(g$group_id)
+    res$groups_invalidated_current <- g_again
     res$certificates <- as.character(certs)
     res
   }, reason = reason)
@@ -908,10 +1010,24 @@ lcqc_db_set_relation <- function(db, id, retest_of = NULL, reprocess_of = NULL, 
     if (identical(rt, aid) || identical(rp, aid)) .lcqc_abort("lcqc_db_rule", "An analysis cannot repeat itself.", code = "check")
     .lcqc_x(con, "UPDATE analysis SET retest_of = ?, reprocess_of = ?, updated_at = ?, updated_by = ?,
                   row_version = row_version + 1 WHERE analysis_id = ?", rt, rp, ctx$at, ctx$login, aid)
+    #the group rule (1.3, WP1 follow-up): a member of a valid replicate group that becomes re-processed is superseded,
+    #so its group is invalidated in the same transaction
+    g_sup <- if (!.lcqc_same(rp, a$reprocess_of)) .lcqc_group_superseded_con(con, ctx, rp, aid, reason) else NA_integer_
+    #and the other direction: the analysis it re-processed before is current again, outside a group that holds every
+    #current injection of its column and version (R4), which is then invalidated too (review of the WP1 follow-up)
+    g_again <- if (!is.na(a$reprocess_of) && !.lcqc_same(rp, a$reprocess_of)) {
+      .lcqc_group_current_again_con(con, ctx, a$reprocess_of, aid,
+                                    if (is.na(rp)) "unlinked" else paste0("now of ", .lcqc_a_number(rp)), reason)
+    } else integer()
     nn <- function(x) if (is.na(x)) NULL else x
-    .lcqc_analysis_changed(con, ctx, aid, "relation",
-                           list(retest_of = list(nn(a$retest_of), nn(rt)), reprocess_of = list(nn(a$reprocess_of), nn(rp))),
-                           reason, c(a$column_id, .lcqc_related_columns(con, c(a$retest_of, a$reprocess_of, rt, rp))))
+    res <- .lcqc_analysis_changed(con, ctx, aid, "relation",
+                                  list(retest_of = list(nn(a$retest_of), nn(rt)),
+                                       reprocess_of = list(nn(a$reprocess_of), nn(rp)), group_invalidated = nn(g_sup),
+                                       groups_invalidated_current = if (length(g_again)) as.list(g_again)),
+                                  reason, c(a$column_id, .lcqc_related_columns(con, c(a$retest_of, a$reprocess_of, rt, rp))))
+    res$group_invalidated <- g_sup
+    res$groups_invalidated_current <- g_again
+    res
   }, reason = reason)
   invisible(out)
 }
@@ -988,7 +1104,29 @@ lcqc_db_add_document <- function(db, file, kind, analysis = NULL, column = NULL,
            AND b.invalidated_at IS NULL))", x)
 }
 
-.lcqc_analysis_select <- function() {
+#The SQL of the spec_source of analysis alias x (Phase 3, Q11): "one_off" when its current evaluation applied a
+#one-off specification, "version" when it is against the version's own specifications, NULL without an evaluation.
+#Only on a schema-2 database.
+.lcqc_sql_spec_source <- function(x) {
+  sprintf("(SELECT CASE WHEN e.spec_json IS NULL THEN 'version' ELSE 'one_off' END FROM evaluation e
+            WHERE e.eval_id = %s.eval_id)", x)
+}
+
+#A spec_source filter checked against lcqc_db_codes()$spec_source: an unknown value is refused, not matched by no
+#row (review of the WP1 follow-up, finding 8).
+.lcqc_spec_source_in <- function(x) {
+  x <- as.character(unlist(x))
+  ok <- lcqc_db_codes()$spec_source
+  bad <- setdiff(x, ok)
+  if (length(bad)) {
+    stop("Unknown 'spec_source': ", paste(bad, collapse = ", "), " (one of ", paste(ok, collapse = ", "), ").",
+         call. = FALSE)
+  }
+  intersect(x, ok)
+}
+
+#v2: the database has schema 2 (Phase 3): spec_source is read, else it is NULL.
+.lcqc_analysis_select <- function(v2 = FALSE) {
   paste0("
   SELECT a.analysis_id, a.uid, a.saved_at, a.injected_at, a.injected_tz_known, a.column_id, c.serial,
          c.status AS column_status, p.product_id, p.part_number, p.name AS product_name, l.lot_id, l.lot_number,
@@ -998,7 +1136,7 @@ lcqc_db_add_document <- function(db, file, kind, analysis = NULL, column = NULL,
          a.instrument_source, a.test_mix_id, t.name AS test_mix, t.lot_number AS test_mix_lot,
          t.expires_on AS test_mix_expires, a.analyst, a.sample_name, a.sample_id, a.saved_by, a.saved_on,
          a.lcqc_version, a.results_status, a.origin, a.comment, a.file_sha256, a.record_sha256, a.created_at,
-         a.row_version,
+         a.row_version, ", if (v2) .lcqc_sql_spec_source("a") else "NULL", " AS spec_source,
          ", .lcqc_sql_current("a"), " AS is_current,
          EXISTS (SELECT 1 FROM analysis r WHERE r.retest_of = a.analysis_id AND ", .lcqc_sql_current("r"), ") AS retested
     FROM analysis a
@@ -1070,9 +1208,13 @@ lcqc_db_add_document <- function(db, file, kind, analysis = NULL, column = NULL,
 #' @param key_metrics Up to a few key metrics as columns, each \code{list(metric, peak)} with a peak selector
 #' (\code{\link{lcqc_db_peak_select}}), e.g. \code{list(list(metric = "N_USP", peak = list(by = "min")))}.
 #' @param limit The largest number of rows (default 5,000).
+#' @param spec_source \code{NULL} (all), or \code{"one_off"} and/or \code{"version"}: only analyses whose current
+#' evaluation applied a one-off specification (\code{\link{lcqc_db_spec_one_off}}) or the version's own
+#' specifications. Another value is an error.
 #'
 #' @return A \code{data.frame}, newest first (by the time saved), with \code{analysis_id}, \code{a_number}
 #' (\code{"A-000124"}), the analysis fields, the column, product and lot, method version, instrument, test mix,
+#' \code{spec_source} (\code{"one_off"}: the One-off spec mark; \code{"version"}; \code{NA} without an evaluation),
 #' \code{is_current} and \code{retested}. Each key metric adds a column named \code{"<metric> [<selector>]"} with the
 #' value and a column with the suffix \code{" flag"}: \code{NA} when one peak matched, else \code{"no peak"} or
 #' \code{"<n> peaks"} (the value is then \code{NA}, never taken from the wrong peak).
@@ -1082,7 +1224,8 @@ lcqc_db_add_document <- function(db, file, kind, analysis = NULL, column = NULL,
 lcqc_db_analyses <- function(db, text = NULL, product = NULL, lot = NULL, serial = NULL, order_ref = NULL, from = NULL,
                              to = NULL, date_field = c("saved", "injected"), verdict = NULL, analyst = NULL,
                              instrument = NULL, test_mix = NULL, test_mix_lot = NULL, method_version = NULL,
-                             current_only = TRUE, unlinked = FALSE, key_metrics = NULL, limit = 5000L) {
+                             current_only = TRUE, unlinked = FALSE, key_metrics = NULL, limit = 5000L,
+                             spec_source = NULL) {
   .lcqc_need_db()
   date_field <- match.arg(date_field)
   lcqc_db_read(db, function(con) {
@@ -1124,11 +1267,17 @@ lcqc_db_analyses <- function(db, text = NULL, product = NULL, lot = NULL, serial
     if (!.lcqc_blank(test_mix_lot)) add("t.lot_number = ? COLLATE NOCASE", trimws(test_mix_lot))
     if (!is.null(method_version)) add("a.method_version_id = ?", .lcqc_id(method_version))
     if (isTRUE(unlinked)) w <- c(w, "a.column_id IS NULL")
+    v2 <- isTRUE(.lcqc_con_schema(con) >= 2L)
+    if (length(spec_source)) {
+      ss <- .lcqc_spec_source_in(spec_source)
+      if (!length(ss) || !v2) w <- c(w, "0") else
+        w <- c(w, paste0(.lcqc_sql_spec_source("a"), " IN (", paste(sprintf("'%s'", ss), collapse = ","), ")"))
+    }
     if (isTRUE(current_only)) {
       w <- c(w, .lcqc_sql_current("a"),
              paste0("NOT EXISTS (SELECT 1 FROM analysis r WHERE r.retest_of = a.analysis_id AND ", .lcqc_sql_current("r"), ")"))
     }
-    sql <- paste0(.lcqc_analysis_select(), if (length(w)) paste0("\n WHERE ", paste(w, collapse = "\n   AND ")),
+    sql <- paste0(.lcqc_analysis_select(v2), if (length(w)) paste0("\n WHERE ", paste(w, collapse = "\n   AND ")),
                   "\n ORDER BY a.saved_at DESC, a.analysis_id DESC LIMIT ", as.integer(limit))
     d <- if (length(p)) DBI::dbGetQuery(con, sql, params = p) else DBI::dbGetQuery(con, sql)
     d <- .lcqc_analysis_tidy(d)
