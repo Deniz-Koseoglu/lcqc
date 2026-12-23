@@ -551,10 +551,10 @@ test_that("the sentences about the target number of peaks are translated with th
   code <- readLines(file.path(shiny_app_dir, "server_modules", "tab4_peak_detect_server.R"), warn = FALSE, encoding = "UTF-8")
   rm_rx <- sub("^.*regexpr[(]\"(.*)\",\\s*$", "\\1", grep("(?<=Peaks removed", code, fixed = TRUE, value = TRUE))
   expect_length(rm_rx, 1)
-  # values for each sentence (S1a, S1b, fused peaks of similar size, S2, S3, S4, S5, S6 (a break), S6 (all of similar size), S7, S8,
-  # S9, S10, S11 (bunching off; also more sensitive; the repeated run used; the first run used), S12, S13, and the check of the
-  # number kept)
-  vals <- list(c("5", "12", "1.02, 2.35, 3.1, 4.4, 5.9", "2", "5"), c("3", "4", "0.85, 1.5, 7.25", "1", "0"), "2.5, 2.71", character(0),
+  # values for each sentence (S1a, S1b, fused peaks of similar size, skimmed riders, S2, S3, S4, S5, S6 (a break), S6 (all of similar
+  # size), S7, S8, S9, S10, S11 (bunching off; also more sensitive; the repeated run used; the first run used), S12, S13, and the
+  # check of the number kept)
+  vals <- list(c("5", "12", "1.02, 2.35, 3.1, 4.4, 5.9", "2", "5"), c("3", "4", "0.85, 1.5, 7.25", "1", "0"), "2.5, 2.71", "3.16", character(0),
                c("2", "4"), c("4.51", "6.02", "0.83"), "3", c("6", "5"), c("6", "5"), c("1.02, 7.5", "3.4, 5.1"), "0.12", "0.95",
                c("1", "4.47"), c("2", "4"), c("2", "4", "1", "2.5", "6"), "3", "0", character(0), c("5", "3"), c("4", "5"))
   pats <- e$target_info_patterns
