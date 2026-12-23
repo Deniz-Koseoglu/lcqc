@@ -23,8 +23,13 @@ pressure ≤ 180 bar, Rs ≥ 2.0). LCQC then:
   themselves, so it always traces back to the raw file. It can be reissued (the old one stays, marked superseded) or
   voided (with a reason), but never deleted. Numbers have no unexplained gaps. When anything behind a certificate
   changes later, the column is marked "certificate to review".
-* (recommended for 1.4.1, see Q6) issues a numbered **lot certificate of analysis** from the lot's physical data
-  and statistics over all the lot's tested columns, against a lot specification.
+* (1.4.1, see Q6) issues a numbered **lot certificate** from the column tests of a lot: statistics over all the lot's
+  tested columns, against a lot specification. LCQC is for column quality control only: no packing-material
+  (sorbent) data on any certificate (decided 2026-12-23).
+* lets each manufacturer lay out its own certificates: a **layout editor** with a live preview, where blocks (header,
+  column data, conditions, chromatogram, tables, text, QR code...) are added, removed and dragged into order, and
+  templates can be saved, versioned, exported and imported (5.3; wanted by the user 2026-12-23: LCQC is for all
+  column manufacturers, so layouts must be as flexible as possible).
 
 **What it saves.** Testing and certifying 20 columns of a lot takes about 470-500 clicks, 40 typed fields and 20
 judgements by eye today. With Phase 3 it takes about 10 clicks for the analyst and 3 for the approver, plus the
@@ -174,10 +179,10 @@ its `event` rows in the same transaction. New:
   `certificate`, `certificate_test`, `certificate_file`, `lot_property_history`) are append-only by trigger. A
   current-evaluation pointer (`analysis.eval_id`, `replicate_group.eval_id`) only moves forward.
 * Identities that print or decide are bound to Windows logins (`signatory`), never to typed names.
-* New event entities: `cert_template`, `lot_spec`, `batch`, `replicate_group`, `cert_request`, `signatory`,
-  `concession` (certificates use the existing `document`). New actions: `evaluate`, `amend`, `resolve`, `group`,
+* New event entities: `cert_template`, `lot_spec`, `batch`, `replicate_group`, `cert_request`, `signatory`
+  (certificates use the existing `document`). New actions: `evaluate`, `amend`, `resolve`, `group`,
   `batch_save`, `reserve`, `lapse`, `request`, `approve`, `reject`, `withdraw`, `issue`, `render`, `supersede`,
-  `void`, `concession`.
+  `void`. (No concessions: Q4, decided 2026-12-23.)
 
 ### 1.2 DDL (schema version 2, migration `0002_certificates`)
 
@@ -246,22 +251,17 @@ CREATE TABLE lot_spec_version (            -- lot release specification of a pro
 CREATE UNIQUE INDEX ux_lspec_approved ON lot_spec_version(line_id) WHERE status = 'approved';
 ALTER TABLE product_line ADD COLUMN cert_template_id INTEGER REFERENCES cert_template(template_id);
 ALTER TABLE product_line ADD COLUMN lot_template_id INTEGER REFERENCES cert_template(template_id);
-ALTER TABLE product_line ADD COLUMN cert_policy TEXT;      -- none | warn | require; NULL: require when the line has a column template, else none (5.9)
 ALTER TABLE product ADD COLUMN storage_solvent TEXT;       -- printed on certificates
 ALTER TABLE product ADD COLUMN usp_class TEXT;             -- USP L-designation of the phase, e.g. 'L1'
 ALTER TABLE instrument ADD COLUMN qualified_until TEXT CHECK (qualified_until IS NULL OR qualified_until GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]');
 ALTER TABLE instrument ADD COLUMN qualification_ref TEXT;  -- OQ/PQ report number, printed
-ALTER TABLE lot_property ADD COLUMN source_ref TEXT;       -- supplier CoA number, internal test report, instrument
-ALTER TABLE lot_property ADD COLUMN tested_on TEXT CHECK (tested_on IS NULL OR tested_on GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]');
-CREATE TABLE lot_property_history (        -- every replaced or removed lot_property row, written by trigger (5.2, 5.9)
+CREATE TABLE lot_property_history (        -- every replaced or removed lot_property row (a lot attribute a template may print), written by trigger (5.9)
   lot_id     INTEGER NOT NULL REFERENCES lot(lot_id),
   name       TEXT NOT NULL,
   value_num  REAL,
   value_text TEXT,
   unit       TEXT,
   method     TEXT,
-  source_ref TEXT,
-  tested_on  TEXT,
   valid_from TEXT NOT NULL,                -- the old row's updated_at
   changed_at TEXT NOT NULL,                -- when it was replaced or removed
   changed_by TEXT,
@@ -510,24 +510,6 @@ SELECT a.analysis_id, a.column_id, e.eval_id, e.version_id, mp.peak_id, mp.linea
   JOIN analysis_ident i ON i.eval_id = e.eval_id
   JOIN method_peak mp   ON mp.peak_id = i.peak_id
   LEFT JOIN analysis_peak p ON p.analysis_id = a.analysis_id AND p.peak_no = i.peak_no;
-CREATE TABLE concession (                  -- release of an overridden fail, recorded by a signatory (5.9)
-  concession_id INTEGER PRIMARY KEY,
-  uid           TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16)))),
-  column_id     INTEGER NOT NULL REFERENCES lc_column(column_id),
-  analysis_id   INTEGER REFERENCES analysis(analysis_id),       -- the overridden deciding analysis, or
-  group_id      INTEGER REFERENCES replicate_group(group_id),   -- the overridden group
-  ref           TEXT NOT NULL CHECK (length(trim(ref)) > 0),    -- concession / NC number
-  reason        TEXT NOT NULL CHECK (length(trim(reason)) > 0),
-  requested_by  TEXT NOT NULL,             -- login of the override
-  approved_by   TEXT NOT NULL,             -- login; a signatory, not requested_by (checked in R)
-  approved_name TEXT NOT NULL,
-  approved_at   TEXT NOT NULL,
-  withdrawn_at  TEXT,
-  withdrawn_reason TEXT,
-  CHECK ((analysis_id IS NULL) <> (group_id IS NULL)),
-  CHECK ((withdrawn_at IS NULL) = (withdrawn_reason IS NULL))
-);
-CREATE INDEX ix_concession_column ON concession(column_id);
 ```
 
 Certificates, requests and numbering:
@@ -756,14 +738,14 @@ WHEN OLD.status <> NEW.status AND NOT EXISTS (SELECT 1 FROM status_transition
       WHERE entity = 'record' AND from_status = OLD.status AND to_status = NEW.status)
 BEGIN SELECT RAISE(ABORT, 'lcqc:status_change: status change not allowed'); END;
 CREATE TRIGGER lot_property_keep_upd AFTER UPDATE ON lot_property
-BEGIN INSERT INTO lot_property_history (lot_id, name, value_num, value_text, unit, method, source_ref, tested_on,
+BEGIN INSERT INTO lot_property_history (lot_id, name, value_num, value_text, unit, method,
                                         valid_from, changed_at, changed_by, change)
-      VALUES (OLD.lot_id, OLD.name, OLD.value_num, OLD.value_text, OLD.unit, OLD.method, OLD.source_ref, OLD.tested_on,
+      VALUES (OLD.lot_id, OLD.name, OLD.value_num, OLD.value_text, OLD.unit, OLD.method,
               OLD.updated_at, NEW.updated_at, NEW.updated_by, 'update'); END;
 CREATE TRIGGER lot_property_keep_del AFTER DELETE ON lot_property
-BEGIN INSERT INTO lot_property_history (lot_id, name, value_num, value_text, unit, method, source_ref, tested_on,
+BEGIN INSERT INTO lot_property_history (lot_id, name, value_num, value_text, unit, method,
                                         valid_from, changed_at, changed_by, change)
-      VALUES (OLD.lot_id, OLD.name, OLD.value_num, OLD.value_text, OLD.unit, OLD.method, OLD.source_ref, OLD.tested_on,
+      VALUES (OLD.lot_id, OLD.name, OLD.value_num, OLD.value_text, OLD.unit, OLD.method,
               OLD.updated_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), NULL, 'delete'); END;
 CREATE TRIGGER lot_property_history_no_update BEFORE UPDATE ON lot_property_history
 BEGIN SELECT RAISE(ABORT, 'lcqc:results_immutable: property history cannot be changed'); END;
@@ -793,11 +775,6 @@ WHEN OLD.invalidated_at IS NOT NULL
 BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: an invalidation cannot be undone'); END;
 CREATE TRIGGER replicate_group_no_delete BEFORE DELETE ON replicate_group
 BEGIN SELECT RAISE(ABORT, 'lcqc:no_delete: replicate groups cannot be deleted; invalidate them'); END;
-CREATE TRIGGER concession_frozen
-BEFORE UPDATE OF uid, column_id, analysis_id, group_id, ref, reason, requested_by, approved_by, approved_name, approved_at ON concession
-BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: a concession cannot be changed; withdraw it'); END;
-CREATE TRIGGER concession_no_delete BEFORE DELETE ON concession
-BEGIN SELECT RAISE(ABORT, 'lcqc:no_delete: concessions cannot be deleted; withdraw them'); END;
 CREATE TRIGGER batch_item_no_update BEFORE UPDATE ON batch_item
 BEGIN SELECT RAISE(ABORT, 'lcqc:results_immutable: a saved batch cannot be changed'); END;
 CREATE TRIGGER batch_item_no_delete BEFORE DELETE ON batch_item
@@ -891,7 +868,7 @@ Checked on SQLite 3.50.4 after the 103 `0001_init` statements of `R/db_schema.R`
   signatory login;
 * a second pending request for one column; a request inserted as approved; a changed request basis; a document
   inserted as void; a used number lapsed; a second issued certificate for one column; a changed certificate;
-  `void -> issued`; a concession with a blank reference.
+  `void -> issued`.
 
 It also showed `lot_property_history` filled by an update, and `v_certificate_basis` reporting the basis changed
 while the linked analysis has no `pass`, clean after it passes, and `n_deciders_moved = 1` after a later test is
@@ -907,7 +884,7 @@ Notes on the DDL:
   exist only from approval on (R1). `ux_request_number` keeps one request per number and revision.
 * `v_certificate_basis`: a certificate needs review when `n_analyses_changed + n_deciders_moved +
   n_properties_changed > 0` (5.9).
-* `cert_policy` NULL is resolved in R (5.9); `meta.cert_four_eyes`, `meta.require_qualification` (not seeded = 0)
+* `meta.cert_four_eyes`, `meta.require_qualification` (not seeded = 0)
   and `meta.company_tz` are database-wide settings (6.11).
 
 ### 1.3 Status values and transitions (additions)
@@ -942,23 +919,20 @@ same transaction (reason "member A-000412 invalidated: <reason>"). The other mem
 automatic verdict (`verdict` = their `auto_verdict` when pass or fail, else NULL; `verdict_source = 'auto'`; event
 `verdict`), so the column falls back through the existing recomputation, and the Attention rules apply when the column has shipped. The user forms a new group (6.9).
 
-**Concession**: active -> withdrawn (reason). A withdrawn concession no longer lets the column ship.
-
 ### 1.4 Codes and code lists (`lcqc_db_codes()` additions)
 
 `document_kind` + `column_certificate`, `lot_certificate`, `batch_report`; `archive_kind` + `asset`, `batch` (with
 `.lcqc_archive_dirs` `assets`/`batches`, `.lcqc_archive_ext` `.png|.jpg` and `.json`, the `lcqc_archive_put()` kind
 argument and the archive check); `link_role` + `basis`; `transition_mode` + `certificate`; `event_entity` +
-`cert_template`, `lot_spec`, `batch`, `replicate_group`, `cert_request`, `signatory`, `concession`; `event_action` +
+`cert_template`, `lot_spec`, `batch`, `replicate_group`, `cert_request`, `signatory`; `event_action` +
 `evaluate`, `amend`, `resolve`, `group`, `batch_save`, `reserve`, `lapse`, `request`, `approve`, `reject`,
-`withdraw`, `issue`, `render`, `supersede`, `void`, `concession`.
+`withdraw`, `issue`, `render`, `supersede`, `void`.
 New lists: `peak_role` (void, reference, analyte), `ident_by` (rt, rrt), `ident_pick` (flag, largest, nearest),
 `ident_flag` (missing, optional_absent, ambiguous, contested, anchor_missing, resolved), `spec_scope` (peak, pair,
 column, replicate), `limit_rule` (fixed, rsdmax, jp_reduced), `spec_severity` (release, info), `spec_problem`
 (missing_peak, optional_absent, ambiguous, no_value, rsd_n, no_reference), `auto_verdict` (pass, fail, incomplete),
 `verdict_source` (auto, manual, override, group), `eval_cause` (record, evaluate, amend, resolve, group),
-`retest_reason` (instrument_fault, equilibration, injection_error, oos_investigation, other), `cert_policy` (none,
-warn, require), `plates_per` (column, m, both), `replicate_stat` (mean, each), `asym_metric` (Tf, As),
+`retest_reason` (instrument_fault, equilibration, injection_error, oos_investigation, other), `plates_per` (column, m, both), `replicate_stat` (mean, each), `asym_metric` (Tf, As),
 `plate_metric` (N_USP, N_TAN, N_EP, N_AH, N_S5, N_EMG), `res_metric` (Rs_USP, Rs_TAN, Rs_W50_2, Rs_W0),
 `batch_status` (saving, saved, abandoned), `batch_item_state` (saved, excluded, error), `batch_item_role` (test,
 blank), `batch_item_source` (engine, app), `template_kind` (column, lot), `request_status` (pending, approved,
@@ -1493,8 +1467,9 @@ when long. Every item below is a template switch (5.3).
    (5.10 "Terms", editable per language); certificate number and revision ("Rev. 1, supersedes CC-2027-00012 rev. 0"
    when reissued), issue date.
 2. **Column**: product name, part number, phase, USP class (`usp_class`, e.g. L1), dimensions (L × i.d. mm), particle
-   size (µm), pore size (Å), serial number, lot number, packing date, storage solvent. Optional lot block: %C, surface
-   area and the phase's endcapping text from the lot properties and the product (R25).
+   size (µm), pore size (Å), serial number, lot number, packing date, storage solvent. Any further product, column or
+   lot attribute the manufacturer keeps can be printed with a *Field* block (5.3). No packing-material (sorbent)
+   data by default: LCQC is for column QC (2026-12-23).
 3. **Test conditions**: mobile phase, flow (mL/min), temperature (°C), detection (`wl`), injection volume (µL), test mix
    with its lot and expiry, instrument with its qualification reference, test date (**date only**, company time zone,
    R22), back pressure in the method's unit with "system pressure subtracted" when `bp_corrected`, method name and
@@ -1522,81 +1497,126 @@ when long. Every item below is a template switch (5.3).
     text when set, and "LCQC 1.4.0 · A-000124 · record 3fa291c0…". With a deviation, "Deviation ref. DV-0042" when the
     template asks (R10).
 
-### 5.2 Lot certificate of analysis (1.4.1 by default, Q6)
+### 5.2 Lot certificate (1.4.1 by default, Q6)
 
-Same header, footer, release and statements; the title is per language (5.10). The criteria come from the product
-line's approved `lot_spec_version` (R11), whose `items_json` holds:
+Decided 2026-12-23: LCQC is for **column** quality control only. A lot certificate summarises the **column tests** of
+one lot (the lot printed on the columns' certificates); it holds no packing-material (sorbent) data: no particle size
+distribution, surface area, %C or metals. Its layout is a template of kind `lot` (5.3), so the same blocks and editor
+apply. The criteria come from the product line's approved `lot_spec_version` (R11), whose `items_json` holds only
+statistics of column test results:
 
 ```
-[ {"type": "property", "name": "psd_span", "upper": 1.6, "decimals": 2, "severity": "release",
-   "label": {"en": "Particle size distribution, span", "ru": "...", "tr": "..."}},
-  {"type": "property", "name": "carbon_pct", "lower": 16.5, "upper": 18.5, "decimals": 1, "severity": "release"},
-  {"type": "stat", "metric": "k", "peak_lineage": "<lineage_uid of toluene>", "stat": "mean",
+[ {"type": "stat", "metric": "k", "peak_lineage": "<lineage_uid of toluene>", "stat": "mean",
    "lower": 2.8, "upper": 3.4, "decimals": 2, "severity": "release"},
   {"type": "stat", "metric": "N_USP", "peak_lineage": "<naphthalene>", "stat": "rsd", "upper": 8, "decimals": 1,
    "severity": "info"} ]
 ```
 
-Property names are canonical `lot_property` keys; `psd_span` and `psd_d90_d10` are computed from d10/d50/d90 when not
-entered (F23).
-1. **Lot**: lot number, material, manufactured on, supplier and supplier lot (optional), the products packed from it.
-2. **Physical properties**: one row per `property` item: label, method, source reference and test date (new
-   `lot_property.source_ref`, `tested_on`, R12), specification, result, conforms.
-3. **Chromatographic lot statistics** (`lcqc_db_lot_stats()`): one row per `stat` item: metric × named peak (by
+1. **Lot**: lot number, product(s) packed in it, manufactured on; further lot attributes through *Field* blocks.
+2. **Column test statistics** (`lcqc_db_lot_stats()`): one row per `stat` item: metric × named peak (by
    `lineage_uid`) × statistic (n, mean, SD, %RSD, min, max) over the basis columns' deciding analyses (group means for
-   groups). Basis: **every tested column** by default (`basis = 'tested'`; `passed` is an option), and the certificate
-   always prints "n tested / passed / failed" (R13). Statistics are per method version; deciding analyses under
+   groups). Basis: **every tested column** (`basis = 'tested'`; `passed` is an option), and the certificate always
+   prints "n tested / passed / failed" (R13, Q8 decided). Statistics are per method version; deciding analyses under
    different versions are refused unless the lot specification lists those versions in `equivalent_versions`. Fewer
-   basis columns than `min_columns` (default 3) is refused.
-4. **Columns** (optional appendix page): serial, product, test date, verdict and certificate number.
-5. **Overlay** (optional): up to 30 of the lot's chromatograms overlaid or offset-stacked (Phase 2 trace files).
-6. **Result**: issued only when every release item conforms. A failing lot gives a downloadable, unnumbered "lot
+   basis columns than `min_columns` (default 3, Q8) is refused.
+3. **Columns** (optional appendix page): serial, product, test date, verdict and certificate number.
+4. **Overlay** (optional): up to 30 of the lot's chromatograms overlaid or offset-stacked (Phase 2 trace files).
+5. **Result**: issued only when every release item conforms. A failing lot gives a downloadable, unnumbered "lot
    report" marked "Not a certificate".
 
-The payload freezes every property value (with source and date) and the basis: the request links every basis column
-(`subject`) and its deciding analysis (`basis`) (R12). Columns tested after issue give an informational notice
-("n columns tested since"), not a basis change (R13).
+The payload freezes the basis: the request links every basis column (`subject`) and its deciding analysis (`basis`)
+(R12), and the value of every lot attribute a *Field* block prints. Columns tested after issue give an informational
+notice ("n columns tested since"), not a basis change (R13).
 
-### 5.3 Templates
+### 5.3 Templates and the layout editor
 
-A template (`cert_template`, kind `column` or `lot`) has versions (`cert_template_version`): draft (editable) ->
-approved (frozen by trigger; only approved versions issue) -> retired (R11). *Edit* on an approved version makes a new
-draft copy; approving it retires the previous one. Product lines point to the template; a method version can point to
-another one; issue uses that template's approved version. `layout_json` is validated by `lcqc_template_validate()`,
-which also fills in defaults:
+Wanted by the user (2026-12-23): LCQC serves **all** column manufacturers, so each must be able to lay out its own
+certificates and save the layouts as templates, as flexibly as possible. A template (`cert_template`, kind `column`
+or `lot`) has versions (`cert_template_version`): draft (editable) -> approved (frozen by trigger; only approved
+versions issue) -> retired (R11). *Edit* on an approved version makes a new draft copy; approving it retires the
+previous one. Product lines point to a template; a method version can point to another one; issue uses that
+template's approved version.
+
+**Layout model: a flow of blocks.** `layout_json` holds page settings, the company data, and an ordered list of
+**blocks**. Blocks are laid out top to bottom; a block is `full` or `half` width, and two consecutive half blocks
+share a row (left, right). A block that does not fit on the page moves to the next page; tables split across pages
+with their header row repeated; `keep_with_next` keeps a heading with what follows. Free positioning on a canvas
+(x/y coordinates) is **not** used: texts are about 30 % longer in Russian than in English, and tables grow with the
+number of peaks, so absolutely placed boxes would overlap; a flow of blocks keeps every language and every test mix
+printable from one layout, and still lets each maker order, add, remove and size the parts as it likes.
 
 ```
-{ "page": "A4",
+{ "page": {"size": "A4", "margins_mm": [15, 15, 15, 15], "font_size": 9, "accent": "#1F4E79",
+           "header_repeat": true, "footer": {"number_rev_page": true, "form_number": "QA-F-012"}},
   "languages": {"default": "en", "allowed": ["en","ru","tr","en+ru","en+tr"]},
   "company": {"name": {"en": "...", "ru": "...", "tr": "..."}, "address": {"en": ["...", "..."], ...},
-              "phone": "...", "web": "...", "email": "..."},
-  "title": {"en": "Column Test Certificate", "ru": "Паспорт хроматографической колонки", "tr": "Kolon Test Sertifikası"},
-  "accent": "#1F4E79",
-  "sections": [{"id": "column", "on": true, "lot_block": false}, {"id": "conditions", "on": true},
-               {"id": "chromatogram", "on": true, "reference_overlay": false}, {"id": "peaks", "on": true,
-               "alpha": false}, {"id": "specs", "on": true, "print_rule_basis": false}, {"id": "result", "on": true},
-               {"id": "statements", "on": true}, {"id": "release", "on": true, "signature_lines": false}],
-  "statements": {"en": ["<decision rule>", "<results relate only to>", "..."], "ru": [...], "tr": [...]},
-  "form_number": "QA-F-012",
-  "deviation_print": "ref" | "none",
-  "evaluation_print": false,
-  "retest_after_return_print": true,
-  "order_ref_token": false,
-  "lookup": {"url": "https://www.example.com/coa?pn={part_number}&sn={serial}", "print_url": true, "qr": false},
+              "phone": "...", "web": "...", "email": "...", "logo_sha256": "..."},
+  "blocks": [
+    {"type": "header", "width": "full", "logo": "left", "title": {"en": "Column Test Certificate", "ru": "...", "tr": "..."}},
+    {"type": "column", "width": "half", "fields": ["product", "part_number", "serial", "lot", "dimensions", "particle_size",
+              "pore_size", "phase", "usp_class", "packing_date", "storage_solvent"]},
+    {"type": "conditions", "width": "half", "fields": ["mobile_phase", "flow", "temperature", "detection", "injection_volume",
+              "test_mix", "instrument", "test_date", "back_pressure", "method"]},
+    {"type": "chromatogram", "width": "full", "height_mm": 70, "label_peaks": "name", "reference_overlay": false},
+    {"type": "peaks", "width": "full", "columns": ["name", "rt", "k", "N", "N_per_m", "Tf5", "Rs"]},
+    {"type": "specs", "width": "full", "columns": ["parameter", "peak", "spec", "result", "conforms"], "print_rule_basis": false},
+    {"type": "result", "width": "full"},
+    {"type": "text", "width": "full", "text": {"en": ["<decision rule>", "<results relate only to>"], "ru": [...], "tr": [...]}},
+    {"type": "field", "width": "half", "label": {"en": "Shipping solvent", ...}, "source": "product.storage_solvent"},
+    {"type": "release", "width": "half", "signature_lines": false},
+    {"type": "qr", "width": "half", "size_mm": 22, "with_url": true} ],
+  "lookup": {"url": "https://www.example.com/coa?pn={part_number}&sn={serial}"},
+  "deviation_print": "ref" | "none", "evaluation_print": false, "retest_after_return_print": true,
   "decimals": {"rt": 3, "k": 2, "N": 0, "asym": 2, "Rs": 2, "alpha": 2} }
 ```
 
+* **Block types** (1.4.0): `header` (logo, company block, title, number/revision/date), `column`, `conditions`
+  (each with a chosen, ordered list of fields), `chromatogram` (height, peak labels by name or number, axis ranges
+  from the method or automatic), `peaks` and `specs` (chosen, ordered columns; per-column label override per
+  language), `result` (overall PASS/FAIL), `text` (free text per language; tokens such as `{serial}`, `{lot}`,
+  `{part_number}`, `{test_date}` are filled in), `field` (one labelled value from any stored product, product line,
+  column, lot (`lot_property`), method or instrument attribute, so a maker can print what its own customers expect
+  without a code change), `image` (an archived PNG/JPEG, e.g. an accreditation mark), `release` (analyst and approver
+  with role and date; optional signature lines), `qr` (QR code with or without the URL under it), `spacer`,
+  `page_break`. Lot templates add `lot_stats` and `lot_columns`. Every block has `width`, `keep_with_next` and an
+  optional heading per language. The texts of the fixed terms (titles, column headers, PASS/FAIL words) come from
+  `lcqc_labels()` and can be overridden per template and language (5.10).
+* **Validation** (`lcqc_template_validate()`): known block types and fields, required blocks present once (`header`,
+  `result`, `release`; `specs` for column certificates), every allowed language has its texts (missing ones fall back
+  to EN with a warning in the editor), fills in defaults. A layout that cannot be drawn is refused with the reason.
+* **Templates as files.** *Export* writes a `.lcqctemplate` file (the JSON with the logo and images embedded, UTF-8,
+  with its SHA-256), and *Import* creates a new draft from one, so makers, sites and LCQC itself can share layouts.
+  LCQC ships a few starting layouts (compact one-page, detailed with appendix, two-language side by side), each a
+  file the user imports and adapts.
 * **Which template.** Column certificate: the method version's `cert_template_id`, else the product line's, else
-  the template whose uid is `meta.default_cert_template_uid` (F25). The app creates "LCQC default" (draft, with the
-  default statements) on first use and asks for it to be completed and approved. Lot certificate: the line's
-  `lot_template_id`.
-* **Logo.** PNG or JPEG, archived as kind `asset`, referenced by the version's `logo_sha256`, read with `magick` and
-  scaled to at most 800 px. SVG and PDF logos are refused, with the reason.
+  the template whose uid is `meta.default_cert_template_uid` (F25). The app creates "LCQC default" (draft) on first
+  use and asks for it to be completed and approved. Lot certificate: the line's `lot_template_id`.
+* **Logo and images.** PNG or JPEG, archived as kind `asset`, referenced by SHA-256, read with `magick` and scaled to
+  at most 800 px. SVG and PDF are refused, with the reason.
 * **Editing** a draft goes through `row_version`, with an event holding the old and new JSON; approval and retirement
   through `lcqc_db_template_status()`.
-* **Preview** (`lcqc_certificate_pdf(..., preview = TRUE)`) draws "PREVIEW – NOT A CERTIFICATE" and no number, from
-  the newest passing analysis of a product using the template, or from a built-in synthetic payload.
-* `lookup.qr` draws the QR code (5.7). `page` other than A4 is refused until 1.4.1 (F28).
+* **Preview** (`lcqc_certificate_pdf(..., preview = TRUE)`) draws "PREVIEW – NOT A CERTIFICATE" and no number, from a
+  chosen saved analysis (default: the newest passing analysis of a product using the template) or from a built-in
+  synthetic payload. The PDF and the editor's live preview are drawn by the same grid code (5.10), so what the editor
+  shows is what prints.
+* `page.size` other than A4 is refused until 1.4.1 (F28).
+
+**The layout editor** (app, 6.4): three panes.
+* **Blocks** (left): the block types; drag one into the layout, or click *Add*.
+* **Layout** (middle): the template's blocks as a list of cards; **drag to reorder** (HTML5 drag and drop in a small
+  JavaScript file of the app, `www/js/lcqc-sortable.js`, about 150 lines, keyboard alternative *Move up / Move down*
+  for accessibility; no new dependency), a width toggle (full / half), *Remove*, and the block's settings (fields and
+  columns as checklists that can themselves be dragged into order, texts per language, sizes).
+* **Preview** (right): the page as it will print, redrawn about half a second after each change
+  (`renderImage` of the same grid drawing at screen resolution), with a language selector, a page selector, the
+  sample analysis selector and *Open PDF*. Clicking a block in the preview selects its card.
+Undo/redo of the last 50 edits in the editor session; *Save draft* writes the version (with the event); leaving with
+unsaved changes asks first.
+
+**Analysis reports (tab 9) on the same engine (1.4.1).** The user also asked to save report templates: the analysis
+report of tab 9 gets the same block model and editor in 1.4.1 (its sections become blocks; the current report is the
+first shipped layout), so one layout engine serves reports and certificates. Until then tab 9 keeps its section
+switches.
 
 ### 5.4 Numbering
 
@@ -1752,7 +1772,7 @@ statements are stored for every language, and numbers as values plus printed str
 * **Ship gate** (`lcqc_db_ship()`). DECIDED 2026-12-23 (Q4): a column must always ship with a certificate, on every
   product line. A column without an issued certificate, or whose certificate is under review (basis changed), is
   refused, with the reason; there is no per-line policy and no confirmation to ship anyway (`product_line.cert_policy`
-  is not used: WP4 drops it from 0002 if WP1 created it). Consequences:
+  does not exist). Consequences:
   * every line needs an approved column template: a line without its own uses the company default template
     (*Settings*, 6.11); with no approved template at all, shipping is refused with "set up a certificate template";
   * a certificate needs an automatic pass, so every product's approved test method needs specifications (a method
@@ -1762,9 +1782,8 @@ statements are stored for every language, and numbers as values plus printed str
   * columns shipped before 1.4.0 keep their shipped state; re-shipping a returned one needs a certificate (an older
     analysis can be evaluated against the method version's specifications, `lcqc_db_evaluate()`, 2.3).
 * **Concession**: not built in 1.4.0. With Q4 (every column ships with a certificate) and certificates never issued on
-  an override, a concession could not open the ship gate. The `concession` table of 0002 stays unused as a hook: if
-  the user later wants to ship out-of-spec columns with a customer's written agreement, a "certificate under
-  concession" (printing the reference and the failed results as such) can be added without a migration.
+  an override, a concession could not open the ship gate. The user confirmed (2026-12-23) that out-of-spec columns are
+  never shipped, so there is no concession table, function or dialog.
 * **Basis changed** (`v_certificate_basis`): an analysis behind the certificate was invalidated, re-processed or given
   another verdict; the column's deciding analysis is no longer in the basis (a retest saved with or without the
   relation, F6); for a lot, a basis column's deciding analysis moved, or a lot property changed after issue (R12). The
@@ -1785,7 +1804,7 @@ statements are stored for every language, and numbers as values plus printed str
   rule throughout. Payload strings always use a decimal point; formatting happens only when drawing.
 * **Terms** (defaults, confirmed by the native-speaker QC review in WP6, editable per template):
   * column: "Column Test Certificate" / "Паспорт хроматографической колонки" / "Kolon Test Sertifikası";
-  * lot: "Certificate of Analysis" / "Паспорт качества партии сорбента" / "Analiz Sertifikası";
+  * lot (column tests of a lot, 5.2): "Lot Certificate" / "Сертификат партии колонок" / "Kolon Partisi Sertifikası";
   * overall and per row: "Conforms" / "Соответствует" / "Uygun"; "Does not conform" / "Не соответствует" / "Uygun
     değil";
   * asymmetry: "Symmetry factor, 5 % height (USP T, Ph. Eur. As)" and "Asymmetry factor b/a, 10 % height", with a
@@ -1836,7 +1855,7 @@ Each row is an acceptance scenario of WP5 (9), driven with testServer, as in Pha
 * **Columns**: toolbar *Test a batch…* and *Request certificates…*; a certificate mark on tiles (✓ issued, ⧗ pending,
   ! to review); chips "Passed, no certificate", "Pending approval" and "Certificate to review". **Column card**: a
   **Certificates** section (number, revision, status, renditions, issued at/by, verification code; *Download*, *Add
-  language*, *Reissue*, *Void*), pending requests, concessions, and *Request certificate* when the rules allow it.
+  language*, *Reissue*, *Void*), pending requests, and *Request certificate* when the rules allow it.
 * **Lots**: lot page header *Test columns of this lot…* and (1.4.1) *Lot certificate…*; the "certified" badge.
 * **Analyses**: *Replicate statistics*, *Evaluate against method version…*, *Amend run value*, *Resolve
   identification*, *Request certificate*; verdict-source icons (auto / manual / override / group) and a popover with
@@ -1869,18 +1888,15 @@ Each row is an acceptance scenario of WP5 (9), driven with testServer, as in Pha
 
 ### 6.4 Template and lot specification editors
 
-**Templates** (a list of templates with their versions and statuses; the editor works on a draft version):
-* company block per language (*copy EN to RU/TR* as a start), title per language, logo upload, accent colour;
-* section switches (lot block, α column, reference overlay (1.4.1), rule basis, signature lines);
-* statements per language (the default block with the decision rule pre-filled), form number, deviation printing,
-  evaluation printing, "re-test after return", order-reference token;
-* lookup URL with a "test with serial …" box that shows the expanded URL;
-* decimals;
-* *Preview* in each allowed language; *Approve* (reason optional) / *Retire* (reason); *New version* from an approved
-  one. Templates are assigned on the product line form (column template, lot template, certificate policy).
+**Templates** (a list of templates with their versions and statuses; *New* (blank or from a shipped layout),
+*Import*, *Export*; the editor works on a draft version): the **layout editor** of 5.3 (blocks, drag to reorder, live
+preview), plus the template settings: company block per language (*copy EN to RU/TR* as a start), logo, accent
+colour, fonts size, margins, form number, allowed languages, lookup URL with a "test with serial …" box that shows the
+expanded URL, decimals, deviation and evaluation printing. *Approve* (reason optional) / *Retire* (reason); *New
+version* from an approved one. Templates are assigned on the product line form (column template, lot template).
 
-**Lot specifications** (per product line): the items table (property or statistic, metric, peak by name -> lineage,
-statistic, limits, decimals, release/info), the method and equivalent versions, the basis (tested / passed) and the
+**Lot specifications** (per product line): the items table (metric, peak by name -> lineage, statistic, limits,
+decimals, release/info), the method and equivalent versions, the basis (tested / passed) and the
 minimum number of columns; *Approve* / *Retire*; *New version*.
 
 ### 6.5 The single-file path
@@ -1960,7 +1976,7 @@ versions or columns are refused, with the reason.
 ### 6.10 Trace, search and verification
 
 * The forward trace of a lot lists its batches (number, date, items, excluded items with reasons), the certificates
-  and requests of its columns and of the lot, and concessions. The backward trace of a serial shows the certificates
+  and requests of its columns and of the lot. The backward trace of a serial shows the certificates
   (number, revision, status, renditions, verification code, requested by, approved by and at), superseded and void
   ones struck through, and every evaluation with its cause.
 * `lcqc_db_search()` kinds: `certificate_number`, `verify_code`, `batch_number` (B-…), `group_number` (G-…).
@@ -2108,7 +2124,7 @@ Changes to Phase 2 functions:
 * `lcqc_db_invalidate()` applies the group rule (1.3) and the basis warning (5.9).
 * `lcqc_db_ship()` refuses a column without an issued certificate, or with one under review (5.9, Q4).
 * `lcqc_db_add_document()` refuses the certificate kinds.
-* `lcqc_db_column()` returns `certificates`, `requests` and `concessions`; `lcqc_db_search()` gets the new kinds.
+* `lcqc_db_column()` returns `certificates` and `requests`; `lcqc_db_search()` gets the new kinds.
 * `lcqc_db_trace()` returns `batches`, `requests`, `certificates`, `evaluations`, and the trace PDF and CSV print them.
 * `lcqc_record_manifest()` is versioned (1.5); `.lcqc_manifest_rows()` by version; group record hashes.
 * `lcqc_db_check()` registers `certificates` (pending requests older than 30 days, payload hashes, renditions present
@@ -2116,8 +2132,7 @@ Changes to Phase 2 functions:
 * `lcqc_archive_put()` kinds `asset`, `batch`; `.lcqc_archive_dirs`, `.lcqc_archive_ext`, the archive check.
 * `.lcqc_db_status_entity()` gains `document`, `batch`, `cert_request`, `template_version`, `lot_spec_version`.
 * Products: `storage_solvent`, `usp_class` in `lcqc_db_product_save()` and the product import mapping; instruments:
-  `qualified_until`, `qualification_ref`; lot properties: `source_ref`, `tested_on` (in the save functions and the
-  lot import).
+  `qualified_until`, `qualification_ref` (in the save functions and the import).
 
 New condition classes: `lcqc_spec_parse` (with `$reason`), `lcqc_method_incomplete`, `lcqc_engine_step` (with
 `$step`), `lcqc_batch_resume`, `lcqc_cert_rules` (with `$rules`), `lcqc_cert_approval` (with `$rules`),
@@ -2164,13 +2179,13 @@ New condition classes: `lcqc_spec_parse` (with `$reason`), `lcqc_method_incomple
   moved to `lcqc_labels()`).
 * **Terms** (fixed once, used everywhere; certificate wording in 5.10): "Incomplete" / "Не завершено" / "Eksik" is the
   one word for the undecided automatic result, in the Save dialog, the review, the Analyses page and the help (R24);
-  "Request certificate", "Approve", "Concession", "Rendition / language copy" get one term each in each language.
+  "Request certificate", "Approve", "Rendition / language copy" get one term each in each language.
 * **Number formats**: 5.10.
 * **Help.** `db_method_help_{en,ru,tr}.md` (peak tables, windows, pick rules, unassigned peaks, specifications,
   rounding and the decision rule, %RSD rules and their limits of use, making a method), `db_batch_help_{en,ru,tr}.md`
   (plans, serial sources and conflicts, replicates and completeness, flags and acknowledgements, exclusions, resume),
   `db_cert_help_{en,ru,tr}.md` (templates and their versions, signatories, request and approval, numbering, issue
-  rules, deviations, concessions, reissue/void/add language, verification and what "not the issued copy" means, lot
+  rules, deviations, reissue/void/add language, verification and what "not the issued copy" means, lot
   certificates). Keys appended to `helpfiles.json`.
 * **Validation documents.** `inst/validation/formula_specification.md` gains %RSD, %RSDmax (clause and edition, n > 6
   rule), JP reduced-n (if kept), the rounding and decision rule, and the identification rules.
@@ -2313,10 +2328,12 @@ Tests: `test-db-maint.R` (schema mocked one lower) and `test-db-migration.R` (th
 * **Acceptance**: listed tests green; a 20-column synthetic batch runs and saves within the targets; a forced stop and
   resume write nothing twice.
 
-### WP4 — Certificates (package) — about 2.5 sessions (+1 for the lot certificate if Q6 keeps it in 1.4.0)
+### WP4 — Certificates (package) — about 3.5 sessions, with the block layout engine of 5.3 (+1 for the lot certificate if Q6 keeps it in 1.4.0)
 * `R/db_cert.R` (templates and versions, signatories, rules, request, approval, reject/withdraw, reissue, void,
-  renditions, lapse, payload, verify, export, ship gate, basis view use); `R/cert_pdf.R` (column
-  certificate, labels and number formats, footer, figure, text dump); the QR encoder (`R/qr.R`, `test-qr.R`, Q3); Phase 2 changes of 7.1 (ship, search, trace,
+  renditions, lapse, payload, verify, export, ship gate, basis view use, template export/import as `.lcqctemplate`
+  files and the shipped starting layouts); `R/cert_pdf.R` (the block layout engine of 5.3: flow of full/half blocks,
+  page breaks, split tables, every block type, the same drawing for the PDF and the editor preview; labels and number
+  formats, footer, figure, text dump); `lcqc_template_validate()`; the QR encoder (`R/qr.R`, `test-qr.R`, Q3); Phase 2 changes of 7.1 (ship, search, trace,
   check); `inst/validation/certificates.md`; tests `db-cert`, `cert-pdf`.
 * 1.4.1 part (or here, per Q6): `R/db_lot_cert.R` (lot specifications, `lcqc_db_lot_stats()`, lot certificate
   request and drawing), the reference overlay, Letter geometry.
@@ -2324,8 +2341,10 @@ Tests: `test-db-maint.R` (schema mocked one lower) and `test-db-migration.R` (th
   failed draw leaves a pending request with its number; verification recognises a genuine, a re-saved and a foreign
   PDF.
 
-### WP5 — App — about 3-3.5 sessions
-* Method editor, template editor (and lot specification editor per Q6), signatory register and Certificates card,
+### WP5 — App — about 4-4.5 sessions
+* Method editor, the **layout editor** of 5.3 (block palette, drag-to-reorder cards with keyboard alternative,
+  block settings, live preview redrawn after each change, undo/redo, import/export; `www/js/lcqc-sortable.js`) and
+  the template settings (and lot specification editor per Q6), signatory register and Certificates card,
   Batches page and wizard with the badge, Approvals page, certificate dialogs, Save dialog changes, column card,
   Columns/Lots/Analyses/Trace additions, arming after Apply, *Run all steps* (observer chain), lazy open and replay of
   format-2 files, tab-9 preview; `zz_p3_*.json`; help files; `test-shiny-db-batch.R`, `test-shiny-db-cert.R`.
@@ -2341,9 +2360,10 @@ Tests: `test-db-maint.R` (schema mocked one lower) and `test-db-migration.R` (th
 * **Acceptance**: no untranslated key; the self-test passes in a clean Windows Sandbox for an ASCII and a non-ASCII
   user; the manual checks recorded in `inst/validation/`.
 
-**Size.** 1.4.0 as recommended (Q6): WP0 0.1 + WP1 2.5 + WP2 3-4 + WP3 2 + WP4 2.5 + WP5 3-3.5 + WP6 1 = **about
-14-15 sessions** (QR code moved in, about +0.5; concessions dropped, about -0.3). 1.4.1 (lot certificate and lot
-specifications, reference overlay, Letter): **about 1.5-2 sessions**, with no migration. The plan's estimate was 5-8; the difference is the engine's real size (F3), the
+**Size.** 1.4.0 as recommended (Q6): WP0 0.1 + WP1 2.5 + WP2 3-4 + WP3 2 + WP4 3.5 + WP5 4-4.5 + WP6 1 = **about
+16-17 sessions** (QR code moved in, about +0.5; concessions dropped, about -0.3; block layout engine in WP4 about +0.7
+and the layout editor with live preview in WP5 about +1). 1.4.1 (lot certificate and lot specifications, reference
+overlay, Letter, tab-9 reports on the layout engine): **about 2.5-3 sessions**, with no migration. The plan's estimate was 5-8; the difference is the engine's real size (F3), the
 two-step release and the flag discipline (R1-R4), and numbered evaluations (R8). Further cuts that keep the schema:
 *Try on files* (use a normal batch and abandon it, -0.3), replicate groups formed by hand (batch groups only, -0.3),
 the stored-results page for format 2 (open always replays, -0.3). The engine, the request/approval split and the
@@ -2362,7 +2382,7 @@ blocking flags must not be cut.
   which requires saved, current, evaluated analyses with an automatic pass and acknowledged flags.
 * **Audit trail**: every new write logs events with reasons: evaluations and corrections, verdict overrides,
   acknowledgements, exclusions, chosen serials, requests, approvals, rejections, reissues, voids, renditions, lapses,
-  concessions, template and lot specification edits and approvals, signatory changes, method peak and spec edits while
+  template and lot specification edits and approvals, signatory changes, method peak and spec edits while
   a draft, and the batch decisions.
 * **Locked records**: certificates, requests, evaluations, identification and spec results, batch items and property
   history are immutable by trigger. Approved method versions, template versions and lot specifications are frozen.
@@ -2437,17 +2457,19 @@ blocking flags must not be cut.
   in WP6: logo, company block in EN/RU/TR, form number, statements, and any certificate you issue or receive today.
   Affects only the final layout polish (WP4/WP6).
 * **Q6. Release split.** Default: 1.4.0 = test methods, identification, specifications, evaluations, batches, column
-  certificates with request/approval and the QR code (Q3); 1.4.1 = lot certificate and lot specifications, reference
-  overlay, Letter paper (schema already in 0002, no migration). Alternative: everything in 1.4.0 (+2-2.5 sessions). Affects
-  WP4 and WP5 scope.
-* **Q7. 1.3.0 guard.** Default: WP0 goes into 1.3.0 before it ships, so a 1.3.0 PC can open a 1.4.0 database
+  certificates with request/approval, the QR code (Q3) and the layout editor with live preview and template files
+  (5.3, the user's wish of 2026-12-23); 1.4.1 = lot certificate and lot specifications, reference overlay, Letter
+  paper, and tab-9 analysis reports on the same layout engine (schema already in 0002, no migration). Affects WP4 and
+  WP5 scope.
+* **Q7. 1.3.0 guard.** DECIDED 2026-12-23 (the default): WP0 goes into 1.3.0 before it ships, so a 1.3.0 PC can open a 1.4.0 database
   read-only. If 1.3.0 ships first, `min_reader = 2` (1.3.0 PCs then refuse the upgraded database). Affects WP0 and
   WP1 M1.
-* **Q8. Lot certificate basis.** Default: all tested columns, at least 3, n tested / passed / failed printed, one
+* **Q8. Lot certificate basis.** DECIDED 2026-12-23 (the default): all tested columns, at least 3, n tested / passed / failed printed, one
   method version unless declared equivalent. Per lot specification. Affects WP4 (1.4.1 part).
-* **Q9. Russian (and Turkish) wording.** Default: "Паспорт хроматографической колонки", "Паспорт качества партии
-  сорбента", "Соответствует / Не соответствует"; "Kolon Test Sertifikası", "Analiz Sertifikası", "Uygun / Uygun
-  değil"; decimal comma on RU and TR renditions. Confirmed by a QC-literate native speaker in WP6; editable per
+* **Q9. Russian (and Turkish) wording.** Default: "Паспорт хроматографической колонки" (column certificate),
+  "Сертификат партии колонок" (lot certificate: column tests of a lot; the earlier "партии сорбента", sorbent, was
+  wrong: LCQC is for column QC only, 2026-12-23), "Соответствует / Не соответствует"; "Kolon Test Sertifikası",
+  "Kolon Partisi Sertifikası", "Uygun / Uygun değil"; decimal comma on RU and TR renditions. Confirmed by a QC-literate native speaker in WP6; editable per
   template. Affects WP4 (labels) and WP6.
 * **Q10. Instrument qualification.** Default: checked when `qualified_until` is filled, a warning when it is empty;
   "qualification required" off. Affects WP4 (rule 6).

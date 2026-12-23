@@ -144,6 +144,5 @@ x("""INSERT INTO analysis (uid, file_sha256, column_id, method_version_id, setti
 print("basis after a later test saved without retest_of:", x("SELECT n_analyses_changed, n_deciders_moved FROM v_certificate_basis").fetchall())
 x("UPDATE document SET status = 'void', void_reason = 'wrong column' WHERE document_id = 1")
 refuse("void -> issued", "UPDATE document SET status = 'issued' WHERE document_id = 1", code="status_change")
-refuse("concession by nobody", "INSERT INTO concession (column_id, analysis_id, ref, reason, requested_by, approved_by, approved_name, approved_at) VALUES (1, 1, ' ', 'r', 'a', 'b', 'B', ?)", T, code="CHECK")
 print("foreign_key_check:", con.execute("PRAGMA foreign_key_check").fetchall())
 print("integrity_check:", con.execute("PRAGMA integrity_check").fetchall())
