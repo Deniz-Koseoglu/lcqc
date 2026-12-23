@@ -8,7 +8,7 @@ window. It also holds the specifications (for example N of naphthalene ≥ 12 00
 pressure ≤ 180 bar, Rs ≥ 2.0). LCQC then:
 * judges each test against the specifications by itself. The Save dialog shows every specification with its value and
   PASS/FAIL, and the verdict is preselected. Changing it needs a reason; releasing an overridden fail needs a
-  concession approved by a second person.
+  concession recorded by a registered signatory.
 * processes a whole folder of test files in one go (a **batch**). Each file is matched to its column serial number
   from the Sample ID, the Sample Name, the file name or a pasted list; when two of these disagree, LCQC stops and
   asks. Several files of the same serial count as replicate injections, with %RSD of retention time and area checked
@@ -36,11 +36,10 @@ table, the specifications and the certificate settings of each method version, p
 button runs tabs 2-8 at once after *Apply method*. Tabs 1-9 otherwise stay as they are.
 
 **Questions for you** (section 12 has all ten, Q1-Q10). Each has a default, and nothing waits for the answers:
-1. **Certificate numbers.** Default `CC-2027-00001` for columns and `LC-2027-0001` for lots, restarting each year in
-   your company's time zone.
-2. **Who approves.** Default: people you register by Windows login; the approver may approve their own test (it is
-   recorded), except when processing deviated from the method, where a second person must approve. Switch on "always
-   a second person" if you want it now; Phase 4 brings personal accounts.
+1. **Certificate numbers.** DECIDED 2026-12-23: `CC-2027-00001` for columns and `LC-2027-0001` for lots, restarting
+   each year in your company's time zone.
+2. **Who approves.** DECIDED 2026-12-23: people you register by Windows login; a second person is not required, also
+   not for deviations and concessions (self-approval is recorded). "Always a second person" stays a setting, off.
 3. **Online lookup.** Default: a lookup link printed as text, and an export of PDFs named for upload. QR code in 1.4.1.
 4. **Shipping without a certificate.** Default: refused for a product line that has a certificate template, not
    checked for other lines.
@@ -93,9 +92,9 @@ picks one. S/N may use an optional blank injection.
 | Evaluation storage | A numbered, append-only `evaluation` (per analysis or group) with its identification and spec rows. A later evaluation (late back pressure, a resolved identification, a new version) is a new row with a reason; the latest is current | Every correction is on the record, nothing is overwritten, and a Phase 4 signature can cover the evaluation's hash (F16, F20, R8) |
 | Comparing a value with a limit | Rounded half-up to the spec's `decimals`, then compared; the certificate prints that rounded value and states the rule (simple acceptance, no guard band) | The pharmacopoeial convention, and ISO/IEC 17025 7.8.6 asks for the decision rule to be stated (R7) |
 | Automatic verdict | `pass` when every release spec passes; `fail` when any fails (a missing required peak fails its specs); `incomplete` when nothing fails but something could not be evaluated | Missing data must not pass or fail a column by accident |
-| Overriding the verdict | Allowed with a reason (`verdict_source = 'override'`). **A certificate needs an automatic pass.** A column overridden from fail to pass ships only under a **concession** approved by a second login | ISO 9001 8.7: release of nonconforming output needs a concession by a relevant authority (R9) |
+| Overriding the verdict | Allowed with a reason (`verdict_source = 'override'`). **A certificate needs an automatic pass.** A column overridden from fail to pass ships only under a **concession** recorded by a registered signatory (Q2: no second person required) | ISO 9001 8.7: release of nonconforming output needs a concession by a relevant authority (R9) |
 | Replicates | Injections of one serial form a **replicate group**. Per-peak metrics on the group mean by default (`each` = every injection must pass). %RSD of tR, area and height per named peak with fixed limits; the harmonised %RSDmax rule only on %RSD of area (or height when quantified by height). Each member keeps its own evaluation; the group's verdict is the decision | The CDS model; the pharmacopoeia rule applies to responses in assays only (R5, F8) |
-| Release of a certificate | **Request** (analyst; number reserved) then **approve** (a registered signatory's Windows login; the printed name comes from the register). Self-approval recorded, refused when the request carries a deviation or when four-eyes is on | A typed approver name is a false release record waiting to happen (R1, R10) |
+| Release of a certificate | **Request** (analyst; number reserved) then **approve** (a registered signatory's Windows login; the printed name comes from the register). Self-approval allowed and recorded, also with a deviation (Q2, decided 2026-12-23); refused only when the "always a second person" setting is on | A typed approver name is a false release record waiting to happen (R1, R10) |
 | Certificate storage | `document` (kinds `column_certificate`, `lot_certificate`) + `certificate` with the frozen, language-neutral **payload**, its SHA-256 and a printed verification code; `certificate_test` (one row in 1.4.0); `certificate_file` per language rendition | The payload makes the PDF reproducible and gives Phase 4 a hash to sign; languages are renditions, not reissues (R14, R18) |
 | Numbering | `cert_number(kind, period, seq)`, `MAX(seq) + 1` under `BEGIN IMMEDIATE`; reserved at request, used at approval or lapsed with the reason; the year is the company time zone's | A gap is never unexplained (F24, R21) |
 | One issued certificate per column / per lot | Partial unique indexes. Reissue = same number, revision + 1, the old one `superseded`; void = reason, number never reused | Matches the existing `document.number/revision/supersedes_id` design |
@@ -510,7 +509,7 @@ SELECT a.analysis_id, a.column_id, e.eval_id, e.version_id, mp.peak_id, mp.linea
   JOIN analysis_ident i ON i.eval_id = e.eval_id
   JOIN method_peak mp   ON mp.peak_id = i.peak_id
   LEFT JOIN analysis_peak p ON p.analysis_id = a.analysis_id AND p.peak_no = i.peak_no;
-CREATE TABLE concession (                  -- release of an overridden fail, approved by a second login (5.9)
+CREATE TABLE concession (                  -- release of an overridden fail, recorded by a signatory (5.9)
   concession_id INTEGER PRIMARY KEY,
   uid           TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16)))),
   column_id     INTEGER NOT NULL REFERENCES lc_column(column_id),
@@ -966,6 +965,13 @@ rejected, withdrawn), `lot_basis` (tested, passed), `cert_lang` (en, ru, tr, en+
 (4.3, with `blocking` TRUE/FALSE). `.lcqc_db_status_entity()` gains `document`, `batch`, `cert_request`,
 `template_version`, `lot_spec_version`. Every code gets a distinct label in `lcqc_labels()` (8).
 
+*Implementation note (WP1):* besides the lists above, `lcqc_db_codes()` has `template_version_status` (draft,
+approved, retired) and `cert_kind` (column_certificate, lot_certificate), so that every status and kind the new tables
+hold is a code list with labels. `.lcqc_db_status_entity()` also accepts the table names `batch_run`,
+`cert_template_version`, `cert_template` and `signatory` (the last two -> `record`). `lcqc_archive_put()` takes
+`asset` only as `.png`/`.jpg`/`.jpeg` (stored `.png` or `.jpg`) and stores `batch` as `.json`; the creation of a database
+does not make the `assets`/`batches` folders (they are made on first use).
+
 ### 1.5 Record manifests (version 2)
 
 `analysis.manifest_version` selects the field list of `lcqc_record_manifest()`. Version 1 is unchanged, so the
@@ -980,6 +986,15 @@ version.
 `replicate_group.record_sha256` = SHA-256 of `{uid, column_uid, method_version_uid, members, stats_json, eval_uid,
 eval_results_sha256, verdict, verdict_source, invalidated_at}`, recomputed whenever one of them changes, and checked
 by the full check (F16).
+
+*Implementation note (WP1):* `.lcqc_manifest_rows()` reads `manifest_version` (1 on a schema-1 database) and
+`.lcqc_manifest_json()` uses the field list of each row's version; `lcqc_record_manifest()` keeps its signature. The
+group manifest hashes `members` and `stats_json` as the stored JSON text. `results_sha256` of an evaluation is
+`.lcqc_eval_results_sha256(ident, specs)` over `.lcqc_hash_fields()`: per identification row (by `peak_id`) the method
+peak uid, `peak_no`, `n_candidates`, `flag`; per spec row (by `spec_id`) the spec uid, `value`, `value_printed`, the
+two limits, `pass`, `problem`, `detail` (ids instead of uids when no uid is given). The group hashes are a check of
+their own (`groups`, after `records`). Not yet done in M1: `lcqc_db_record()` still writes manifest version 1 (it moves
+to version 2 with the evaluation at record time, WP1 rest).
 
 ### 1.6 What LCQC 1.3.0 sees
 
@@ -1021,6 +1036,15 @@ peak table:
   computed as in 1.3.0.
 * the record step, the batch save and the Save dialog all use `lcqc_method_match(settings, version)`, so the batch and
   the app give the same answer for the same file.
+
+*Implementation note (WP2 stage A, `design/phase3_engine_inventory.md` 14.2):* `perf$res$ks_peak_index` and
+`perf$sepf$ks_peak_index` (the dead-time peak of Rs and α in "peak" mode) are peak numbers too and belong in
+`LCQC_PEAK_NUMBER_FIELDS`; the `peaks*_manual` fields have no effect today (every new detection overwrites them with
+adjacent pairs / all peaks).
+
+*Implementation note (WP1):* `LCQC_PEAK_NUMBER_FIELDS` has the 13 paths above plus `perf$res$ks_peak_index`,
+`perf$sepf$ks_peak_index` (as the WP2 note says) and `perf$retf$peaks_manual` (the peaks of the k table). Without a
+peak table, `lcqc_method_match()` also accepts the version's stored `settings_sha256` instead of its settings.
 
 **Approval checks** (`lcqc_db_method_version_status(..., "approved")`, refused with `lcqc_db_rule`, code
 `method_incomplete`, listing the problems; items marked *confirm* can be approved with a confirmation recorded in the
@@ -1067,6 +1091,15 @@ the same peak table; the record step compares its result with `bundle$ident` whe
 
 The detection mode is the method's own setting. Target Peaks hides extra and split peaks, so it is not suggested for
 certification methods (approval needs a confirmation, 2.1).
+
+*Implementation note (WP1):* rules the text above leaves open, as built: (a) a candidate of an undecided (`flag`)
+window that another method peak definitely picked is dropped from the undecided window (contested); a definite pick
+is never taken away by an undecided window; (b) the candidates of an undecided window are not also reported as
+unassigned (the blocking `ambiguous` flag covers them; after *Resolve* the unchosen ones are); (c) the peaks of
+`choice` are taken first and every other window competes for the rest; (d) `n_candidates` counts the candidates left
+after contested ones were dropped; (e) an `rrt` peak whose anchor is not an `rt` peak (nor chosen) is `anchor_missing`;
+(f) a wrong `choice` (unknown uid, a peak not in the table) is refused with class `lcqc_ident_choice`. The result also
+carries `attr(, "candidates")` (method peak uid -> candidate peak numbers) and `attr(, "flags")`.
 
 ### 2.3 Specifications and their evaluation
 
@@ -1121,6 +1154,14 @@ template asks for it (R8).
 
 `method_match = 0` (the settings were adjusted) does not stop the evaluation. A certificate then needs a deviation
 reference, a reason and a second-login approval (5.5).
+
+*Implementation note (WP1):* `lcqc_spec_eval()` gives a `replicate` spec on a single analysis `pass = NA`, problem
+`rsd_n`, detail `{"n":1}` (a member's own evaluation is then `incomplete`; the group's evaluation decides). A `bp` spec
+takes `run_values$bp` and otherwise the summary's own `bp` (tab 9); with neither, `no_value` and the flag `no_bp`. A spec
+on a peak with `anchor_missing` is `no_value` with detail `{"flag":"anchor_missing"}`; for a pair the worse problem of
+its two peaks counts (`missing_peak` before `optional_absent`, `ambiguous`, `no_value`). `lcqc_spec_verdict()` with no
+deciding row (no release spec, or all `optional_absent`) is `incomplete`. A spec row's unit is not converted (a
+`bp_unit` other than the limit's is the method editor's concern).
 
 ### 2.4 Replicate injections and %RSD
 
@@ -1194,6 +1235,14 @@ auto-estimate, RT auto-fill, PDA wavelength, m/z). Known entries to start from: 
 "not in settings" entry gets a decision: derived in the engine the way the observer derives it, or added to the
 method settings with a default that reproduces today's behaviour (recorded as a settings upgrade in
 `lcqc_settings_upgrade()`). The inventory is reviewed before any builder is written.
+
+*Implementation note (WP2 stage A):* the inventory is written (`design/phase3_engine_inventory.md`; its section 13
+proposes a decision for each "not in settings" entry, section 14 lists where this section and 2.1 differ from the
+code). In short: baseline and smoothing only provide `chrom_detect()` arguments (detection redoes both) and both
+always run in the app; symmetry uses baseline-resolved peaks, not "all"; Target mode reads the installed
+`default_settings.json`, not the method; the chromatogram choice and the time/intensity columns are not in the
+settings; Rs/α/p-v/k/addmets have no completion flag in `sync`; deconvolution and viscosity do not reach the bundle or
+the digest; the ctx$column/conditions mapping (back pressure, viscosity, addmets t0) needs a decision.
 
 New `R/engine_args.R`, internal except the entry point. Each step has a builder that takes the method settings
 (after `lcqc_settings_upgrade()`) and a context, and returns the function and its arguments:
@@ -1589,9 +1638,10 @@ certificate**:
 Lot certificates: the lot is not blocked; an approved lot specification exists; at least `min_columns` basis columns;
 one method version or declared-equivalent versions; every release item conforms.
 
-**Approval rules** (at approval only): the approving login is an active `signatory`; when the request has a deviation,
-or `meta.cert_four_eyes = 1`, it differs from the requester's login and from the `saved_by` login of every basis
-analysis. Otherwise self-approval is allowed and recorded (`certificate.self_approved = 1`, printed nowhere).
+**Approval rules** (at approval only): the approving login is an active `signatory`; when `meta.cert_four_eyes = 1`,
+it differs from the requester's login and from the `saved_by` login of every basis analysis. Otherwise (the default,
+also when the request has a deviation: Q2, decided 2026-12-23) self-approval is allowed and recorded
+(`certificate.self_approved = 1`, printed nowhere).
 
 * **Request** (`lcqc_db_certificate_request(db, column | lot, basis = NULL, langs, deviation = NULL, acks = list(),
   reason = NULL)`): the rules; then one write transaction: reserve the number, insert `cert_request` (`pending`) with
@@ -1704,8 +1754,8 @@ statements are stored for every language, and numbers as values plus printed str
     and needs a confirmation (logged); `require`: such a column is refused, with the reason.
   * **Whatever the policy** (R9), a column whose deciding verdict is an override from fail to pass (`verdict_source =
     'override'`, `auto_verdict = 'fail'`) is refused unless an active **concession** exists for that analysis or group.
-* **Concession** (`lcqc_db_concession(db, column, ref, reason)`): written by a signatory login other than the login of
-  the override; it records the concession / NC reference and reason. *Withdraw* needs a reason. Certificates are never
+* **Concession** (`lcqc_db_concession(db, column, ref, reason)`): written by an active signatory login (the same login
+  as the override is allowed and recorded, Q2; with `cert_four_eyes = 1` it must be another login); it records the concession / NC reference and reason. *Withdraw* needs a reason. Certificates are never
   issued on an override, with or without a concession.
 * **Basis changed** (`v_certificate_basis`): an analysis behind the certificate was invalidated, re-processed or given
   another verdict; the column's deciding analysis is no longer in the basis (a retest saved with or without the
@@ -1877,7 +1927,7 @@ Shared by the card, the Columns toolbar (bulk), the Save dialog, the batch revie
 * **Bulk request**: one row per selected column with its check; *Request n certificates*; rows that cannot be
   requested are listed with the reason.
 * **Approve** (Approvals page): one or many selected requests; the dialog shows, per request, the verdict, the flags
-  and their acknowledgements, any deviation (which needs another login), and self-approval when it applies. *Approve*
+  and their acknowledgements, any deviation, and self-approval when it applies. *Approve*
   runs in a `db_bg_job` with progress; *Download* at the end (zip of the renditions). Shown only to active signatories.
 * **Reject**, **Withdraw**, **Reissue**, **Void**, **Add language**: a reason (`db_reason_modal`) where needed; the
   guide line of 5.5 at the top of each.
@@ -2128,6 +2178,13 @@ New condition classes: `lcqc_spec_parse` (with `$reason`), `lcqc_method_incomple
 * **Desktop README / DEVELOPER.md**: certificates (where the PDFs are, export for the website), signatories, batch
   working folders (in `LCQC_DATA_DIR`, per user; uninstall leaves them).
 
+*Implementation note (WP1):* `lcqc_labels(lang, what)` returns, for one group, a named character vector code ->
+label, else a named list of them. Groups: every code list of `lcqc_db_codes()` (Phase 2 lists included, their RU/TR
+taken from the app's `zz_db_*.json` where it had them), `metric` (the codes of `lcqc_spec_metrics()`), `unit` and
+`flag_help`. `lcqc_flags()` has two extra columns, `suffix` (`peak`, `step` or empty) and `stage`; `serial_unknown`
+and `error` are marked blocking. Certificate words (sections, decision rule) are left to WP4.
+
+
 ---
 
 ## 9. Test plan
@@ -2147,6 +2204,13 @@ All tests use temporary folders; no browser tests. Helpers:
   set inputs, click a tab's apply button and wait for its completion flag; *Apply method* through the real
   `lcqc_apply_method()` with its input updates echoed. It sources the app files it needs itself.
 
+*Implementation note (WP1 M1):* `helper-p3.R` has `fake_testmix()` (CSV only so far), `fake_testmix_peaks()`,
+`fake_testmix_summary()`, `fake_method_peaks()`, `fake_method_specs()`, `fake_method(db)` (written with SQL until the
+definition editor exists) and `as_login(db, login, code)`; `fake_run()` waits for the run object of WP2. The 1.3.0
+fixture `fixtures/db/db-1.3.0.sqlite` was made by `make_db_1.3.0.R` from the 1.3.0 sources of commit f77a376 (no
+`v1.3.0` tag exists yet).
+
+
 | File | Covers |
 |---|---|
 | `test-db-schema.R` (extended) | migration 2 statements; every refusal of the list at the end of 1.2 with its `lcqc:<code>:` prefix; partial unique indexes; `lot_property_history` on update and delete; `v_certificate_basis` for an invalidated, re-processed, verdict-changed basis, a later test with and without `retest_of`, a lot basis column whose decider moved, and a lot property changed after issue |
@@ -2161,7 +2225,7 @@ All tests use temporary folders; no browser tests. Helpers:
 | `test-db-eval.R` | evaluation at record; `lcqc_db_evaluate` on a pre-1.4.0 analysis names its peaks through `v_analysis_peak_named` while its results digest is unchanged (F2); amend back pressure -> new evaluation, verdict follows when `auto`, stays when `override`; resolve identification; manifest v2 and `results_sha256` change with each evaluation; v1 records untouched |
 | `test-db-group.R` | group verdict mirrored to members (`verdict_source = 'group'`), each member keeps its own evaluation; member-level verdict refused (`grouped`); group verdict override needs a reason; completeness rule (a left-out analysis must be added or invalidated); invalidating a member invalidates the group and reverts the others -> column status recomputed; group record hash |
 | `test-db-batch.R` | plan: natural sort and injection-time order; every serial source resolved; conflict -> `serial_conflict`; pasted list of the wrong length refused; run values by serial and by row count; duplicates in one batch refused, `same_injection`, `injection_gap`; blank role; replicate grouping; consistency flags; run + save of 6 columns with one 3-injection group, one failed column, one excluded file, one refused duplicate and one processing error: rows in every table, statuses, `batch_item` for all files with candidates and acks, counts; `retest_of` and `retest_reason` set for a column tested before; a hand-processed row linked by raw SHA-256; **resume after a forced stop between two group transactions writes nothing twice**; `STOP` file honoured; abandon needs a reason |
-| `test-db-cert.R` | request reserves a number (per year in the company time zone, stubbed clock across New Year in UTC+3); approval creates document, certificate, test, renditions, links; reject/withdraw lapse the number; a failed draw leaves the request pending with its number; one pending request and one issued certificate per column; **two connections requesting the same column at once: one is refused and no number is consumed** (F30); every rule of 5.5 refused with its code (not passed, `incomplete`, override, unacknowledged blocking flag, invalidated analysis, newer retest, scrapped column, blocked lot, shipped column without a reason, deviation without a reference, unqualified instrument, expired test mix, no approved template); approval rules (non-signatory refused; deviation approved by the requester refused; four-eyes on: self-approval refused; off: recorded); reissue: same number, revision + 1, old superseded; add language without reissue; void keeps the number; payload hash and verify code (clash -> 12 digits); verify by number, code and every rendition (genuine, not the issued copy, unknown); export names and `index.csv`; ship gate none/warn/require and the default from the template; overridden fail refused without a concession, allowed with one, refused again after it is withdrawn; concession by the overriding login refused; basis changed after invalidation, re-processing and retest; trace and search include certificates |
+| `test-db-cert.R` | request reserves a number (per year in the company time zone, stubbed clock across New Year in UTC+3); approval creates document, certificate, test, renditions, links; reject/withdraw lapse the number; a failed draw leaves the request pending with its number; one pending request and one issued certificate per column; **two connections requesting the same column at once: one is refused and no number is consumed** (F30); every rule of 5.5 refused with its code (not passed, `incomplete`, override, unacknowledged blocking flag, invalidated analysis, newer retest, scrapped column, blocked lot, shipped column without a reason, deviation without a reference, unqualified instrument, expired test mix, no approved template); approval rules (non-signatory refused; deviation approved by the requester allowed and recorded as self-approval (Q2); four-eyes on: self-approval refused; off: recorded); reissue: same number, revision + 1, old superseded; add language without reissue; void keeps the number; payload hash and verify code (clash -> 12 digits); verify by number, code and every rendition (genuine, not the issued copy, unknown); export names and `index.csv`; ship gate none/warn/require and the default from the template; overridden fail refused without a concession, allowed with one, refused again after it is withdrawn; concession by the overriding login refused; basis changed after invalidation, re-processing and retest; trace and search include certificates |
 | `test-cert-pdf.R` | column certificates in en, ru, tr, en+ru: `pdftools::pdf_fonts()` all embedded, `pdf_text()` contains the expected RU/TR strings, the number on every page, the verification code and the verdict word; decimal comma in ru and tr; one page for 4 peaks and 10 specs; long tables paginate with the footer on every page; preview watermark and no number; logo in PNG and JPEG; `.cert_draw(dump = TRUE)` equals the text of the drawn PDF |
 | `test-shiny-db-batch.R` (WP5, testServer) | the wizard on a temporary folder of synthetic files: side-by-side plan, paste serials (and a wrong count), conflicts, register inline, run (`db_bg_job` synchronous), review flags, acknowledge, exclude, save, save and request; the 6.1 rows "test 20 columns", "approve them" and "replicates" as scenarios |
 | `test-shiny-db-cert.R` (WP5, testServer) | method editor (take peaks, take specs, edit, approve with confirmations); template editor (draft, preview, approve, new version); signatory register; Save dialog with specs (preselected verdict, override reason, required back pressure, acknowledgements, request after saving); Approvals page (approve many, reject, self-approval and deviation rules); card reissue / void / add language / concession; the remaining 6.1 rows |
@@ -2203,6 +2267,12 @@ WP1-4 interfaces; the method and template editors can start after WP1) -> WP6.
   record hashes and report "made by a newer LCQC: not checked". Test with a mocked schema 2.
 * **Acceptance**: the test; nothing else in 1.3.0 changes. (If 1.3.0 has shipped without it, WP1 sets `min_reader = 2`
   instead, Q7.)
+
+*Implementation note (WP0):* built together with M1 in the working tree (1.3.0 is not tagged): `records` and the new
+`groups` check report one `info` row "made by a newer LCQC: not checked" when `PRAGMA user_version` is above
+`LCQC_DB_SCHEMA`, and verify nothing else; the shipment part of `records` still runs. `min_reader` of 0002 stays 1.
+Tests: `test-db-maint.R` (schema mocked one lower) and `test-db-migration.R` (the upgraded 1.3.0 fixture opened with
+`LCQC_DB_SCHEMA = 1`).
 
 ### WP1 — Schema, methods, identification, evaluation (package) — about 2.5 sessions
 * **M1 (first, blocking)**: migration 0002 in `R/db_schema.R` (with its `r` step), codes and status entities in
@@ -2313,7 +2383,7 @@ blocking flags must not be cut.
   renditions; numbers are reserved at request and lapse only with a reason.
 * Templates and lot specifications are versioned and frozen on approval.
 * Every blocking flag needs an acknowledgement with a reason before a certificate can be requested.
-* An overridden fail ships only under a concession approved by a second login.
+* An overridden fail ships only under a concession recorded by a registered signatory (no second person, Q2).
 * No new dependencies; grid PDF only; A4 in 1.4.0.
 
 ### Later (not in 1.4.x)
@@ -2345,10 +2415,11 @@ blocking flags must not be cut.
 
 ### Questions for the user (each has the default this design uses; none blocks a work package)
 
-* **Q1. Certificate number format.** Default `CC-{YYYY}-{#####}` (columns), `LC-{YYYY}-{####}` (lots), yearly restart
+* **Q1. Certificate number format.** DECIDED 2026-12-23 (the default): `CC-{YYYY}-{#####}` (columns), `LC-{YYYY}-{####}` (lots), yearly restart
   in the company time zone. A setting (6.11), changeable before the first certificate. Affects WP4 (default only).
-* **Q2. Approval.** Default: approval is a separate action by a registered signatory (Windows login); self-approval
-  allowed and recorded; a second person required for deviations and concessions; "always a second person" off.
+* **Q2. Approval.** DECIDED 2026-12-23: approval is a separate action by a registered signatory (Windows login);
+  a second person is not required, also not for deviations and concessions (self-approval allowed and recorded);
+  "always a second person" (`cert_four_eyes`) stays a setting, off.
   Handwritten signature lines off. Affects WP4 (approval rules, a setting) and WP5 (Approvals page).
 * **Q3. Online lookup.** Default: the lookup URL printed as text when configured, *Export for web upload*; QR code in
   1.4.1. Affects WP4 (export) and 1.4.1.
