@@ -169,13 +169,6 @@ lcqc_file_staged <- function(entry) {
 
 # ---- the file ----------------------------------------------------------------
 
-lcqc_md5_raw <- function(x) {
-  tmp <- tempfile()
-  on.exit(unlink(tmp))
-  writeBin(x, tmp)
-  unname(tools::md5sum(tmp))
-}
-
 # The whole state of the app: list(header, content). 'settings' is the method
 # (get_current_settings()).
 lcqc_analysis_snapshot <- function(session, input, sync, settings) {
@@ -204,26 +197,18 @@ lcqc_analysis_snapshot <- function(session, input, sync, settings) {
                       main_tab = shiny::isolate(input$main_tabs)))
 }
 
+# The file format itself (serialization, checksum, format checks) is in the
+# package: lcqc::lcqc_analysis_file_write() / lcqc_analysis_file_read() (the
+# same bytes as before). The app adds its upgrades of older files on reading.
 lcqc_analysis_write <- function(snapshot, file) {
-  payload <- serialize(snapshot$content, connection = NULL, xdr = TRUE)
-  obj <- list(header = snapshot$header, payload = payload, md5 = lcqc_md5_raw(payload))
-  saveRDS(obj, file, compress = "xz")
-  invisible(file)
+  lcqc::lcqc_analysis_file_write(snapshot, file)
 }
 
 # Reads an analysis file: list(header, content). Stops with a message for a
 # file that is not an LCQC analysis, is damaged, or comes from a later format.
 lcqc_analysis_read <- function(file) {
-  obj <- tryCatch(readRDS(file), error = function(e) NULL)
-  if (!is.list(obj) || !identical(obj$header$format, LCQC_ANALYSIS_FORMAT) || !is.raw(obj$payload))
-    stop("This is not an LCQC analysis file.", call. = FALSE)
-  if (!identical(lcqc_md5_raw(obj$payload), obj$md5))
-    stop("The analysis file is damaged (its checksum does not match).", call. = FALSE)
-  if (isTRUE(obj$header$format_version > LCQC_ANALYSIS_FORMAT_VERSION))
-    stop("This analysis was saved by a later version of LCQC. Update LCQC to open it.", call. = FALSE)
-  content <- unserialize(obj$payload)
-  if (!is.list(content) || !is.list(content$state)) stop("The analysis file holds no analysis.", call. = FALSE)
-  lcqc_pdet_mode_fill(lcqc_analysis_upgrade(list(header = obj$header, content = content)))
+  a <- lcqc::lcqc_analysis_file_read(file)
+  lcqc_pdet_mode_fill(lcqc_analysis_upgrade(a))
 }
 
 # An analysis saved before the detection mode existed (Manual settings, or a

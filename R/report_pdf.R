@@ -489,7 +489,9 @@
   }, error = function(e) NULL)
 }
 
-.rpt_frame <- function(page, total, lab, tpars, logo) {
+#footer_note: NULL or a short text printed on every page below the footer, e.g. the database identity of the analysis
+#("A-000124", or "Modified from A-000124 (not saved to the database)")
+.rpt_frame <- function(page, total, lab, tpars, logo, footer_note = NULL) {
   G <- .rpt_geom()
   gps <- .rpt_gp(10, family = "serif")
   #Header: title (left), logo (centre), time stamp and operator (right), and a rule. Texts that would run into the
@@ -527,6 +529,10 @@
   ver <- tryCatch(as.character(utils::packageVersion("lcqc")), error = function(e) "")
   grid::grid.text(trimws(sprintf(lab[["gen"]], ver)), x = grid::unit(G$pw/2, "in"), y = grid::unit(G$foot_rule - 0.66, "in"),
                   just = c("centre", "bottom"), gp = .rpt_gp(7, col = "grey55"))
+  if(!.rpt_blank(footer_note)) {
+    .rpt_text_fit(as.character(footer_note), G$pw/2, G$foot_rule - 0.84, G$w, just = c("centre", "bottom"), size = 8,
+                  family = "sans")
+  }
 }
 
 #Pagination ----------------------------------------------------------------------------------------------------
@@ -591,7 +597,7 @@
 #sn_note: NULL or the (translated) line printed under the results table that says how the noise h of the S/N ratios was
 #measured (see the labels 'sn_blank' and 'sn_sample'); notes: NULL or further (translated) lines printed after it
 .rpt_render <- function(file, lang, tpars, logo, cplot, asprat, res, ext = NULL, tpa = NULL, fontsize = 10,
-                        nametag = NULL, tmix = NULL, sn_note = NULL, notes = NULL) {
+                        nametag = NULL, tmix = NULL, sn_note = NULL, notes = NULL, footer_note = NULL) {
   lab <- .rpt_labels(lang)
   G <- .rpt_geom()
   #The report is drawn into a temporary file and then copied to its folder: the PDF devices cannot write to a path
@@ -684,7 +690,7 @@
   total <- max(1, length(pages))
   for(p in seq_len(total)) {
     if(p > 1) grid::grid.newpage()
-    .rpt_frame(p, total, lab, tpars, logo)
+    .rpt_frame(p, total, lab, tpars, logo, footer_note = footer_note)
     top <- G$top
     for(it in pages[[p]]) { it$draw(G$x, top, G$w); top <- top - it$h - G$gap }
   }

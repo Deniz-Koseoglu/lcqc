@@ -120,6 +120,10 @@ render_defs <- function() {
 #' retention of the metric \code{"RRT"} (\code{NA}, default: none). A reported peak without a relative retention (e.g. the
 #' dead-time peak) shows a dash.
 #'
+#' @param footer_note \strong{Optional} short text printed at the foot of every page of the report (default engine only),
+#' e.g. the database number of the analysis (\code{"A-000124"}), or \code{"Modified from A-000124 (not saved to the
+#' database)"} when the results differ from the analysis saved in the LCQC database. \code{NULL} (default): none.
+#'
 #' @return The column performance report .PDF file (named \code{LC_Col_Report_}, followed by the date and time) is exported to the
 #' directory specified in \code{expath}; its full path is returned invisibly.
 #'
@@ -185,7 +189,8 @@ render_defs <- function() {
 lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, sym = NA, ext = NA,
                         mets = c("EP", "AH", "Tf", "As"), exmets = c("Linear Velocity", "Packing Porosity", "Flow Resistance", "Permeability"),
                         add_tpa = FALSE, expath = getwd(), asprat = 0.4, asprat_tpa = 0.55, pnms = NA, pconcs = NA, add_pnums = TRUE,
-                        fontsize = 10, which_pks = "all", addpars = "default", engine = c("grid", "quarto"), det = NA, rrt = NA) {
+                        fontsize = 10, which_pks = "all", addpars = "default", engine = c("grid", "quarto"), det = NA, rrt = NA,
+                        footer_note = NULL) {
   engine <- match.arg(engine)
 
   #Check and compile input data
@@ -466,7 +471,8 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
                 res = list(names = pnms, obs = obs, spec = spec_show), ext = ext_show,
                 tpa = if(length(tplt)) list(plots = tplt, legend = unname(tpa_leglabs), cols = unname(tpa_cols), ltys = c("dashed", "solid", "dotted"),
                                             asp = if(is.na(asprat_tpa)) 0.55 else asprat_tpa) else NULL,
-                fontsize = fontsize, nametag = addpars[["nametag"]], tmix = tmix, sn_note = sn_note, notes = notes)
+                fontsize = fontsize, nametag = addpars[["nametag"]], tmix = tmix, sn_note = sn_note, notes = notes,
+                footer_note = footer_note)
     return(invisible(out))
   }
 

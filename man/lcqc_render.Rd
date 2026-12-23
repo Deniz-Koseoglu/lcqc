@@ -29,7 +29,8 @@ lcqc_render(
   addpars = "default",
   engine = c("grid", "quarto"),
   det = NA,
-  rrt = NA
+  rrt = NA,
+  footer_note = NULL
 )
 }
 \arguments{
@@ -145,6 +146,10 @@ specifications that differ by peak, or the column-specific metrics). It shows th
 \item{rrt}{\strong{Optional} output of \code{\link{chrom_retf}} with a reference peak (argument \code{ref}) for the relative
 retention of the metric \code{"RRT"} (\code{NA}, default: none). A reported peak without a relative retention (e.g. the
 dead-time peak) shows a dash.}
+
+\item{footer_note}{\strong{Optional} short text printed at the foot of every page of the report (default engine only),
+e.g. the database number of the analysis (\code{"A-000124"}), or \code{"Modified from A-000124 (not saved to the
+database)"} when the results differ from the analysis saved in the LCQC database. \code{NULL} (default): none.}
 }
 \value{
 The column performance report .PDF file (named \code{LC_Col_Report_}, followed by the date and time) is exported to the
