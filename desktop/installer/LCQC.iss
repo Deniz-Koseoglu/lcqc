@@ -51,7 +51,8 @@ VersionInfoVersion={#AppVersion}
 ; user of the PC) or /CURRENTUSER; ordinary users never see a choice. {autopf} is %LOCALAPPDATA%\Programs
 ; per user (where earlier versions installed) and Program Files for all users. The app folder may therefore
 ; be read-only: the launcher writes only to %LOCALAPPDATA%\LCQC\desktop, and the app only to R's temp
-; folder and the folders the user saves reports, exports and method files to.
+; folder, its per-PC database data folder (%LOCALAPPDATA%\LCQC, or %ProgramData%\LCQC\users\<SID>) and the
+; folders the user saves reports, exports, method files and the database to.
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=commandline
 DefaultDirName={autopf}\{#AppName}
@@ -182,6 +183,9 @@ Type: files; Name: "{app}\README.txt.old"
 Type: files; Name: "{app}\THIRD-PARTY-NOTICES.txt.old"
 ; Per-user installs only: an all-users uninstall runs as an administrator, whose {localappdata} is not the
 ; app users' folder (each user's own data folder is left alone then).
+; Never anything of the database: the database folders (lcqc.sqlite, lcqc-archive, lcqc-backups, wherever the user
+; put them), the per-PC database preferences and outbox in {localappdata}\LCQC (dirifempty keeps that folder when
+; they exist) and %ProgramData%\LCQC (users\<SID>, tmp\<SID>) all survive an uninstall.
 Type: filesandordirs; Name: "{localappdata}\LCQC\desktop"; Check: not IsAdminInstallMode
 Type: dirifempty; Name: "{localappdata}\LCQC"; Check: not IsAdminInstallMode
 

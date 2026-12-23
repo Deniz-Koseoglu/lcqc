@@ -8,9 +8,9 @@ kaydedilir ve kolonun durumu buna göre güncellenir.
 **Kolonun bulunması**
 : Bir kromatogram dosyası yüklendiğinde LCQC, kayıtlı bir seri numarasını sırasıyla dosyanın **Sample ID**, **Sample
 Name** alanlarında ve **dosya adında** arar: metnin tamamı veya bir parçası (`_`, boşluk, nokta ve tirelerden
-bölünerek), bir ürün grubunun seri numarası şablonuyla bulunan bir seri numarası ya da metnin içinde geçen en uzun
+bölünerek), bir ürün serisinin seri numarası şablonuyla bulunan bir seri numarası ya da metnin içinde geçen en uzun
 kayıtlı seri numarası. Durum çubuğundaki kolon etiketi bulunan kolonu gösterir, örneğin *C18-2026000123 · 50015-150 ·
-lot L2612 · Kolon geçti (2)*. Tıklandığında kolon kartı açılır; **×** bağlantıyı kaldırır.
+lot L2612 · Kolon uygun (2)*. Tıklandığında kolon kartı açılır; **×** bağlantıyı kaldırır.
 
 **Yeni bir dosya bağlantıyı sıfırlar**
 : Her yeni dosya bağlantısız başlar, ardından kolon o dosya için belirlenir. Böylece B kolonunun dosyası hiçbir zaman A
@@ -19,7 +19,7 @@ yalnızca bir sonraki dosyayı o kolona bağlar.
 
 **Hiçbir şey bulunamadı**
 : Etiket *Kolon yok* gösterir: seri numarasını içine yazın veya okutun ve Enter'a basın. **9. sekmedeki Kolon Seri
-Numarası alanında Enter** de aynı şekilde bağlar. Bir ürün grubunun şablonuna uyan ancak kayıtlı olmayan bir seri
+Numarası alanında Enter** de aynı şekilde bağlar. Bir ürün serisinin şablonuna uyan ancak kayıtlı olmayan bir seri
 numarası **Kaydet ...** olarak önerilir; birden fazla kolon eşleşirse etiket seçmenizi ister.
 
 **Bağlantının doldurduğu alanlar**
@@ -33,7 +33,7 @@ değerler varsa **Kayıttaki değerleri kullan** düğmeleriyle.
 #### Yöntemi uygula
 Kolonun ürününün onaylı bir test yöntemi varsa ve geçerli ayarlar ondan farklıysa etiket **Yöntem: ... Uygula**
 önerir. Uygula, yöntemin ayarlarını ve test koşullarını (hareketli faz, akış, sıcaklık, enjeksiyon hacmi, sevkiyat
-fazı) yükler; çalıştırmaya özgü alanları (seri, parça ve parti numaraları, açıklama, operatör, belge numarası, geri
+fazı) yükler; çalıştırmaya özgü alanları (seri, parça ve parti numaraları, açıklama, operatör, belge numarası, karşı
 basınç, kolon boyutları) asla yüklemez. Kaydet/yükle ile elle yüklenenler dahil herhangi bir yöntem yüklendikten sonra
 bağlı kolonun değerleri yeniden yazılır.
 
@@ -45,7 +45,7 @@ cihaz, test karışımı, analist, 9. sekmenin spesifikasyon metinleriyle birlik
 
 **Cihaz**
 : Bir cihazın *eşleşme metni* dosyadaki cihaz adında (veya dosya adında) bulunursa önceden seçilir (**Cihaz
-dosyadan**). Aksi halde bu bilgisayarın son cihazı önceden seçilir ve **Cihaz doğrulanmadı** olarak işaretlenir.
+dosyadan alındı**). Aksi halde bu bilgisayarın son cihazı önceden seçilir ve **Cihaz doğrulanmadı** olarak işaretlenir.
 
 **Rapordaki seri numarası**
 : 9. sekmedeki seri numarası, analizin kaydedildiği kolondan farklıysa iletişim kutusu bunu belirtir ve bir tıklama

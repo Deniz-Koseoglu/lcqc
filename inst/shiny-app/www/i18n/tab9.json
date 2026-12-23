@@ -477,12 +477,12 @@
     },
     {
       "en": "S/N = 2H/h; h measured on the blank injection over %s × W½",
-      "ru": "S/N = 2H/h; h измерен по холостой пробе в окне %s × W½",
+      "ru": "S/N = 2H/h; h измерен на холостой инжекции в окне %s × W½",
       "tr": "S/N = 2H/h; h, kör enjeksiyonda %s × W½ aralığında ölçüldü"
     },
     {
       "en": "S/N = 2H/h; h measured on the sample, outside the peaks (no blank injection)",
-      "ru": "S/N = 2H/h; h измерен по образцу, вне пиков (без холостой пробы)",
+      "ru": "S/N = 2H/h; h измерен на образце вне пиков (без холостой инжекции)",
       "tr": "S/N = 2H/h; h, numunede, piklerin dışında ölçüldü (kör enjeksiyon yok)"
     }
   ]

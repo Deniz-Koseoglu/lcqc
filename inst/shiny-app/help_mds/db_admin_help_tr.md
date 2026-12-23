@@ -37,7 +37,7 @@ veritabanının **yalnızca tek bir bilgisayardan** güvenle kullanılabileceği
 bilgisayardan kullanılıyor* işaretlenmedikçe salt okunur açılır. Test, kilitlemenin bilgisayarlar **arasında**
 çalıştığını kanıtlayamaz (bir bilgisayarın iki bağlantısını Windows kendisi düzenleyebilir). Bu, canlıya geçmeden önce
 iki bilgisayarla yapılan bir testle ve değişiklik sayacıyla denetlenir: her bilgisayar veritabanının nereye kadar
-geldiğini hatırlar; veritabanını önceden **daha eski** bulursa (üzerine eski bir kopya konmuş, bir sunucu anlık
+geldiğini hatırlar; veritabanını öncekinden **daha eski** bulursa (üzerine eski bir kopya konmuş, bir sunucu anlık
 kopyası geri yüklenmiş ya da bozuk kilitleme yüzünden bir kayıt kaybolmuş) kırmızı bir uyarı gösterir ve kaydetmek için
 **Yine de devam et** gerekir; bu da kaydedilir. Devam etmeden önce yöneticinize danışın.
 
@@ -59,7 +59,7 @@ hızlı çalıştığı dosya sunucusunda zamanlanmış bir görev olarak çalı
 veya sunucuda bir **ikinci yedek klasörü** (gün cinsinden bir aralıkla) belirleyin ya da **Bu klasörü BT yedekliyor**
 seçeneğini işaretleyin. Biri belirlenene kadar LCQC her hafta hatırlatır. **Şimdi yedekle** hemen bir anlık kopya alır
 (belirlenmişse ikinci klasöre, arşivin bir kopyası ve bir açıklama dosyasıyla birlikte). Biri kaydediyor olabilecekken
-*lcqc.sqlite* dosyasını asla Gezgin ile kopyalamayın: kopya bozuk olabilir. BT'nin klasörü her gece yedeklemesi iyi bir
+*lcqc.sqlite* dosyasını asla Dosya Gezgini ile kopyalamayın: kopya bozuk olabilir. BT'nin klasörü her gece yedeklemesi iyi bir
 ikinci katmandır.
 
 #### Geri yükleme

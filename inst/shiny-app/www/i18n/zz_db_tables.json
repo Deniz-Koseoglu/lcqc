@@ -688,7 +688,7 @@
     {
       "en": "Release basis changed",
       "ru": "Основание для выпуска изменилось",
-      "tr": "Sevk dayanağı değişti"
+      "tr": "Serbest bırakma dayanağı değişti"
     },
     {
       "en": "Test report document",
@@ -738,7 +738,7 @@
     {
       "en": "Instrument from the file",
       "ru": "Прибор определён по файлу",
-      "tr": "Cihaz dosyadan"
+      "tr": "Cihaz dosyadan alındı"
     },
     {
       "en": "Instrument not confirmed",
@@ -748,7 +748,7 @@
     {
       "en": "Instrument chosen",
       "ru": "Прибор выбран вручную",
-      "tr": "Cihaz seçildi"
+      "tr": "Cihaz elle seçildi"
     },
     {
       "en": "Record created",
@@ -992,7 +992,7 @@
     },
     {
       "en": "Retention factor (k)",
-      "ru": "Коэффициент удерживания (k)",
+      "ru": "Фактор удерживания (k)",
       "tr": "Alıkonma faktörü (k)"
     },
     {
@@ -1002,12 +1002,12 @@
     },
     {
       "en": "Unadjusted relative retention (rG)",
-      "ru": "Неприведённое относительное удерживание (rG)",
+      "ru": "Нескорректированное относительное удерживание (rG)",
       "tr": "Düzeltilmemiş bağıl alıkonma (rG)"
     },
     {
       "en": "Dead time (t0)",
-      "ru": "Время удерживания несорбируемого вещества (t0)",
+      "ru": "Мёртвое время (t0)",
       "tr": "Ölü zaman (t0)"
     },
     {
@@ -1033,32 +1033,32 @@
     {
       "en": "Reduced plate height (USP)",
       "ru": "Приведённая высота тарелки (USP)",
-      "tr": "İndirgenmiş tabaka yüksekliği (USP)"
+      "tr": "İndirgenmiş plaka yüksekliği (USP)"
     },
     {
       "en": "Reduced plate height (tangent)",
-      "ru": "Приведённая высота тарелки (касательные)",
-      "tr": "İndirgenmiş tabaka yüksekliği (teğet)"
+      "ru": "Приведённая высота тарелки (по касательным)",
+      "tr": "İndirgenmiş plaka yüksekliği (teğet)"
     },
     {
       "en": "Reduced plate height (EP)",
       "ru": "Приведённая высота тарелки (EP)",
-      "tr": "İndirgenmiş tabaka yüksekliği (EP)"
+      "tr": "İndirgenmiş plaka yüksekliği (EP)"
     },
     {
       "en": "Reduced plate height (area-height)",
       "ru": "Приведённая высота тарелки (площадь-высота)",
-      "tr": "İndirgenmiş tabaka yüksekliği (alan-yükseklik)"
+      "tr": "İndirgenmiş plaka yüksekliği (alan-yükseklik)"
     },
     {
       "en": "Reduced plate height (sigma-5)",
       "ru": "Приведённая высота тарелки (5 сигма)",
-      "tr": "İndirgenmiş tabaka yüksekliği (5 sigma)"
+      "tr": "İndirgenmiş plaka yüksekliği (5 sigma)"
     },
     {
       "en": "Reduced plate height (EMG)",
       "ru": "Приведённая высота тарелки (EMG)",
-      "tr": "İndirgenmiş tabaka yüksekliği (EMG)"
+      "tr": "İndirgenmiş plaka yüksekliği (EMG)"
     },
     {
       "en": "Separation impedance (USP)",
@@ -1067,7 +1067,7 @@
     },
     {
       "en": "Separation impedance (tangent)",
-      "ru": "Импеданс разделения (касательные)",
+      "ru": "Импеданс разделения (по касательным)",
       "tr": "Ayırma empedansı (teğet)"
     },
     {
@@ -1102,7 +1102,7 @@
     },
     {
       "en": "N/m (tangent)",
-      "ru": "N/м (касательные)",
+      "ru": "N/м (по касательным)",
       "tr": "N/m (teğet)"
     },
     {
@@ -1128,7 +1128,7 @@
     {
       "en": "Tailing factor (Tf)",
       "ru": "Коэффициент хвостования (Tf)",
-      "tr": "Kuyruklanma faktörü (Tf)"
+      "tr": "Kuyruklama faktörü (Tf)"
     },
     {
       "en": "Asymmetry factor (As)",
@@ -1143,12 +1143,12 @@
     {
       "en": "TPA fronting",
       "ru": "TPA: передний фронт",
-      "tr": "TPA önden kuyruklanma"
+      "tr": "TPA önden kuyruklama"
     },
     {
       "en": "TPA tailing",
       "ru": "TPA: хвостование",
-      "tr": "TPA kuyruklanma"
+      "tr": "TPA kuyruklama"
     },
     {
       "en": "Resolution (USP)",
@@ -1157,12 +1157,12 @@
     },
     {
       "en": "Resolution (half height, alternative)",
-      "ru": "Разрешение (половина высоты, альтернативное)",
+      "ru": "Разрешение (на полувысоте, альтернативное)",
       "tr": "Çözünürlük (yarı yükseklik, alternatif)"
     },
     {
       "en": "Resolution (tangent)",
-      "ru": "Разрешение (касательные)",
+      "ru": "Разрешение (по касательным)",
       "tr": "Çözünürlük (teğet)"
     },
     {
@@ -1177,7 +1177,7 @@
     },
     {
       "en": "Separation factor (alpha)",
-      "ru": "Коэффициент селективности (альфа)",
+      "ru": "Коэффициент разделения (альфа)",
       "tr": "Ayırma faktörü (alfa)"
     },
     {
@@ -1202,7 +1202,7 @@
     },
     {
       "en": "Packing porosity",
-      "ru": "Пористость упаковки",
+      "ru": "Пористость насадки",
       "tr": "Dolgu gözenekliliği"
     },
     {

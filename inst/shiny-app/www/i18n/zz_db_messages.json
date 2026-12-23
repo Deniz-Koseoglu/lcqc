@@ -152,8 +152,8 @@
     },
     {
       "en": "The number does not match the pattern of its product line.",
-      "ru": "Номер не соответствует шаблону своей линейки продуктов.",
-      "tr": "Numara, ürün grubunun kalıbına uymuyor."
+      "ru": "Номер не соответствует шаблону своей линейки продукции.",
+      "tr": "Numara, ürün serisinin şablonuna uymuyor."
     },
     {
       "en": "The database refused the change.",
@@ -168,7 +168,7 @@
     {
       "en": "The pattern is not valid.",
       "ru": "Шаблон недопустим.",
-      "tr": "Kalıp geçerli değil."
+      "tr": "Şablon geçerli değil."
     },
     {
       "en": "The serial number is not valid.",
@@ -238,7 +238,7 @@
     {
       "en": "This column was shipped and its passing test changed afterwards. Check with the customer as your procedure says, then close the attention with a reason.",
       "ru": "Колонка была отгружена, а её успешное испытание после этого изменилось. Свяжитесь с заказчиком согласно вашей процедуре, затем закройте отметку «Внимание», указав причину.",
-      "tr": "Bu kolon sevk edildi ve uygun test sonucu sonradan değişti. Prosedürünüze göre müşteriyle görüşün, ardından dikkat işaretini bir nedenle kapatın."
+      "tr": "Bu kolon sevk edildi ve uygun test sonucu sonradan değişti. Prosedürünüze göre müşteriyle görüşün, ardından dikkat işaretini bir gerekçe belirterek kapatın."
     },
     {
       "en": "Only the changes the database allows from this status are offered.",
@@ -602,8 +602,8 @@
     },
     {
       "en": "A key metric is taken from one peak of each analysis. Lowest or highest value: over the peaks with a retention factor k of at least 1, so the void marker never decides. Retention time window: the one peak within plus or minus 3 % of the time given; an analysis with no peak or with two peaks in the window is left empty with a note, never filled from the wrong peak. Peak number: simple, but numbers shift when one run has an extra peak.",
-      "ru": "Ключевой показатель берётся с одного пика каждого анализа. Наименьшее или наибольшее значение: среди пиков с коэффициентом удерживания k не меньше 1, поэтому маркер мёртвого времени никогда не определяет результат. Окно времени удерживания: единственный пик в пределах плюс-минус 3 % от заданного времени; анализ без пика или с двумя пиками в окне остаётся пустым с пометкой и никогда не заполняется значением чужого пика. Номер пика: просто, но номера сдвигаются, если в одном из прогонов есть лишний пик.",
-      "tr": "Anahtar metrik her analizin tek bir pikinden alınır. En düşük veya en yüksek değer: alıkonma faktörü k en az 1 olan pikler arasından; böylece ölü hacim işaretleyicisi asla belirleyici olmaz. Alıkonma süresi penceresi: verilen sürenin artı eksi %3'ü içindeki tek pik; pencerede piki olmayan ya da iki piki olan bir analiz bir notla boş bırakılır, asla yanlış pikten doldurulmaz. Pik numarası: basit, ancak bir çalışmada fazladan bir pik varsa numaralar kayar."
+      "ru": "Ключевой показатель берётся с одного пика каждого анализа. Наименьшее или наибольшее значение: среди пиков с фактором удерживания k не меньше 1, поэтому маркер мёртвого времени никогда не определяет результат. Окно времени удерживания: единственный пик в пределах плюс-минус 3 % от заданного времени; анализ без пика или с двумя пиками в окне остаётся пустым с пометкой и никогда не заполняется значением чужого пика. Номер пика: просто, но номера сдвигаются, если в одном из прогонов есть лишний пик.",
+      "tr": "Anahtar metrik her analizin tek bir pikinden alınır. En düşük veya en yüksek değer: alıkonma faktörü k en az 1 olan pikler arasından; böylece ölü zaman işaretçisi asla belirleyici olmaz. Alıkonma süresi penceresi: verilen sürenin artı eksi %3'ü içindeki tek pik; pencerede piki olmayan ya da iki piki olan bir analiz bir notla boş bırakılır, asla yanlış pikten doldurulmaz. Pik numarası: basit, ancak bir çalışmada fazladan bir pik varsa numaralar kayar."
     },
     {
       "en": "The database file lcqc.sqlite, or the folder that holds it. On a network share use the server path (\\\\server\\share\\LCQC\\lcqc.sqlite) rather than a mapped drive letter; keep the folder path under 150 characters; never a OneDrive, Dropbox, Google Drive, iCloud or Box folder. Every user needs Modify rights on the folder.",

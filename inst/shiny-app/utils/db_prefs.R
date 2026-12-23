@@ -38,7 +38,9 @@ lcqc_data_dir <- function(create = FALSE) {
   norm <- function(d) gsub("\\\\", "/", tryCatch(suppressWarnings(normalizePath(d, winslash = "/", mustWork = FALSE)),
                                                  error = function(e) d))
   env <- Sys.getenv("LCQC_DATA_DIR", unset = "")
-  if (nzchar(env) && usable(env)) return(structure(norm(env), source = "env"))
+  # As given, not normalised: normalizePath() would turn the launcher's ASCII 8.3 short form back into the long
+  # (non-ASCII) path that the launcher avoids.
+  if (nzchar(env) && usable(env)) return(structure(gsub("\\\\", "/", env), source = "env"))
   h <- tryCatch(lcqc_home(winslash = "/"), error = function(e) structure(NA_character_, home = FALSE))
   if (isTRUE(attr(h, "home"))) {
     d <- file.path(as.vector(h), "LCQC")

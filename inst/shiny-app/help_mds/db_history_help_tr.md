@@ -13,7 +13,7 @@ listeler.
 : Her biri bir pikin ölçütü olan en fazla dört sonuç sütunu. Bir çalıştırmada fazladan bir pik olduğunda pik numaraları
 kaydığı için pik, her analizde bir **pik seçici** ile bulunur: toleranslı (varsayılan %3) bir alıkonma süresi (**tR**)
 veya en büyük pike göre bağıl alıkonma (**RRT**), bir pik adı veya numarası ya da alıkonma faktörü k ≥ 1 olan pikler
-üzerinden en küçük / en büyük değer (böylece ölü hacim işaretleyicisi belirleyici olmaz). Hiç pik veya iki pik içeren
+üzerinden en küçük / en büyük değer (böylece ölü zaman işaretçisi belirleyici olmaz). Hiç pik veya iki pik içeren
 bir pencere hücreyi boş bırakır ve işaretler; hücre asla yanlış pikten doldurulmaz. Varsayılan: N (USP) en küçük, Tf en
 büyük ve Rs (USP) en küçük. Bir çakıştırmada bir pike tıklamak, alıkonma süresini ilk anahtar ölçüt için kullanır. Seçim
 bu bilgisayarda saklanır.
@@ -41,7 +41,7 @@ yüksekliğine göre normalize edin, kaydırarak üst üste dizin, ürünün ref
 **Eğilim**
 : Seçim, lot veya ürün üzerinde bir ölçüt ve pik seçici; kayıt tarihine, enjeksiyon tarihine veya seri numarasına
 karşı. Noktalar karara göre renklendirilir; pencerede tek bir pik bulunmayan analizler içi boş gösterilir. Ortalama ve
-± 3 SD çizgileri ile istatistikler (n, ortalama, SD, RSD, en küçük, en büyük) gösterilir; CSV dışa aktarımı.
+± 3 SS çizgileri ile istatistikler (n, ortalama, SS, BSS, en küçük, en büyük) gösterilir; CSV dışa aktarımı.
 
 #### Değişiklikler (her biri gerekçeyle, kaydedilir)
 **Karar ver**, **Geçersiz kıl** (analiz görünür kalır ancak artık hesaba katılmaz; geri alınamaz), **Kolona bağla**
@@ -63,5 +63,5 @@ Sonucu CSV (Excel'de açılır) veya PDF (uygulamanın dilinde) olarak dışa ak
 **Eski analizleri içe aktar...**, Kaydet/yükle ile kaydedilmiş .lcqc dosyalarını (veya bunları içeren bir klasörü)
 okur, her birinin ne olduğunu gösterir (ne zaman ve kim tarafından kaydedildiği, LCQC sürümü, bulunan seri numarası,
 yeni mi yoksa veritabanında zaten var mı, hasarlı, daha yeni biçim, güncel olmayan sonuçlar) ve bunları değiştirmeden
-arşive aktarır. Bilinmeyen seri numaraları kolonsuz içe aktarılır. İçe aktarılan analizler LCQC'de zaten test edilmiş
+arşive aktarır. Seri numarası bilinmeyen analizler kolonsuz içe aktarılır. İçe aktarılan analizler LCQC'de zaten test edilmiş
 bir kolonun durumunu hiçbir zaman değiştirmez.

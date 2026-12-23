@@ -47,6 +47,31 @@
 # Memory: this script is mostly file copying. The two tests each start ONE R session that loads the app
 # (~1 GB while it runs); they run one after the other.
 
+# Packages the bundle must have. The app starts without some of them (without DBI or RSQLite the Database tab only
+# says "not available"), so a build PC that lacks one would ship a crippled app without any error: the build stops
+# instead, when one is not installed and again when one is not in the bundled library (design/phase2_database_spec.md
+# section 6). They are bundled even if the code scan below misses them. desktop/app/selftest.R checks the same list
+# (keep the two in step).
+required_pkgs <- c("shiny", "DT", "plotly", "shinyFiles", "shinyjs", "shinyalert", "htmltools", "jsonlite", "callr",
+                   "processx", "later", "DBI", "RSQLite", "readxl", "digest", "stringi")
+
+# Stops with a clear message when one of 'pkgs' is not an installed package in the library folder 'lib' (a folder
+# <lib>/<pkg> whose DESCRIPTION names the package and has the "Built" field that installing adds); 'what' names the
+# library in the message. Returns 'pkgs' invisibly.
+check_required_pkgs <- function(lib, pkgs = required_pkgs, what = lib) {
+  installed <- vapply(pkgs, function(p) {
+    f <- file.path(lib, p, "DESCRIPTION")
+    d <- if (file.exists(f)) tryCatch(read.dcf(f, fields = c("Package", "Built")), error = function(e) NULL)
+    !is.null(d) && identical(unname(d[1, "Package"]), p) && !is.na(d[1, "Built"])
+  }, logical(1))
+  miss <- pkgs[!installed]
+  if (length(miss))
+    stop(sprintf("Required package%s missing from %s: %s. The app needs %s (see required_pkgs in desktop/build_desktop.R).",
+                 if (length(miss) > 1) "s" else "", what, paste(miss, collapse = ", "),
+                 if (length(miss) > 1) "them" else "it"), call. = FALSE)
+  invisible(pkgs)
+}
+
 local({
   if (.Platform$OS.type != "windows" || R.version$arch != "x86_64") stop("Build on 64-bit Windows.")
 
@@ -449,8 +474,16 @@ exit 0)---", sign_ps1)
   # Packages only the optional Quarto report engine uses (the app uses the built-in engine, and the Quarto program
   # is not bundled anyway): left out unless another bundled package needs them.
   quarto_only <- c("quarto", "flextable", "knitr", "ggpubr", "glue", "tibble", "fs")
-  roots <- setdiff(roots, c(dev_only, quarto_only, "lcqc"))
+  roots <- unique(c(setdiff(roots, c(dev_only, quarto_only, "lcqc")), required_pkgs))
   not_installed <- setdiff(roots, rownames(ip))
+  req_missing <- intersect(required_pkgs, not_installed)
+  if (length(req_missing))
+    stop("Required package", if (length(req_missing) > 1) "s", " not installed",
+         if (!is.null(lib_dir)) paste0(" in --library ", lib_dir), ": ", paste(req_missing, collapse = ", "),
+         "\nInstall ", if (length(req_missing) > 1) "them" else "it", " (install.packages(c(",
+         paste0("\"", req_missing, "\"", collapse = ", "), ")",
+         if (!is.null(lib_dir)) paste0(", lib = \"", gsub("\\", "/", lib_dir, fixed = TRUE), "\""),
+         ")) and build again (see required_pkgs at the top of this script).", call. = FALSE)
   # tokens that are not packages (false positives of the pkg:: scan) are expected here; report them anyway
   if (length(not_installed)) info("referenced but not installed (ignored): ", paste(sort(not_installed), collapse = ", "))
   if (!is.null(lib_dir)) {
@@ -509,6 +542,8 @@ exit 0)---", sign_ps1)
                                  paste0("--library=", shQuote(lib_stage)), shQuote(np(tgz)))),
                  finally = if (is.na(old)) Sys.unsetenv("R_LIBS") else Sys.setenv(R_LIBS = old))
   if (rc != 0) stop("R CMD INSTALL failed")
+  check_required_pkgs(lib_stage, what = "the bundled library (stage\\LCQC\\R\\library)")
+  info("required packages in the bundle: ", paste(required_pkgs, collapse = ", "))
   # Nothing user-specific ships: saved method files of the developer, stray plots.
   unlink(file.path(lib_stage, "lcqc", "shiny-app", "config", "user_settings"), recursive = TRUE)
   unlink(file.path(lib_stage, "lcqc", "shiny-app", "Rplots.pdf"))
@@ -863,6 +898,7 @@ exit 0)---", sign_ps1)
       src <- np(find.package(p, lib.loc = ip[p, "LibPath"]))
       robocopy(src, file.path(freeze_dir, p), exclude_dirs = file.path(src, prune))
     }
+    check_required_pkgs(freeze_dir, what = paste0("the --freeze library ", freeze_dir))
     file.copy(mf_full, file.path(freeze_dir, "packages.csv"), overwrite = TRUE)
     info(sprintf("%d packages (%.0f MB) + packages.csv. To bundle exactly these again later:", length(fz), dir_mb(freeze_dir)))
     info("    Rscript desktop/build_desktop.R --library=", freeze_dir)

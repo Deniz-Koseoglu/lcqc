@@ -48,8 +48,8 @@ olur: bloke bir lottan yeni kolonlar bir neden gerektirir ve sevk edilemez; kapa
 kolon eklenemez.
 
 Lot sayfası kolonlarını kutucuklar halinde ve **Sonuçlarını** gösterir: her kolonun geçerli testi ve anahtar metrikler
-(metriği ve piki seçin: k değeri en az 1 olan pikler arasında en düşük veya en yüksek değer — böylece ölü hacim
-işaretleyicisi asla belirleyici olmaz —, artı eksi %3'lük bir alıkonma süresi penceresi ya da bir pik numarası),
+(metriği ve piki seçin: k değeri en az 1 olan pikler arasında en düşük veya en yüksek değer — böylece ölü zaman
+işaretçisi asla belirleyici olmaz —, artı eksi %3'lük bir alıkonma süresi penceresi ya da bir pik numarası),
 istatistikler (n, ortalama, SS, BSS %, min., maks.), ortalama ve artı eksi 3 SS çizgileriyle bir eğilim grafiği ve bir
 CSV dosyası. **İleriye doğru izleme**, lottan yapılan her şeyi listeler.
 

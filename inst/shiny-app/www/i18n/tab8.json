@@ -557,7 +557,7 @@
     },
     {
       "en": "First peak in each peak-to-valley pair. Use Visual Select or Auto-generate pairs to choose peaks.",
-      "ru": "Первый пик в каждой паре для отношения пик/впадина. Используйте визуальный выбор или авто-генерацию пар для выбора пиков.",
+      "ru": "Первый пик в каждой паре для отношения пик/впадина. Для выбора пиков используйте «Визуальный выбор» или «Авто-создание пар».",
       "tr": "Her pik/vadi çiftindeki ilk pik. Pikleri seçmek için Görsel Seç veya Çiftleri Otomatik Oluştur seçeneğini kullanın."
     },
     {
@@ -567,7 +567,7 @@
     },
     {
       "en": "Second peak in each peak-to-valley pair. Use Visual Select or Auto-generate pairs to choose peaks.",
-      "ru": "Второй пик в каждой паре для отношения пик/впадина. Используйте визуальный выбор или авто-генерацию пар для выбора пиков.",
+      "ru": "Второй пик в каждой паре для отношения пик/впадина. Для выбора пиков используйте «Визуальный выбор» или «Авто-создание пар».",
       "tr": "Her pik/vadi çiftindeki ikinci pik. Pikleri seçmek için Görsel Seç veya Çiftleri Otomatik Oluştur seçeneğini kullanın."
     },
     {

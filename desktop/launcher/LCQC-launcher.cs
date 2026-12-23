@@ -28,11 +28,14 @@
 //   --browser      use the default browser instead of the app window
 //   --timeout=N    seconds to wait for the app to come up (default 600)
 // Environment: LCQC_LANG=en|tr|ru (launcher language), LCQC_DEVTOOLS=1 (F12 in the app window),
-//              LCQC_NO_UPDATE_CHECK=1 (no automatic update check).
+//              LCQC_NO_UPDATE_CHECK=1 (no automatic update check),
+//              LCQC_DB_PATH=<database file> (set by IT; passed to the app unchanged, see SetupDatabaseEnvironment).
 //
 // Files: %LOCALAPPDATA%\LCQC\desktop\{logs\*.log, port.txt, settings.ini, update-check state, work\, webview\,
 //        browser-profile\}
-// (LCQC keeps no user data of its own: reports, exports and method files go where the user saves them.)
+// The app's per-PC data (database preferences, outbox, cache) goes to %LOCALAPPDATA%\LCQC, or to
+// %ProgramData%\LCQC\users\<user SID> when that path cannot be given to R (SetupDatabaseEnvironment); the uninstaller
+// leaves both alone. Reports, exports and method files go where the user saves them.
 
 using System;
 using System.Collections.Generic;
@@ -714,6 +717,91 @@ namespace LcqcDesktop
             catch (Exception ex) { Log("Cannot shorten the home path: " + ex.Message); }
             string rTemp = SpaceFreeTempDir(env);
             if (rTemp != null) env["TMPDIR"] = rTemp;
+            SetupDatabaseEnvironment(env);
+        }
+
+        // The database's per-PC settings (design/phase2_database_spec.md 3.7; read by utils/db_prefs.R in the app):
+        //   LCQC_DATA_DIR       the folder for the preferences (database path, ...), the outbox and the cache, always as
+        //                       an ASCII path, since R garbles some non-ASCII paths (see the home folder above):
+        //                       %LOCALAPPDATA%\LCQC when that is ASCII, else its 8.3 short form, else a folder of this
+        //                       user's own under ProgramData (%ProgramData%\LCQC\users\<user SID>, private like the
+        //                       temporary folder above), so the preferences survive a restart even for a non-ASCII
+        //                       user name on a PC without short names;
+        //   LCQC_DOCUMENTS_B64  the Documents folder as base64 of its UTF-8 bytes (survives any user name), the default
+        //                       place of "Create in Documents";
+        //   LCQC_DB_PATH        set by IT for every user: inherited from the launcher's environment, passed on unchanged.
+        // Never fatal: without LCQC_DATA_DIR the app keeps its preferences for the session only.
+        static void SetupDatabaseEnvironment(System.Collections.Specialized.StringDictionary env)
+        {
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string data = string.IsNullOrEmpty(local) ? null : AsciiDataDir(Path.Combine(local, "LCQC"));
+            if (data == null) data = AsciiDataDir(null);
+            if (data != null) { env["LCQC_DATA_DIR"] = data; Log("LCQC_DATA_DIR=" + data); }
+            else
+            {
+                if (env.ContainsKey("LCQC_DATA_DIR")) env.Remove("LCQC_DATA_DIR");
+                Log("No folder with an ASCII path for the app's data: database preferences are kept for the session only.");
+            }
+            if (env.ContainsKey("LCQC_DOCUMENTS_B64")) env.Remove("LCQC_DOCUMENTS_B64");
+            try
+            {
+                string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                if (!string.IsNullOrEmpty(docs)) env["LCQC_DOCUMENTS_B64"] = Convert.ToBase64String(Encoding.UTF8.GetBytes(docs));
+                else Log("No Documents folder: \"Create in Documents\" has no default.");
+            }
+            catch (Exception ex) { Log("Cannot find the Documents folder: " + ex.Message); }
+            string dbPath = env.ContainsKey("LCQC_DB_PATH") ? env["LCQC_DB_PATH"] : null;
+            if (!string.IsNullOrEmpty(dbPath)) Log("LCQC_DB_PATH=" + dbPath + " (from the environment, passed on unchanged)");
+        }
+
+        // dir (null = this user's private folder under ProgramData) as an ASCII path that exists and this user can write
+        // to, or null. dir itself is used when ASCII, else its 8.3 short form.
+        static string AsciiDataDir(string dir)
+        {
+            bool own = dir == null;
+            try
+            {
+                if (own)
+                {
+                    string sid = WindowsIdentity.GetCurrent().User.Value;   // S-1-5-21-...: ASCII
+                    dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "LCQC", "users", sid);
+                    if (!Directory.Exists(dir)) CreatePrivateDir(dir);
+                    else if (!OwnedByUserOrAdmins(dir))
+                    {
+                        // Someone else made it (before this user's first start): it could be readable by others.
+                        Log("Not using " + dir + " for the app's data: it belongs to another user.");
+                        return null;
+                    }
+                }
+                else Directory.CreateDirectory(dir);
+                string p = IsAscii(dir) ? dir : Native.ShortPath(dir);
+                if (p == null || !IsAscii(p))
+                {
+                    Log("The path of " + dir + " is not ASCII and has no ASCII short form.");
+                    return null;
+                }
+                string probe = Path.Combine(p, "lcqc-write-test-" + Process.GetCurrentProcess().Id + ".tmp");
+                File.WriteAllText(probe, "ok");
+                File.Delete(probe);
+                return p;
+            }
+            catch (Exception ex) { Log("Cannot use " + (dir ?? "a folder under ProgramData") + " for the app's data: " + ex.Message); }
+            return null;
+        }
+
+        static bool IsAscii(string s)
+        {
+            foreach (char c in s) if (c > 127) return false;
+            return true;
+        }
+
+        // The owner of dir is this user, or (when this user runs elevated) the administrators or SYSTEM.
+        static bool OwnedByUserOrAdmins(string dir)
+        {
+            IdentityReference o = Directory.GetAccessControl(dir, AccessControlSections.Owner).GetOwner(typeof(SecurityIdentifier));
+            return o != null && (o.Equals(WindowsIdentity.GetCurrent().User) ||
+                                 o.Equals(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null)) ||
+                                 o.Equals(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null)));
         }
 
         // R refuses to start when the path of its temporary folder contains a space ("'R_TempDir' contains space").

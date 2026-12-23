@@ -51,10 +51,77 @@ file and run it; it replaces the old version.
 To switch the check off, click the LCQC icon at the top-left corner of the window and untick
 *Check for updates automatically*.
 
+## Database: columns, lots and saved analyses
+
+LCQC can keep records of your products, lots, column serial numbers and saved analyses, so that you can find
+every test of a column and trace a lot. All of this is on the **Database** tab. The database is optional:
+without one, LCQC works as before.
+
+**Starting.** On the Database tab, choose *Create in Documents* for a new database on this PC, *Open an
+existing database* to use one that already exists (for example in a shared network folder), or *Work
+without a database*.
+
+**Where it lives.** One folder holds everything (by default `Documents\LCQC Database`):
+
+| In the folder | What it is |
+|---|---|
+| `lcqc.sqlite` | the database itself |
+| `lcqc-archive` | every analysis, certificate and imported file saved to the database, kept unchanged |
+| `lcqc-backups` | the automatic daily copies of the database |
+
+Keep the three together and do not rename them. If your Documents folder is synced to OneDrive, LCQC
+suggests `C:\Users\<you>\LCQC Database` instead, because cloud-synced folders damage databases. This PC's
+own settings (which database it uses, your name, analyses waiting to be saved) are kept apart from the
+database, in `%LOCALAPPDATA%\LCQC`.
+
+**Sharing it between a few PCs.** A handful of PCs on the office network can use the database at the same
+time. No server program is needed, only a shared folder:
+
+1. Ask IT for a folder on a Windows file server or a NAS that every LCQC user may change files in. IT will
+   find what they need in [DEVELOPER.md](DEVELOPER.md#database-notes-for-it).
+2. On the PC that already has the database, open *Settings* on the Database tab, choose *Copy and use the
+   copy...* and then the shared folder. Type the server path (`\\server\share\LCQC`), not a drive letter
+   such as `S:`. The database and its archive are copied there; the old one stays where it was, read-only.
+3. On every other PC: *Settings*, *Change...*, and pick `lcqc.sqlite` in the shared folder.
+4. Use the same version of LCQC on every PC.
+
+Before relying on a shared folder, ask IT to run the 30-minute test with two PCs described in
+[db_network_share.md](../inst/validation/db_network_share.md).
+
+When two PCs save at the same moment, one of them waits. If it has to wait too long, LCQC says *The database
+is busy*: nothing was saved and nothing you typed is lost, so just try again. If the shared folder cannot be
+reached (*Database offline*), *Save to database* offers *Keep it and save later*: the analysis waits on this
+PC, and LCQC offers to save it as soon as the database is back.
+
+**Backups.** Every day, the first PC that opens the database copies it into `lcqc-backups` (the copies of the
+last 14 days and one per month for a year are kept). These copies sit next to the database, so they are lost
+with its disk. On the *Settings* page, therefore, either choose a *Second backup folder* on another disk or
+server, or tick *IT backs up this folder* if IT already does. LCQC reminds you every week until one of the
+two is set. *Back up now* makes a copy at once.
+
+**Restore.** *Settings*, *Restore...* lists the copies. LCQC never overwrites the database: the copy becomes a
+new database file in the same folder, and every PC switches to it by itself. Work saved after the copy was
+made is not in it.
+
+**Please do not:**
+
+* put the database folder in OneDrive, Dropbox, Google Drive, iCloud Drive or Box, or in any other folder
+  that software keeps in sync. LCQC refuses to create a database there and warns when one is opened there;
+* copy, move or replace `lcqc.sqlite` in File Explorer while LCQC is open on any PC: the copy can be broken.
+  Use *Back up now* for a copy and *Copy and use the copy...* to move it;
+* put an old copy over the database. LCQC notices ("This database is older than what this PC saw") and asks
+  before it saves anything; ask whoever looks after the database before you continue;
+* delete a file named `lcqc.sqlite-journal` next to the database. It is there while a PC is saving, and after
+  a crash it holds what is needed to undo the unfinished save;
+* change, delete or rename anything in `lcqc-archive`, or change `lcqc.sqlite` with other programs;
+* use a shared database over a VPN, between sites, or from more than about five PCs that save often.
+
 ## Uninstall
 
 Open Windows *Settings → Apps*, find LCQC, and choose *Uninstall*. For the portable version, just delete
 the folder.
+Neither deletes your reports and method files, nor the database, its archive and backups, or this PC's
+database settings.
 
 ## If something goes wrong
 

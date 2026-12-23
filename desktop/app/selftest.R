@@ -40,6 +40,99 @@ check("lcqc package", {
   paste("version", as.character(utils::packageVersion("lcqc")))
 })
 
+# The packages the bundle must have (the same list as required_pkgs in desktop/build_desktop.R: keep them in step).
+# The app starts without some of them (the Database tab then only says "not available"), so check each one loads.
+required_pkgs <- c("shiny", "DT", "plotly", "shinyFiles", "shinyjs", "shinyalert", "htmltools", "jsonlite", "callr",
+                   "processx", "later", "DBI", "RSQLite", "readxl", "digest", "stringi")
+check("Required packages load (app, database, background processes)", {
+  ok <- vapply(required_pkgs, function(p) isTRUE(suppressWarnings(requireNamespace(p, quietly = TRUE))), logical(1))
+  if (!all(ok)) stop("missing or broken: ", paste(required_pkgs[!ok], collapse = ", "))
+  sprintf("%d packages", length(ok))
+})
+
+# The per-PC data folder (database preferences, outbox) and the Documents folder the launcher passes
+# (LCQC-launcher.cs, SetupDatabaseEnvironment; read by the app's utils/db_prefs.R). Desktop only.
+if (identical(Sys.getenv("LCQC_DESKTOP"), "1")) {
+  check("Per-PC data folder for the database preferences (LCQC_DATA_DIR)", {
+    d <- Sys.getenv("LCQC_DATA_DIR")
+    if (!nzchar(d)) stop("not set: the database preferences would be kept for the session only")
+    if (grepl("[^ -~]", d)) stop("not an ASCII path: ", d)
+    if (!dir.exists(d)) stop("does not exist: ", d)
+    probe <- file.path(d, sprintf("lcqc-selftest-%d.tmp", Sys.getpid()))
+    ok <- tryCatch({ writeLines("ok", probe); file.exists(probe) }, error = function(e) FALSE, warning = function(w) FALSE)
+    unlink(probe)
+    if (!ok) stop("cannot write to ", d)
+    gsub("\\\\", "/", d)
+  })
+  check("Documents folder for \"Create in Documents\" (LCQC_DOCUMENTS_B64)", {
+    b64 <- Sys.getenv("LCQC_DOCUMENTS_B64")
+    if (!nzchar(b64)) stop("not set")
+    docs <- rawToChar(jsonlite::base64_dec(b64))
+    Encoding(docs) <- "UTF-8"
+    if (!dir.exists(docs)) stop("the folder does not exist: ", docs)
+    gsub("\\\\", "/", docs)
+  })
+}
+
+# A database round trip in a temporary folder, with a non-ASCII folder name as in Documents of a user named
+# "T\u00fcrker" and a space as in "LCQC Database".
+# (local(): on.exit() inside a check's top-level braces would never run.)
+check("Database (create, registry, save an analysis, open it back, lock probe, daily snapshot, full check, delete)", local({
+  dir <- file.path(tempdir(), "selftest-db", "LCQC Database T\u00fcrker")
+  on.exit(unlink(dirname(dir), recursive = TRUE, force = TRUE), add = TRUE)   # (archive files are read-only)
+  old <- options(lcqc.db_snapshot_quiet_s = 0)   # the daily snapshot otherwise waits for 30 s without changes
+  on.exit(options(old), add = TRUE)
+  ver <- as.character(utils::packageVersion("lcqc"))
+  db <- quiet(lcqc::lcqc_db_create(file.path(dir, "lcqc.sqlite"), actor = lcqc::lcqc_db_actor(login = "selftest", name = "LCQC self-test")))
+  line <- lcqc::lcqc_db_line_save(db, list(name = "Self-test line", serial_pattern = "ST-####"))
+  product <- lcqc::lcqc_db_product_save(db, list(part_number = "ST-P1", name = "Self-test product", line = line))
+  lot <- lcqc::lcqc_db_lot_save(db, list(lot_number = "ST-L1", line = line))
+  cols <- lcqc::lcqc_db_columns_add(db, "ST-0001", product = product, lot = lot)
+  if (!isTRUE(all(cols$ok))) stop("the column was not added")
+  # A small synthetic analysis (.lcqc) of the example chromatogram: file, peak detection and integration.
+  raw_file <- system.file("extdata", "simlc1.csv", package = "lcqc")
+  raw <- readBin(raw_file, "raw", file.info(raw_file)$size)
+  md5 <- unname(tools::md5sum(raw_file))
+  chrom <- as.data.frame(lcqc::simlc1)[, 1:2]
+  names(chrom) <- c("Time", "Signal")
+  det <- quiet(lcqc::chrom_detect(chrom, vars = c("Time", "Signal"), plotset = "none"))
+  ints <- quiet(lcqc::chrom_skim(det, plotset = "none"))
+  content <- list(settings = list(lcqc_version = ver), inputs = list(),
+                  state = list(infile.files = list(shim = NULL, csv = list(name = "simlc1.csv", type = "text/csv", src = "upload",
+                                                                         bytes = raw, md5 = md5))),
+                  sync = list(infile = list(chromatogram = chrom, completed = TRUE),
+                              peak_detection = list(completed = TRUE, outputs = det, excluded_peaks = integer(0)),
+                              integration = list(completed = TRUE, outputs = ints)))
+  content$results_bundle <- lcqc::lcqc_results_bundle_legacy(content)
+  header <- list(format = "lcqc-analysis", format_version = 1L, lcqc_version = ver, r_version = R.version.string,
+                 saved_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z"), saved_by = "selftest", computer = "SELFTEST",
+                 files = list(list(name = "simlc1.csv", md5 = md5)), steps_done = c("infile", "peak_detection", "integration"),
+                 registry = list(serial = "ST-0001"))
+  f <- tempfile("selftest-", fileext = ".lcqc")
+  on.exit(unlink(f), add = TRUE)
+  lcqc::lcqc_analysis_file_write(list(header = header, content = content), f)
+  rec <- quiet(lcqc::lcqc_db_record(db, f, column = cols$column_id[1], verdict = "pass"))
+  # Open it back: lcqc_db_analysis_file() checks the archived copy against its SHA-256, the reader its MD5.
+  back <- lcqc::lcqc_db_analysis_file(db, rec$analysis_id)
+  on.exit(unlink(back), add = TRUE)
+  a <- lcqc::lcqc_analysis_file_read(back)
+  if (!identical(a$content$results_bundle$peaks, content$results_bundle$peaks)) stop("the analysis read back differs")
+  probe <- lcqc::lcqc_db_lock_probe(dir)
+  if (!isTRUE(probe$ok)) stop("lock probe: ", probe$detail)
+  snap <- quiet(lcqc::lcqc_db_backup_daily(db))
+  if (!isTRUE(snap$done) || !file.exists(snap$file)) stop("no daily snapshot (", snap$reason, ")")
+  snap_kb <- file.info(snap$file)$size / 1024
+  chk <- quiet(lcqc::lcqc_db_check(db, "full"))
+  err <- chk$problems[chk$problems$severity == "error", , drop = FALSE]
+  if (nrow(err)) stop("full check: ", err$check[1], ": ", err$detail[1])
+  # Every connection is closed after each call: the folder can be deleted at once (Windows refuses open files;
+  # force: the archive's files are read-only).
+  unlink(dirname(dir), recursive = TRUE, force = TRUE)
+  if (dir.exists(dirname(dir))) stop("the database folder could not be deleted (a file is still open?)")
+  sprintf("column %s, snapshot %.0f kB, %d check warning(s)", rec$column_status, snap_kb,
+          sum(chk$problems$severity == "warning"))
+}))
+
 # Everything the package ships, to check below that running the app and the calculations writes nothing into it
 # (the installed app folder may be read-only).
 pkg_dir <- system.file(package = "lcqc")
@@ -120,6 +213,11 @@ check("Temporary folder is writable", {
 })
 
 if (!is.null(app)) {
+  # The mock session must not open the user's own database (lock probe, daily snapshot on a network share): it gets
+  # an empty per-PC data folder of its own and no configured database path; restored afterwards.
+  db_env <- Sys.getenv(c("LCQC_DATA_DIR", "LCQC_DB_PATH", "LCQC_INSTALL_DIR"), unset = NA)
+  Sys.setenv(LCQC_DATA_DIR = file.path(tempdir(), "selftest-data"))
+  Sys.unsetenv(c("LCQC_DB_PATH", "LCQC_INSTALL_DIR"))
   check("App server initialises (every module, mock session)", {
     n_warn <- 0L; obs_err <- character(); closed <- FALSE; fatal <- character()
     # An error that closes the session (an observer or a module failing at start-up) reaches shiny's global
@@ -149,6 +247,8 @@ if (!is.null(app)) {
                   max(1L, length(obs_err)), if (length(obs_err)) obs_err[1] else "session closed"))
     sprintf("%d warning(s)", n_warn)
   })
+  for (k in names(db_env)) if (is.na(db_env[[k]])) Sys.unsetenv(k) else do.call(Sys.setenv, as.list(db_env[k]))
+  unlink(file.path(tempdir(), "selftest-data"), recursive = TRUE)
 }
 
 check("Nothing written into the app folder", {

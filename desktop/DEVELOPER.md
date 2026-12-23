@@ -109,7 +109,9 @@ support.
 ### Release checklist
 
 1. Run the full test suite, including the heavy regression tests that `check()` skips:
-   `Sys.setenv(LCQC_FULL_TESTS = "true"); devtools::test()`. Then bump `Version` in DESCRIPTION and commit
+   `Sys.setenv(LCQC_FULL_TESTS = "true"); devtools::test()`. When the database code changed, also run levels 1
+   and 2 of `inst/validation/db_network_share.md` (the stress script locally, then with two SMB clients) and
+   record the results there. Then add the release to `NEWS.md`, bump `Version` in DESCRIPTION and commit
    everything (`git status` clean).
 2. Tag and push: `git tag v<ver>` then `git push origin master v<ver>`.
 3. Build, signed, saving the package set and the sources:
@@ -231,6 +233,157 @@ Inno Setup's usual switches also work. `/DIR="D:\Apps\LCQC"` sets the folder. `/
 selects only the shortcuts listed (`startmenuicon`, `desktopicon`; `/TASKS=""` for none).
 `/MERGETASKS="!desktopicon"` keeps the defaults minus one. A silent install checks the folder just like the
 folder page. If it refuses the folder, it exits with code 7 and writes the reason to the log.
+
+## Database: notes for IT
+
+From LCQC 1.3.0 the app can keep a database of products, lots, column serial numbers and saved analyses
+(the *Database* tab; users' side in [README.md](README.md#database-columns-lots-and-saved-analyses), full
+design in `design/phase2_database_spec.md`). It is one SQLite file plus two folders, used directly by every
+LCQC on the network. There is no server process and no service to install.
+
+```
+<database folder>\
+  lcqc.sqlite            the database (rollback journal, never WAL)
+  lcqc.sqlite-journal    exists only while a PC is saving, or after a save was interrupted: never delete it
+  lcqc-archive\          every saved analysis and document, named by its SHA-256; files are added, never changed
+  lcqc-backups\          LCQC's daily snapshots (14 daily + 12 monthly)
+  MOVED.txt              only after a move or a restore: points every PC to the new file
+```
+
+**How LCQC uses the file.** Each operation opens the file, works and closes it again; nothing is held open
+while a user looks at a screen. A save takes the write lock up front (`BEGIN IMMEDIATE`), for typically under
+200 ms on a LAN; another PC that wants to save meanwhile waits up to 10 s, retries twice, and then tells the
+user that the database is busy (nothing is saved and nothing is lost). Writes use `synchronous = FULL`. Every
+write also checks inside its transaction that the file is still the database it opened (not upgraded, moved
+or replaced by a restored copy since). Each PC remembers how far the database had got (`change_seq`); if it
+ever finds the file older, it warns the user and asks before saving, which catches an old copy put over the
+live file, a restored server snapshot and writes lost to broken locking.
+
+### Requirements for a shared folder
+
+The database can be shared by a handful of PCs (up to about five that save regularly) on one office network.
+
+* A Windows file share, or a NAS that speaks SMB 2 or 3. Disable SMB1.
+* Samba-based NAS: on the LCQC share set `oplocks = no`, `level2 oplocks = no`, `kernel oplocks = no` and
+  `posix locking = yes` (SMB2 leases follow the oplock settings).
+* Never NFS, WebDAV, a cloud mount or a cloud-synced folder (OneDrive, Dropbox, Google Drive, iCloud Drive,
+  Box), and never replicate the folder with DFS-R or other sync software. Copies made behind SQLite's back
+  break its locking and lose or damage data. Not over a VPN or WAN.
+* Users connect through the UNC path (`\\server\share\LCQC\lcqc.sqlite`), not a mapped drive letter, so that
+  every PC sees the same path.
+* Every LCQC user needs **Modify** rights on the database folder and its subfolders: SQLite creates and
+  deletes the `-journal` file next to the database on every save, and LCQC adds files to `lcqc-archive` and
+  `lcqc-backups`. A user with read rights only gets a read-only database (search, view and reports work).
+* Keep the path of the folder under 150 characters (LCQC refuses longer ones when it creates a database).
+* Optional hardening: LCQC never changes or deletes a file in `lcqc-archive`, so the Delete permissions may be
+  removed there for users.
+* If saving becomes slow, exclude `*.sqlite-journal` in the database folder from on-access virus scanning.
+* The same LCQC version on every PC. After an upgrade that changes the database layout, older versions can
+  only read it.
+
+For more PCs, several sites or a WAN, a server database would be needed; LCQC 1.3.0 does not offer one.
+
+**Checks LCQC makes.** When a database is created or chosen, and once per start, LCQC runs a lock probe on a
+scratch file in the folder. It shows that the folder supports byte-range locks and that the journal can be
+created. It cannot show that locking works *between* PCs, because Windows may arbitrate two handles of one
+PC by itself. When the probe fails, the database opens read-only unless the user ticks *This database is used
+from this PC only*. Locking between PCs is what the two-PC test is for: run it on the real share before the
+lab relies on it. The protocol, a 30-minute checklist and the stress script are in
+[`inst/validation/db_network_share.md`](../inst/validation/db_network_share.md) and `db_stress.R` next to it
+(installed with the app as `R\library\lcqc\validation\`).
+
+### Pointing PCs at the database
+
+Each PC uses, in this order:
+
+1. the database the user chose on that PC (*Settings*, *Change...*; *Disconnect* also counts as a choice);
+2. the environment variable `LCQC_DB_PATH`;
+3. `site-settings.json` in the LCQC program folder;
+4. none: the Database tab offers to create or open one.
+
+So IT can give every PC a default without touching users' choices. `LCQC_DB_PATH` holds the path of the
+database file, for example set for all users by Group Policy, or per user with
+`setx LCQC_DB_PATH "\\srv\QC\LCQC\lcqc.sqlite"`. The launcher passes it on unchanged. `site-settings.json`
+goes next to `LCQC.exe` (for an all-users install in `C:\Program Files\LCQC`), UTF-8, with backslashes
+doubled as JSON requires:
+
+```json
+{"db_path": "\\\\srv\\QC\\LCQC\\lcqc.sqlite"}
+```
+
+Updates keep it. Uninstalling leaves it, and with it the program folder; delete both by hand if wanted.
+
+### What each PC keeps
+
+Per user and PC, outside the database: `preferences.json` (which database, its identity and the last change
+counter seen, the display name, the chosen instrument and test mix, the column choices of the history
+viewer), `outbox\` (analyses that could not be saved while the database was offline, waiting to be saved) and
+`cache\` (chromatogram traces fetched from the archive). The launcher always sets `LCQC_DATA_DIR` to this
+folder, as an ASCII path because R mishandles some non-ASCII paths: `%LOCALAPPDATA%\LCQC` when that path is
+ASCII, else its 8.3 short form, else `%ProgramData%\LCQC\users\<user SID>`, created readable by that user,
+SYSTEM and administrators only (the same rule as the temporary folder above). Any value set by IT is replaced.
+Without any usable folder, the preferences last for the session only and there is no outbox. When LCQC runs
+from R (`lcqc::run_app()`), `LCQC_DATA_DIR` is used if set, else `<home>\LCQC`.
+
+The launcher also passes the Documents folder as `LCQC_DOCUMENTS_B64` (base64 of its UTF-8 path), so that
+*Create in Documents* proposes the right folder for any user name. If Documents is inside a OneDrive folder,
+the proposal is `%USERPROFILE%\LCQC Database` instead. Neither variable is meant to be set by IT.
+
+### Backups
+
+* **Daily snapshot** (automatic): the first PC with write access that opens the database on a day copies it
+  into `lcqc-backups` in a background process. It waits for a quiet moment (no change for 30 s) and then
+  holds a shared lock while it copies the file: other PCs can read, and a PC that saves waits until the copy
+  is done. *Settings* shows this **lock time**, and warns above 3 s.
+* **Second backup.** The snapshots live on the same disk as the database. Set a *Second backup folder* on
+  another disk or server in *Settings* (a snapshot, an incremental copy of the archive and a manifest every
+  few days), or tick *IT backs up this folder* if your server backup covers the folder. LCQC reminds the
+  users weekly until one is set.
+* **Your own file backup** of the folder is a good second layer. Back up the whole folder including
+  `lcqc-backups`: a file-level backup can catch `lcqc.sqlite` in the middle of a save, while LCQC's snapshots
+  are always consistent. To go back, restore through LCQC, never by putting a file over the live
+  `lcqc.sqlite` (that is exactly what the "database is older" warning catches): copy the file from your
+  backup into `lcqc-backups` under a new name ending in `.sqlite`, then use *Settings*, *Restore...*. The live
+  file is never overwritten; the restored copy becomes a new file that every PC switches to.
+* **Scheduled backup on the file server**, recommended when the lock time stays above 3 s or the share is
+  slow. On the server the copy is local and fast. The server needs the LCQC desktop version (all-users
+  install, see above; nobody has to start the app there) or R with lcqc, at the same version as the PCs.
+  Run it under an account with Modify rights on the database folder and write rights on the backup folder.
+  Use the server's local path. For example `C:\LCQC-backup\lcqc-backup.cmd`:
+
+  ```bat
+  @echo off
+  "C:\Program Files\LCQC\R\bin\x64\Rscript.exe" -e "db <- lcqc::lcqc_db_open('D:/QC/LCQC/lcqc.sqlite', actor = lcqc::lcqc_db_actor(name = 'Server backup')); lcqc::lcqc_db_backup(db, 'E:/LCQC-backup')" >> "C:\LCQC-backup\backup.log" 2>&1
+  ```
+
+  and, from an administrator prompt, a daily task at 02:30:
+
+  ```
+  schtasks /Create /TN "LCQC database backup" /TR "C:\LCQC-backup\lcqc-backup.cmd" /SC DAILY /ST 02:30 /RU "DOMAIN\svc-lcqc" /RP *
+  ```
+
+  Each run writes `E:\LCQC-backup\db\lcqc-<UTC time>.sqlite` with a `.manifest.json` (identity, SHA-256,
+  last history entry), copies new archive files to `E:\LCQC-backup\archive` (each verified, nothing ever
+  deleted), records the backup in the database's history and runs a quick check. A failure ends with a non-zero
+  exit code, which Task Scheduler shows as the last result; the log has the reason. Old snapshots in the
+  target are not removed: prune them by your own retention rule. Without the second argument the snapshot
+  goes into `lcqc-backups` instead (daily file name). After a *Restore* or *Copy and use the copy...*, change
+  the path in the task: the old file is then marked as moved and opens read-only.
+
+### Moving the database
+
+To move it to another server or folder, use *Settings*, *Copy and use the copy...* (`lcqc_db_move()`). It
+makes a consistent snapshot, copies the archive, switches this PC and marks the old database as moved, so
+the other PCs are sent to the new one. If the folder must be copied by hand, first close LCQC on every PC,
+then copy the whole folder, including any `lcqc.sqlite-journal` file: without it, a copy taken after a crash
+is broken.
+
+### Uninstall
+
+Uninstalling never touches the database: not its folders (`lcqc.sqlite`, `lcqc-archive`, `lcqc-backups`,
+wherever they are), not the users' preferences and outbox in `%LOCALAPPDATA%\LCQC` (only its `desktop`
+subfolder with the logs is removed, for per-user installs), and not `%ProgramData%\LCQC`. Delete them by
+hand if a PC leaves the lab, after checking that its `outbox` is empty.
 
 ## Code signing
 

@@ -7,6 +7,12 @@
 #   LCQC_UI            how the launcher shows the app: "webview" | "browser" | "smoke" (only logged here)
 #   LCQC_DESKTOP=1     marks the desktop build
 #   R_LIBS_USER, R_PROFILE_USER, R_ENVIRON_USER  point nowhere -> only the bundled library is used
+#   LCQC_DATA_DIR      per-PC data folder of the database (preferences.json, outbox\, cache\), always an ASCII path
+#   LCQC_DOCUMENTS_B64 the Documents folder (base64 of UTF-8), default place of "Create in Documents"
+#   LCQC_DB_PATH       (only when IT set it) the database to use when the user has chosen none
+#   LCQC_INSTALL_DIR   the app folder (site-settings.json there may name the database, for IT)
+# The app reads these itself (inst/shiny-app/utils/db_prefs.R); the database's background processes (callr) inherit
+# them and this R's library, and end with R (the launcher's job object).
 #
 # Everything printed here goes to %LOCALAPPDATA%\LCQC\desktop\logs\*.log. Lines the launcher acts on
 # (one per line, on stderr): LCQC_READY, "Session opened/closed (<n> open).", "Rejected a session ...",
@@ -46,6 +52,8 @@ local({
   error_s <- as.numeric(Sys.getenv("LCQC_ERROR_KEEPALIVE", "600"))  # last window closed by an app error
 
   cat(sprintf("LCQC desktop | R %s | %s | library %s\n", getRversion(), R.home(), .Library))
+  cat(sprintf("Database: data folder %s%s\n", Sys.getenv("LCQC_DATA_DIR", "(none: preferences for this session only)"),
+              if (nzchar(Sys.getenv("LCQC_DB_PATH"))) paste0(" | LCQC_DB_PATH ", Sys.getenv("LCQC_DB_PATH")) else ""))
 
   if (!requireNamespace("lcqc", quietly = TRUE)) stop("The lcqc package is missing from the bundle.")
   cat(sprintf("lcqc %s\n", as.character(utils::packageVersion("lcqc"))))

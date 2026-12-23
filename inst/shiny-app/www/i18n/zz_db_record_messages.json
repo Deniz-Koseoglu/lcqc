@@ -127,13 +127,13 @@
     },
     {
       "en": "The serial number does not match the pattern %s of its product line: refused.",
-      "ru": "Серийный номер не соответствует шаблону %s своей линейки продуктов: отклонено.",
-      "tr": "Seri numarası ürün grubunun %s şablonuna uymuyor: reddedildi."
+      "ru": "Серийный номер не соответствует шаблону %s своей линейки продукции: отклонено.",
+      "tr": "Seri numarası ürün serisinin %s şablonuna uymuyor: reddedildi."
     },
     {
       "en": "The serial number does not match the pattern %s of its product line.",
-      "ru": "Серийный номер не соответствует шаблону %s своей линейки продуктов.",
-      "tr": "Seri numarası ürün grubunun %s şablonuna uymuyor."
+      "ru": "Серийный номер не соответствует шаблону %s своей линейки продукции.",
+      "tr": "Seri numarası ürün serisinin %s şablonuna uymuyor."
     },
     {
       "en": "The settings differ from the product's approved method.",
@@ -318,7 +318,7 @@
     {
       "en": "Each key metric is a result of one peak, found in every analysis by the peak selector: a retention time (tR) or relative retention (RRT) with a tolerance, a peak name or number, or the smallest / largest value over the peaks with k ≥ 1 (so the void marker does not decide). A window that matches no peak or two peaks leaves the cell empty and flagged.",
       "ru": "Каждый ключевой показатель — результат одного пика, который в каждом анализе находится селектором пика: время удерживания (tR) или относительное удерживание (RRT) с допуском, название или номер пика либо наименьшее / наибольшее значение по пикам с k ≥ 1 (чтобы маркер мёртвого времени не влиял). Если в окно не попадает ни одного пика или попадают два, ячейка остаётся пустой и помечается.",
-      "tr": "Her anahtar ölçüt bir pikin sonucudur ve her analizde pik seçici ile bulunur: toleranslı bir alıkonma süresi (tR) veya bağıl alıkonma (RRT), bir pik adı ya da numarası veya k ≥ 1 olan pikler üzerinden en küçük / en büyük değer (böylece ölü hacim işaretleyicisi belirleyici olmaz). Hiç pik veya iki pik içeren bir pencere hücreyi boş bırakır ve işaretler."
+      "tr": "Her anahtar ölçüt bir pikin sonucudur ve her analizde pik seçici ile bulunur: toleranslı bir alıkonma süresi (tR) veya bağıl alıkonma (RRT), bir pik adı ya da numarası veya k ≥ 1 olan pikler üzerinden en küçük / en büyük değer (böylece ölü zaman işaretçisi belirleyici olmaz). Hiç pik veya iki pik içeren bir pencere hücreyi boş bırakır ve işaretler."
     },
     {
       "en": "%d columns, %d shipments, %d analyses, %d documents.",
@@ -383,7 +383,7 @@
     {
       "en": "Click a peak to use its retention time as a key-metric peak (tR ± 3 %).",
       "ru": "Щёлкните по пику, чтобы использовать его время удерживания для ключевого показателя (tR ± 3 %).",
-      "tr": "Bir pikin alıkonma süresini anahtar ölçüt piki olarak kullanmak için üzerine tıklayın (tR ± 3 %)."
+      "tr": "Bir pikin alıkonma süresini anahtar ölçüt piki olarak kullanmak için üzerine tıklayın (tR ± %3)."
     }
   ]
 }

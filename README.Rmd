@@ -62,7 +62,11 @@ The whole workflow (import, peak detection, integration, curve fitting, column m
 lcqc::run_app()
 ```
 
-The app needs the suggested packages (install `lcqc` with `dependencies = TRUE`, as shown above).
+The app needs the suggested packages (install `lcqc` with `dependencies = TRUE`, as shown above). A complete analysis (the chromatogram, every setting and all results) can be saved as an `.lcqc` file and opened again exactly as it was left.
+
+### Column, lot and analysis database
+
+The app can also keep records of products, lots, column serial numbers and saved analyses (the *Database* tab): every test of a column, every column packed from a lot and every order a column was shipped against, with an analysis history (overlays, comparisons, trends) and forward and backward trace reports. The database is one SQLite file with an archive of the saved analyses, in a local folder or shared by a few PCs from a network folder; no server is needed. It is optional, needs the suggested packages DBI and RSQLite, and can also be used from R through the `lcqc_db_*()` functions.
 
 ### Windows desktop version
 
@@ -76,7 +80,7 @@ The main workflow of `lcqc` is supported by the following key functions:
 Detects the format of a chromatography data file and reads its chromatogram(s), peak table(s) and metadata (see the Overview above for the supported formats).
 
 * `chrom_detect`: 
-Automatically detects and classifies chromatographic peaks, as well as their inflection points, upslope points, and boundaries. Additional parameters facilitate chromatogram smoothing, baseline correction, peak width detection, and other helpful functions prior to peak detection. Peak filtering based on various criteria such as the signal-to-noise ratio (S/N) is also implemented. __Peak detection is always a sensible (and often necessary) first step of any `lcqc` workflow__, since other functions are largely designed to work with `chrom_detect` output.
+Automatically detects and classifies chromatographic peaks, as well as their inflection points, upslope points, and boundaries. Additional parameters facilitate chromatogram smoothing, baseline correction, peak width detection, and other helpful functions prior to peak detection. Peak filtering based on various criteria such as the signal-to-noise ratio (S/N, with the noise optionally measured on a blank injection as the pharmacopoeias define it) is also implemented, and a Target Peaks mode keeps a given number of the largest peaks. __Peak detection is always a sensible (and often necessary) first step of any `lcqc` workflow__, since other functions are largely designed to work with `chrom_detect` output.
 
 * `chrom_skim`:
 Draws traditional integration baselines and carries out Trapezoidal Rule integration of detected peaks to obtain peak areas.
@@ -85,13 +89,13 @@ Draws traditional integration baselines and carries out Trapezoidal Rule integra
 A useful alternative (or complementary method) to `chrom_skim`. Iteratively models detected peaks (Gaussian, EMG, EGH and ETG models) and picks the best-fitting model for each peak or group of up to 5 fused peaks, which deconvolves overlapping peaks. The modeled peaks are integrated to calculate peak areas.
 
 * `chrom_tplate`
-Calculates the number of theoretical plates __*N*__ and other useful metrics such as the reduced plate height __*h*__ and separation impedance __*E*__ for detected peaks.
+Calculates the number of theoretical plates __*N*__ and other useful metrics such as the reduced plate height __*h*__ and separation impedance __*E*__ for detected peaks. Method `"USP"` is the plate number of the harmonized pharmacopoeias (USP <621>, Ph. Eur. 2.2.46, JP 2.00: peak width at half height); the tangent-width method of the USP before 2022 is `"TAN"`.
 
 * `chrom_asym`
 Assesses peak asymmetry using various well-known metrics such as the tailing factor __*T~f~*__ and asymmetry factor __*A~s~*__. Also incorporates Total Peak Analysis (TPA) for a more holistic independent assessment of peak fronting and tailing.
 
-* `chrom_retf`, `chrom_sepf`, and `chrom_res`
-These functions calculate retention factors __*k*__, separation factors $\alpha$, and resolution __*R*__ as key metrics of column selectivity (separation quality). Since the fundamental resolution equation (method `"sepret"`) uses both __*k*__ and $\alpha$, `chrom_res` alone may be used to retrieve all three metrics (with `verbose_res = TRUE`).
+* `chrom_retf`, `chrom_sepf`, `chrom_res`, and `chrom_pv`
+These functions calculate retention factors __*k*__ (and the relative retention to a reference peak), separation factors $\alpha$, resolution __*R*__, and peak-to-valley ratios __*p/v*__ as key metrics of column selectivity (separation quality). Since the fundamental resolution equation (method `"sepret"`) uses both __*k*__ and $\alpha$, `chrom_res` alone may be used to retrieve all three metrics (with `verbose_res = TRUE`).
 
 * `chrom_export` and `lcqc_render`
 Export the results and plots to a CSV file and image files, or compile a PDF column performance report. By default, `lcqc_render` draws the report directly in R, so no other software is needed; the optional Quarto template (`engine = "quarto"`) additionally needs the Quarto CLI with a LaTeX installation (e.g. TinyTeX) and the suggested packages quarto, flextable, tibble, knitr, glue, ggpubr and fs.

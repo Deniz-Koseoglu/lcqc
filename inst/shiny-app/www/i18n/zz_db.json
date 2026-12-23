@@ -178,7 +178,7 @@
     {
       "en": "Locate the database",
       "ru": "Указать расположение базы данных",
-      "tr": "Veritabanının yerini gösterin"
+      "tr": "Veritabanının yerini göster"
     },
     {
       "en": "The database folder path is longer than 150 characters: archive file paths may exceed the Windows limit. Move the database to a shorter path.",
@@ -203,7 +203,7 @@
     {
       "en": "Choose another database",
       "ru": "Выбрать другую базу данных",
-      "tr": "Başka bir veritabanı seçin"
+      "tr": "Başka bir veritabanı seç"
     },
     {
       "en": "Continue anyway",
@@ -782,7 +782,7 @@
     },
     {
       "en": "Forward trace",
-      "ru": "Прямая прослеживаемость",
+      "ru": "Прямое прослеживание",
       "tr": "İleriye doğru izleme"
     },
     {
@@ -1292,8 +1292,8 @@
     },
     {
       "en": "Quick (seconds)",
-      "ru": "Быстрая (секунды)",
-      "tr": "Hızlı (saniyeler)"
+      "ru": "Быстрая (несколько секунд)",
+      "tr": "Hızlı (birkaç saniye)"
     },
     {
       "en": "Full (history chain and records)",
@@ -1317,7 +1317,7 @@
     },
     {
       "en": "Outbox",
-      "ru": "Исходящие",
+      "ru": "Очередь на сохранение",
       "tr": "Giden kutusu"
     },
     {
