@@ -7,9 +7,10 @@ name: which peak is uracil (the void marker), which is toluene and which is naph
 window. It also holds the specifications (for example N of naphthalene ≥ 12 000, symmetry factor 0.90–1.30, back
 pressure ≤ 180 bar, Rs ≥ 2.0). LCQC then:
 * judges each test against the specifications by itself. The Save dialog shows every specification with its value and
-  PASS/FAIL, and the verdict is preselected. Changing it needs a reason; the operator may override a fail, and the
-  column is then marked *Overridden* inside LCQC, with no notification to anyone (Q4, 2026-12-23). Every column ships
-  with a certificate.
+  PASS/FAIL, and the verdict is preselected. The operator can **change a specification on the fly**: either save it
+  as a new specification (a new method version) or leave it unsaved, and the column is then marked as tested against
+  a **one-off specification** inside LCQC (nobody is notified). The certificate prints the limits that were actually
+  applied (Q11, decided 2026-12-23). Every column ships with a certificate.
 * processes a whole folder of test files in one go (a **batch**). Each file is matched to its column serial number
   from the Sample ID, the Sample Name, the file name or a pasted list; when two of these disagree, LCQC stops and
   asks. Several files of the same serial count as replicate injections, with %RSD of retention time and area checked
@@ -49,9 +50,9 @@ button runs tabs 2-8 at once after *Apply method*. Tabs 1-9 otherwise stay as th
 3. **Online lookup.** DECIDED 2026-12-23: a lookup link printed as text, an export of PDFs named for upload, and a QR
    code (wanted by the user: moved into 1.4.0).
 4. **Shipping without a certificate.** DECIDED 2026-12-23: not allowed. Every column ships with an issued certificate,
-   on every product line. The operator may override a failed specification: the column is marked *Overridden* inside
-   LCQC only (no notification, no second person) and can be certified and shipped; how the certificate shows it is
-   question 11.
+   on every product line. A failed column is released by changing the specification on the fly (saved as a new
+   specification, or kept as a one-off specification for that column, marked inside LCQC only), never by printing a
+   false result (Q11).
 5. **Branding and samples.** Please send your logo (PNG, at least 600 px wide), your company name and address in
    EN/RU/TR, your form number, any quality statements, and a certificate you issue today or one you received from a
    column maker.
@@ -101,7 +102,7 @@ picks one. S/N may use an optional blank injection.
 | Evaluation storage | A numbered, append-only `evaluation` (per analysis or group) with its identification and spec rows. A later evaluation (late back pressure, a resolved identification, a new version) is a new row with a reason; the latest is current | Every correction is on the record, nothing is overwritten, and a Phase 4 signature can cover the evaluation's hash (F16, F20, R8) |
 | Comparing a value with a limit | Rounded half-up to the spec's `decimals`, then compared; the certificate prints that rounded value and states the rule (simple acceptance, no guard band) | The pharmacopoeial convention, and ISO/IEC 17025 7.8.6 asks for the decision rule to be stated (R7) |
 | Automatic verdict | `pass` when every release spec passes; `fail` when any fails (a missing required peak fails its specs); `incomplete` when nothing fails but something could not be evaluated | Missing data must not pass or fail a column by accident |
-| Overriding the verdict | Allowed with a reason (`verdict_source = 'override'`). **A certificate needs an automatic pass.** Every column ships with an issued certificate (Q4, decided 2026-12-23), and the operator may override a fail: the column is marked *Overridden* inside LCQC only, nobody is notified, no second person (Q4 as clarified 2026-12-23); it can then be certified and shipped, with the certificate truthful about the measured values (Q11). No concessions. | ISO 9001 8.7: release of nonconforming output needs a concession by a relevant authority (R9) |
+| Overriding the verdict | Superseded by Q11 (decided 2026-12-23): fail -> pass is done by **changing the specification on the fly** (2.3: a new method version, or a one-off specification for that analysis), so the automatic verdict against the specification actually applied decides and the certificate prints those limits. A manual verdict override remains only pass -> fail (an operator may always reject a column). Earlier text, kept for the record: Allowed with a reason (`verdict_source = 'override'`). **A certificate needs an automatic pass.** Every column ships with an issued certificate (Q4, decided 2026-12-23), and the operator may override a fail: the column is marked *Overridden* inside LCQC only, nobody is notified, no second person (Q4 as clarified 2026-12-23); it can then be certified and shipped, with the certificate truthful about the measured values (Q11). No concessions. | ISO 9001 8.7: release of nonconforming output needs a concession by a relevant authority (R9) |
 | Replicates | Injections of one serial form a **replicate group**. Per-peak metrics on the group mean by default (`each` = every injection must pass). %RSD of tR, area and height per named peak with fixed limits; the harmonised %RSDmax rule only on %RSD of area (or height when quantified by height). Each member keeps its own evaluation; the group's verdict is the decision | The CDS model; the pharmacopoeia rule applies to responses in assays only (R5, F8) |
 | Release of a certificate | **Request** (analyst; number reserved) then **approve** (a registered signatory's Windows login; the printed name comes from the register). Self-approval allowed and recorded, also with a deviation (Q2, decided 2026-12-23); refused only when the "always a second person" setting is on | A typed approver name is a false release record waiting to happen (R1, R10) |
 | Certificate storage | `document` (kinds `column_certificate`, `lot_certificate`) + `certificate` with the frozen, language-neutral **payload**, its SHA-256 and a printed verification code; `certificate_test` (one row in 1.4.0); `certificate_file` per language rendition | The payload makes the PDF reproducible and gives Phase 4 a hash to sign; languages are renditions, not reissues (R14, R18) |
@@ -1139,12 +1140,21 @@ uses it to propose rows; nothing parses free text at run time.
 * **Resolve identification** (`lcqc_db_resolve_ident(db, id, choice, reason)`, `cause = 'resolve'`): an ambiguous
   peak resolved by choosing one of its candidates (only peaks of the analysis's own peak table can be chosen).
 
+* **One-off specification** (Q11, decided 2026-12-23; `lcqc_db_spec_one_off(db, id, specs, reason)`,
+  `cause = 'one_off'`): the operator changes this test's specification on the fly (limits, decimals, a row set to
+  info or removed). The evaluation stores the complete specification set it applied (`evaluation.spec_json`, a frozen
+  copy of the version's specifications with the changes) and is evaluated against it; the version itself is
+  unchanged. The analysis is marked `spec_source = 'one_off'` and the column shows a "One-off spec" mark inside LCQC.
+  The certificate prints the applied set. *Save as new specification* instead creates a new method version with the
+  changed specifications (approved by the operator's login, recorded) and re-evaluates the analysis against it
+  (`cause = 'evaluate'`).
+
 Amend and resolve are corrections on the record, not processing deviations: they keep `method_match`, need a reason,
 and are listed in the certificate payload (`tests[].evaluation = {no, cause, reason}`), printed only when the
 template asks for it (R8).
 
 `method_match = 0` (the settings were adjusted) does not stop the evaluation. A certificate then needs a deviation
-reference, a reason and a second-login approval (5.5).
+reference and a reason (5.5; no second login, Q2).
 
 *Implementation note (WP1):* `lcqc_spec_eval()` gives a `replicate` spec on a single analysis `pass = NA`, problem
 `rsd_n`, detail `{"n":1}` (a member's own evaluation is then `incomplete`; the group's evaluation decides). A `bp` spec
@@ -1844,13 +1854,14 @@ statements are stored for every language, and numbers as values plus printed str
   does not exist). Consequences:
   * every line needs an approved column template: a line without its own uses the company default template
     (*Settings*, 6.11); with no approved template at all, shipping is refused with "set up a certificate template";
-  * a certificate needs an automatic pass or an operator's override, so every product's approved test method needs
-    specifications (a method without them gives `manual` verdicts, which cannot be certified);
-  * a column whose deciding verdict is an override from fail to pass (clarified by the user 2026-12-23) is certified
-    and shipped like any other. It carries an **Overridden** mark inside LCQC only: a badge on the column tile and
-    card, a filter on the Columns and Analyses pages, the reason in its history and trace reports. Nobody is notified
-    and no second person is involved. The certificate never states that a measured value conforms to a printed limit
-    it does not meet (Q11 decides how the overridden parameter is printed);
+  * a certificate needs an automatic pass against the specification actually applied (the method version's, or a
+    one-off specification, 2.3), so every product's approved test method needs specifications (a method without
+    them gives `manual` verdicts, which cannot be certified);
+  * a column tested against a **one-off specification** (Q11, decided 2026-12-23) is certified and shipped like any
+    other; its certificate prints the one-off limits it was judged against. Inside LCQC only it carries a
+    **One-off spec** mark: a badge on the column tile and card, a filter on the Columns and Analyses pages, the
+    changed limits and the reason in its history and trace reports. Nobody is notified and no second person is
+    involved;
   * columns shipped before 1.4.0 keep their shipped state; re-shipping a returned one needs a certificate (an older
     analysis can be evaluated against the method version's specifications, `lcqc_db_evaluate()`, 2.3).
 * **Concession**: not built in 1.4.0. With Q4 (every column ships with a certificate) and certificates never issued on
@@ -1984,8 +1995,10 @@ minimum number of columns; *Approve* / *Retire*; *New version*.
   * the results table becomes the specification table (analyte, parameter, specification, value as printed, result,
     problem), with the flags; blocking flags can be acknowledged here (reason per flag);
   * the verdict is preselected from `auto_verdict`; `incomplete` shows "Incomplete" and leaves the verdict undecided.
-    Choosing against the automatic verdict opens a reason box (`override`); fail -> pass marks the column
-    *Overridden* (inside LCQC only, Q4);
+    *Change specification…* (Q11) opens the specification table of this test for editing (limits, decimals, a row
+    switched to info or off), re-evaluates at once, and offers **Save as new specification** (a new approved method
+    version, approved by the operator's login and recorded; later tests use it) or **Use for this column only** (a
+    one-off specification; reason required); choosing *Fail* against an automatic pass opens a reason box;
   * back pressure is **required** when a `bp` spec exists and tab 9 has no value (F20);
   * a retest relation needs a retest reason code (R28);
   * "[✓] Request a certificate after saving (template …, languages …)" appears when the rules of 5.5 would pass;
@@ -2495,8 +2508,9 @@ blocking flags must not be cut.
   renditions; numbers are reserved at request and lapse only with a reason.
 * Templates and lot specifications are versioned and frozen on approval.
 * Every blocking flag needs an acknowledgement with a reason before a certificate can be requested.
-* Every column ships with an issued certificate (Q4); an overridden fail is marked inside LCQC only and can ship;
-  the certificate is never false about a measured value (Q11).
+* Every column ships with an issued certificate (Q4); a fail is released by changing the specification on the fly
+  (new specification, or one-off specification marked inside LCQC), and the certificate prints the limits actually
+  applied (Q11).
 * No new dependencies; grid PDF only; A4 in 1.4.0.
 
 ### Later (not in 1.4.x)
@@ -2537,17 +2551,16 @@ blocking flags must not be cut.
 * **Q3. Online lookup.** DECIDED 2026-12-23: the lookup URL printed as text when configured, *Export for web upload*,
   and the QR code, which moves into 1.4.0 (WP4).
 * **Q4. Shipping without a certificate.** DECIDED 2026-12-23: never allowed. Every column on every line ships with an
-  issued certificate (5.9); no per-line policy; no concessions. Clarified the same day: the operator may override a
-  failed specification; the column is then marked *Overridden* inside LCQC only (nobody notified, no second person)
-  and is certified and shipped. Affects WP4 (ship gate, certificate rules) and WP5 (marks, filters, Save dialog).
-* **Q11. How a certificate shows an overridden result.** OPEN. Constraint (not negotiable in LCQC): a certificate never
-  prints "Conforms" next to a measured value that lies outside the limit printed beside it, because that would be a
-  false statement to the customer. Default proposed: each specification may have two limits, an internal **release
-  limit** (judges the test; the one that can be overridden) and a **certificate limit** (printed; empty = same as the
-  release limit). An override is certifiable when the value still meets the certificate limit, and the certificate
-  then prints the certificate limit and "Conforms"; when it fails the certificate limit too, the certificate prints the
-  true value with "Does not conform" next to it (the overall release stays the manufacturer's decision). Affects WP1
-  (spec model: `cert_lower`/`cert_upper`) and WP4.
+  issued certificate (5.9); no per-line policy; no concessions. Clarified the same day: a failed specification is handled
+  by changing the specification on the fly (Q11). Affects WP4 (ship gate, certificate rules) and WP5.
+* **Q11. Changing a specification on the fly.** DECIDED 2026-12-23 (the user: "no need to overcomplicate"): the
+  operator can change the specification of a test on the fly (Save dialog, batch review, column card). It is then
+  either saved as a new specification (a new method version, approved by the operator's own login and recorded; no
+  second person, Q2) or, if not saved, kept as a **one-off specification** for that analysis (reason required); the
+  column is marked "One-off spec" inside LCQC only, nobody is notified. The test is re-evaluated against the
+  specification actually applied, so the certificate is always true: it prints those limits and the result against
+  them. Fail -> pass verdict overrides are replaced by this; pass -> fail stays. Affects WP1 (evaluation with
+  `cause = 'one_off'` and a frozen spec set), WP4 (certificate prints the applied spec) and WP5 (dialogs, marks).
 * **Q5. Branding and samples.** Default: a template "LCQC default" with placeholders. Needed for a real-looking sample
   in WP6: logo, company block in EN/RU/TR, form number, statements, and any certificate you issue or receive today.
   Affects only the final layout polish (WP4/WP6).
