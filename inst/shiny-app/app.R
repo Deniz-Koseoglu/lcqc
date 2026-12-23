@@ -105,6 +105,15 @@ source_utf8(system.file("shiny-app", "utils", "input_help.R", package = "lcqc"))
 # Consolidated helper for registering help button outputs across server modules.
 source_utf8(system.file("shiny-app", "utils", "help_buttons.R", package = "lcqc"))
 
+# Database (Phase 2): every utils/db_*.R, ui_modules/db_*_ui.R and server_modules/db_*_server.R, so that a page of
+# the Database tab is added by adding its files (see ui_modules/db_ui.R). Nothing here loads DBI/RSQLite: with no
+# database configured they are never loaded.
+for (db_dir in c("utils", "ui_modules", "server_modules")) {
+  for (db_file in sort(list.files(system.file("shiny-app", db_dir, package = "lcqc"), pattern = "^db_.*\\.R$", full.names = TRUE))) {
+    source_utf8(db_file)
+  }
+}
+
 source_utf8(system.file("shiny-app", "intro", "general_intro.R", package = "lcqc"))
 sapply(paste0("tab", 1:9, "_intro.R"), function(file) {
   source_utf8(system.file("shiny-app", "intro", file, package = "lcqc"))
@@ -488,6 +497,14 @@ ui <- fluidPage(
           icon = icon("cog"),
           style = "margin: 0;"
         ),
+        # Save to database (Phase 2): hidden until a database (or its outbox) is available, enabled once peaks are
+        # detected (db_save_button_server() in server_modules/db_server.R); the click opens the Save dialog (WP4).
+        shinyjs::hidden(actionButton(
+          inputId = "db_save_button",
+          label = i18n$t("Save to database"),
+          icon = icon("database"),
+          style = "margin: 0;"
+        )),
         # Language picker. pickerInput wraps its widget in a Bootstrap
         # form-group with a default `margin-bottom: 15px`, which makes
         # the picker visually sit lower than the buttons even with
@@ -525,7 +542,9 @@ ui <- fluidPage(
     tabPanel(i18n$t("6. Deconvolution"), deconvolution_ui("deconvolution", config, i18n = i18n), value = "dconv", id = "dconv"),
     tabPanel(i18n$t("7. Peak Symmetry"), peak_symmetry_ui("symmetry", config, i18n = i18n), value = "psym", id = "psym"),
     tabPanel(i18n$t("8. Performance Metrics"), performance_metrics_ui("performance", config, i18n = i18n), value = "perf", id = "perf"),
-    tabPanel(i18n$t("9. Reporting"), report_ui("rep", config, i18n = i18n), value = "rpr", id = "rpr")
+    tabPanel(i18n$t("9. Reporting"), report_ui("rep", config, i18n = i18n), value = "rpr", id = "rpr"),
+    # Database (Phase 2): never disabled (not in distab_vec, not in lcqc_tab_needs)
+    tabPanel(i18n$t("Database"), db_ui("db", i18n = i18n), value = "db", id = "db", icon = icon("database"))
   )
 )
 
@@ -695,6 +714,26 @@ server <- function(input, output, session) {
 
   # Call settings_server if it's intended to be active
   settings_server("settings", sync, config, input, session, i18n = i18n) # Pass the main input and session objects
+
+  # ---- Database (Phase 2; design/phase2_database_spec.md) -------------------------------------------------------
+  # Session state (session$userData$lcqc_db, lcqc_db_state, lcqc_db_rev, lcqc_db_nav, lcqc_db_actions:
+  # utils/db_app.R), the Database tab with its pages (server_modules/db_server.R), the status-bar dot, the
+  # visibility of the Save to database button, then the connection to the configured database (none: nothing is
+  # loaded and the app is as without a database).
+  db_app_init(session, i18n = i18n, sync = sync)
+  db_server("db", sync, config, input, session, i18n = i18n)
+  db_status_dot_server(input, output, session, i18n)
+  db_save_button_server(input, session, sync)
+  # ---- WP4 (link, column chip, Save dialog, Open/overlay actions): module calls go in this block only ----
+  # The link of the analysis to a column and the column chip (utils/db_link.R), the Save to database dialog
+  # (server_modules/db_save_server.R) and the import of older analyses (server_modules/db_legacy_import_server.R).
+  # The Analyses and Trace pages are pages of the Database tab (found by db_server()).
+  db_link_server(input, output, session, sync, i18n)
+  db_save_server("db_save", sync, config, input, session, i18n = i18n)
+  db_legacy_import_server(input, output, session, i18n)
+
+  # ---- end of the WP4 block ----
+  db_app_start(session)
 
   # Hide waiter
   waiter_hide()

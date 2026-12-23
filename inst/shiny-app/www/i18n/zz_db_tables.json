@@ -1,0 +1,1244 @@
+{
+  "translation": [
+    {
+      "en": "Serial number",
+      "ru": "Серийный номер",
+      "tr": "Seri numarası"
+    },
+    {
+      "en": "Lot",
+      "ru": "Партия",
+      "tr": "Lot"
+    },
+    {
+      "en": "Order reference",
+      "ru": "Номер заказа",
+      "tr": "Sipariş referansı"
+    },
+    {
+      "en": "Return reference",
+      "ru": "Номер возврата",
+      "tr": "İade referansı"
+    },
+    {
+      "en": "Part number",
+      "ru": "Артикул",
+      "tr": "Parça numarası"
+    },
+    {
+      "en": "Hardware lot",
+      "ru": "Партия корпусов",
+      "tr": "Donanım lotu"
+    },
+    {
+      "en": "Test-mix lot",
+      "ru": "Партия тестовой смеси",
+      "tr": "Test karışımı lotu"
+    },
+    {
+      "en": "No recorded changes.",
+      "ru": "Изменений не записано.",
+      "tr": "Kayıtlı değişiklik yok."
+    },
+    {
+      "en": "When",
+      "ru": "Когда",
+      "tr": "Ne zaman"
+    },
+    {
+      "en": "Who",
+      "ru": "Кто",
+      "tr": "Kim"
+    },
+    {
+      "en": "What",
+      "ru": "Что",
+      "tr": "Ne"
+    },
+    {
+      "en": "Details",
+      "ru": "Подробности",
+      "tr": "Ayrıntılar"
+    },
+    {
+      "en": "Product",
+      "ru": "Продукт",
+      "tr": "Ürün"
+    },
+    {
+      "en": "Latest verdict",
+      "ru": "Последнее заключение",
+      "tr": "Son karar"
+    },
+    {
+      "en": "Tested on",
+      "ru": "Дата испытания",
+      "tr": "Test tarihi"
+    },
+    {
+      "en": "Packed on",
+      "ru": "Дата набивки",
+      "tr": "Dolum tarihi"
+    },
+    {
+      "en": "Retest",
+      "ru": "Повторное испытание",
+      "tr": "Yeniden test"
+    },
+    {
+      "en": "Re-processing",
+      "ru": "Повторная обработка",
+      "tr": "Yeniden işleme"
+    },
+    {
+      "en": "Deciding",
+      "ru": "Определяющий",
+      "tr": "Belirleyici"
+    },
+    {
+      "en": "Saved on",
+      "ru": "Дата сохранения",
+      "tr": "Kayıt tarihi"
+    },
+    {
+      "en": "Verdict",
+      "ru": "Заключение",
+      "tr": "Karar"
+    },
+    {
+      "en": "Method version",
+      "ru": "Версия методики",
+      "tr": "Yöntem sürümü"
+    },
+    {
+      "en": "Instrument",
+      "ru": "Прибор",
+      "tr": "Cihaz"
+    },
+    {
+      "en": "Analyst",
+      "ru": "Аналитик",
+      "tr": "Analist"
+    },
+    {
+      "en": "Undone:",
+      "ru": "Отменено:",
+      "tr": "Geri alındı:"
+    },
+    {
+      "en": "Shipped on",
+      "ru": "Дата отгрузки",
+      "tr": "Sevk tarihi"
+    },
+    {
+      "en": "Shipped by",
+      "ru": "Отгрузил",
+      "tr": "Sevk eden"
+    },
+    {
+      "en": "Returned on",
+      "ru": "Дата возврата",
+      "tr": "İade tarihi"
+    },
+    {
+      "en": "Return reason",
+      "ru": "Причина возврата",
+      "tr": "İade nedeni"
+    },
+    {
+      "en": "Title",
+      "ru": "Название",
+      "tr": "Başlık"
+    },
+    {
+      "en": "Kind",
+      "ru": "Вид",
+      "tr": "Tür"
+    },
+    {
+      "en": "Issued",
+      "ru": "Выдан",
+      "tr": "Düzenlendi"
+    },
+    {
+      "en": "By",
+      "ru": "Кем",
+      "tr": "Düzenleyen"
+    },
+    {
+      "en": "Packing station",
+      "ru": "Пост набивки",
+      "tr": "Dolum istasyonu"
+    },
+    {
+      "en": "Packed by",
+      "ru": "Набил",
+      "tr": "Dolduran"
+    },
+    {
+      "en": "Notes",
+      "ru": "Примечания",
+      "tr": "Notlar"
+    },
+    {
+      "en": "Product line",
+      "ru": "Линейка продукции",
+      "tr": "Ürün serisi"
+    },
+    {
+      "en": "Serial pattern",
+      "ru": "Шаблон серийного номера",
+      "tr": "Seri numarası şablonu"
+    },
+    {
+      "en": "Lot number",
+      "ru": "Номер партии",
+      "tr": "Lot numarası"
+    },
+    {
+      "en": "Material",
+      "ru": "Материал",
+      "tr": "Malzeme"
+    },
+    {
+      "en": "Made on",
+      "ru": "Дата изготовления",
+      "tr": "Üretim tarihi"
+    },
+    {
+      "en": "Supplier lot",
+      "ru": "Партия поставщика",
+      "tr": "Tedarikçi lotu"
+    },
+    {
+      "en": "Parent lot",
+      "ru": "Родительская партия",
+      "tr": "Üst lot"
+    },
+    {
+      "en": "Property",
+      "ru": "Свойство",
+      "tr": "Özellik"
+    },
+    {
+      "en": "Unit",
+      "ru": "Единица",
+      "tr": "Birim"
+    },
+    {
+      "en": "Method",
+      "ru": "Метод",
+      "tr": "Yöntem"
+    },
+    {
+      "en": "Supplier",
+      "ru": "Поставщик",
+      "tr": "Tedarikçi"
+    },
+    {
+      "en": "Child lots",
+      "ru": "Дочерние партии",
+      "tr": "Alt lotlar"
+    },
+    {
+      "en": "Products",
+      "ru": "Продукты",
+      "tr": "Ürünler"
+    },
+    {
+      "en": "Peak number",
+      "ru": "Номер пика",
+      "tr": "Pik numarası"
+    },
+    {
+      "en": "Analysis",
+      "ru": "Анализ",
+      "tr": "Analiz"
+    },
+    {
+      "en": "n",
+      "ru": "n",
+      "tr": "n"
+    },
+    {
+      "en": "Mean",
+      "ru": "Среднее",
+      "tr": "Ortalama"
+    },
+    {
+      "en": "SD",
+      "ru": "СКО",
+      "tr": "SS"
+    },
+    {
+      "en": "RSD %",
+      "ru": "ОСКО, %",
+      "tr": "BSS %"
+    },
+    {
+      "en": "Min",
+      "ru": "Мин.",
+      "tr": "Min."
+    },
+    {
+      "en": "Max",
+      "ru": "Макс.",
+      "tr": "Maks."
+    },
+    {
+      "en": "Lot pattern",
+      "ru": "Шаблон номера партии",
+      "tr": "Lot şablonu"
+    },
+    {
+      "en": "Policy",
+      "ru": "Правило",
+      "tr": "Kural"
+    },
+    {
+      "en": "Stationary phase",
+      "ru": "Неподвижная фаза",
+      "tr": "Durağan faz"
+    },
+    {
+      "en": "Length (mm)",
+      "ru": "Длина (мм)",
+      "tr": "Uzunluk (mm)"
+    },
+    {
+      "en": "I.D. (mm)",
+      "ru": "Внутр. диаметр (мм)",
+      "tr": "İç çap (mm)"
+    },
+    {
+      "en": "Particle size (µm)",
+      "ru": "Размер частиц (мкм)",
+      "tr": "Partikül boyutu (µm)"
+    },
+    {
+      "en": "Pore size (Å)",
+      "ru": "Размер пор (Å)",
+      "tr": "Gözenek boyutu (Å)"
+    },
+    {
+      "en": "Hardware",
+      "ru": "Корпус",
+      "tr": "Donanım"
+    },
+    {
+      "en": "Default test method",
+      "ru": "Методика испытаний по умолчанию",
+      "tr": "Varsayılan test yöntemi"
+    },
+    {
+      "en": "Dimensions",
+      "ru": "Размеры",
+      "tr": "Boyutlar"
+    },
+    {
+      "en": "Reference analysis",
+      "ru": "Эталонный анализ",
+      "tr": "Referans analiz"
+    },
+    {
+      "en": "Description",
+      "ru": "Описание",
+      "tr": "Açıklama"
+    },
+    {
+      "en": "Latest version",
+      "ru": "Последняя версия",
+      "tr": "Son sürüm"
+    },
+    {
+      "en": "Approved version",
+      "ru": "Утверждённая версия",
+      "tr": "Onaylı sürüm"
+    },
+    {
+      "en": "Version",
+      "ru": "Версия",
+      "tr": "Sürüm"
+    },
+    {
+      "en": "Created",
+      "ru": "Создана",
+      "tr": "Oluşturuldu"
+    },
+    {
+      "en": "Change note",
+      "ru": "Описание изменений",
+      "tr": "Değişiklik notu"
+    },
+    {
+      "en": "Settings fingerprint",
+      "ru": "Отпечаток настроек",
+      "tr": "Ayar parmak izi"
+    },
+    {
+      "en": "LCQC version",
+      "ru": "Версия LCQC",
+      "tr": "LCQC sürümü"
+    },
+    {
+      "en": "Approved",
+      "ru": "Утверждена",
+      "tr": "Onaylandı"
+    },
+    {
+      "en": "Mobile phase",
+      "ru": "Подвижная фаза",
+      "tr": "Hareketli faz"
+    },
+    {
+      "en": "Flow rate",
+      "ru": "Скорость потока",
+      "tr": "Akış hızı"
+    },
+    {
+      "en": "Temperature",
+      "ru": "Температура",
+      "tr": "Sıcaklık"
+    },
+    {
+      "en": "Injection volume",
+      "ru": "Объём ввода пробы",
+      "tr": "Enjeksiyon hacmi"
+    },
+    {
+      "en": "Shipment phase",
+      "ru": "Фаза при отгрузке",
+      "tr": "Sevkiyat fazı"
+    },
+    {
+      "en": "Model",
+      "ru": "Модель",
+      "tr": "Model"
+    },
+    {
+      "en": "Instrument serial number",
+      "ru": "Серийный номер прибора",
+      "tr": "Cihaz seri numarası"
+    },
+    {
+      "en": "Location",
+      "ru": "Расположение",
+      "tr": "Konum"
+    },
+    {
+      "en": "Match text",
+      "ru": "Текст для распознавания",
+      "tr": "Eşleşme metni"
+    },
+    {
+      "en": "Expires on",
+      "ru": "Годна до",
+      "tr": "Son kullanma tarihi"
+    },
+    {
+      "en": "Composition",
+      "ru": "Состав",
+      "tr": "Bileşim"
+    },
+    {
+      "en": "Test mix",
+      "ru": "Тестовая смесь",
+      "tr": "Test karışımı"
+    },
+    {
+      "en": "Path",
+      "ru": "Путь",
+      "tr": "Yol"
+    },
+    {
+      "en": "State",
+      "ru": "Состояние",
+      "tr": "Durum"
+    },
+    {
+      "en": "Identity",
+      "ru": "Идентификатор",
+      "tr": "Kimlik"
+    },
+    {
+      "en": "Schema",
+      "ru": "Схема",
+      "tr": "Şema"
+    },
+    {
+      "en": "Restored",
+      "ru": "Восстановлена",
+      "tr": "Geri yüklendi"
+    },
+    {
+      "en": "File size",
+      "ru": "Размер файла",
+      "tr": "Dosya boyutu"
+    },
+    {
+      "en": "Archive",
+      "ru": "Архив",
+      "tr": "Arşiv"
+    },
+    {
+      "en": "Records",
+      "ru": "Записи",
+      "tr": "Kayıtlar"
+    },
+    {
+      "en": "Last daily snapshot",
+      "ru": "Последний ежедневный снимок",
+      "tr": "Son günlük anlık kopya"
+    },
+    {
+      "en": "Last second backup",
+      "ru": "Последняя вторая резервная копия",
+      "tr": "Son ikinci yedek"
+    },
+    {
+      "en": "Last check",
+      "ru": "Последняя проверка",
+      "tr": "Son denetim"
+    },
+    {
+      "en": "Lock probe",
+      "ru": "Проверка блокировок",
+      "tr": "Kilit testi"
+    },
+    {
+      "en": "Snapshot",
+      "ru": "Снимок",
+      "tr": "Anlık kopya"
+    },
+    {
+      "en": "Result",
+      "ru": "Результат",
+      "tr": "Sonuç"
+    },
+    {
+      "en": "Errors",
+      "ru": "Ошибки",
+      "tr": "Hatalar"
+    },
+    {
+      "en": "Warnings",
+      "ru": "Предупреждения",
+      "tr": "Uyarılar"
+    },
+    {
+      "en": "Severity",
+      "ru": "Важность",
+      "tr": "Önem"
+    },
+    {
+      "en": "Object",
+      "ru": "Объект",
+      "tr": "Nesne"
+    },
+    {
+      "en": "Detail",
+      "ru": "Подробности",
+      "tr": "Ayrıntı"
+    },
+    {
+      "en": "Kept on",
+      "ru": "Отложено",
+      "tr": "Saklandığı tarih"
+    },
+    {
+      "en": "File",
+      "ru": "Файл",
+      "tr": "Dosya"
+    },
+    {
+      "en": "Row",
+      "ru": "Строка",
+      "tr": "Satır"
+    },
+    {
+      "en": "Key",
+      "ru": "Ключ",
+      "tr": "Anahtar"
+    },
+    {
+      "en": "Action",
+      "ru": "Действие",
+      "tr": "İşlem"
+    },
+    {
+      "en": "Problem or warning",
+      "ru": "Проблема или предупреждение",
+      "tr": "Sorun veya uyarı"
+    },
+    {
+      "en": "Column packed",
+      "ru": "Колонка набита",
+      "tr": "Kolon dolduruldu"
+    },
+    {
+      "en": "Column in test",
+      "ru": "Колонка на испытании",
+      "tr": "Kolon testte"
+    },
+    {
+      "en": "Column passed",
+      "ru": "Колонка годна",
+      "tr": "Kolon uygun"
+    },
+    {
+      "en": "Column failed",
+      "ru": "Колонка не годна",
+      "tr": "Kolon uygun değil"
+    },
+    {
+      "en": "Column shipped",
+      "ru": "Колонка отгружена",
+      "tr": "Kolon sevk edildi"
+    },
+    {
+      "en": "Column returned",
+      "ru": "Колонка возвращена",
+      "tr": "Kolon iade edildi"
+    },
+    {
+      "en": "Column scrapped",
+      "ru": "Колонка списана",
+      "tr": "Kolon hurdaya ayrıldı"
+    },
+    {
+      "en": "Column void",
+      "ru": "Колонка аннулирована",
+      "tr": "Kolon iptal edildi"
+    },
+    {
+      "en": "Lot open",
+      "ru": "Партия открыта",
+      "tr": "Lot açık"
+    },
+    {
+      "en": "Lot blocked",
+      "ru": "Партия заблокирована",
+      "tr": "Lot bloke"
+    },
+    {
+      "en": "Lot closed",
+      "ru": "Партия закрыта",
+      "tr": "Lot kapalı"
+    },
+    {
+      "en": "Version draft",
+      "ru": "Версия: черновик",
+      "tr": "Sürüm: taslak"
+    },
+    {
+      "en": "Version approved",
+      "ru": "Версия утверждена",
+      "tr": "Sürüm onaylı"
+    },
+    {
+      "en": "Version retired",
+      "ru": "Версия выведена из употребления",
+      "tr": "Sürüm kullanımdan kaldırıldı"
+    },
+    {
+      "en": "Record active",
+      "ru": "Действует",
+      "tr": "Etkin"
+    },
+    {
+      "en": "Record retired",
+      "ru": "Выведено из употребления",
+      "tr": "Kullanımdan kaldırıldı"
+    },
+    {
+      "en": "Verdict: pass",
+      "ru": "Заключение: годна",
+      "tr": "Karar: uygun"
+    },
+    {
+      "en": "Verdict: fail",
+      "ru": "Заключение: не годна",
+      "tr": "Karar: uygun değil"
+    },
+    {
+      "en": "Verdict: undecided",
+      "ru": "Заключение: не вынесено",
+      "tr": "Karar: verilmedi"
+    },
+    {
+      "en": "Pattern policy: warn",
+      "ru": "Правило шаблона: предупреждать",
+      "tr": "Şablon kuralı: uyar"
+    },
+    {
+      "en": "Pattern policy: refuse",
+      "ru": "Правило шаблона: отклонять",
+      "tr": "Şablon kuralı: reddet"
+    },
+    {
+      "en": "Media lot",
+      "ru": "Партия сорбента",
+      "tr": "Dolgu malzemesi lotu"
+    },
+    {
+      "en": "Packing lot",
+      "ru": "Партия набивки",
+      "tr": "Dolum lotu"
+    },
+    {
+      "en": "Release basis changed",
+      "ru": "Основание для выпуска изменилось",
+      "tr": "Sevk dayanağı değişti"
+    },
+    {
+      "en": "Test report document",
+      "ru": "Протокол испытаний",
+      "tr": "Test raporu belgesi"
+    },
+    {
+      "en": "Lot certificate (CoA)",
+      "ru": "Сертификат партии (CoA)",
+      "tr": "Lot sertifikası (CoA)"
+    },
+    {
+      "en": "Media certificate (CoA)",
+      "ru": "Сертификат сорбента (CoA)",
+      "tr": "Dolgu malzemesi sertifikası (CoA)"
+    },
+    {
+      "en": "Trace report document",
+      "ru": "Отчёт о прослеживаемости (документ)",
+      "tr": "İzlenebilirlik raporu belgesi"
+    },
+    {
+      "en": "Other document",
+      "ru": "Другой документ",
+      "tr": "Diğer belge"
+    },
+    {
+      "en": "Purpose: column test",
+      "ru": "Назначение: испытание колонки",
+      "tr": "Amaç: kolon testi"
+    },
+    {
+      "en": "Purpose: reference",
+      "ru": "Назначение: эталон",
+      "tr": "Amaç: referans"
+    },
+    {
+      "en": "Purpose: system check",
+      "ru": "Назначение: проверка системы",
+      "tr": "Amaç: sistem kontrolü"
+    },
+    {
+      "en": "Purpose: other",
+      "ru": "Назначение: другое",
+      "tr": "Amaç: diğer"
+    },
+    {
+      "en": "Instrument from the file",
+      "ru": "Прибор определён по файлу",
+      "tr": "Cihaz dosyadan"
+    },
+    {
+      "en": "Instrument not confirmed",
+      "ru": "Прибор не подтверждён",
+      "tr": "Cihaz doğrulanmadı"
+    },
+    {
+      "en": "Instrument chosen",
+      "ru": "Прибор выбран вручную",
+      "tr": "Cihaz seçildi"
+    },
+    {
+      "en": "Record created",
+      "ru": "Запись создана",
+      "tr": "Kayıt oluşturuldu"
+    },
+    {
+      "en": "Record changed",
+      "ru": "Запись изменена",
+      "tr": "Kayıt değiştirildi"
+    },
+    {
+      "en": "Status changed",
+      "ru": "Статус изменён",
+      "tr": "Durum değiştirildi"
+    },
+    {
+      "en": "Analysis linked",
+      "ru": "Анализ привязан",
+      "tr": "Analiz bağlandı"
+    },
+    {
+      "en": "Relation corrected",
+      "ru": "Связь исправлена",
+      "tr": "İlişki düzeltildi"
+    },
+    {
+      "en": "Verdict changed",
+      "ru": "Заключение изменено",
+      "tr": "Karar değiştirildi"
+    },
+    {
+      "en": "Analysis invalidated",
+      "ru": "Анализ признан недействительным",
+      "tr": "Analiz geçersiz sayıldı"
+    },
+    {
+      "en": "Column shipped (event)",
+      "ru": "Отгрузка колонки",
+      "tr": "Kolon sevkiyatı"
+    },
+    {
+      "en": "Column returned (event)",
+      "ru": "Возврат колонки (событие)",
+      "tr": "Kolon iadesi (olay)"
+    },
+    {
+      "en": "Shipping undone",
+      "ru": "Отгрузка отменена",
+      "tr": "Sevkiyat geri alındı"
+    },
+    {
+      "en": "Column repacked",
+      "ru": "Колонка перенабита",
+      "tr": "Kolon yeniden dolduruldu"
+    },
+    {
+      "en": "Attention raised",
+      "ru": "Отметка «Внимание» установлена",
+      "tr": "Dikkat işareti kondu"
+    },
+    {
+      "en": "Attention resolved",
+      "ru": "Отметка «Внимание» закрыта",
+      "tr": "Dikkat işareti kapatıldı"
+    },
+    {
+      "en": "Records imported",
+      "ru": "Записи импортированы",
+      "tr": "Kayıtlar içe aktarıldı"
+    },
+    {
+      "en": "Database upgraded",
+      "ru": "База данных обновлена (событие)",
+      "tr": "Veritabanı yükseltildi (olay)"
+    },
+    {
+      "en": "Database backed up",
+      "ru": "Резервная копия базы создана",
+      "tr": "Veritabanı yedeklendi"
+    },
+    {
+      "en": "Database checked",
+      "ru": "База данных проверена",
+      "tr": "Veritabanı denetlendi"
+    },
+    {
+      "en": "Database moved (event)",
+      "ru": "База данных перемещена (событие)",
+      "tr": "Veritabanı taşındı (olay)"
+    },
+    {
+      "en": "Database restored",
+      "ru": "База данных восстановлена (событие)",
+      "tr": "Veritabanı geri yüklendi (olay)"
+    },
+    {
+      "en": "Interrupted write recovered",
+      "ru": "Прерванная запись восстановлена",
+      "tr": "Yarıda kalan yazma kurtarıldı"
+    },
+    {
+      "en": "Continued after the database went back",
+      "ru": "Работа продолжена после отката базы",
+      "tr": "Veritabanı geri gittikten sonra devam edildi"
+    },
+    {
+      "en": "Archive problem found",
+      "ru": "Обнаружена проблема архива",
+      "tr": "Arşiv sorunu bulundu"
+    },
+    {
+      "en": "Scanned twice",
+      "ru": "Отсканирована дважды",
+      "tr": "İki kez okutuldu"
+    },
+    {
+      "en": "Already shipped",
+      "ru": "Уже отгружена",
+      "tr": "Zaten sevk edildi"
+    },
+    {
+      "en": "Not passed",
+      "ru": "Не признана годной",
+      "tr": "Uygun bulunmadı"
+    },
+    {
+      "en": "Lot or parent lot blocked",
+      "ru": "Партия или родительская партия заблокирована",
+      "tr": "Lot veya üst lot bloke"
+    },
+    {
+      "en": "Attention not resolved",
+      "ru": "Отметка «Внимание» не закрыта",
+      "tr": "Dikkat işareti kapatılmadı"
+    },
+    {
+      "en": "Returned column: a reason is needed",
+      "ru": "Возвращённая колонка: нужна причина",
+      "tr": "İade edilmiş kolon: neden gerekli"
+    },
+    {
+      "en": "Empty serial",
+      "ru": "Пустой серийный номер",
+      "tr": "Boş seri numarası"
+    },
+    {
+      "en": "Listed twice",
+      "ru": "Указан дважды",
+      "tr": "İki kez listelendi"
+    },
+    {
+      "en": "Exists already",
+      "ru": "Уже существует",
+      "tr": "Zaten var"
+    },
+    {
+      "en": "Refused by the serial pattern",
+      "ru": "Отклонён шаблоном серийного номера",
+      "tr": "Seri numarası şablonunca reddedildi"
+    },
+    {
+      "en": "Daily snapshot",
+      "ru": "Ежедневный снимок",
+      "tr": "Günlük anlık kopya"
+    },
+    {
+      "en": "Snapshot before an upgrade",
+      "ru": "Снимок перед обновлением",
+      "tr": "Yükseltme öncesi anlık kopya"
+    },
+    {
+      "en": "Second backup snapshot",
+      "ru": "Снимок второй резервной копии",
+      "tr": "İkinci yedek anlık kopyası"
+    },
+    {
+      "en": "Other snapshot",
+      "ru": "Другой снимок",
+      "tr": "Diğer anlık kopya"
+    },
+    {
+      "en": "Import: new record",
+      "ru": "Импорт: новая запись",
+      "tr": "İçe aktarma: yeni kayıt"
+    },
+    {
+      "en": "Import: fill empty fields",
+      "ru": "Импорт: заполнить пустые поля",
+      "tr": "İçe aktarma: boş alanları doldur"
+    },
+    {
+      "en": "Import: skip (exists)",
+      "ru": "Импорт: пропуск (существует)",
+      "tr": "İçe aktarma: atla (var)"
+    },
+    {
+      "en": "Import: error",
+      "ru": "Импорт: ошибка",
+      "tr": "İçe aktarma: hata"
+    },
+    {
+      "en": "Check passed",
+      "ru": "Проверка пройдена",
+      "tr": "Denetim başarılı"
+    },
+    {
+      "en": "Problems found",
+      "ru": "Найдены проблемы",
+      "tr": "Sorun bulundu"
+    },
+    {
+      "en": "Check could not run",
+      "ru": "Проверку не удалось выполнить",
+      "tr": "Denetim çalıştırılamadı"
+    },
+    {
+      "en": "Severity: error",
+      "ru": "Ошибка",
+      "tr": "Hata"
+    },
+    {
+      "en": "Severity: warning",
+      "ru": "Предупреждение",
+      "tr": "Uyarı"
+    },
+    {
+      "en": "Severity: note",
+      "ru": "Примечание",
+      "tr": "Not"
+    },
+    {
+      "en": "Pattern policy",
+      "ru": "Правило шаблона",
+      "tr": "Şablon kuralı"
+    },
+    {
+      "en": "Lot kind",
+      "ru": "Вид партии",
+      "tr": "Lot türü"
+    },
+    {
+      "en": "Retention factor (k)",
+      "ru": "Коэффициент удерживания (k)",
+      "tr": "Alıkonma faktörü (k)"
+    },
+    {
+      "en": "Relative retention (r)",
+      "ru": "Относительное удерживание (r)",
+      "tr": "Bağıl alıkonma (r)"
+    },
+    {
+      "en": "Unadjusted relative retention (rG)",
+      "ru": "Неприведённое относительное удерживание (rG)",
+      "tr": "Düzeltilmemiş bağıl alıkonma (rG)"
+    },
+    {
+      "en": "Dead time (t0)",
+      "ru": "Время удерживания несорбируемого вещества (t0)",
+      "tr": "Ölü zaman (t0)"
+    },
+    {
+      "en": "N (area-height)",
+      "ru": "N (площадь-высота)",
+      "tr": "N (alan-yükseklik)"
+    },
+    {
+      "en": "N (sigma-5)",
+      "ru": "N (5 сигма)",
+      "tr": "N (5 sigma)"
+    },
+    {
+      "en": "HETP (area-height)",
+      "ru": "ВЭТТ (площадь-высота)",
+      "tr": "HETP (alan-yükseklik)"
+    },
+    {
+      "en": "HETP (sigma-5)",
+      "ru": "ВЭТТ (5 сигма)",
+      "tr": "HETP (5 sigma)"
+    },
+    {
+      "en": "Reduced plate height (USP)",
+      "ru": "Приведённая высота тарелки (USP)",
+      "tr": "İndirgenmiş tabaka yüksekliği (USP)"
+    },
+    {
+      "en": "Reduced plate height (tangent)",
+      "ru": "Приведённая высота тарелки (касательные)",
+      "tr": "İndirgenmiş tabaka yüksekliği (teğet)"
+    },
+    {
+      "en": "Reduced plate height (EP)",
+      "ru": "Приведённая высота тарелки (EP)",
+      "tr": "İndirgenmiş tabaka yüksekliği (EP)"
+    },
+    {
+      "en": "Reduced plate height (area-height)",
+      "ru": "Приведённая высота тарелки (площадь-высота)",
+      "tr": "İndirgenmiş tabaka yüksekliği (alan-yükseklik)"
+    },
+    {
+      "en": "Reduced plate height (sigma-5)",
+      "ru": "Приведённая высота тарелки (5 сигма)",
+      "tr": "İndirgenmiş tabaka yüksekliği (5 sigma)"
+    },
+    {
+      "en": "Reduced plate height (EMG)",
+      "ru": "Приведённая высота тарелки (EMG)",
+      "tr": "İndirgenmiş tabaka yüksekliği (EMG)"
+    },
+    {
+      "en": "Separation impedance (USP)",
+      "ru": "Импеданс разделения (USP)",
+      "tr": "Ayırma empedansı (USP)"
+    },
+    {
+      "en": "Separation impedance (tangent)",
+      "ru": "Импеданс разделения (касательные)",
+      "tr": "Ayırma empedansı (teğet)"
+    },
+    {
+      "en": "Separation impedance (EP)",
+      "ru": "Импеданс разделения (EP)",
+      "tr": "Ayırma empedansı (EP)"
+    },
+    {
+      "en": "Separation impedance (area-height)",
+      "ru": "Импеданс разделения (площадь-высота)",
+      "tr": "Ayırma empedansı (alan-yükseklik)"
+    },
+    {
+      "en": "Separation impedance (sigma-5)",
+      "ru": "Импеданс разделения (5 сигма)",
+      "tr": "Ayırma empedansı (5 sigma)"
+    },
+    {
+      "en": "Separation impedance (EMG)",
+      "ru": "Импеданс разделения (EMG)",
+      "tr": "Ayırma empedansı (EMG)"
+    },
+    {
+      "en": "Width at half height",
+      "ru": "Ширина на половине высоты",
+      "tr": "Yarı yükseklikte genişlik"
+    },
+    {
+      "en": "N/m (USP)",
+      "ru": "N/м (USP)",
+      "tr": "N/m (USP)"
+    },
+    {
+      "en": "N/m (tangent)",
+      "ru": "N/м (касательные)",
+      "tr": "N/m (teğet)"
+    },
+    {
+      "en": "N/m (EP)",
+      "ru": "N/м (EP)",
+      "tr": "N/m (EP)"
+    },
+    {
+      "en": "N/m (area-height)",
+      "ru": "N/м (площадь-высота)",
+      "tr": "N/m (alan-yükseklik)"
+    },
+    {
+      "en": "N/m (sigma-5)",
+      "ru": "N/м (5 сигма)",
+      "tr": "N/m (5 sigma)"
+    },
+    {
+      "en": "N/m (EMG)",
+      "ru": "N/м (EMG)",
+      "tr": "N/m (EMG)"
+    },
+    {
+      "en": "Tailing factor (Tf)",
+      "ru": "Коэффициент хвостования (Tf)",
+      "tr": "Kuyruklanma faktörü (Tf)"
+    },
+    {
+      "en": "Asymmetry factor (As)",
+      "ru": "Коэффициент асимметрии (As)",
+      "tr": "Asimetri faktörü (As)"
+    },
+    {
+      "en": "TPA residual sum",
+      "ru": "TPA: сумма остатков",
+      "tr": "TPA artık toplamı"
+    },
+    {
+      "en": "TPA fronting",
+      "ru": "TPA: передний фронт",
+      "tr": "TPA önden kuyruklanma"
+    },
+    {
+      "en": "TPA tailing",
+      "ru": "TPA: хвостование",
+      "tr": "TPA kuyruklanma"
+    },
+    {
+      "en": "Resolution (USP)",
+      "ru": "Разрешение (USP)",
+      "tr": "Çözünürlük (USP)"
+    },
+    {
+      "en": "Resolution (half height, alternative)",
+      "ru": "Разрешение (половина высоты, альтернативное)",
+      "tr": "Çözünürlük (yarı yükseklik, alternatif)"
+    },
+    {
+      "en": "Resolution (tangent)",
+      "ru": "Разрешение (касательные)",
+      "tr": "Çözünürlük (teğet)"
+    },
+    {
+      "en": "Resolution (baseline width)",
+      "ru": "Разрешение (ширина у основания)",
+      "tr": "Çözünürlük (taban genişliği)"
+    },
+    {
+      "en": "Resolution (separation of retention)",
+      "ru": "Разрешение (по разности удерживания)",
+      "tr": "Çözünürlük (alıkonma farkı)"
+    },
+    {
+      "en": "Separation factor (alpha)",
+      "ru": "Коэффициент селективности (альфа)",
+      "tr": "Ayırma faktörü (alfa)"
+    },
+    {
+      "en": "Peak-to-valley ratio (p/v)",
+      "ru": "Отношение пик/впадина (p/v)",
+      "tr": "Pik/vadi oranı (p/v)"
+    },
+    {
+      "en": "Peak height above the valley (Hp)",
+      "ru": "Высота пика над впадиной (Hp)",
+      "tr": "Vadinin üzerindeki pik yüksekliği (Hp)"
+    },
+    {
+      "en": "Valley height (Hv)",
+      "ru": "Высота впадины (Hv)",
+      "tr": "Vadi yüksekliği (Hv)"
+    },
+    {
+      "en": "Linear velocity",
+      "ru": "Линейная скорость",
+      "tr": "Doğrusal hız"
+    },
+    {
+      "en": "Packing porosity",
+      "ru": "Пористость упаковки",
+      "tr": "Dolgu gözenekliliği"
+    },
+    {
+      "en": "Flow resistance",
+      "ru": "Сопротивление потоку",
+      "tr": "Akış direnci"
+    },
+    {
+      "en": "Specific permeability",
+      "ru": "Удельная проницаемость",
+      "tr": "Özgül geçirgenlik"
+    },
+    {
+      "en": "Column length",
+      "ru": "Длина колонки",
+      "tr": "Kolon uzunluğu"
+    },
+    {
+      "en": "Column inner diameter",
+      "ru": "Внутренний диаметр колонки",
+      "tr": "Kolon iç çapı"
+    },
+    {
+      "en": "Particle size",
+      "ru": "Размер частиц",
+      "tr": "Partikül boyutu"
+    },
+    {
+      "en": "Back pressure",
+      "ru": "Противодавление",
+      "tr": "Karşı basınç"
+    },
+    {
+      "en": "Number of peaks",
+      "ru": "Число пиков",
+      "tr": "Pik sayısı"
+    }
+  ]
+}

@@ -130,7 +130,7 @@ lcqc_db_trace <- function(db, lot = NULL, serial = NULL, order_ref = NULL, retur
     an <- DBI::dbGetQuery(con, paste0(.lcqc_analysis_select(), " WHERE a.column_id IN (", cl, ") OR a.analysis_id IN (",
                                       .lcqc_id_list(root_analyses), ") ORDER BY c.serial_key, a.saved_at, a.analysis_id"))
     an <- .lcqc_analysis_tidy(an)
-    an$root_match <- if (length(root_analyses)) an$analysis_id %in% root_analyses else TRUE
+    an$root_match <- if (length(root_analyses)) an$analysis_id %in% root_analyses else rep(TRUE, nrow(an))
     an$relation <- ifelse(!is.na(an$retest_of), paste("retest", .lcqc_a_number(an$retest_of)),
                           ifelse(!is.na(an$reprocess_of), paste("reprocess", .lcqc_a_number(an$reprocess_of)), NA_character_))
     for (km in .lcqc_trace_key_metrics) {

@@ -2015,6 +2015,45 @@ infile_read_server <- function(id, sync, config, i18n) {
       sync$status_bar$file_name <- if (is.null(f) || is.null(f$name)) "-" else status_file_name(f, if (csv) csv_src() else shim_src())
     })
 
+    # The file in use and what it says about itself, for the database link
+    # (design/phase2_database_spec.md 4.3): sync$infile$file_id identifies the
+    # chromatogram file (name and MD5: the same file chosen again keeps it) and
+    # sync$infile$metadata holds its Sample Name, Sample ID, acquisition time
+    # and instrument name when the reader gives them (the metadata option of
+    # this tab). The metadata are set before the id, so a new id always comes
+    # with its own metadata. Nothing else uses them.
+    file_md5 <- reactive({
+      csv <- identical(input$dataSource %||% config$dimp$dataSource$selected, "CSV File")
+      f <- if (csv) current_csv_file() else current_shim_file()
+      if (is.null(f) || is.null(f$datapath) || !file.exists(f$datapath)) return(NULL)
+      list(name = as.character(f$name), md5 = unname(tools::md5sum(f$datapath)), csv = csv)
+    })
+    observe({
+      fm <- file_md5()
+      id <- if (is.null(fm)) NULL else paste(fm$name, fm$md5)
+      md <- NULL
+      if (!is.null(fm)) {
+        raw_md <- if (!fm$csv) tryCatch(shim_data()$metadata, error = function(e) NULL)
+        g <- function(...) {
+          for (k in c(...)) {
+            v <- raw_md[[k]]
+            if (!is.null(v) && length(v) && !is.na(v[1]) && nzchar(trimws(as.character(v[1])))) return(trimws(as.character(v[1])))
+          }
+          NA_character_
+        }
+        ext <- tolower(tools::file_ext(fm$name))
+        src <- switch(ext, txt = "ascii", lcd = "lcd", gcd = "lcd", qgd = "qgd", cdf = "cdf", csv = "csv", NA_character_)
+        app <- g("Application Name")
+        if (ext %in% c("lcd", "gcd") && !is.na(app) && grepl("LCsolution", app, ignore.case = TRUE)) src <- "qgd"
+        md <- list(file_name = fm$name, sample_name = g("Sample Name"), sample_id = g("Sample ID"),
+                   acquired_raw = g("Acquired"), acquired_source = src,
+                   instrument_name = g("Instrument Name", "System Name", "Instrument"),
+                   signal_unit = g("Intensity Units", "Detector Unit"))
+      }
+      if (!identical(md, isolate(sync$infile$metadata))) sync$infile$metadata <- md
+      if (!identical(id, isolate(sync$infile$file_id))) sync$infile$file_id <- id
+    })
+
     # An RT window that leaves no data point of the file (RT Lower above RT
     # Upper, outside the file, or between two data points): nothing is
     # passed on and the later tabs are locked. Say why, once for each file

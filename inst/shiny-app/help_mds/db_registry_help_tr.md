@@ -1,0 +1,106 @@
+### Veritabanı: ürünler, lotlar, kolonlar ve sevkiyat
+
+**Veritabanı** sekmesi LCQC'nin kendi kayıtlarını tutar: ürün serileri, ürünler (SKU), lotlar, kolon seri numaraları,
+test yöntemleri, cihazlar, test karışımları, sevkiyatlar ve kaydedilen analizler. Hiçbir şey silinmez: kayıtlar
+kullanımdan kaldırılır, lotlar kapatılır, kolonlar hurdaya ayrılır veya iptal edilir, sevkiyatlar geri alınır. Her
+değişiklikte kimin, ne zaman, hangi bilgisayarda ve neden yaptığı saklanır.
+
+Üstteki **arama kutusu** bir seri numarasını, lot numarasını, sipariş referansını, iade (RMA) referansını, parça
+numarasını, donanım lotunu veya test karışımı lotunu bulur. **Enter**'a basın (barkod okuyucu bunu sizin yerinize
+yapar); tek sonuç doğrudan sayfasını açar, birden çok sonuç seçmeniz için listelenir. Büyük/küçük harf, tire ve
+boşluklar dikkate alınmaz (*c18-0001*, *C18-0001*'i bulur).
+
+#### Ürün serileri ve numara şablonları
+Bir **ürün serisi** (örneğin *C18 classic*) bir **seri numarası şablonu** ve bir **lot şablonu** taşıyabilir.
+Şablonlar bir numara yazıldığında, okutulduğunda veya içe aktarıldığında denetlenir ve LCQC'nin kromatogram dosya
+adlarında seri numaralarını bulmasını sağlar.
+
+**Şablon karakterleri**
+: **#** bir rakam; **@** bir harf; **?** bir harf veya rakam; **YYYY** bir yıl; **YY** iki rakam; **MM** bir ay
+(01-12); **WW** bir hafta (01-53); **\*** harf, rakam, - veya _ dizisi; **\x** x karakterinin kendisi. Diğer her şey
+kendisini ifade eder ve büyük/küçük harf fark etmez. Örnek: *C18-YYYY######*, *C18-2026000123* ile eşleşir. Şablon
+yerine **re:** ve ardından bir düzenli ifade yazabilirsiniz.
+
+**Bir numara uymadığında**
+: *Uyar ve onay iste* (varsayılan): numara onaydan sonra kaydedilir ve istisna olarak işaretlenir (*Şablona uymayan seri
+numaraları* filtresi). *Reddet*: numara kaydedilemez. Şablonu değiştirmek kayıtlı numaraları hiçbir zaman değiştirmez.
+Bir şablonu kaydetmeden önce denemek için **Test için bir numara yazın** alanına bir numara yazın.
+
+#### Ürünler ve test yöntemleri
+Bir **ürünün** parça numarası, adı, serisi, durağan fazı ve boyutları (uzunluk, iç çap, partikül ve gözenek boyutu)
+vardır; o ürünün bir kolonu bir analize bağlandığında LCQC bunları rapora yazar. Ürün ayrıntısı, ürün için **kullanılan
+tüm lotları** kolon sayılarıyla listeler. Kolonu olan bir ürünü düzenlemek bir neden gerektirir.
+
+Bir **test yönteminin** **sürümleri** vardır. *Mevcut ayarlardan yeni sürüm*, LCQC'nin şu anda kullandığı ayarları
+(Kaydet/yükle'nin bir yöntem dosyasını kaydettiği gibi) sekme 9'daki test koşulları (hareketli faz, akış hızı, sıcaklık,
+enjeksiyon hacmi, sevkiyat fazı) ve bir değişiklik notuyla birlikte saklar. Seri, parça ve parti numaraları, açıklama,
+operatör, belge numarası, karşı basınç ve kolon boyutları bir yöntem sürümünde asla saklanmaz; böylece başka bir
+kolonun raporuna geçemezler. Bir sürüm **onaylanana** kadar **taslaktır**; bir sürümü onaylamak önceki onaylı sürümü
+kullanımdan kaldırır ve onaylı bir sürüm değiştirilemez. *Uygulamaya yükle* bir sürümün ayarlarını ve test koşullarını
+uygular. Ürünün **varsayılan test yöntemini** belirleyin; LCQC o ürünün her kolonu için onaylı sürümünü önerir.
+
+#### Lotlar
+**Yeni lot**: lot numarası (serisinin lot şablonuyla denetlenir), türü (*dolgu malzemesi lotu* = dökme dolgu malzemesi,
+*dolum lotu* = bir dolum partisi), üst lot, malzeme, üretim tarihi, tedarikçi ve tedarikçi lotu ile dolgu malzemesi
+sertifikasındaki **özellikler** (partikül boyutu, gözenek boyutu, yüzey alanı, karbon yükü...; adlar önerilir, her ad
+kullanılabilir). **Sertifika ekle**, sertifika dosyasını lotla birlikte arşivler. Bir lot *açık*, *bloke* veya *kapalı*
+olur: bloke bir lottan yeni kolonlar bir neden gerektirir ve sevk edilemez; kapalı bir lota yeniden açılana kadar yeni
+kolon eklenemez.
+
+Lot sayfası kolonlarını kutucuklar halinde ve **Sonuçlarını** gösterir: her kolonun geçerli testi ve anahtar metrikler
+(metriği ve piki seçin: k değeri en az 1 olan pikler arasında en düşük veya en yüksek değer — böylece ölü hacim
+işaretleyicisi asla belirleyici olmaz —, artı eksi %3'lük bir alıkonma süresi penceresi ya da bir pik numarası),
+istatistikler (n, ortalama, SS, BSS %, min., maks.), ortalama ve artı eksi 3 SS çizgileriyle bir eğilim grafiği ve bir
+CSV dosyası. **İleriye doğru izleme**, lottan yapılan her şeyi listeler.
+
+#### Kolonlar
+**Yeni kolonlar**: ürünü ve lotu seçin (oluşturmak için yeni bir lot numarası yazın), tarihi, dolum istasyonunu,
+donanım lotunu ve dolduranı girin; ardından ya **İlk seri no + adet** (LCQC serinin sıradaki boş seri numarasını önerir;
+son rakam grubu basamak sayısını koruyarak artar) ya da her satıra bir tane olacak şekilde yapıştırılan veya okutulan bir
+**liste** kullanın. Her seri numarası yazılmadan önce denetlenir: ✓ yeni, ⚠ şablona uymuyor, ✗ zaten var.
+
+Kolonlarını duruma göre renklendirilmiş **kutucuklar** halinde görmek için **bir lot** seçin: dolduruldu (gri), testte
+(mavi), uygun (yeşil), uygun değil (kırmızı), sevk edildi (mor), iade edildi (turuncu). ↻ bir yeniden testi, ⚠ açık bir
+dikkat işaretini gösterir. **Tablo** görünümü her filtreyi gösterir (ürün, lot, durum, dikkat, tarihler, istasyon,
+donanım lotu, sipariş referansı, şablon uyumsuzluğu).
+
+Bir kolonun durumu analizlerini otomatik olarak izler (uygun, uygun değil, testte). Elle değişiklikler (*Durumu
+değiştir*) veritabanının izin verdikleriyle sınırlıdır ve çoğu bir neden gerektirir: *hurdaya ayrıldı* ya da analizi
+olmayan, yanlış yazılmış bir seri numarası için *iptal edildi*. **Yeniden doldur**, uygun olmayan veya iade edilen bir
+kolonu *dolduruldu* durumuna döndürür; seri numarası ve geçmişi korunur.
+
+**Kolon kartı** (bir kutucuğa, tablo satırına veya arama sonucuna tıklayın) kolonu, sevkiyatlarını, analizlerini
+(açma, indirme veya geçersiz sayma), belgelerini ve tam zaman çizelgesini gösterir. *Bu kolonu test et*, yükleyeceğiniz
+bir sonraki kromatogram dosyasını bu kolona bağlar.
+
+#### Sevkiyat ve iadeler
+**Sevk et**: sipariş (veya teslimat) referansını girin, ardından seri numaralarını tek tek okutun ya da bir lotun tüm
+uygun kolonlarını ekleyin. Her satır ✓ ya da neden sevk edilemediğini gösterir (uygun değil, lot bloke, zaten sevk
+edildi, açık dikkat işareti, bulunamadı). Daha önce iade edilmiş bir kolonu yeniden sevk etmek bir neden gerektirir.
+Sevk edilemeyen kolonlar listede kalır.
+
+**İade** (karttan ya da İade düğmesi ve okutma ile): tarih, RMA veya şikâyet referansı ve neden. İade sevkiyatta
+saklanır. **Sevkiyatı geri al** (yanlışlıkla yapılmış bir sevkiyat) bir neden gerektirir; sevkiyat geçmişte üstü çizili
+olarak kalır. Bir kolonun her sevkiyatı saklanır; böylece geri çağırmada kolonun gittiği her sipariş bulunur.
+
+#### Dikkat
+**Sevk edilmiş veya iade edilmiş** bir kolonun uygun testi sonradan uygun değil sayılırsa, geçersiz sayılırsa, başka bir
+kolona bağlanırsa veya değiştirilirse kolon bir **Dikkat** işareti alır. **Dikkat** düğmesi bu kolonları listeler.
+Prosedürünüze göre müşteriyi bilgilendirin, ardından kartı açın ve dikkat işaretini bir nedenle (ne yapıldığını
+yazarak) **kapatın**.
+
+#### CSV veya Excel'den içe aktarma
+**İçe aktar...**, ürün serilerini, ürünleri, lotları, kolonları, cihazları veya test karışımlarını bir .csv, .txt,
+.xlsx veya .xls dosyasından okur. İlk satır sütun adlarını içerir; İngilizce, Rusça ve Türkçe adlar otomatik olarak
+eşleştirilir (*Serial*, *S/N*, *Серийный номер*, *Seri No*...) ve her eşleştirme değiştirilebilir. Virgül veya noktalı
+virgül, ondalık virgül ve UTF-8 ya da Windows metni tanınır; tarihler YYYY-AA-GG, gg.aa.yyyy, gg/aa/yyyy veya Excel
+tarihleri olabilir. *Şablonu indir* beklenen başlıkları verir.
+**Satırları denetle**, hiçbir şey yazılmadan önce her satırı yeni, doldurulacak, atlanacak veya hatalı olarak nedeniyle
+gösterir. **İçe aktar** geçerli satırları yazar; kaynak dosya veritabanıyla birlikte arşivlenir ve içe aktarılmayan
+satırlar nedenleriyle indirilebilir. Eski kolonlar durumlarıyla (uygun, uygun değil, sipariş referansıyla sevk edildi,
+hurdaya ayrıldı) ve lot olmadan içe aktarılabilir.
+
+#### Salt okunur
+Veritabanı salt okunur olduğunda (yazma izni yok, daha yeni bir LCQC ile oluşturulmuş, yükseltme gerekiyor, taşınmış,
+bu yolda başka bir veritabanı var ya da bu bilgisayarın daha önce gördüğünden eski) düzenleme düğmeleri soluk görünür ve
+neden sayfanın üstünde gösterilir. Arama, görüntüleme ve raporlar çalışmaya devam eder.

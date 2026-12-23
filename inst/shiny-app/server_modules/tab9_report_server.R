@@ -1303,6 +1303,11 @@ report_server <- function(id, sync, config, i18n) {
             final_render_args$fontsize <- render_args$fontsize
             if (!is.null(render_args$det)) final_render_args$det <- render_args$det
             if (!is.null(render_args$rrt)) final_render_args$rrt <- render_args$rrt
+            # Database (Phase 2): an analysis opened from the database is named in
+            # the footer, and marked when it was changed since (utils/db_link.R)
+            footer_fun <- session$userData$lcqc_db_footer_note
+            footer_note <- if (is.function(footer_fun)) tryCatch(footer_fun(), error = function(e) NULL)
+            if (!is.null(footer_note) && length(footer_note) && nzchar(footer_note[1])) final_render_args$footer_note <- footer_note[1]
 
             incProgress(0.4, detail = i18n_r()$t("Rendering..."))
 
@@ -1325,6 +1330,9 @@ report_server <- function(id, sync, config, i18n) {
 
             # (the full path of the report, so that it can be found)
             report_file_path <- normalizePath(report_file_path, winslash = "/", mustWork = FALSE)
+            # (the last report is offered as an attachment by the Save to database dialog)
+            report_hook <- session$userData$lcqc_db_report_made
+            if (is.function(report_hook)) tryCatch(report_hook(report_file_path), error = function(e) NULL)
             output$render_log <- renderUI({
               HTML(paste0("<p>", i18n_r()$t("Report successfully generated at: "), htmltools::htmlEscape(report_file_path), "</p>"))
             })

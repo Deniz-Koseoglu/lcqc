@@ -65,9 +65,10 @@ or scanned text refers to; \code{lcqc_db_history()} returns the recorded changes
 \details{
 Column filters: \code{product} and \code{lot} (ids or numbers; a lot includes its child lots),
 \code{status} (one or more), \code{attention} (\code{TRUE}), \code{packed_from} and \code{packed_to} (dates),
-\code{station}, \code{hardware_lot}, \code{order_ref} (any shipment, not only the open one) and
-\code{pattern_mismatch} (\code{TRUE}). For the other entities, a filter named like a column of the table (for
-example \code{status}, \code{line_id}, \code{method_id}) selects rows with that value (several values allowed).
+\code{station}, \code{hardware_lot}, \code{order_ref} (any shipment, not only the open one),
+\code{pattern_mismatch} (\code{TRUE}) and \code{serial} (one or more serial numbers). For the other entities, a
+filter named like a column of the table (for example \code{status}, \code{line_id}, \code{method_id}) selects rows
+with that value (several values allowed).
 
 \code{lcqc_db_search()} compares the keys of the text and the records (letter case, dashes and spaces ignored): exact
 matches first; when there is none, records whose key starts with the text.

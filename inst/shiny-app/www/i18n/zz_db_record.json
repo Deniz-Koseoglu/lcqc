@@ -1,0 +1,319 @@
+{
+  "translation": [
+    {
+      "en": "Opened from the database",
+      "ru": "Открыто из базы данных",
+      "tr": "Veritabanından açıldı"
+    },
+    {
+      "en": "Modified from %s (not saved)",
+      "ru": "Изменено по сравнению с %s (не сохранено)",
+      "tr": "%s analizinden değiştirildi (kaydedilmedi)"
+    },
+    {
+      "en": "Open the column card",
+      "ru": "Открыть карточку колонки",
+      "tr": "Kolon kartını aç"
+    },
+    {
+      "en": "Attention: the release basis of this shipped column changed",
+      "ru": "Внимание: основание для выпуска этой отгруженной колонки изменилось",
+      "tr": "Dikkat: sevk edilen bu kolonun serbest bırakma dayanağı değişti"
+    },
+    {
+      "en": "Unlink",
+      "ru": "Отвязать",
+      "tr": "Bağlantıyı kaldır"
+    },
+    {
+      "en": "Several columns match:",
+      "ru": "Подходят несколько колонок:",
+      "tr": "Birden fazla kolon eşleşiyor:"
+    },
+    {
+      "en": "No column",
+      "ru": "Нет колонки",
+      "tr": "Kolon yok"
+    },
+    {
+      "en": "Register %s",
+      "ru": "Зарегистрировать %s",
+      "tr": "%s kaydet"
+    },
+    {
+      "en": "Link...",
+      "ru": "Привязать...",
+      "tr": "Bağla..."
+    },
+    {
+      "en": "Type or scan a serial number and press Enter",
+      "ru": "Введите или отсканируйте серийный номер и нажмите Enter",
+      "tr": "Bir seri numarası yazın veya okutun ve Enter'a basın"
+    },
+    {
+      "en": "database not available",
+      "ru": "база данных недоступна",
+      "tr": "veritabanı kullanılamıyor"
+    },
+    {
+      "en": "Method:",
+      "ru": "Методика:",
+      "tr": "Yöntem:"
+    },
+    {
+      "en": "Load the approved settings of this product's test method",
+      "ru": "Загрузить утверждённые настройки методики испытания этого продукта",
+      "tr": "Bu ürünün test yönteminin onaylı ayarlarını yükle"
+    },
+    {
+      "en": "Use registry values",
+      "ru": "Взять значения из реестра",
+      "tr": "Kayıttaki değerleri kullan"
+    },
+    {
+      "en": "Clear them",
+      "ru": "Очистить их",
+      "tr": "Temizle"
+    },
+    {
+      "en": "Keep",
+      "ru": "Оставить",
+      "tr": "Koru"
+    },
+    {
+      "en": "Link to a column",
+      "ru": "Привязка к колонке",
+      "tr": "Bir kolona bağla"
+    },
+    {
+      "en": "Link",
+      "ru": "Привязать",
+      "tr": "Bağla"
+    },
+    {
+      "en": "Register a column",
+      "ru": "Регистрация колонки",
+      "tr": "Kolon kaydı"
+    },
+    {
+      "en": "Register and link",
+      "ru": "Зарегистрировать и привязать",
+      "tr": "Kaydet ve bağla"
+    },
+    {
+      "en": "The analysis differs from the one stored in the database.",
+      "ru": "Анализ отличается от сохранённого в базе данных.",
+      "tr": "Analiz, veritabanında saklanandan farklı."
+    },
+    {
+      "en": "Column",
+      "ru": "Колонка",
+      "tr": "Kolon"
+    },
+    {
+      "en": "Relation",
+      "ru": "Связь",
+      "tr": "İlişki"
+    },
+    {
+      "en": "(none)",
+      "ru": "(нет)",
+      "tr": "(yok)"
+    },
+    {
+      "en": "(choose)",
+      "ru": "(выберите)",
+      "tr": "(seçin)"
+    },
+    {
+      "en": "PASS",
+      "ru": "ГОДНА",
+      "tr": "UYGUN"
+    },
+    {
+      "en": "FAIL",
+      "ru": "НЕ ГОДНА",
+      "tr": "UYGUN DEĞİL"
+    },
+    {
+      "en": "Decide later",
+      "ru": "Решить позже",
+      "tr": "Sonra karar ver"
+    },
+    {
+      "en": "Attach the PDF report made in tab 9 at %s",
+      "ru": "Приложить PDF-отчёт, созданный на вкладке 9 в %s",
+      "tr": "9. sekmede %s saatinde oluşturulan PDF raporunu ekle"
+    },
+    {
+      "en": "Purpose",
+      "ru": "Назначение",
+      "tr": "Amaç"
+    },
+    {
+      "en": "Column test",
+      "ru": "Испытание колонки",
+      "tr": "Kolon testi"
+    },
+    {
+      "en": "System check",
+      "ru": "Проверка системы",
+      "tr": "Sistem kontrolü"
+    },
+    {
+      "en": "Other purpose",
+      "ru": "Другое назначение",
+      "tr": "Diğer amaç"
+    },
+    {
+      "en": "Comment",
+      "ru": "Комментарий",
+      "tr": "Yorum"
+    },
+    {
+      "en": "Keep it and save later",
+      "ru": "Сохранить позже (оставить на этом компьютере)",
+      "tr": "Beklet ve sonra kaydet"
+    },
+    {
+      "en": "Download the .lcqc",
+      "ru": "Скачать файл .lcqc",
+      "tr": ".lcqc dosyasını indir"
+    },
+    {
+      "en": "from the outbox",
+      "ru": "из очереди на сохранение",
+      "tr": "giden kutusundan"
+    },
+    {
+      "en": "Specification (tab 9):",
+      "ru": "Спецификация (вкладка 9):",
+      "tr": "Spesifikasyon (9. sekme):"
+    },
+    {
+      "en": "status:",
+      "ru": "статус:",
+      "tr": "durum:"
+    },
+    {
+      "en": "%d analyses",
+      "ru": "анализов: %d",
+      "tr": "%d analiz"
+    },
+    {
+      "en": "Retest of %s",
+      "ru": "Повторное испытание %s",
+      "tr": "%s analizinin yeniden testi"
+    },
+    {
+      "en": "Re-processing of %s",
+      "ru": "Повторная обработка %s",
+      "tr": "%s analizinin yeniden işlenmesi"
+    },
+    {
+      "en": "approved version",
+      "ru": "утверждённая версия",
+      "tr": "onaylı sürüm"
+    },
+    {
+      "en": "settings match",
+      "ru": "настройки совпадают",
+      "tr": "ayarlar eşleşiyor"
+    },
+    {
+      "en": "settings differ from the method",
+      "ru": "настройки отличаются от методики",
+      "tr": "ayarlar yöntemden farklı"
+    },
+    {
+      "en": "Use %s in the report",
+      "ru": "Указать %s в отчёте",
+      "tr": "Raporda %s kullan"
+    },
+    {
+      "en": "Keep the report as it is",
+      "ru": "Оставить отчёт как есть",
+      "tr": "Raporu olduğu gibi bırak"
+    },
+    {
+      "en": "Save it with this serial number anyway",
+      "ru": "Всё равно сохранить с этим серийным номером",
+      "tr": "Yine de bu seri numarasıyla kaydet"
+    },
+    {
+      "en": "Show",
+      "ru": "Показать",
+      "tr": "Göster"
+    },
+    {
+      "en": "Save the change",
+      "ru": "Сохранить изменение",
+      "tr": "Değişikliği kaydet"
+    },
+    {
+      "en": "Import analyses",
+      "ru": "Импорт анализов",
+      "tr": "Analizleri içe aktar"
+    },
+    {
+      "en": "Import analyses saved before the database",
+      "ru": "Импорт анализов, сохранённых до появления базы данных",
+      "tr": "Veritabanından önce kaydedilmiş analizleri içe aktar"
+    },
+    {
+      "en": "Analysis files (.lcqc)",
+      "ru": "Файлы анализов (.lcqc)",
+      "tr": "Analiz dosyaları (.lcqc)"
+    },
+    {
+      "en": "or a folder (searched with its subfolders)",
+      "ru": "или папка (с вложенными папками)",
+      "tr": "veya bir klasör (alt klasörleriyle aranır)"
+    },
+    {
+      "en": "Review",
+      "ru": "Проверить",
+      "tr": "Gözden geçir"
+    },
+    {
+      "en": "new file",
+      "ru": "новый файл",
+      "tr": "yeni dosya"
+    },
+    {
+      "en": "already in the database",
+      "ru": "уже в базе данных",
+      "tr": "veritabanında zaten var"
+    },
+    {
+      "en": "damaged",
+      "ru": "повреждён",
+      "tr": "hasarlı"
+    },
+    {
+      "en": "newer format",
+      "ru": "более новый формат",
+      "tr": "daha yeni biçim"
+    },
+    {
+      "en": "not an LCQC analysis",
+      "ru": "не анализ LCQC",
+      "tr": "LCQC analizi değil"
+    },
+    {
+      "en": "imported",
+      "ru": "импортирован",
+      "tr": "içe aktarıldı"
+    },
+    {
+      "en": "import failed",
+      "ru": "ошибка импорта",
+      "tr": "içe aktarma başarısız"
+    },
+    {
+      "en": "outdated results",
+      "ru": "устаревшие результаты",
+      "tr": "güncel olmayan sonuçlar"
+    }
+  ]
+}

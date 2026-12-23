@@ -1040,49 +1040,18 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
         # (a file of LCQC 1.0.0 or earlier is loaded as it worked then; an
         # analysis holds the method it was made with)
         imported_config <- if (is_analysis) {
-          plate_keys_fix(lcqc_analysis_read(filepath)$content$settings)
+          lcqc_analysis_read(filepath)$content$settings
         } else {
-          plate_keys_fix(legacy_method_fix(jsonlite::read_json(filepath)))
+          jsonlite::read_json(filepath)
         }
 
-        # Only the selected modules the file holds settings for are loaded
-        loaded_modules <- modules_in_file(imported_config, selected_modules)
-        if (length(loaded_modules) == 0) {
-          shinyalert(i18n$t("Error"),
-                     i18n$t("The file holds no LCQC settings for the selected modules (it may not be an LCQC method file). Nothing was loaded."),
-                     type = "error")
-          return()
-        }
-
-        # Update only selected modules using main_session
-        update_selected_inputs(main_session, imported_config, loaded_modules, i18n)
-
-        # Update status bar
-        settings_name <- tools::file_path_sans_ext(basename(import_file$name))
-        sync$settings$name <- settings_name
-
-        # Create message showing which modules were imported (and which
-        # selected ones the file does not hold)
-        mod_names <- function(ms) paste(vapply(ms, function(m) as.character(i18n$t(module_names[[m]])), character(1)), collapse = ", ")
-        import_message <- paste(i18n$t("Settings imported successfully for:"), mod_names(loaded_modules))
-        missing_modules <- setdiff(selected_modules, loaded_modules)
-        if (length(missing_modules)) {
-          import_message <- paste0(import_message, ". ", i18n$t("Not in the file (left as they were):"), " ", mod_names(missing_modules))
-        }
-        # (said only when a module whose settings were changed is loaded, and
-        # only for the changes in the modules loaded)
-        legacy_note <- legacy_method_note(imported_config, loaded_modules, function(x) as.character(i18n$t(x)))
-        plates_note <- plate_keys_note(imported_config, loaded_modules, function(x) as.character(i18n$t(x)))
-        if (!is.null(plates_note)) legacy_note <- paste(c(legacy_note, plates_note), collapse = " ")
-        legacy <- !is.null(legacy_note)
-        if (legacy) import_message <- paste0(import_message, ". ", legacy_note)
-
-        if (legacy || length(missing_modules)) {
-          shinyalert(i18n$t("Success!"), import_message, type = "success")
-        } else {
-          shinyalert(i18n$t("Success!"), import_message, type = "success",
-                     timer = 3000, showConfirmButton = FALSE)
-        }
+        # The method import itself (utils/db_method.R): only the selected
+        # modules the file holds settings for are loaded, with a message naming
+        # them. A method file loads every field, the per-run ones too.
+        res <- lcqc_apply_method(imported_config, tools::file_path_sans_ext(basename(import_file$name)),
+                                 session = main_session, i18n = i18n, sync = sync, modules = selected_modules,
+                                 skip_per_run = FALSE, legacy = !is_analysis, notify = TRUE, origin = "file")
+        if (!isTRUE(res$ok)) return()
         removeModal()
       }, error = function(e) {
         shinyalert(i18n$t("Error"), paste(i18n$t("Failed to import file:"), e$message), type = "error")
@@ -1157,7 +1126,14 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
         if (is.environment(ud) && is.function(ud$perf_get_retf_ref)) current_settings$perf$retf$ref$selected <- ud$perf_get_retf_ref()
         if (identical(input$save_what, "analysis")) {
           # the complete analysis (utils/session_state.R)
-          lcqc_analysis_write(lcqc_analysis_snapshot(main_session, main_input, sync, current_settings), file)
+          # (linked to a column of the database: the file names its column, without
+          # an analysis uid; design/phase2_database_spec.md 2.6)
+          reg_fun <- if (is.environment(ud)) ud$lcqc_db_registry_header
+          lk <- if (is.environment(ud)) ud$lcqc_db_link
+          registry <- if (is.function(reg_fun) && shiny::is.reactivevalues(lk) && !is.null(isolate(lk$column_id))) {
+            tryCatch(reg_fun(analysis_uid = NULL), error = function(e) NULL)
+          }
+          lcqc_analysis_write(lcqc_analysis_snapshot(main_session, main_input, sync, current_settings, registry = registry), file)
         } else {
           # digits = NA: numbers are saved in full (the default 4 decimals
           # turned e.g. a Peak Area filter of 0.00004 into 0)

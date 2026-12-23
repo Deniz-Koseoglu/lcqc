@@ -248,6 +248,14 @@ utility_files <- c(
   "utils/help_buttons.R"
 )
 
+# Database (Phase 2): every db_* file of the app (a page of the Database tab is added by adding its files)
+if (nzchar(shiny_app_dir)) {
+  db_app_files <- function(sub) file.path(sub, sort(list.files(file.path(shiny_app_dir, sub), pattern = "^db_.*[.]R$")))
+  server_module_files <- c(server_module_files, db_app_files("server_modules"))
+  ui_module_files <- c(ui_module_files, db_app_files("ui_modules"))
+  utility_files <- c(utility_files, db_app_files("utils"))
+}
+
 # Intro files
 intro_files <- c(
   "intro/general_intro.R",

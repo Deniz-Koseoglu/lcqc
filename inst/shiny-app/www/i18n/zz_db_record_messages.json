@@ -1,0 +1,389 @@
+{
+  "translation": [
+    {
+      "en": "This file was saved for %s; the database now links its analysis %s to %s.",
+      "ru": "Этот файл был сохранён для %s; теперь в базе данных его анализ %s привязан к %s.",
+      "tr": "Bu dosya %s için kaydedilmişti; veritabanı artık %s analizini %s kolonuna bağlıyor."
+    },
+    {
+      "en": "This file was saved for %s; it is now linked to %s.",
+      "ru": "Этот файл был сохранён для %s; теперь он привязан к %s.",
+      "tr": "Bu dosya %s için kaydedilmişti; şimdi %s kolonuna bağlı."
+    },
+    {
+      "en": "Report fields kept from the previous file:",
+      "ru": "Поля отчёта, оставшиеся от предыдущего файла:",
+      "tr": "Önceki dosyadan kalan rapor alanları:"
+    },
+    {
+      "en": "The registry has other values for some fields.",
+      "ru": "В реестре для некоторых полей другие значения.",
+      "tr": "Kayıtta bazı alanlar için farklı değerler var."
+    },
+    {
+      "en": "Modified from %s (not saved to the database)",
+      "ru": "Изменено по сравнению с %s (не сохранено в базе данных)",
+      "tr": "%s analizinden değiştirildi (veritabanına kaydedilmedi)"
+    },
+    {
+      "en": "The serial number %s is not registered.",
+      "ru": "Серийный номер %s не зарегистрирован.",
+      "tr": "%s seri numarası kayıtlı değil."
+    },
+    {
+      "en": "Enter the serial number and choose the product.",
+      "ru": "Введите серийный номер и выберите продукт.",
+      "tr": "Seri numarasını girin ve ürünü seçin."
+    },
+    {
+      "en": "The column was not registered:",
+      "ru": "Колонка не зарегистрирована:",
+      "tr": "Kolon kaydedilmedi:"
+    },
+    {
+      "en": "The column's registry values (serial, part and batch numbers, dimensions) were written again after the method was loaded.",
+      "ru": "После загрузки методики значения колонки из реестра (серийный номер, артикул, номер партии, размеры) записаны снова.",
+      "tr": "Yöntem yüklendikten sonra kolonun kayıttaki değerleri (seri, parça ve parti numaraları, boyutlar) yeniden yazıldı."
+    },
+    {
+      "en": "The next chromatogram file you load is linked to this column.",
+      "ru": "Следующий загруженный файл хроматограммы будет привязан к этой колонке.",
+      "tr": "Yükleyeceğiniz bir sonraki kromatogram dosyası bu kolona bağlanacak."
+    },
+    {
+      "en": "The analysis could not be prepared:",
+      "ru": "Не удалось подготовить анализ:",
+      "tr": "Analiz hazırlanamadı:"
+    },
+    {
+      "en": "exp.",
+      "ru": "годен до",
+      "tr": "SKT"
+    },
+    {
+      "en": "The report's operator (tab 9) is %s.",
+      "ru": "Оператор в отчёте (вкладка 9): %s.",
+      "tr": "Rapordaki operatör (9. sekme): %s."
+    },
+    {
+      "en": "The analysis can be kept on this computer and saved to the database later.",
+      "ru": "Анализ можно оставить на этом компьютере и сохранить в базу данных позже.",
+      "tr": "Analiz bu bilgisayarda bekletilip daha sonra veritabanına kaydedilebilir."
+    },
+    {
+      "en": "No column: the analysis is saved without a column.",
+      "ru": "Колонка не указана: анализ сохраняется без колонки.",
+      "tr": "Kolon yok: analiz bir kolona bağlanmadan kaydedilir."
+    },
+    {
+      "en": "Unknown serial: the column is registered with the analysis.",
+      "ru": "Неизвестный серийный номер: колонка будет зарегистрирована вместе с анализом.",
+      "tr": "Bilinmeyen seri numarası: kolon analizle birlikte kaydedilir."
+    },
+    {
+      "en": "No approved method for this product.",
+      "ru": "Для этого продукта нет утверждённой методики.",
+      "tr": "Bu ürün için onaylı yöntem yok."
+    },
+    {
+      "en": "Already saved as %s (%s, %s, %s).",
+      "ru": "Уже сохранено как %s (%s, %s, %s).",
+      "tr": "Zaten %s olarak kaydedildi (%s, %s, %s)."
+    },
+    {
+      "en": "This file was saved as %s and invalidated (%s): it is recorded again.",
+      "ru": "Этот файл был сохранён как %s и признан недействительным (%s): он записывается заново.",
+      "tr": "Bu dosya %s olarak kaydedilmiş ve geçersiz kılınmıştı (%s): yeniden kaydediliyor."
+    },
+    {
+      "en": "This chromatogram is already saved for %s: a reason is needed to save it for this column too.",
+      "ru": "Эта хроматограмма уже сохранена для %s: чтобы сохранить её и для этой колонки, укажите причину.",
+      "tr": "Bu kromatogram %s için zaten kayıtlı: bu kolon için de kaydetmek için bir gerekçe gerekir."
+    },
+    {
+      "en": "The column is shipped: mark it returned before saving a new analysis.",
+      "ru": "Колонка отгружена: перед сохранением нового анализа отметьте её возврат.",
+      "tr": "Kolon sevk edilmiş: yeni bir analiz kaydetmeden önce iade edildi olarak işaretleyin."
+    },
+    {
+      "en": "The column is scrapped or void: no analyses can be saved for it.",
+      "ru": "Колонка списана или аннулирована: для неё нельзя сохранять анализы.",
+      "tr": "Kolon hurdaya ayrılmış veya iptal edilmiş: bunun için analiz kaydedilemez."
+    },
+    {
+      "en": "The column's lot is blocked: a reason is needed.",
+      "ru": "Партия колонки заблокирована: нужна причина.",
+      "tr": "Kolonun lotu bloke: bir gerekçe gerekir."
+    },
+    {
+      "en": "The column's lot is closed.",
+      "ru": "Партия колонки закрыта.",
+      "tr": "Kolonun lotu kapalı."
+    },
+    {
+      "en": "The column was shipped before: this analysis can change its release basis (Attention).",
+      "ru": "Колонка уже отгружалась: этот анализ может изменить основание для её выпуска (Внимание).",
+      "tr": "Kolon daha önce sevk edildi: bu analiz serbest bırakma dayanağını değiştirebilir (Dikkat)."
+    },
+    {
+      "en": "The serial number does not match the pattern %s of its product line: refused.",
+      "ru": "Серийный номер не соответствует шаблону %s своей линейки продуктов: отклонено.",
+      "tr": "Seri numarası ürün grubunun %s şablonuna uymuyor: reddedildi."
+    },
+    {
+      "en": "The serial number does not match the pattern %s of its product line.",
+      "ru": "Серийный номер не соответствует шаблону %s своей линейки продуктов.",
+      "tr": "Seri numarası ürün grubunun %s şablonuna uymuyor."
+    },
+    {
+      "en": "The settings differ from the product's approved method.",
+      "ru": "Настройки отличаются от утверждённой методики продукта.",
+      "tr": "Ayarlar ürünün onaylı yönteminden farklı."
+    },
+    {
+      "en": "The test mix has expired: a reason is needed.",
+      "ru": "Срок годности тестовой смеси истёк: нужна причина.",
+      "tr": "Test karışımının son kullanma tarihi geçti: bir gerekçe gerekir."
+    },
+    {
+      "en": "The instrument was not found in the file: this computer's last instrument is preselected (not confirmed).",
+      "ru": "Прибор не найден в файле: предварительно выбран последний прибор этого компьютера (не подтверждено).",
+      "tr": "Cihaz dosyada bulunamadı: bu bilgisayarın son cihazı önceden seçildi (doğrulanmadı)."
+    },
+    {
+      "en": "The report says %s, the analysis is saved for %s.",
+      "ru": "В отчёте указано %s, а анализ сохраняется для %s.",
+      "tr": "Raporda %s yazıyor, analiz %s için kaydediliyor."
+    },
+    {
+      "en": "The analysis was not saved.",
+      "ru": "Анализ не сохранён.",
+      "tr": "Analiz kaydedilmedi."
+    },
+    {
+      "en": "This computer has no LCQC data folder, so there is no outbox: download the analysis file and save it later.",
+      "ru": "На этом компьютере нет папки данных LCQC, поэтому очереди на сохранение нет: скачайте файл анализа и сохраните его позже.",
+      "tr": "Bu bilgisayarda LCQC veri klasörü olmadığından giden kutusu yok: analiz dosyasını indirip daha sonra kaydedin."
+    },
+    {
+      "en": "The analysis is kept on this computer (outbox) and can be saved when the database is available again (Database > Save now).",
+      "ru": "Анализ оставлен на этом компьютере (очередь на сохранение) и может быть сохранён, когда база данных снова станет доступна (База данных > Сохранить сейчас).",
+      "tr": "Analiz bu bilgisayarda (giden kutusu) bekletiliyor; veritabanı yeniden erişilebilir olduğunda kaydedilebilir (Veritabanı > Şimdi kaydet)."
+    },
+    {
+      "en": "This analysis cannot be saved: see the warnings above.",
+      "ru": "Этот анализ нельзя сохранить: см. предупреждения выше.",
+      "tr": "Bu analiz kaydedilemez: yukarıdaki uyarılara bakın."
+    },
+    {
+      "en": "Answer the warning about the report's serial number first.",
+      "ru": "Сначала ответьте на предупреждение о серийном номере в отчёте.",
+      "tr": "Önce rapordaki seri numarası uyarısını yanıtlayın."
+    },
+    {
+      "en": "Confirm the serial number that does not match its pattern, or correct it.",
+      "ru": "Подтвердите серийный номер, не соответствующий шаблону, или исправьте его.",
+      "tr": "Şablonuna uymayan seri numarasını onaylayın veya düzeltin."
+    },
+    {
+      "en": "A reason is needed for the warnings above.",
+      "ru": "Для предупреждений выше нужна причина.",
+      "tr": "Yukarıdaki uyarılar için bir gerekçe gerekir."
+    },
+    {
+      "en": "Choose the product of the new column.",
+      "ru": "Выберите продукт новой колонки.",
+      "tr": "Yeni kolonun ürününü seçin."
+    },
+    {
+      "en": "The analysis is copied into the database archive...",
+      "ru": "Анализ копируется в архив базы данных...",
+      "tr": "Analiz veritabanı arşivine kopyalanıyor..."
+    },
+    {
+      "en": "The database folder did not answer in time.",
+      "ru": "Папка базы данных не ответила вовремя.",
+      "tr": "Veritabanı klasörü zamanında yanıt vermedi."
+    },
+    {
+      "en": "Saved as %s.",
+      "ru": "Сохранено как %s.",
+      "tr": "%s olarak kaydedildi."
+    },
+    {
+      "en": "The column needs attention: its release basis changed.",
+      "ru": "Колонка требует внимания: основание для её выпуска изменилось.",
+      "tr": "Kolon dikkat gerektiriyor: serbest bırakma dayanağı değişti."
+    },
+    {
+      "en": "This analysis was kept for another database: it cannot be saved here.",
+      "ru": "Этот анализ оставлен для другой базы данных: сохранить его здесь нельзя.",
+      "tr": "Bu analiz başka bir veritabanı için bekletildi: buraya kaydedilemez."
+    },
+    {
+      "en": "The database is not available for saving now.",
+      "ru": "Сейчас база данных недоступна для сохранения.",
+      "tr": "Veritabanı şu anda kaydetmek için kullanılamıyor."
+    },
+    {
+      "en": "No analysis waits in the outbox for this database.",
+      "ru": "В очереди на сохранение нет анализов для этой базы данных.",
+      "tr": "Giden kutusunda bu veritabanı için bekleyen analiz yok."
+    },
+    {
+      "en": "No results: the performance metrics (tab 8) were not calculated.",
+      "ru": "Нет результатов: показатели эффективности (вкладка 8) не рассчитаны.",
+      "tr": "Sonuç yok: performans ölçütleri (8. sekme) hesaplanmadı."
+    },
+    {
+      "en": "The analysis open now is not saved to the database. Opening another analysis replaces it.",
+      "ru": "Открытый сейчас анализ не сохранён в базе данных. Открытие другого анализа заменит его.",
+      "tr": "Şu anda açık olan analiz veritabanına kaydedilmedi. Başka bir analiz açmak onun yerini alır."
+    },
+    {
+      "en": "Opening this analysis replaces the analysis open now.",
+      "ru": "Открытие этого анализа заменит открытый сейчас анализ.",
+      "tr": "Bu analizi açmak şu anda açık olan analizin yerini alır."
+    },
+    {
+      "en": "Open %s?",
+      "ru": "Открыть %s?",
+      "tr": "%s açılsın mı?"
+    },
+    {
+      "en": "Select one analysis in the table.",
+      "ru": "Выберите один анализ в таблице.",
+      "tr": "Tabloda bir analiz seçin."
+    },
+    {
+      "en": "Select %d to %d analyses in the table.",
+      "ru": "Выберите в таблице от %d до %d анализов.",
+      "tr": "Tabloda %d ile %d arasında analiz seçin."
+    },
+    {
+      "en": "Select analyses in the table.",
+      "ru": "Выберите анализы в таблице.",
+      "tr": "Tabloda analizleri seçin."
+    },
+    {
+      "en": "The first key metric now uses the peak at tR %s min.",
+      "ru": "Первый ключевой показатель теперь берётся для пика с tR %s мин.",
+      "tr": "İlk anahtar ölçüt artık tR %s dk'daki piki kullanıyor."
+    },
+    {
+      "en": "The product has no reference analysis.",
+      "ru": "У продукта нет эталонного анализа.",
+      "tr": "Ürünün referans analizi yok."
+    },
+    {
+      "en": "Reading the archived analyses...",
+      "ru": "Чтение архивных анализов...",
+      "tr": "Arşivlenmiş analizler okunuyor..."
+    },
+    {
+      "en": "Not shown: %s",
+      "ru": "Не показаны: %s",
+      "tr": "Gösterilmeyenler: %s"
+    },
+    {
+      "en": "%s was shipped: this change can remove its passing test. A reason is needed and the column is put on the Attention list.",
+      "ru": "%s отгружена: это изменение может отменить её успешное испытание. Нужна причина, и колонка попадёт в список «Внимание».",
+      "tr": "%s sevk edildi: bu değişiklik başarılı testini ortadan kaldırabilir. Bir gerekçe gerekir ve kolon Dikkat listesine alınır."
+    },
+    {
+      "en": "The analysis stays visible but no longer counts (status, trends, overlays). This cannot be undone.",
+      "ru": "Анализ остаётся видимым, но больше не учитывается (статус, тренды, наложения). Это нельзя отменить.",
+      "tr": "Analiz görünür kalır ancak artık hesaba katılmaz (durum, eğilimler, çakıştırmalar). Bu işlem geri alınamaz."
+    },
+    {
+      "en": "%s becomes the reference analysis of %s.",
+      "ru": "%s становится эталонным анализом для %s.",
+      "tr": "%s, %s ürününün referans analizi olur."
+    },
+    {
+      "en": "The column was put on the Attention list: its release basis changed.",
+      "ru": "Колонка внесена в список «Внимание»: основание для её выпуска изменилось.",
+      "tr": "Kolon Dikkat listesine alındı: serbest bırakma dayanağı değişti."
+    },
+    {
+      "en": "The change was saved.",
+      "ru": "Изменение сохранено.",
+      "tr": "Değişiklik kaydedildi."
+    },
+    {
+      "en": "The selected analyses are not linked to a column.",
+      "ru": "Выбранные анализы не привязаны к колонке.",
+      "tr": "Seçilen analizler bir kolona bağlı değil."
+    },
+    {
+      "en": "Each key metric is a result of one peak, found in every analysis by the peak selector: a retention time (tR) or relative retention (RRT) with a tolerance, a peak name or number, or the smallest / largest value over the peaks with k ≥ 1 (so the void marker does not decide). A window that matches no peak or two peaks leaves the cell empty and flagged.",
+      "ru": "Каждый ключевой показатель — результат одного пика, который в каждом анализе находится селектором пика: время удерживания (tR) или относительное удерживание (RRT) с допуском, название или номер пика либо наименьшее / наибольшее значение по пикам с k ≥ 1 (чтобы маркер мёртвого времени не влиял). Если в окно не попадает ни одного пика или попадают два, ячейка остаётся пустой и помечается.",
+      "tr": "Her anahtar ölçüt bir pikin sonucudur ve her analizde pik seçici ile bulunur: toleranslı bir alıkonma süresi (tR) veya bağıl alıkonma (RRT), bir pik adı ya da numarası veya k ≥ 1 olan pikler üzerinden en küçük / en büyük değer (böylece ölü hacim işaretleyicisi belirleyici olmaz). Hiç pik veya iki pik içeren bir pencere hücreyi boş bırakır ve işaretler."
+    },
+    {
+      "en": "%d columns, %d shipments, %d analyses, %d documents.",
+      "ru": "Колонок: %d, отгрузок: %d, анализов: %d, документов: %d.",
+      "tr": "%d kolon, %d sevkiyat, %d analiz, %d belge."
+    },
+    {
+      "en": "%d columns need attention.",
+      "ru": "Колонок, требующих внимания: %d.",
+      "tr": "%d kolon dikkat gerektiriyor."
+    },
+    {
+      "en": "The trace has no column or lot to file the report with.",
+      "ru": "В прослеживании нет колонки или партии, к которой можно приложить отчёт.",
+      "tr": "İzlenebilirlik sonucunda raporun ekleneceği bir kolon veya lot yok."
+    },
+    {
+      "en": "The trace report was filed in the database.",
+      "ru": "Отчёт о прослеживаемости сохранён в базе данных.",
+      "tr": "İzlenebilirlik raporu veritabanına kaydedildi."
+    },
+    {
+      "en": "Analysis files (.lcqc) saved with Save/load are archived unchanged and recorded in the history. The original files stay where they are. Imported analyses never change the status of a column already tested in LCQC.",
+      "ru": "Файлы анализов (.lcqc), сохранённые через «Сохранить/загрузить», архивируются без изменений и записываются в историю. Исходные файлы остаются на месте. Импортированные анализы никогда не меняют статус колонки, уже испытанной в LCQC.",
+      "tr": "Kaydet/yükle ile kaydedilmiş analiz dosyaları (.lcqc) değiştirilmeden arşivlenir ve geçmişe kaydedilir. Orijinal dosyalar yerlerinde kalır. İçe aktarılan analizler LCQC'de zaten test edilmiş bir kolonun durumunu hiçbir zaman değiştirmez."
+    },
+    {
+      "en": "Choose analysis files or a folder first.",
+      "ru": "Сначала выберите файлы анализов или папку.",
+      "tr": "Önce analiz dosyalarını veya bir klasörü seçin."
+    },
+    {
+      "en": "%d files: %d new, %d already in the database, %d refused.",
+      "ru": "Файлов: %d; новых: %d, уже в базе данных: %d, отклонено: %d.",
+      "tr": "%d dosya: %d yeni, %d veritabanında zaten var, %d reddedildi."
+    },
+    {
+      "en": " Imported: %d, failed: %d.",
+      "ru": " Импортировано: %d, с ошибкой: %d.",
+      "tr": " İçe aktarılan: %d, başarısız: %d."
+    },
+    {
+      "en": "There is nothing new to import.",
+      "ru": "Нет ничего нового для импорта.",
+      "tr": "İçe aktarılacak yeni bir şey yok."
+    },
+    {
+      "en": "The analyses are archived and recorded...",
+      "ru": "Анализы архивируются и записываются...",
+      "tr": "Analizler arşivleniyor ve kaydediliyor..."
+    },
+    {
+      "en": "%d analyses imported, %d failed; %d imported without a column (Analyses > Not linked only).",
+      "ru": "Импортировано анализов: %d, с ошибкой: %d; без колонки импортировано: %d (Анализы > Только не привязанные).",
+      "tr": "%d analiz içe aktarıldı, %d başarısız; %d analiz kolonsuz içe aktarıldı (Analizler > Yalnızca bağlı olmayanlar)."
+    },
+    {
+      "en": "Opened from the database: %s (%s, %s). Saving it again creates a new analysis linked as a re-processing.",
+      "ru": "Открыто из базы данных: %s (%s, %s). При повторном сохранении будет создан новый анализ, связанный как повторная обработка.",
+      "tr": "Veritabanından açıldı: %s (%s, %s). Yeniden kaydetmek, yeniden işleme olarak bağlanan yeni bir analiz oluşturur."
+    },
+    {
+      "en": "Click a peak to use its retention time as a key-metric peak (tR ± 3 %).",
+      "ru": "Щёлкните по пику, чтобы использовать его время удерживания для ключевого показателя (tR ± 3 %).",
+      "tr": "Bir pikin alıkonma süresini anahtar ölçüt piki olarak kullanmak için üzerine tıklayın (tR ± 3 %)."
+    }
+  ]
+}

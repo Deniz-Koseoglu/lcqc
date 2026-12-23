@@ -107,12 +107,14 @@ lcqc_restoring <- function(session = shiny::getDefaultReactiveDomain()) {
 # ---- inputs ------------------------------------------------------------------
 
 # Inputs that are not saved: buttons (click counters), file uploads, the
-# language, the dialogs (settings, export, peak picker) and the inputs that
-# tables and plots report about themselves.
+# language, the dialogs (settings, export, peak picker), the Database tab and
+# the other database controls (ids starting with 'db-' or 'db_': they belong to
+# the database, not to an analysis) and the inputs that tables and plots report
+# about themselves.
 lcqc_input_saved <- function(id, v) {
   if (is.null(v) || !is.atomic(v) || is.data.frame(v)) return(FALSE)
   if (inherits(v, "shinyActionButtonValue")) return(FALSE)
-  !grepl(paste0("^\\.|^selected_language$|^settings-|^export-|^lcqc_|picker|plotly_|",
+  !grepl(paste0("^\\.|^selected_language$|^settings-|^export-|^lcqc_|^db[-_]|picker|plotly_|",
                 "_rows_(selected|current|all)$|_columns_selected$|_cells?_(clicked|selected|info)$|",
                 "_search(_columns)?$|_state$"), id)
 }
@@ -170,8 +172,11 @@ lcqc_file_staged <- function(entry) {
 # ---- the file ----------------------------------------------------------------
 
 # The whole state of the app: list(header, content). 'settings' is the method
-# (get_current_settings()).
-lcqc_analysis_snapshot <- function(session, input, sync, settings) {
+# (get_current_settings()). With a database (Phase 2): 'registry' (what the
+# file says about its column, design/phase2_database_spec.md 2.6) goes into
+# header$registry and 'results_bundle' (2.5) into content$results_bundle; both
+# are left out when NULL (the file is then as before).
+lcqc_analysis_snapshot <- function(session, input, sync, settings, registry = NULL, results_bundle = NULL) {
   reg <- session$userData$lcqc_state
   state <- list()
   if (is.environment(reg)) for (key in sort(ls(reg))) state[[key]] <- reg[[key]]$get()
@@ -191,10 +196,13 @@ lcqc_analysis_snapshot <- function(session, input, sync, settings) {
     files = Filter(Negate(is.null), lapply(files, function(f) if (!is.null(f)) list(name = f$name, md5 = f$md5))),
     steps_done = names(Filter(isTRUE, lapply(sync_vals, function(s) s$completed)))
   )
-  list(header = header,
-       content = list(settings = settings, inputs = lcqc_input_snapshot(input),
-                      state = state, sync = sync_vals,
-                      main_tab = shiny::isolate(input$main_tabs)))
+  if (!is.null(registry)) header$registry <- registry
+  content <- list(settings = settings, inputs = lcqc_input_snapshot(input),
+                  state = state, sync = sync_vals,
+                  # (the Database tab is not part of an analysis)
+                  main_tab = if (!identical(shiny::isolate(input$main_tabs), "db")) shiny::isolate(input$main_tabs))
+  if (!is.null(results_bundle)) content$results_bundle <- results_bundle
+  list(header = header, content = content)
 }
 
 # The file format itself (serialization, checksum, format checks) is in the
@@ -263,9 +271,14 @@ lcqc_is_analysis_file <- function(file) {
 
 # The server part: saving is done by the settings dialog (lcqc_analysis_snapshot()
 # and lcqc_analysis_write()); this opens analyses. Returns a function
-# open(path, name) that opens the analysis in the file 'path' (the dialog's
-# upload): restored here when the app holds no data yet, otherwise after the
-# page is reloaded.
+# open(path, name, origin = NULL) that opens the analysis in the file 'path'
+# (the dialog's upload): restored here when the app holds no data yet,
+# otherwise after the page is reloaded. 'origin' (an analysis opened from the
+# database, design/phase2_database_spec.md 4.6): list(analysis_id, uid,
+# a_number, sha256, settings_sha256, results_digest, serial, saved_at,
+# history_filters, ...); it travels with the pending token through the reload,
+# links the restored analysis to its column (utils/db_link.R) and gives the
+# history page its filters back.
 lcqc_analysis_server <- function(input, session, sync, i18n) {
   tr <- function(x) as.character(i18n$t(x))
   job <- new.env(parent = emptyenv())   # the restore under way: analysis, stage
@@ -284,9 +297,24 @@ lcqc_analysis_server <- function(input, session, sync, i18n) {
     shinyalert::shinyalert(if (ok) tr("Success!") else tr("Warning"), msg, type = if (ok) "success" else "warning")
   }
 
-  start <- function(a, name) {
+  # The analysis opened from the database: handed to the link before the files are
+  # given to the Data Import tab (the new file then links the column the database
+  # names), and the history page's filters are restored.
+  set_origin <- function(origin) {
+    job$origin <- origin
+    ud <- session$userData
+    if (is.null(origin)) return(invisible(NULL))
+    if (is.environment(ud) && shiny::is.reactivevalues(ud$lcqc_db_link)) ud$lcqc_db_link$origin_pending <- origin
+    if (is.environment(ud) && is.function(ud$lcqc_db_history_restore) && !is.null(origin$history_filters)) {
+      ud$lcqc_db_history_restore(origin$history_filters)
+    }
+    invisible(NULL)
+  }
+
+  start <- function(a, name, origin = NULL) {
     job$analysis <- a
     job$name <- name
+    set_origin(origin)
     shiny::showModal(shiny::modalDialog(
       title = tr("Opening the analysis"),
       shiny::tags$p(shiny::icon("spinner", class = "fa-spin"), " ",
@@ -299,23 +327,27 @@ lcqc_analysis_server <- function(input, session, sync, i18n) {
     ping(1L)
   }
 
-  open <- function(path, name) {
+  open <- function(path, name, origin = NULL) {
     a <- tryCatch(lcqc_analysis_read(path), error = function(e) e)
     if (inherits(a, "error")) {
       shinyalert::shinyalert(tr("Error"), paste(tr("Failed to open the analysis:"), tr(conditionMessage(a))), type = "error")
       return(invisible(FALSE))
     }
+    # (a file saved to the database and opened from elsewhere: warns when the
+    # database now links its analysis to another column, utils/db_link.R)
+    reg_check <- session$userData$lcqc_db_registry_check
+    if (is.null(origin) && is.function(reg_check)) tryCatch(reg_check(a$header$registry), error = function(e) NULL)
     if (isTRUE(shiny::isolate(sync$infile$completed)) || !is.null(shiny::isolate(sync$infile$chromatogram))) {
       # Data are loaded: reload the page and restore in the new, empty session
       token <- paste(sample(c(letters, 0:9), 24, replace = TRUE), collapse = "")
       keep <- tempfile(pattern = "lcqc_pending_", fileext = ".lcqc")
       file.copy(path, keep, overwrite = TRUE)
-      assign(token, list(path = keep, name = name), envir = .lcqc_pending_analyses)
+      assign(token, list(path = keep, name = name, origin = origin), envir = .lcqc_pending_analyses)
       shiny::removeModal()
       session$sendCustomMessage("lcqc_open_restore", list(token = token))
     } else {
       shiny::removeModal()
-      start(a, name)
+      start(a, name, origin)
     }
     invisible(TRUE)
   }
@@ -334,7 +366,7 @@ lcqc_analysis_server <- function(input, session, sync, i18n) {
       shinyalert::shinyalert(tr("Error"), paste(tr("Failed to open the analysis:"), tr(conditionMessage(a))), type = "error")
       return()
     }
-    start(a, p$name)
+    start(a, p$name, p$origin)
   })
 
   # The page has settled after a stage: run the next one
@@ -382,12 +414,17 @@ lcqc_analysis_server <- function(input, session, sync, i18n) {
       sync$settings$name <- tools::file_path_sans_ext(basename(job$name %||% ""))
       h <- a$header
       when <- paste0(tr("Saved"), " ", h$saved_at %||% "?", " (LCQC ", h$lcqc_version %||% "?", ")")
+      # an analysis opened from the database says so (4.6)
+      o <- job$origin
+      job$origin <- NULL
+      from_db <- if (!is.null(o)) paste0(" ", sprintf(tr("Opened from the database: %s (%s, %s). Saving it again creates a new analysis linked as a re-processing."),
+                                                      o$a_number %||% "", o$serial %||% "-", substr(o$saved_at %||% "", 1, 10))) else ""
       if (isTRUE(job$data_ok)) {
-        finish(TRUE, paste0(tr("The analysis was opened as it was saved."), " ", when, "."))
+        finish(TRUE, paste0(tr("The analysis was opened as it was saved."), " ", when, ".", from_db))
       } else if (isTRUE(job$outdated)) {
-        finish(FALSE, paste0(tr("This analysis was saved with an LCQC version before 1.2.0, where the plate numbers had other names, so the results of the steps were not restored. The chromatogram and all settings were: run the steps again."), " ", when, "."))
+        finish(FALSE, paste0(tr("This analysis was saved with an LCQC version before 1.2.0, where the plate numbers had other names, so the results of the steps were not restored. The chromatogram and all settings were: run the steps again."), " ", when, ".", from_db))
       } else {
-        finish(FALSE, paste0(tr("The chromatogram was read differently from when the analysis was saved (another LCQC version?), so the results of the steps were not restored. The chromatogram and all settings were: run the steps again."), " ", when, "."))
+        finish(FALSE, paste0(tr("The chromatogram was read differently from when the analysis was saved (another LCQC version?), so the results of the steps were not restored. The chromatogram and all settings were: run the steps again."), " ", when, ".", from_db))
       }
     }
   })

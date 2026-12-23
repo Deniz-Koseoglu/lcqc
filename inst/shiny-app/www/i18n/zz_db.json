@@ -1,0 +1,1539 @@
+{
+  "translation": [
+    {
+      "en": "Database",
+      "ru": "База данных",
+      "tr": "Veritabanı"
+    },
+    {
+      "en": "Columns",
+      "ru": "Колонки",
+      "tr": "Kolonlar"
+    },
+    {
+      "en": "Analyses",
+      "ru": "Анализы",
+      "tr": "Analizler"
+    },
+    {
+      "en": "Lots",
+      "ru": "Партии",
+      "tr": "Lotlar"
+    },
+    {
+      "en": "Products & methods",
+      "ru": "Продукты и методики",
+      "tr": "Ürünler ve yöntemler"
+    },
+    {
+      "en": "Registers",
+      "ru": "Справочники",
+      "tr": "Tanımlar"
+    },
+    {
+      "en": "Trace",
+      "ru": "Прослеживаемость",
+      "tr": "İzlenebilirlik"
+    },
+    {
+      "en": "Settings",
+      "ru": "Настройки",
+      "tr": "Ayarlar"
+    },
+    {
+      "en": "Save to database",
+      "ru": "Сохранить в базу данных",
+      "tr": "Veritabanına kaydet"
+    },
+    {
+      "en": "Serial, lot, order or return reference, part number...",
+      "ru": "Серийный номер, партия, номер заказа или возврата, артикул...",
+      "tr": "Seri no, lot, sipariş veya iade referansı, parça no..."
+    },
+    {
+      "en": "Find",
+      "ru": "Найти",
+      "tr": "Bul"
+    },
+    {
+      "en": "Nothing found for",
+      "ru": "Ничего не найдено по запросу",
+      "tr": "Sonuç bulunamadı:"
+    },
+    {
+      "en": "Found:",
+      "ru": "Найдено:",
+      "tr": "Bulunanlar:"
+    },
+    {
+      "en": "This page is not available in this version yet.",
+      "ru": "Эта страница пока недоступна в этой версии.",
+      "tr": "Bu sayfa bu sürümde henüz kullanılamıyor."
+    },
+    {
+      "en": "Database file (lcqc.sqlite) or its folder",
+      "ru": "Файл базы данных (lcqc.sqlite) или его папка",
+      "tr": "Veritabanı dosyası (lcqc.sqlite) veya klasörü"
+    },
+    {
+      "en": "Browse...",
+      "ru": "Обзор...",
+      "tr": "Gözat..."
+    },
+    {
+      "en": "Choose the database file",
+      "ru": "Выберите файл базы данных",
+      "tr": "Veritabanı dosyasını seçin"
+    },
+    {
+      "en": "Open this database",
+      "ru": "Открыть эту базу данных",
+      "tr": "Bu veritabanını aç"
+    },
+    {
+      "en": "Create a new database here",
+      "ru": "Создать здесь новую базу данных",
+      "tr": "Burada yeni bir veritabanı oluştur"
+    },
+    {
+      "en": "On a network share, use the server path rather than a mapped drive letter, for example:",
+      "ru": "В сетевой папке указывайте путь к серверу, а не букву подключённого диска, например:",
+      "tr": "Ağ paylaşımında eşlenmiş sürücü harfi yerine sunucu yolunu kullanın, örneğin:"
+    },
+    {
+      "en": "Connecting to the database...",
+      "ru": "Подключение к базе данных...",
+      "tr": "Veritabanına bağlanılıyor..."
+    },
+    {
+      "en": "Everything else in LCQC works without them.",
+      "ru": "Всё остальное в LCQC работает и без них.",
+      "tr": "LCQC'nin geri kalanı bunlar olmadan da çalışır."
+    },
+    {
+      "en": "Work without a database",
+      "ru": "Работать без базы данных",
+      "tr": "Veritabanı olmadan çalış"
+    },
+    {
+      "en": "LCQC is working without a database.",
+      "ru": "LCQC работает без базы данных.",
+      "tr": "LCQC veritabanı olmadan çalışıyor."
+    },
+    {
+      "en": "Set up a database",
+      "ru": "Настроить базу данных",
+      "tr": "Veritabanı kur"
+    },
+    {
+      "en": "Set up the database",
+      "ru": "Настройка базы данных",
+      "tr": "Veritabanı kurulumu"
+    },
+    {
+      "en": "LCQC can keep a database of your products, lots, columns and saved analyses, with their full history. Without one, LCQC works as before.",
+      "ru": "LCQC может вести базу данных ваших продуктов, партий, колонок и сохранённых анализов с полной историей изменений. Без неё LCQC работает как прежде.",
+      "tr": "LCQC; ürünlerinizin, lotlarınızın, kolonlarınızın ve kaydedilmiş analizlerinizin tüm geçmişiyle birlikte bir veritabanını tutabilir. Veritabanı olmadan LCQC eskisi gibi çalışır."
+    },
+    {
+      "en": "Create in Documents",
+      "ru": "Создать в папке «Документы»",
+      "tr": "Belgeler klasöründe oluştur"
+    },
+    {
+      "en": "No default folder is known on this computer: choose a path below.",
+      "ru": "Папка по умолчанию на этом компьютере неизвестна: укажите путь ниже.",
+      "tr": "Bu bilgisayarda varsayılan klasör bilinmiyor: aşağıdan bir yol seçin."
+    },
+    {
+      "en": "Your Documents folder is synced to the cloud, which can damage a database: it goes to your user folder instead.",
+      "ru": "Папка «Документы» синхронизируется с облаком, а это может повредить базу данных: поэтому она будет создана в папке пользователя.",
+      "tr": "Belgeler klasörünüz buluta eşitleniyor ve bu bir veritabanına zarar verebilir: bu yüzden veritabanı kullanıcı klasörünüzde oluşturulur."
+    },
+    {
+      "en": "Create the database",
+      "ru": "Создать базу данных",
+      "tr": "Veritabanını oluştur"
+    },
+    {
+      "en": "Open an existing database",
+      "ru": "Открыть существующую базу данных",
+      "tr": "Mevcut bir veritabanını aç"
+    },
+    {
+      "en": "Retry",
+      "ru": "Повторить",
+      "tr": "Yeniden dene"
+    },
+    {
+      "en": "Open the new database",
+      "ru": "Открыть новую базу данных",
+      "tr": "Yeni veritabanını aç"
+    },
+    {
+      "en": "Create a new empty database here",
+      "ru": "Создать здесь новую пустую базу данных",
+      "tr": "Burada yeni, boş bir veritabanı oluştur"
+    },
+    {
+      "en": "Locate the database",
+      "ru": "Указать расположение базы данных",
+      "tr": "Veritabanının yerini gösterin"
+    },
+    {
+      "en": "The database folder path is longer than 150 characters: archive file paths may exceed the Windows limit. Move the database to a shorter path.",
+      "ru": "Путь к папке базы данных длиннее 150 символов: пути файлов архива могут превысить ограничение Windows. Перенесите базу данных в папку с более коротким путём.",
+      "tr": "Veritabanı klasörünün yolu 150 karakterden uzun: arşiv dosyalarının yolları Windows sınırını aşabilir. Veritabanını daha kısa bir yola taşıyın."
+    },
+    {
+      "en": "%d analyses wait to be saved to the database.",
+      "ru": "Анализов, ожидающих сохранения в базу данных: %d.",
+      "tr": "Veritabanına kaydedilmeyi bekleyen %d analiz var."
+    },
+    {
+      "en": "No second backup is set up. We strongly recommend a backup target on another disk or server, or that IT backs up the database folder.",
+      "ru": "Вторая резервная копия не настроена. Настоятельно рекомендуем указать место для резервных копий на другом диске или сервере либо поручить ИТ-отделу резервное копирование папки базы данных.",
+      "tr": "İkinci bir yedek ayarlanmamış. Başka bir disk veya sunucuda bir yedekleme hedefi belirlemenizi ya da veritabanı klasörünün BT tarafından yedeklenmesini önemle tavsiye ederiz."
+    },
+    {
+      "en": "This computer has no LCQC data folder: preferences are kept only until LCQC is closed, and there is no outbox.",
+      "ru": "На этом компьютере нет папки данных LCQC: настройки сохраняются только до закрытия LCQC, а отложенное сохранение анализов недоступно.",
+      "tr": "Bu bilgisayarda LCQC veri klasörü yok: tercihler yalnızca LCQC kapatılana kadar saklanır ve analizler sonra kaydedilmek üzere bekletilemez."
+    },
+    {
+      "en": "Choose another database",
+      "ru": "Выбрать другую базу данных",
+      "tr": "Başka bir veritabanı seçin"
+    },
+    {
+      "en": "Continue anyway",
+      "ru": "Всё равно продолжить",
+      "tr": "Yine de devam et"
+    },
+    {
+      "en": "Database settings",
+      "ru": "Настройки базы данных",
+      "tr": "Veritabanı ayarları"
+    },
+    {
+      "en": "Use it",
+      "ru": "Использовать её",
+      "tr": "Bunu kullan"
+    },
+    {
+      "en": "Choose another",
+      "ru": "Выбрать другую",
+      "tr": "Başkasını seç"
+    },
+    {
+      "en": "This database is used from this PC only",
+      "ru": "Эта база данных используется только с этого компьютера",
+      "tr": "Bu veritabanı yalnızca bu bilgisayardan kullanılıyor"
+    },
+    {
+      "en": "Save now",
+      "ru": "Сохранить сейчас",
+      "tr": "Şimdi kaydet"
+    },
+    {
+      "en": "Remind me next week",
+      "ru": "Напомнить через неделю",
+      "tr": "Gelecek hafta hatırlat"
+    },
+    {
+      "en": "Path:",
+      "ru": "Путь:",
+      "tr": "Yol:"
+    },
+    {
+      "en": "New place:",
+      "ru": "Новое расположение:",
+      "tr": "Yeni konum:"
+    },
+    {
+      "en": "No database",
+      "ru": "Нет базы данных",
+      "tr": "Veritabanı yok"
+    },
+    {
+      "en": "LCQC works without a database.",
+      "ru": "LCQC работает без базы данных.",
+      "tr": "LCQC veritabanı olmadan çalışır."
+    },
+    {
+      "en": "The database folder is being checked.",
+      "ru": "Проверяется папка базы данных.",
+      "tr": "Veritabanı klasörü denetleniyor."
+    },
+    {
+      "en": "Database connected",
+      "ru": "База данных подключена",
+      "tr": "Veritabanı bağlı"
+    },
+    {
+      "en": "Read and write.",
+      "ru": "Чтение и запись.",
+      "tr": "Okuma ve yazma."
+    },
+    {
+      "en": "Database in a cloud-sync folder",
+      "ru": "База данных в облачной папке",
+      "tr": "Veritabanı bulut eşitleme klasöründe"
+    },
+    {
+      "en": "The database is in a cloud-sync folder (OneDrive, Dropbox, Google Drive, iCloud or Box). Sync software can damage it: move it to a local or network folder (Settings > Copy and use the copy).",
+      "ru": "База данных находится в папке с облачной синхронизацией (OneDrive, Dropbox, Google Drive, iCloud или Box). Программа синхронизации может её повредить: перенесите её в локальную или сетевую папку (Настройки > Скопировать и использовать копию).",
+      "tr": "Veritabanı bir bulut eşitleme klasöründe (OneDrive, Dropbox, Google Drive, iCloud veya Box). Eşitleme yazılımı ona zarar verebilir: veritabanını yerel bir klasöre veya ağ klasörüne taşıyın (Ayarlar > Kopyala ve kopyayı kullan)."
+    },
+    {
+      "en": "Database read-only",
+      "ru": "База данных только для чтения",
+      "tr": "Veritabanı salt okunur"
+    },
+    {
+      "en": "This computer cannot write to the database file or its folder: you can search and open, but not save or change.",
+      "ru": "Этот компьютер не может записывать в файл базы данных или его папку: можно искать и открывать, но не сохранять и не изменять.",
+      "tr": "Bu bilgisayar veritabanı dosyasına veya klasörüne yazamıyor: arama yapabilir ve açabilirsiniz, ancak kaydedemez veya değiştiremezsiniz."
+    },
+    {
+      "en": "Database upgrade needed",
+      "ru": "Требуется обновление базы данных",
+      "tr": "Veritabanı yükseltmesi gerekli"
+    },
+    {
+      "en": "The database was made by an older LCQC and must be upgraded before it can be edited (Settings > Upgrade). Until then it is read-only.",
+      "ru": "База данных создана более старой версией LCQC; перед изменением её нужно обновить (Настройки > Обновить). До этого она доступна только для чтения.",
+      "tr": "Veritabanı eski bir LCQC sürümüyle oluşturulmuş; düzenlenmeden önce yükseltilmelidir (Ayarlar > Yükselt). O zamana kadar salt okunurdur."
+    },
+    {
+      "en": "Database made by a newer LCQC",
+      "ru": "База данных более новой версии LCQC",
+      "tr": "Daha yeni bir LCQC sürümünün veritabanı"
+    },
+    {
+      "en": "The database was made or upgraded by a newer LCQC: it is read-only here. Update LCQC to edit it.",
+      "ru": "База данных создана или обновлена более новой версией LCQC: здесь она доступна только для чтения. Чтобы изменять её, обновите LCQC.",
+      "tr": "Veritabanı daha yeni bir LCQC sürümüyle oluşturulmuş veya yükseltilmiş: burada salt okunurdur. Düzenlemek için LCQC'yi güncelleyin."
+    },
+    {
+      "en": "Database needs a newer LCQC",
+      "ru": "Нужна более новая версия LCQC",
+      "tr": "Daha yeni bir LCQC sürümü gerekli"
+    },
+    {
+      "en": "Database damaged",
+      "ru": "База данных повреждена",
+      "tr": "Veritabanı hasarlı"
+    },
+    {
+      "en": "The database file is damaged. It is read-only when it can be read; restore it from a backup (Settings > Restore).",
+      "ru": "Файл базы данных повреждён. Если его удаётся прочитать, он открыт только для чтения; восстановите его из резервной копии (Настройки > Восстановить).",
+      "tr": "Veritabanı dosyası hasarlı. Okunabiliyorsa salt okunur açılır; yedekten geri yükleyin (Ayarlar > Geri yükle)."
+    },
+    {
+      "en": "Database moved",
+      "ru": "База данных перемещена",
+      "tr": "Veritabanı taşındı"
+    },
+    {
+      "en": "This database was moved to another place. It is read-only here.",
+      "ru": "Эта база данных перемещена в другое место. Здесь она доступна только для чтения.",
+      "tr": "Bu veritabanı başka bir yere taşındı. Burada salt okunurdur."
+    },
+    {
+      "en": "Another database at this path",
+      "ru": "По этому пути другая база данных",
+      "tr": "Bu yolda başka bir veritabanı var"
+    },
+    {
+      "en": "The file at this path is not the database this computer used before (an old copy, or another drive mapped to the same letter?).",
+      "ru": "Файл по этому пути — не та база данных, с которой этот компьютер работал раньше (старая копия или другой диск, подключённый под той же буквой?).",
+      "tr": "Bu yoldaki dosya, bu bilgisayarın daha önce kullandığı veritabanı değil (eski bir kopya mı, yoksa aynı harfle eşlenmiş başka bir sürücü mü?)."
+    },
+    {
+      "en": "This database was restored from a backup. Work saved after that backup is not in it.",
+      "ru": "Эта база данных восстановлена из резервной копии. Работы, сохранённой после создания этой копии, в ней нет.",
+      "tr": "Bu veritabanı bir yedekten geri yüklendi. O yedekten sonra kaydedilen çalışmalar içinde yok."
+    },
+    {
+      "en": "Database older than before",
+      "ru": "База данных старее, чем раньше",
+      "tr": "Veritabanı öncekinden daha eski"
+    },
+    {
+      "en": "changes seen before:",
+      "ru": "ранее видимых изменений:",
+      "tr": "daha önce görülen değişiklik:"
+    },
+    {
+      "en": "now:",
+      "ru": "сейчас:",
+      "tr": "şimdi:"
+    },
+    {
+      "en": "Database read-only (file locking)",
+      "ru": "База данных только для чтения (блокировка файлов)",
+      "tr": "Veritabanı salt okunur (dosya kilitleme)"
+    },
+    {
+      "en": "File locking does not work in this folder: the database can be used safely from one PC only. It is read-only unless it is used from this PC only.",
+      "ru": "В этой папке не работает блокировка файлов: безопасно работать с базой данных можно только с одного компьютера. Она доступна только для чтения, если не указано, что она используется только с этого компьютера.",
+      "tr": "Bu klasörde dosya kilitleme çalışmıyor: veritabanı yalnızca tek bir bilgisayardan güvenle kullanılabilir. Yalnızca bu bilgisayardan kullanıldığı belirtilmedikçe salt okunurdur."
+    },
+    {
+      "en": "Database offline",
+      "ru": "База данных недоступна",
+      "tr": "Veritabanına erişilemiyor"
+    },
+    {
+      "en": "The database folder cannot be reached (network or drive offline?).",
+      "ru": "Папка базы данных недоступна (нет сети или диск отключён?).",
+      "tr": "Veritabanı klasörüne ulaşılamıyor (ağ veya sürücü bağlı değil mi?)."
+    },
+    {
+      "en": "No database at this path",
+      "ru": "По этому пути нет базы данных",
+      "tr": "Bu yolda veritabanı yok"
+    },
+    {
+      "en": "There is no database file at this path. A database is never created without asking.",
+      "ru": "По этому пути нет файла базы данных. База данных никогда не создаётся без вашего согласия.",
+      "tr": "Bu yolda veritabanı dosyası yok. Bir veritabanı size sorulmadan asla oluşturulmaz."
+    },
+    {
+      "en": "Not an LCQC database",
+      "ru": "Это не база данных LCQC",
+      "tr": "LCQC veritabanı değil"
+    },
+    {
+      "en": "The file at this path is not an LCQC database.",
+      "ru": "Файл по этому пути не является базой данных LCQC.",
+      "tr": "Bu yoldaki dosya bir LCQC veritabanı değil."
+    },
+    {
+      "en": "Interrupted write",
+      "ru": "Прерванная запись",
+      "tr": "Yarıda kalan yazma"
+    },
+    {
+      "en": "Database busy",
+      "ru": "База данных занята",
+      "tr": "Veritabanı meşgul"
+    },
+    {
+      "en": "The database is busy (another computer is saving). Try again.",
+      "ru": "База данных занята (другой компьютер сохраняет данные). Повторите попытку.",
+      "tr": "Veritabanı meşgul (başka bir bilgisayar kaydediyor). Yeniden deneyin."
+    },
+    {
+      "en": "Database packages missing",
+      "ru": "Нет пакетов для базы данных",
+      "tr": "Veritabanı paketleri eksik"
+    },
+    {
+      "en": "Another program switched the database to WAL mode: it is read-only until LCQC can switch it back.",
+      "ru": "Другая программа перевела базу данных в режим WAL: она доступна только для чтения, пока LCQC не сможет вернуть прежний режим.",
+      "tr": "Başka bir program veritabanını WAL kipine geçirdi: LCQC onu geri alana kadar salt okunurdur."
+    },
+    {
+      "en": "The database was opened read-only.",
+      "ru": "База данных открыта только для чтения.",
+      "tr": "Veritabanı salt okunur açıldı."
+    },
+    {
+      "en": "Editing is off.",
+      "ru": "Редактирование недоступно.",
+      "tr": "Düzenleme kapalı."
+    },
+    {
+      "en": "No columns.",
+      "ru": "Нет колонок.",
+      "tr": "Kolon yok."
+    },
+    {
+      "en": "Attention",
+      "ru": "Внимание",
+      "tr": "Dikkat"
+    },
+    {
+      "en": "Retested",
+      "ru": "Повторно испытана",
+      "tr": "Yeniden test edildi"
+    },
+    {
+      "en": "%d columns:",
+      "ru": "%d колонок:",
+      "tr": "%d kolon:"
+    },
+    {
+      "en": "All lots",
+      "ru": "Все партии",
+      "tr": "Tüm lotlar"
+    },
+    {
+      "en": "New columns",
+      "ru": "Новые колонки",
+      "tr": "Yeni kolonlar"
+    },
+    {
+      "en": "Ship",
+      "ru": "Отгрузить",
+      "tr": "Sevk et"
+    },
+    {
+      "en": "Return",
+      "ru": "Возврат",
+      "tr": "İade"
+    },
+    {
+      "en": "Import...",
+      "ru": "Импорт...",
+      "tr": "İçe aktar..."
+    },
+    {
+      "en": "Showing:",
+      "ru": "Показано:",
+      "tr": "Gösterilen:"
+    },
+    {
+      "en": "Show the filters again",
+      "ru": "Снова показать фильтры",
+      "tr": "Filtreleri yeniden göster"
+    },
+    {
+      "en": "Choose one lot to see its columns as tiles.",
+      "ru": "Выберите одну партию, чтобы увидеть её колонки плитками.",
+      "tr": "Kolonlarını kutucuk olarak görmek için bir lot seçin."
+    },
+    {
+      "en": "Download .lcqc",
+      "ru": "Скачать .lcqc",
+      "tr": ".lcqc indir"
+    },
+    {
+      "en": "Invalidate",
+      "ru": "Признать недействительным",
+      "tr": "Geçersiz say"
+    },
+    {
+      "en": "No analyses yet.",
+      "ru": "Анализов пока нет.",
+      "tr": "Henüz analiz yok."
+    },
+    {
+      "en": "Never shipped.",
+      "ru": "Не отгружалась.",
+      "tr": "Hiç sevk edilmedi."
+    },
+    {
+      "en": "No documents.",
+      "ru": "Документов нет.",
+      "tr": "Belge yok."
+    },
+    {
+      "en": "retest",
+      "ru": "повторное испытание",
+      "tr": "yeniden test"
+    },
+    {
+      "en": "Resolve",
+      "ru": "Закрыть отметку",
+      "tr": "Kapat"
+    },
+    {
+      "en": "No lot",
+      "ru": "Без партии",
+      "tr": "Lot yok"
+    },
+    {
+      "en": "Change status",
+      "ru": "Изменить статус",
+      "tr": "Durumu değiştir"
+    },
+    {
+      "en": "Edit",
+      "ru": "Изменить",
+      "tr": "Düzenle"
+    },
+    {
+      "en": "Undo shipping",
+      "ru": "Отменить отгрузку",
+      "tr": "Sevkiyatı geri al"
+    },
+    {
+      "en": "Repack",
+      "ru": "Перенабить",
+      "tr": "Yeniden doldur"
+    },
+    {
+      "en": "Test this column",
+      "ru": "Испытать эту колонку",
+      "tr": "Bu kolonu test et"
+    },
+    {
+      "en": "Trace report",
+      "ru": "Отчёт о прослеживаемости",
+      "tr": "İzlenebilirlik raporu"
+    },
+    {
+      "en": "Overlay with lot",
+      "ru": "Наложить с партией",
+      "tr": "Lot ile üst üste çiz"
+    },
+    {
+      "en": "Overlay with product reference",
+      "ru": "Наложить с эталоном продукта",
+      "tr": "Ürün referansı ile üst üste çiz"
+    },
+    {
+      "en": "Shipments",
+      "ru": "Отгрузки",
+      "tr": "Sevkiyatlar"
+    },
+    {
+      "en": "Documents",
+      "ru": "Документы",
+      "tr": "Belgeler"
+    },
+    {
+      "en": "Timeline",
+      "ru": "Хронология",
+      "tr": "Zaman çizelgesi"
+    },
+    {
+      "en": "Change status of",
+      "ru": "Изменить статус:",
+      "tr": "Durumu değiştir:"
+    },
+    {
+      "en": "New status",
+      "ru": "Новый статус",
+      "tr": "Yeni durum"
+    },
+    {
+      "en": "Lot of the repacking",
+      "ru": "Партия для перенабивки",
+      "tr": "Yeniden dolum lotu"
+    },
+    {
+      "en": "Same lot",
+      "ru": "Та же партия",
+      "tr": "Aynı lot"
+    },
+    {
+      "en": "Edit column",
+      "ru": "Изменить колонку",
+      "tr": "Kolonu düzenle"
+    },
+    {
+      "en": "Product (SKU)",
+      "ru": "Продукт (артикул)",
+      "tr": "Ürün (SKU)"
+    },
+    {
+      "en": "Type or scan the part number",
+      "ru": "Введите или отсканируйте артикул",
+      "tr": "Parça numarasını yazın veya okutun"
+    },
+    {
+      "en": "Type a lot number (a new one is created)",
+      "ru": "Введите номер партии (новая будет создана)",
+      "tr": "Bir lot numarası yazın (yenisi oluşturulur)"
+    },
+    {
+      "en": "Serial numbers",
+      "ru": "Серийные номера",
+      "tr": "Seri numaraları"
+    },
+    {
+      "en": "First serial + count",
+      "ru": "Первый номер + количество",
+      "tr": "İlk seri no + adet"
+    },
+    {
+      "en": "List (paste or scan)",
+      "ru": "Список (вставить или отсканировать)",
+      "tr": "Liste (yapıştırın veya okutun)"
+    },
+    {
+      "en": "First serial number",
+      "ru": "Первый серийный номер",
+      "tr": "İlk seri numarası"
+    },
+    {
+      "en": "Number of columns",
+      "ru": "Количество колонок",
+      "tr": "Kolon sayısı"
+    },
+    {
+      "en": "One serial number per line",
+      "ru": "Один серийный номер в строке",
+      "tr": "Her satıra bir seri numarası"
+    },
+    {
+      "en": "Next free serial:",
+      "ru": "Следующий свободный номер:",
+      "tr": "Sıradaki boş seri no:"
+    },
+    {
+      "en": "%d serial numbers:",
+      "ru": "%d серийных номеров:",
+      "tr": "%d seri numarası:"
+    },
+    {
+      "en": "new",
+      "ru": "новых",
+      "tr": "yeni"
+    },
+    {
+      "en": "not matching the pattern",
+      "ru": "не соответствуют шаблону",
+      "tr": "şablona uymuyor"
+    },
+    {
+      "en": "refused",
+      "ru": "отклонено",
+      "tr": "reddedildi"
+    },
+    {
+      "en": "Register the serial numbers that do not match the pattern (recorded as exceptions)",
+      "ru": "Зарегистрировать номера, не соответствующие шаблону (записываются как исключения)",
+      "tr": "Şablona uymayan seri numaralarını kaydet (istisna olarak kaydedilir)"
+    },
+    {
+      "en": "Create %d columns",
+      "ru": "Создать колонок: %d",
+      "tr": "%d kolon oluştur"
+    },
+    {
+      "en": "Ship columns",
+      "ru": "Отгрузка колонок",
+      "tr": "Kolon sevkiyatı"
+    },
+    {
+      "en": "Scan or type a serial number, then Enter",
+      "ru": "Отсканируйте или введите серийный номер и нажмите Enter",
+      "tr": "Bir seri numarası okutun veya yazın, sonra Enter"
+    },
+    {
+      "en": "Add",
+      "ru": "Добавить",
+      "tr": "Ekle"
+    },
+    {
+      "en": "Add all passed columns of lot",
+      "ru": "Добавить все годные колонки партии",
+      "tr": "Lotun tüm uygun kolonlarını ekle"
+    },
+    {
+      "en": "Add the lot's passed columns",
+      "ru": "Добавить годные колонки партии",
+      "tr": "Lotun uygun kolonlarını ekle"
+    },
+    {
+      "en": "No serial numbers yet.",
+      "ru": "Серийных номеров пока нет.",
+      "tr": "Henüz seri numarası yok."
+    },
+    {
+      "en": "Remove",
+      "ru": "Убрать",
+      "tr": "Kaldır"
+    },
+    {
+      "en": "returned before: a reason is needed",
+      "ru": "ранее возвращена: нужна причина",
+      "tr": "daha önce iade edildi: neden gerekli"
+    },
+    {
+      "en": "Ship %d columns",
+      "ru": "Отгрузить колонок: %d",
+      "tr": "%d kolonu sevk et"
+    },
+    {
+      "en": "Return of a column",
+      "ru": "Возврат колонки",
+      "tr": "Kolon iadesi"
+    },
+    {
+      "en": "RMA or complaint reference",
+      "ru": "Номер RMA или рекламации",
+      "tr": "RMA veya şikâyet referansı"
+    },
+    {
+      "en": "Record the return",
+      "ru": "Записать возврат",
+      "tr": "İadeyi kaydet"
+    },
+    {
+      "en": "New lot",
+      "ru": "Новая партия",
+      "tr": "Yeni lot"
+    },
+    {
+      "en": "No properties recorded.",
+      "ru": "Свойства не записаны.",
+      "tr": "Kayıtlı özellik yok."
+    },
+    {
+      "en": "Attach CoA",
+      "ru": "Прикрепить сертификат",
+      "tr": "Sertifika ekle"
+    },
+    {
+      "en": "Forward trace",
+      "ru": "Прямая прослеживаемость",
+      "tr": "İleriye doğru izleme"
+    },
+    {
+      "en": "History",
+      "ru": "История",
+      "tr": "Geçmiş"
+    },
+    {
+      "en": "Properties",
+      "ru": "Свойства",
+      "tr": "Özellikler"
+    },
+    {
+      "en": "Results",
+      "ru": "Результаты",
+      "tr": "Sonuçlar"
+    },
+    {
+      "en": "Results as CSV",
+      "ru": "Результаты в CSV",
+      "tr": "Sonuçlar (CSV)"
+    },
+    {
+      "en": "History of lot",
+      "ru": "История партии",
+      "tr": "Lot geçmişi"
+    },
+    {
+      "en": "Lowest value (peaks with k ≥ 1)",
+      "ru": "Наименьшее значение (пики с k ≥ 1)",
+      "tr": "En düşük değer (k ≥ 1 olan pikler)"
+    },
+    {
+      "en": "Highest value (peaks with k ≥ 1)",
+      "ru": "Наибольшее значение (пики с k ≥ 1)",
+      "tr": "En yüksek değer (k ≥ 1 olan pikler)"
+    },
+    {
+      "en": "Retention time window (± 3 %)",
+      "ru": "Окно времени удерживания (± 3 %)",
+      "tr": "Alıkonma süresi penceresi (± %3)"
+    },
+    {
+      "en": "Retention time (min)",
+      "ru": "Время удерживания (мин)",
+      "tr": "Alıkonma süresi (dk)"
+    },
+    {
+      "en": "No column of this lot has a current test yet.",
+      "ru": "Ни у одной колонки этой партии пока нет действующего испытания.",
+      "tr": "Bu lotun hiçbir kolonunun henüz geçerli bir testi yok."
+    },
+    {
+      "en": "Edit lot",
+      "ru": "Изменить партию",
+      "tr": "Lotu düzenle"
+    },
+    {
+      "en": "No line",
+      "ru": "Без линейки",
+      "tr": "Seri yok"
+    },
+    {
+      "en": "Properties (from the certificate of the media)",
+      "ru": "Свойства (из сертификата сорбента)",
+      "tr": "Özellikler (dolgu malzemesi sertifikasından)"
+    },
+    {
+      "en": "Add a property",
+      "ru": "Добавить свойство",
+      "tr": "Özellik ekle"
+    },
+    {
+      "en": "Name, value, unit, method. A property whose value is emptied is removed.",
+      "ru": "Название, значение, единица, метод. Свойство с пустым значением удаляется.",
+      "tr": "Ad, değer, birim, yöntem. Değeri boşaltılan özellik silinir."
+    },
+    {
+      "en": "Store the lot number although it does not match the pattern (recorded as an exception)",
+      "ru": "Сохранить номер партии, хотя он не соответствует шаблону (записывается как исключение)",
+      "tr": "Şablona uymasa da lot numarasını kaydet (istisna olarak kaydedilir)"
+    },
+    {
+      "en": "Change status of lot",
+      "ru": "Изменить статус партии",
+      "tr": "Lot durumunu değiştir"
+    },
+    {
+      "en": "Attach a certificate to lot",
+      "ru": "Прикрепить сертификат к партии",
+      "tr": "Lota sertifika ekle"
+    },
+    {
+      "en": "File (PDF or image)",
+      "ru": "Файл (PDF или изображение)",
+      "tr": "Dosya (PDF veya görüntü)"
+    },
+    {
+      "en": "Attach",
+      "ru": "Прикрепить",
+      "tr": "Ekle"
+    },
+    {
+      "en": "Reactivate",
+      "ru": "Вернуть в работу",
+      "tr": "Yeniden etkinleştir"
+    },
+    {
+      "en": "Retire",
+      "ru": "Вывести из употребления",
+      "tr": "Kullanımdan kaldır"
+    },
+    {
+      "en": "New product line",
+      "ru": "Новая линейка продукции",
+      "tr": "Yeni ürün serisi"
+    },
+    {
+      "en": "Edit product line",
+      "ru": "Изменить линейку продукции",
+      "tr": "Ürün serisini düzenle"
+    },
+    {
+      "en": "Type a number to test",
+      "ru": "Введите номер для проверки",
+      "tr": "Test için bir numara yazın"
+    },
+    {
+      "en": "Pattern: # digit, @ letter, ? letter or digit, YYYY year, YY two digits, MM month, WW week, * any run of letters, digits, - or _; \\x the character x; anything else as written (letter case ignored). Or re: followed by a regular expression. Example: C18-YYYY######",
+      "ru": "Шаблон: # цифра, @ буква, ? буква или цифра, YYYY год, YY две цифры, MM месяц, WW неделя, * любая последовательность букв, цифр, - или _; \\x сам символ x; всё остальное как написано (регистр не учитывается). Или re: и регулярное выражение. Пример: C18-YYYY######",
+      "tr": "Şablon: # rakam, @ harf, ? harf veya rakam, YYYY yıl, YY iki rakam, MM ay, WW hafta, * harf, rakam, - veya _ dizisi; \\x x karakterinin kendisi; geri kalan her şey yazıldığı gibi (büyük/küçük harf fark etmez). Ya da re: ve ardından bir düzenli ifade. Örnek: C18-YYYY######"
+    },
+    {
+      "en": "When a number does not match",
+      "ru": "Если номер не соответствует",
+      "tr": "Bir numara uymadığında"
+    },
+    {
+      "en": "Warn and ask to confirm (recorded as an exception)",
+      "ru": "Предупредить и запросить подтверждение (записывается как исключение)",
+      "tr": "Uyar ve onay iste (istisna olarak kaydedilir)"
+    },
+    {
+      "en": "Refuse it",
+      "ru": "Отклонить",
+      "tr": "Reddet"
+    },
+    {
+      "en": "Regular expression:",
+      "ru": "Регулярное выражение:",
+      "tr": "Düzenli ifade:"
+    },
+    {
+      "en": "matches",
+      "ru": "соответствует",
+      "tr": "uyuyor"
+    },
+    {
+      "en": "does not match",
+      "ru": "не соответствует",
+      "tr": "uymuyor"
+    },
+    {
+      "en": "History of",
+      "ru": "История:",
+      "tr": "Geçmiş:"
+    },
+    {
+      "en": "New product",
+      "ru": "Новый продукт",
+      "tr": "Yeni ürün"
+    },
+    {
+      "en": "No columns yet.",
+      "ru": "Колонок пока нет.",
+      "tr": "Henüz kolon yok."
+    },
+    {
+      "en": "no approved version",
+      "ru": "нет утверждённой версии",
+      "tr": "onaylı sürüm yok"
+    },
+    {
+      "en": "Lots used for this product",
+      "ru": "Партии, использованные для этого продукта",
+      "tr": "Bu ürün için kullanılan lotlar"
+    },
+    {
+      "en": "Edit product",
+      "ru": "Изменить продукт",
+      "tr": "Ürünü düzenle"
+    },
+    {
+      "en": "New test method",
+      "ru": "Новая методика испытаний",
+      "tr": "Yeni test yöntemi"
+    },
+    {
+      "en": "New version from current settings",
+      "ru": "Новая версия из текущих настроек",
+      "tr": "Mevcut ayarlardan yeni sürüm"
+    },
+    {
+      "en": "Choose a test method to see its versions.",
+      "ru": "Выберите методику испытаний, чтобы увидеть её версии.",
+      "tr": "Sürümlerini görmek için bir test yöntemi seçin."
+    },
+    {
+      "en": "Versions of",
+      "ru": "Версии:",
+      "tr": "Sürümleri:"
+    },
+    {
+      "en": "Approve",
+      "ru": "Утвердить",
+      "tr": "Onayla"
+    },
+    {
+      "en": "Load into the app",
+      "ru": "Загрузить в программу",
+      "tr": "Uygulamaya yükle"
+    },
+    {
+      "en": "Edit test method",
+      "ru": "Изменить методику испытаний",
+      "tr": "Test yöntemini düzenle"
+    },
+    {
+      "en": "New version of",
+      "ru": "Новая версия:",
+      "tr": "Yeni sürüm:"
+    },
+    {
+      "en": "Test conditions printed on reports (from tab 9)",
+      "ru": "Условия испытания, печатаемые в отчётах (со вкладки 9)",
+      "tr": "Raporlarda basılan test koşulları (sekme 9'dan)"
+    },
+    {
+      "en": "Save as draft",
+      "ru": "Сохранить как черновик",
+      "tr": "Taslak olarak kaydet"
+    },
+    {
+      "en": "New instrument",
+      "ru": "Новый прибор",
+      "tr": "Yeni cihaz"
+    },
+    {
+      "en": "Edit instrument",
+      "ru": "Изменить прибор",
+      "tr": "Cihazı düzenle"
+    },
+    {
+      "en": "Match text: one name per line, as the files name this instrument",
+      "ru": "Текст для распознавания: по одному имени в строке, как прибор назван в файлах",
+      "tr": "Eşleşme metni: dosyaların bu cihaza verdiği adla, her satıra bir ad"
+    },
+    {
+      "en": "Test with the loaded file",
+      "ru": "Проверить на загруженном файле",
+      "tr": "Yüklü dosya ile dene"
+    },
+    {
+      "en": "Instrument name in the file:",
+      "ru": "Имя прибора в файле:",
+      "tr": "Dosyadaki cihaz adı:"
+    },
+    {
+      "en": "File name:",
+      "ru": "Имя файла:",
+      "tr": "Dosya adı:"
+    },
+    {
+      "en": "No match text yet.",
+      "ru": "Текста для распознавания пока нет.",
+      "tr": "Henüz eşleşme metni yok."
+    },
+    {
+      "en": "not found",
+      "ru": "не найдено",
+      "tr": "bulunamadı"
+    },
+    {
+      "en": "found in the instrument name",
+      "ru": "найдено в имени прибора",
+      "tr": "cihaz adında bulundu"
+    },
+    {
+      "en": "found in the file name",
+      "ru": "найдено в имени файла",
+      "tr": "dosya adında bulundu"
+    },
+    {
+      "en": "expired",
+      "ru": "просрочена",
+      "tr": "süresi dolmuş"
+    },
+    {
+      "en": "New test mix",
+      "ru": "Новая тестовая смесь",
+      "tr": "Yeni test karışımı"
+    },
+    {
+      "en": "Edit test mix",
+      "ru": "Изменить тестовую смесь",
+      "tr": "Test karışımını düzenle"
+    },
+    {
+      "en": "The database",
+      "ru": "База данных",
+      "tr": "Veritabanı"
+    },
+    {
+      "en": "this LCQC:",
+      "ru": "эта версия LCQC:",
+      "tr": "bu LCQC:"
+    },
+    {
+      "en": "from",
+      "ru": "из",
+      "tr": "kaynağı:"
+    },
+    {
+      "en": "files",
+      "ru": "файлов",
+      "tr": "dosya"
+    },
+    {
+      "en": "%s products, %s lots, %s columns, %s analyses, %s events",
+      "ru": "продуктов: %s, партий: %s, колонок: %s, анализов: %s, событий: %s",
+      "tr": "%s ürün, %s lot, %s kolon, %s analiz, %s olay"
+    },
+    {
+      "en": "none yet",
+      "ru": "пока нет",
+      "tr": "henüz yok"
+    },
+    {
+      "en": "database held for",
+      "ru": "база удерживалась",
+      "tr": "veritabanı şu süre tutuldu:"
+    },
+    {
+      "en": "problems",
+      "ru": "проблем",
+      "tr": "sorun"
+    },
+    {
+      "en": "not run",
+      "ru": "не выполнялась",
+      "tr": "çalıştırılmadı"
+    },
+    {
+      "en": "file locking works in this folder (a basic check only)",
+      "ru": "блокировка файлов в этой папке работает (только базовая проверка)",
+      "tr": "bu klasörde dosya kilitleme çalışıyor (yalnızca temel bir denetim)"
+    },
+    {
+      "en": "file locking failed in this folder",
+      "ru": "блокировка файлов в этой папке не работает",
+      "tr": "bu klasörde dosya kilitleme başarısız"
+    },
+    {
+      "en": "Test again",
+      "ru": "Проверить снова",
+      "tr": "Yeniden dene"
+    },
+    {
+      "en": "Change...",
+      "ru": "Изменить...",
+      "tr": "Değiştir..."
+    },
+    {
+      "en": "Create new database here...",
+      "ru": "Создать новую базу здесь...",
+      "tr": "Burada yeni veritabanı oluştur..."
+    },
+    {
+      "en": "Upgrade the database",
+      "ru": "Обновить базу данных",
+      "tr": "Veritabanını yükselt"
+    },
+    {
+      "en": "Copy and use the copy...",
+      "ru": "Скопировать и работать с копией...",
+      "tr": "Kopyala ve kopyayı kullan..."
+    },
+    {
+      "en": "Open another database",
+      "ru": "Открыть другую базу данных",
+      "tr": "Başka bir veritabanı aç"
+    },
+    {
+      "en": "Create a new database",
+      "ru": "Создать новую базу данных",
+      "tr": "Yeni veritabanı oluştur"
+    },
+    {
+      "en": "Name of the database (shown on reports)",
+      "ru": "Название базы данных (показывается в отчётах)",
+      "tr": "Veritabanının adı (raporlarda gösterilir)"
+    },
+    {
+      "en": "Create",
+      "ru": "Создать",
+      "tr": "Oluştur"
+    },
+    {
+      "en": "Copy the database and use the copy",
+      "ru": "Скопировать базу данных и работать с копией",
+      "tr": "Veritabanını kopyala ve kopyayı kullan"
+    },
+    {
+      "en": "New folder",
+      "ru": "Новая папка",
+      "tr": "Yeni klasör"
+    },
+    {
+      "en": "Choose the new folder",
+      "ru": "Выберите новую папку",
+      "tr": "Yeni klasörü seçin"
+    },
+    {
+      "en": "Copy and use the copy",
+      "ru": "Скопировать и работать с копией",
+      "tr": "Kopyala ve kopyayı kullan"
+    },
+    {
+      "en": "Backups",
+      "ru": "Резервные копии",
+      "tr": "Yedekler"
+    },
+    {
+      "en": "Second backup folder (another disk or server)",
+      "ru": "Папка второй резервной копии (другой диск или сервер)",
+      "tr": "İkinci yedek klasörü (başka bir disk veya sunucu)"
+    },
+    {
+      "en": "Choose the backup folder",
+      "ru": "Выберите папку резервной копии",
+      "tr": "Yedek klasörünü seçin"
+    },
+    {
+      "en": "Every (days)",
+      "ru": "Каждые (дней)",
+      "tr": "Her (gün)"
+    },
+    {
+      "en": "IT backs up this folder",
+      "ru": "Эту папку резервирует ИТ-отдел",
+      "tr": "Bu klasörü BT yedekliyor"
+    },
+    {
+      "en": "Save the backup settings",
+      "ru": "Сохранить настройки резервного копирования",
+      "tr": "Yedekleme ayarlarını kaydet"
+    },
+    {
+      "en": "Back up now",
+      "ru": "Создать резервную копию сейчас",
+      "tr": "Şimdi yedekle"
+    },
+    {
+      "en": "Restore...",
+      "ru": "Восстановить...",
+      "tr": "Geri yükle..."
+    },
+    {
+      "en": "Restore the database from a snapshot",
+      "ru": "Восстановить базу данных из снимка",
+      "tr": "Veritabanını bir anlık kopyadan geri yükle"
+    },
+    {
+      "en": "Or the path of another snapshot file",
+      "ru": "Или путь к другому файлу снимка",
+      "tr": "Ya da başka bir anlık kopya dosyasının yolu"
+    },
+    {
+      "en": "Where",
+      "ru": "Куда",
+      "tr": "Nereye"
+    },
+    {
+      "en": "In this folder, using the archive in place (after a bad edit or a damaged file)",
+      "ru": "В эту папку, с текущим архивом (после ошибочного изменения или повреждения файла)",
+      "tr": "Bu klasöre, mevcut arşivi kullanarak (hatalı bir düzenleme veya bozuk dosyadan sonra)"
+    },
+    {
+      "en": "Into a new, empty folder, copying the archive from the backup (after the loss of the disk)",
+      "ru": "В новую пустую папку с копированием архива из резервной копии (после потери диска)",
+      "tr": "Yeni, boş bir klasöre, arşivi yedekten kopyalayarak (disk kaybından sonra)"
+    },
+    {
+      "en": "Restore",
+      "ru": "Восстановить",
+      "tr": "Geri yükle"
+    },
+    {
+      "en": "Restore it anyway (it replaces this database for every computer)",
+      "ru": "Всё равно восстановить (заменит эту базу для всех компьютеров)",
+      "tr": "Yine de geri yükle (her bilgisayar için bu veritabanının yerini alır)"
+    },
+    {
+      "en": "Integrity checks",
+      "ru": "Проверки целостности",
+      "tr": "Bütünlük denetimleri"
+    },
+    {
+      "en": "Quick (seconds)",
+      "ru": "Быстрая (секунды)",
+      "tr": "Hızlı (saniyeler)"
+    },
+    {
+      "en": "Full (history chain and records)",
+      "ru": "Полная (цепочка истории и записи)",
+      "tr": "Tam (geçmiş zinciri ve kayıtlar)"
+    },
+    {
+      "en": "Deep (also re-reads every archived analysis)",
+      "ru": "Глубокая (также перечитывает каждый анализ в архиве)",
+      "tr": "Derin (arşivdeki her analizi de yeniden okur)"
+    },
+    {
+      "en": "Check",
+      "ru": "Проверить",
+      "tr": "Denetle"
+    },
+    {
+      "en": "Check run:",
+      "ru": "Проверка выполнена:",
+      "tr": "Denetim çalıştırıldı:"
+    },
+    {
+      "en": "Outbox",
+      "ru": "Исходящие",
+      "tr": "Giden kutusu"
+    },
+    {
+      "en": "No analyses wait to be saved.",
+      "ru": "Нет анализов, ожидающих сохранения.",
+      "tr": "Kaydedilmeyi bekleyen analiz yok."
+    },
+    {
+      "en": "for this database",
+      "ru": "для этой базы",
+      "tr": "bu veritabanı için"
+    },
+    {
+      "en": "for another database",
+      "ru": "для другой базы",
+      "tr": "başka bir veritabanı için"
+    },
+    {
+      "en": "Discard",
+      "ru": "Отбросить",
+      "tr": "At"
+    },
+    {
+      "en": "Discard this analysis?",
+      "ru": "Отбросить этот анализ?",
+      "tr": "Bu analiz atılsın mı?"
+    },
+    {
+      "en": "This computer",
+      "ru": "Этот компьютер",
+      "tr": "Bu bilgisayar"
+    },
+    {
+      "en": "Your name in records",
+      "ru": "Ваше имя в записях",
+      "tr": "Kayıtlardaki adınız"
+    },
+    {
+      "en": "Import analyses...",
+      "ru": "Импорт анализов...",
+      "tr": "Analizleri içe aktar..."
+    },
+    {
+      "en": "Disconnect",
+      "ru": "Отключиться",
+      "tr": "Bağlantıyı kes"
+    },
+    {
+      "en": "Disconnect from the database?",
+      "ru": "Отключиться от базы данных?",
+      "tr": "Veritabanı bağlantısı kesilsin mi?"
+    },
+    {
+      "en": "Import from a CSV or Excel file",
+      "ru": "Импорт из файла CSV или Excel",
+      "tr": "CSV veya Excel dosyasından içe aktar"
+    },
+    {
+      "en": "What is imported",
+      "ru": "Что импортируется",
+      "tr": "İçe aktarılan"
+    },
+    {
+      "en": "File (.csv, .txt, .xlsx, .xls)",
+      "ru": "Файл (.csv, .txt, .xlsx, .xls)",
+      "tr": "Dosya (.csv, .txt, .xlsx, .xls)"
+    },
+    {
+      "en": "Header row",
+      "ru": "Строка заголовков",
+      "tr": "Başlık satırı"
+    },
+    {
+      "en": "Download the template for this table",
+      "ru": "Скачать шаблон этой таблицы",
+      "tr": "Bu tablonun şablonunu indir"
+    },
+    {
+      "en": "(not in the file)",
+      "ru": "(нет в файле)",
+      "tr": "(dosyada yok)"
+    },
+    {
+      "en": "%d rows",
+      "ru": "строк: %d",
+      "tr": "%d satır"
+    },
+    {
+      "en": "Columns of the file",
+      "ru": "Столбцы файла",
+      "tr": "Dosyanın sütunları"
+    },
+    {
+      "en": "Options",
+      "ru": "Параметры",
+      "tr": "Seçenekler"
+    },
+    {
+      "en": "Records that exist already",
+      "ru": "Записи, которые уже существуют",
+      "tr": "Zaten var olan kayıtlar"
+    },
+    {
+      "en": "Skip them",
+      "ru": "Пропустить",
+      "tr": "Atla"
+    },
+    {
+      "en": "Fill their empty fields",
+      "ru": "Заполнить их пустые поля",
+      "tr": "Boş alanlarını doldur"
+    },
+    {
+      "en": "Create the lots that do not exist yet (number only)",
+      "ru": "Создать ещё не существующие партии (только номер)",
+      "tr": "Henüz olmayan lotları oluştur (yalnızca numara)"
+    },
+    {
+      "en": "Download the rows not imported (CSV)",
+      "ru": "Скачать неимпортированные строки (CSV)",
+      "tr": "İçe aktarılmayan satırları indir (CSV)"
+    },
+    {
+      "en": "Previous step",
+      "ru": "Предыдущий шаг",
+      "tr": "Önceki adım"
+    },
+    {
+      "en": "Next step",
+      "ru": "Следующий шаг",
+      "tr": "Sonraki adım"
+    },
+    {
+      "en": "Check the rows",
+      "ru": "Проверить строки",
+      "tr": "Satırları denetle"
+    },
+    {
+      "en": "Import %d valid rows",
+      "ru": "Импортировать корректные строки: %d",
+      "tr": "%d geçerli satırı içe aktar"
+    },
+    {
+      "en": "Sheet",
+      "ru": "Лист",
+      "tr": "Sayfa"
+    },
+    {
+      "en": "Packed from",
+      "ru": "Набиты с",
+      "tr": "Dolum başlangıcı"
+    },
+    {
+      "en": "Packed to",
+      "ru": "Набиты по",
+      "tr": "Dolum bitişi"
+    },
+    {
+      "en": "Attention only",
+      "ru": "Только «Внимание»",
+      "tr": "Yalnızca dikkat"
+    },
+    {
+      "en": "Serials not matching their pattern",
+      "ru": "Номера, не соответствующие шаблону",
+      "tr": "Şablona uymayan seri numaraları"
+    },
+    {
+      "en": "View",
+      "ru": "Вид",
+      "tr": "Görünüm"
+    },
+    {
+      "en": "Tiles",
+      "ru": "Плитки",
+      "tr": "Kutucuklar"
+    },
+    {
+      "en": "Table",
+      "ru": "Таблица",
+      "tr": "Tablo"
+    },
+    {
+      "en": "Made from",
+      "ru": "Изготовлены с",
+      "tr": "Üretim başlangıcı"
+    },
+    {
+      "en": "Made to",
+      "ru": "Изготовлены по",
+      "tr": "Üretim bitişi"
+    },
+    {
+      "en": "Show retired records",
+      "ru": "Показать выведенные из употребления",
+      "tr": "Kullanımdan kaldırılanları göster"
+    },
+    {
+      "en": "Product lines",
+      "ru": "Линейки продукции",
+      "tr": "Ürün serileri"
+    },
+    {
+      "en": "Test methods",
+      "ru": "Методики испытаний",
+      "tr": "Test yöntemleri"
+    },
+    {
+      "en": "Instruments",
+      "ru": "Приборы",
+      "tr": "Cihazlar"
+    },
+    {
+      "en": "Test mixes",
+      "ru": "Тестовые смеси",
+      "tr": "Test karışımları"
+    }
+  ]
+}

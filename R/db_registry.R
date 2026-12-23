@@ -1127,9 +1127,10 @@ lcqc_db_repack <- function(db, serial, reason, lot = NULL, packed_on = Sys.Date(
 #'
 #' @details Column filters: \code{product} and \code{lot} (ids or numbers; a lot includes its child lots),
 #' \code{status} (one or more), \code{attention} (\code{TRUE}), \code{packed_from} and \code{packed_to} (dates),
-#' \code{station}, \code{hardware_lot}, \code{order_ref} (any shipment, not only the open one) and
-#' \code{pattern_mismatch} (\code{TRUE}). For the other entities, a filter named like a column of the table (for
-#' example \code{status}, \code{line_id}, \code{method_id}) selects rows with that value (several values allowed).
+#' \code{station}, \code{hardware_lot}, \code{order_ref} (any shipment, not only the open one),
+#' \code{pattern_mismatch} (\code{TRUE}) and \code{serial} (one or more serial numbers). For the other entities, a
+#' filter named like a column of the table (for example \code{status}, \code{line_id}, \code{method_id}) selects rows
+#' with that value (several values allowed).
 #'
 #' \code{lcqc_db_search()} compares the keys of the text and the records (letter case, dashes and spaces ignored): exact
 #' matches first; when there is none, records whose key starts with the text.
@@ -1187,7 +1188,12 @@ lcqc_db_list <- function(db, entity, filters = list(), include_inactive = FALSE,
             list(lcqc_key(f$order_ref)[1]))
       }
       if (isTRUE(f$pattern_mismatch)) add("c.pattern_ok = 0")
-      if (!is.null(f$serial)) add("c.serial_key = ?", list(lcqc_key(f$serial)[1]))
+      if (!is.null(f$serial)) {
+        #(one or more serial numbers or column ids; the app checks a list of typed or scanned serials in one read)
+        sk <- unique(lcqc_key(as.character(unlist(f$serial))))
+        sk <- sk[!is.na(sk)]
+        if (!length(sk)) add("0") else add(paste("c.serial_key IN", .lcqc_in(length(sk))), as.list(sk))
+      }
       if (!include_inactive && is.null(f$status)) add("c.status NOT IN ('scrapped', 'void')")
       order <- "ORDER BY c.serial_key"
     } else {
@@ -1206,7 +1212,9 @@ lcqc_db_list <- function(db, entity, filters = list(), include_inactive = FALSE,
                     FROM test_method t",
         method_version = "SELECT t.*, m.name AS method_name FROM method_version t
                             JOIN test_method m ON m.method_id = t.method_id",
-        test_mix = "SELECT t.*, (t.expires_on IS NOT NULL AND t.expires_on < date('now')) AS expired FROM test_mix t",
+        # (the local date, as lcqc_db_record() checks it; SQLite's date('now') is UTC)
+        test_mix = paste0("SELECT t.*, (t.expires_on IS NOT NULL AND t.expires_on < '", format(Sys.Date(), "%Y-%m-%d"),
+                          "') AS expired FROM test_mix t"),
         sprintf("SELECT t.* FROM %s t", def$table))
       base <- alias
       cols <- DBI::dbListFields(con, def$table)

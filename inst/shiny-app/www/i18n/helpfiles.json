@@ -74,6 +74,26 @@
       "en": "tab8_help_pv_en",
       "ru": "tab8_help_pv_ru",
       "tr": "tab8_help_pv_tr"
+    },
+    {
+      "en": "db_record_help_en",
+      "ru": "db_record_help_ru",
+      "tr": "db_record_help_tr"
+    },
+    {
+      "en": "db_history_help_en",
+      "ru": "db_history_help_ru",
+      "tr": "db_history_help_tr"
+    },
+    {
+      "en": "db_registry_help_en",
+      "ru": "db_registry_help_ru",
+      "tr": "db_registry_help_tr"
+    },
+    {
+      "en": "db_admin_help_en",
+      "ru": "db_admin_help_ru",
+      "tr": "db_admin_help_tr"
     }
   ]
 }

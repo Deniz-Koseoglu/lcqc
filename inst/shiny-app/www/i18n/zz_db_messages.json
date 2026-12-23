@@ -1,0 +1,614 @@
+{
+  "translation": [
+    {
+      "en": "The database operation failed:",
+      "ru": "Операция с базой данных не выполнена:",
+      "tr": "Veritabanı işlemi başarısız oldu:"
+    },
+    {
+      "en": "Rule:",
+      "ru": "Правило:",
+      "tr": "Kural:"
+    },
+    {
+      "en": "Created by:",
+      "ru": "Создано:",
+      "tr": "Oluşturan:"
+    },
+    {
+      "en": "This action is not available yet.",
+      "ru": "Это действие пока недоступно.",
+      "tr": "Bu işlem henüz kullanılamıyor."
+    },
+    {
+      "en": "The settings of this method version cannot be read.",
+      "ru": "Не удаётся прочитать настройки этой версии методики.",
+      "tr": "Bu yöntem sürümünün ayarları okunamıyor."
+    },
+    {
+      "en": "Enter the path of the database file or its folder.",
+      "ru": "Укажите путь к файлу базы данных или к его папке.",
+      "tr": "Veritabanı dosyasının veya klasörünün yolunu girin."
+    },
+    {
+      "en": "Continue anyway?",
+      "ru": "Всё равно продолжить?",
+      "tr": "Yine de devam edilsin mi?"
+    },
+    {
+      "en": "Changes saved before the database went back may have been lost. Continuing is recorded in the database history.",
+      "ru": "Изменения, сохранённые до отката базы данных, могли быть потеряны. Продолжение работы будет записано в историю базы данных.",
+      "tr": "Veritabanı geri gitmeden önce kaydedilen değişiklikler kaybolmuş olabilir. Devam etmeniz veritabanı geçmişine kaydedilir."
+    },
+    {
+      "en": "The database needs the R packages DBI, RSQLite and jsonlite. Install them in R with:",
+      "ru": "Для базы данных нужны R-пакеты DBI, RSQLite и jsonlite. Установите их в R командой:",
+      "tr": "Veritabanı için DBI, RSQLite ve jsonlite R paketleri gerekir. R'de şu komutla kurun:"
+    },
+    {
+      "en": "There is no database file at this path.",
+      "ru": "По этому пути нет файла базы данных.",
+      "tr": "Bu yolda veritabanı dosyası yok."
+    },
+    {
+      "en": "The database folder cannot be reached (network or drive offline?). Nothing was saved.",
+      "ru": "Папка базы данных недоступна (нет сети или диск отключён?). Ничего не сохранено.",
+      "tr": "Veritabanı klasörüne ulaşılamıyor (ağ veya sürücü bağlı değil mi?). Hiçbir şey kaydedilmedi."
+    },
+    {
+      "en": "The database is open read-only: nothing can be saved or changed.",
+      "ru": "База данных открыта только для чтения: ничего нельзя сохранить или изменить.",
+      "tr": "Veritabanı salt okunur açık: hiçbir şey kaydedilemez veya değiştirilemez."
+    },
+    {
+      "en": "This file is not an LCQC database.",
+      "ru": "Этот файл не является базой данных LCQC.",
+      "tr": "Bu dosya bir LCQC veritabanı değil."
+    },
+    {
+      "en": "The database was upgraded by a newer LCQC. Nothing was saved. Update LCQC to edit it.",
+      "ru": "База данных обновлена более новой версией LCQC. Ничего не сохранено. Чтобы изменять её, обновите LCQC.",
+      "tr": "Veritabanı daha yeni bir LCQC sürümüyle yükseltildi. Hiçbir şey kaydedilmedi. Düzenlemek için LCQC'yi güncelleyin."
+    },
+    {
+      "en": "This database needs a newer LCQC version, even to read it.",
+      "ru": "Для этой базы данных нужна более новая версия LCQC, даже для чтения.",
+      "tr": "Bu veritabanını okumak için bile daha yeni bir LCQC sürümü gerekiyor."
+    },
+    {
+      "en": "The database must be upgraded before it can be edited (Database > Settings > Upgrade).",
+      "ru": "Перед изменением базу данных нужно обновить (База данных > Настройки > Обновить).",
+      "tr": "Veritabanı düzenlenmeden önce yükseltilmelidir (Veritabanı > Ayarlar > Yükselt)."
+    },
+    {
+      "en": "The database file is damaged. Restore it from a backup (Database > Settings > Restore).",
+      "ru": "Файл базы данных повреждён. Восстановите его из резервной копии (База данных > Настройки > Восстановить).",
+      "tr": "Veritabanı dosyası hasarlı. Yedekten geri yükleyin (Veritabanı > Ayarlar > Geri yükle)."
+    },
+    {
+      "en": "A write to the database was interrupted. A computer with write access must open the database once.",
+      "ru": "Запись в базу данных была прервана. Компьютер с правом записи должен один раз открыть базу данных.",
+      "tr": "Veritabanına yazma yarıda kaldı. Yazma yetkisi olan bir bilgisayarın veritabanını bir kez açması gerekir."
+    },
+    {
+      "en": "This database was moved to another place. Nothing was saved here.",
+      "ru": "Эта база данных перемещена в другое место. Здесь ничего не сохранено.",
+      "tr": "Bu veritabanı başka bir yere taşındı. Buraya hiçbir şey kaydedilmedi."
+    },
+    {
+      "en": "The file is no longer the database that was opened. Nothing was saved.",
+      "ru": "Файл больше не является той базой данных, которая была открыта. Ничего не сохранено.",
+      "tr": "Dosya artık açılan veritabanı değil. Hiçbir şey kaydedilmedi."
+    },
+    {
+      "en": "This database is older than what this computer saw before. Changes may have been lost. Ask the administrator before saving.",
+      "ru": "Эта база данных старее той, которую этот компьютер видел раньше. Изменения могли быть потеряны. Прежде чем сохранять, обратитесь к администратору.",
+      "tr": "Bu veritabanı, bu bilgisayarın daha önce gördüğünden daha eski. Değişiklikler kaybolmuş olabilir. Kaydetmeden önce yöneticinize danışın."
+    },
+    {
+      "en": "This folder is in a cloud-sync folder (OneDrive, Dropbox, Google Drive, iCloud or Box), which breaks database locking. Choose another folder.",
+      "ru": "Эта папка находится в папке с облачной синхронизацией (OneDrive, Dropbox, Google Drive, iCloud или Box), что нарушает блокировку базы данных. Выберите другую папку.",
+      "tr": "Bu klasör bir bulut eşitleme klasöründe (OneDrive, Dropbox, Google Drive, iCloud veya Box); bu, veritabanı kilitlemesini bozar. Başka bir klasör seçin."
+    },
+    {
+      "en": "The folder path is too long (at most 150 characters). Choose a shorter folder or map a drive letter to it.",
+      "ru": "Путь к папке слишком длинный (не более 150 символов). Выберите папку с более коротким путём или подключите её как сетевой диск.",
+      "tr": "Klasör yolu çok uzun (en fazla 150 karakter). Daha kısa bir klasör seçin veya ona bir sürücü harfi eşleyin."
+    },
+    {
+      "en": "A file already exists at this path.",
+      "ru": "По этому пути уже есть файл.",
+      "tr": "Bu yolda zaten bir dosya var."
+    },
+    {
+      "en": "The database is busy (another computer is saving). Nothing was saved. Try again.",
+      "ru": "База данных занята (другой компьютер сохраняет данные). Ничего не сохранено. Повторите попытку.",
+      "tr": "Veritabanı meşgul (başka bir bilgisayar kaydediyor). Hiçbir şey kaydedilmedi. Yeniden deneyin."
+    },
+    {
+      "en": "This record was changed on another computer. The current values are shown: make your change again.",
+      "ru": "Эта запись была изменена на другом компьютере. Показаны текущие значения: внесите изменение ещё раз.",
+      "tr": "Bu kayıt başka bir bilgisayarda değiştirildi. Güncel değerler gösteriliyor: değişikliğinizi yeniden yapın."
+    },
+    {
+      "en": "This chromatogram file is already saved under another column. A reason is needed to save it again.",
+      "ru": "Этот файл хроматограммы уже сохранён для другой колонки. Чтобы сохранить его снова, укажите причину.",
+      "tr": "Bu kromatogram dosyası zaten başka bir kolon altında kayıtlı. Yeniden kaydetmek için bir gerekçe gerekir."
+    },
+    {
+      "en": "This record already exists.",
+      "ru": "Такая запись уже существует.",
+      "tr": "Bu kayıt zaten var."
+    },
+    {
+      "en": "This status change is not allowed.",
+      "ru": "Такое изменение статуса не допускается.",
+      "tr": "Bu durum değişikliğine izin verilmiyor."
+    },
+    {
+      "en": "A reason is needed for this change.",
+      "ru": "Для этого изменения нужно указать причину.",
+      "tr": "Bu değişiklik için bir gerekçe gerekir."
+    },
+    {
+      "en": "The number does not match the pattern of its product line.",
+      "ru": "Номер не соответствует шаблону своей линейки продуктов.",
+      "tr": "Numara, ürün grubunun kalıbına uymuyor."
+    },
+    {
+      "en": "The database refused the change.",
+      "ru": "База данных отклонила изменение.",
+      "tr": "Veritabanı değişikliği reddetti."
+    },
+    {
+      "en": "The record was not found in the database.",
+      "ru": "Запись не найдена в базе данных.",
+      "tr": "Kayıt veritabanında bulunamadı."
+    },
+    {
+      "en": "The pattern is not valid.",
+      "ru": "Шаблон недопустим.",
+      "tr": "Kalıp geçerli değil."
+    },
+    {
+      "en": "The serial number is not valid.",
+      "ru": "Серийный номер недопустим.",
+      "tr": "Seri numarası geçerli değil."
+    },
+    {
+      "en": "The archived file is missing from the archive folder.",
+      "ru": "Архивный файл отсутствует в папке архива.",
+      "tr": "Arşivlenmiş dosya arşiv klasöründe yok."
+    },
+    {
+      "en": "The archived file was changed or damaged (its fingerprint does not match).",
+      "ru": "Архивный файл изменён или повреждён (его отпечаток не совпадает).",
+      "tr": "Arşivlenmiş dosya değiştirilmiş veya hasar görmüş (parmak izi eşleşmiyor)."
+    },
+    {
+      "en": "The analysis file is damaged.",
+      "ru": "Файл анализа повреждён.",
+      "tr": "Analiz dosyası hasarlı."
+    },
+    {
+      "en": "This file is not an LCQC analysis.",
+      "ru": "Этот файл не является анализом LCQC.",
+      "tr": "Bu dosya bir LCQC analizi değil."
+    },
+    {
+      "en": "The analysis file was saved by a newer LCQC.",
+      "ru": "Файл анализа сохранён более новой версией LCQC.",
+      "tr": "Analiz dosyası daha yeni bir LCQC sürümüyle kaydedilmiş."
+    },
+    {
+      "en": "The analysis file is empty.",
+      "ru": "Файл анализа пуст.",
+      "tr": "Analiz dosyası boş."
+    },
+    {
+      "en": "The trace file is not valid.",
+      "ru": "Файл профиля хроматограммы недопустим.",
+      "tr": "Kromatogram iz dosyası geçerli değil."
+    },
+    {
+      "en": "The database folder did not answer in time. Nothing was saved.",
+      "ru": "Папка базы данных не ответила вовремя. Ничего не сохранено.",
+      "tr": "Veritabanı klasörü zamanında yanıt vermedi. Hiçbir şey kaydedilmedi."
+    },
+    {
+      "en": "No database is open.",
+      "ru": "База данных не открыта.",
+      "tr": "Açık bir veritabanı yok."
+    },
+    {
+      "en": "Please wait",
+      "ru": "Подождите",
+      "tr": "Lütfen bekleyin"
+    },
+    {
+      "en": "Working on the database...",
+      "ru": "Работа с базой данных...",
+      "tr": "Veritabanında işlem yapılıyor..."
+    },
+    {
+      "en": "Does not match the serial pattern",
+      "ru": "Не соответствует шаблону серийного номера",
+      "tr": "Seri numarası şablonuna uymuyor"
+    },
+    {
+      "en": "This column was shipped and its passing test changed afterwards. Check with the customer as your procedure says, then close the attention with a reason.",
+      "ru": "Колонка была отгружена, а её успешное испытание после этого изменилось. Свяжитесь с заказчиком согласно вашей процедуре, затем закройте отметку «Внимание», указав причину.",
+      "tr": "Bu kolon sevk edildi ve uygun test sonucu sonradan değişti. Prosedürünüze göre müşteriyle görüşün, ardından dikkat işaretini bir nedenle kapatın."
+    },
+    {
+      "en": "Only the changes the database allows from this status are offered.",
+      "ru": "Предлагаются только изменения, которые база данных допускает из этого статуса.",
+      "tr": "Yalnızca veritabanının bu durumdan izin verdiği değişiklikler sunulur."
+    },
+    {
+      "en": "The column keeps its serial number and goes back to 'packed'.",
+      "ru": "Колонка сохраняет серийный номер и возвращается в статус «набита».",
+      "tr": "Kolon seri numarasını korur ve 'dolduruldu' durumuna döner."
+    },
+    {
+      "en": "The analysis stays visible, struck through, and no longer counts for the column's status.",
+      "ru": "Анализ остаётся видимым (зачёркнутым) и больше не учитывается в статусе колонки.",
+      "tr": "Analiz üstü çizili olarak görünür kalır ve artık kolonun durumunda dikkate alınmaz."
+    },
+    {
+      "en": "A new lot is created with this number.",
+      "ru": "Будет создана новая партия с этим номером.",
+      "tr": "Bu numarayla yeni bir lot oluşturulur."
+    },
+    {
+      "en": "This lot is blocked: a reason is needed.",
+      "ru": "Партия заблокирована: нужна причина.",
+      "tr": "Bu lot bloke: bir neden gerekli."
+    },
+    {
+      "en": "This lot is closed: reopen it first.",
+      "ru": "Партия закрыта: сначала откройте её снова.",
+      "tr": "Bu lot kapalı: önce yeniden açın."
+    },
+    {
+      "en": "The first serial number needs digits to count up.",
+      "ru": "В первом серийном номере должны быть цифры для счёта.",
+      "tr": "İlk seri numarasında artırılacak rakamlar olmalı."
+    },
+    {
+      "en": "%d columns created.",
+      "ru": "Создано колонок: %d.",
+      "tr": "%d kolon oluşturuldu."
+    },
+    {
+      "en": "Not created:",
+      "ru": "Не созданы:",
+      "tr": "Oluşturulmadı:"
+    },
+    {
+      "en": "Choose the product.",
+      "ru": "Выберите продукт.",
+      "tr": "Ürünü seçin."
+    },
+    {
+      "en": "Choose or type the lot.",
+      "ru": "Выберите или введите партию.",
+      "tr": "Lotu seçin veya yazın."
+    },
+    {
+      "en": "Give the serial numbers.",
+      "ru": "Укажите серийные номера.",
+      "tr": "Seri numaralarını girin."
+    },
+    {
+      "en": "Enter the order reference.",
+      "ru": "Введите номер заказа.",
+      "tr": "Sipariş referansını girin."
+    },
+    {
+      "en": "No column of the list can be shipped.",
+      "ru": "Ни одну колонку из списка нельзя отгрузить.",
+      "tr": "Listedeki hiçbir kolon sevk edilemez."
+    },
+    {
+      "en": "%d columns shipped against order %s.",
+      "ru": "Отгружено колонок: %d, заказ %s.",
+      "tr": "%d kolon %s siparişine sevk edildi."
+    },
+    {
+      "en": "Serial not in the database",
+      "ru": "Серийного номера нет в базе",
+      "tr": "Seri numarası veritabanında yok"
+    },
+    {
+      "en": "Enter the serial number.",
+      "ru": "Введите серийный номер.",
+      "tr": "Seri numarasını girin."
+    },
+    {
+      "en": "Does not match the lot pattern",
+      "ru": "Не соответствует шаблону номера партии",
+      "tr": "Lot şablonuna uymuyor"
+    },
+    {
+      "en": "Matches the lot pattern",
+      "ru": "Соответствует шаблону номера партии",
+      "tr": "Lot şablonuna uyuyor"
+    },
+    {
+      "en": "Enter the lot number.",
+      "ru": "Введите номер партии.",
+      "tr": "Lot numarasını girin."
+    },
+    {
+      "en": "Lot saved:",
+      "ru": "Партия сохранена:",
+      "tr": "Lot kaydedildi:"
+    },
+    {
+      "en": "Columns cannot be added to a closed lot; new columns from a blocked lot need a reason, and blocked lots cannot ship.",
+      "ru": "В закрытую партию нельзя добавлять колонки; для новых колонок из заблокированной партии нужна причина, а колонки заблокированной партии нельзя отгружать.",
+      "tr": "Kapalı bir lota kolon eklenemez; bloke bir lottan yeni kolonlar için neden gerekir ve bloke lotların kolonları sevk edilemez."
+    },
+    {
+      "en": "Choose the file.",
+      "ru": "Выберите файл.",
+      "tr": "Dosyayı seçin."
+    },
+    {
+      "en": "The certificate was attached and archived.",
+      "ru": "Сертификат прикреплён и помещён в архив.",
+      "tr": "Sertifika eklendi ve arşivlendi."
+    },
+    {
+      "en": "A retired record is kept with its history but is no longer offered for new work.",
+      "ru": "Запись, выведенная из употребления, сохраняется со своей историей, но больше не предлагается для новой работы.",
+      "tr": "Kullanımdan kaldırılan kayıt geçmişiyle birlikte saklanır, ancak yeni işler için artık sunulmaz."
+    },
+    {
+      "en": "Product line saved:",
+      "ru": "Линейка продукции сохранена:",
+      "tr": "Ürün serisi kaydedildi:"
+    },
+    {
+      "en": "Enter the part number.",
+      "ru": "Введите артикул.",
+      "tr": "Parça numarasını girin."
+    },
+    {
+      "en": "Product saved:",
+      "ru": "Продукт сохранён:",
+      "tr": "Ürün kaydedildi:"
+    },
+    {
+      "en": "An approved version cannot be changed: make a new version.",
+      "ru": "Утверждённую версию нельзя изменить: создайте новую версию.",
+      "tr": "Onaylı bir sürüm değiştirilemez: yeni bir sürüm oluşturun."
+    },
+    {
+      "en": "The version takes the settings LCQC uses now (all modules, as Save/load saves a method). Serial, part and batch numbers, description, operator, document number, back pressure and the column dimensions are never stored in a method version.",
+      "ru": "Версия берёт настройки, которые LCQC использует сейчас (все модули, как при сохранении методики через «Сохранить/загрузить»). Серийный номер, артикул, номер партии, описание, оператор, номер документа, противодавление и размеры колонки никогда не сохраняются в версии методики.",
+      "tr": "Sürüm, LCQC'nin şu anda kullandığı ayarları alır (Kaydet/yükle'nin bir yöntemi kaydettiği gibi tüm modüller). Seri, parça ve parti numaraları, açıklama, operatör, belge numarası, karşı basınç ve kolon boyutları bir yöntem sürümünde asla saklanmaz."
+    },
+    {
+      "en": "The current settings cannot be read:",
+      "ru": "Не удаётся прочитать текущие настройки:",
+      "tr": "Mevcut ayarlar okunamıyor:"
+    },
+    {
+      "en": "New method version saved as a draft.",
+      "ru": "Новая версия методики сохранена как черновик.",
+      "tr": "Yeni yöntem sürümü taslak olarak kaydedildi."
+    },
+    {
+      "en": "An approved version cannot be changed.",
+      "ru": "Утверждённую версию нельзя изменить.",
+      "tr": "Onaylı bir sürüm değiştirilemez."
+    },
+    {
+      "en": "The approved version v%s is retired at the same time.",
+      "ru": "Утверждённая ранее версия v%s одновременно выводится из употребления.",
+      "tr": "Onaylı v%s sürümü aynı anda kullanımdan kaldırılır."
+    },
+    {
+      "en": "No chromatogram file is loaded (tab 1).",
+      "ru": "Файл хроматограммы не загружен (вкладка 1).",
+      "tr": "Kromatogram dosyası yüklenmedi (sekme 1)."
+    },
+    {
+      "en": "The archive folder is missing:",
+      "ru": "Папка архива отсутствует:",
+      "tr": "Arşiv klasörü yok:"
+    },
+    {
+      "en": "The daily snapshot held the database for more than 3 seconds. Other computers wait that long to save. Ask IT to run the backup as a scheduled task on the file server:",
+      "ru": "Ежедневный снимок удерживал базу данных дольше 3 секунд. Столько же другие компьютеры ждут, чтобы сохранить данные. Попросите ИТ-отдел запускать резервное копирование как запланированную задачу на файловом сервере:",
+      "tr": "Günlük anlık kopya veritabanını 3 saniyeden uzun tuttu. Diğer bilgisayarlar kaydetmek için bu kadar bekler. BT'den yedeklemeyi dosya sunucusunda zamanlanmış görev olarak çalıştırmasını isteyin:"
+    },
+    {
+      "en": "File locking works in this folder.",
+      "ru": "Блокировка файлов в этой папке работает.",
+      "tr": "Bu klasörde dosya kilitleme çalışıyor."
+    },
+    {
+      "en": "File locking failed in this folder.",
+      "ru": "Блокировка файлов в этой папке не работает.",
+      "tr": "Bu klasörde dosya kilitleme başarısız."
+    },
+    {
+      "en": "A database is never created in a cloud-sync folder. On a network share, use the server path rather than a mapped drive letter.",
+      "ru": "База данных никогда не создаётся в облачной папке синхронизации. В сетевой папке используйте путь сервера, а не букву подключённого диска.",
+      "tr": "Bulut eşitleme klasöründe asla veritabanı oluşturulmaz. Ağ paylaşımında eşlenmiş sürücü harfi yerine sunucu yolunu kullanın."
+    },
+    {
+      "en": "A snapshot is made first. After the upgrade, computers with an older LCQC can only read the database: update LCQC on every computer.",
+      "ru": "Сначала делается снимок. После обновления компьютеры с более старой LCQC смогут только читать базу: обновите LCQC на всех компьютерах.",
+      "tr": "Önce bir anlık kopya alınır. Yükseltmeden sonra eski LCQC'li bilgisayarlar veritabanını yalnızca okuyabilir: tüm bilgisayarlarda LCQC'yi güncelleyin."
+    },
+    {
+      "en": "Upgrading the database...",
+      "ru": "Обновление базы данных...",
+      "tr": "Veritabanı yükseltiliyor..."
+    },
+    {
+      "en": "The database was upgraded.",
+      "ru": "База данных обновлена.",
+      "tr": "Veritabanı yükseltildi."
+    },
+    {
+      "en": "The database and its archive are copied into a new, empty folder (for example on a network share when a second computer starts to use it). From then on, every computer uses the copy; the old database is marked as moved and opens read-only.",
+      "ru": "База данных и её архив копируются в новую пустую папку (например, в сетевую папку, когда базой начинает пользоваться второй компьютер). С этого момента все компьютеры работают с копией; старая база помечается как перемещённая и открывается только для чтения.",
+      "tr": "Veritabanı ve arşivi yeni, boş bir klasöre kopyalanır (örneğin ikinci bir bilgisayar kullanmaya başladığında bir ağ paylaşımına). Bundan sonra her bilgisayar kopyayı kullanır; eski veritabanı taşındı olarak işaretlenir ve salt okunur açılır."
+    },
+    {
+      "en": "Enter the new folder.",
+      "ru": "Укажите новую папку.",
+      "tr": "Yeni klasörü girin."
+    },
+    {
+      "en": "Copying the database and its archive...",
+      "ru": "Копирование базы данных и её архива...",
+      "tr": "Veritabanı ve arşivi kopyalanıyor..."
+    },
+    {
+      "en": "The database now is:",
+      "ru": "Теперь база данных находится здесь:",
+      "tr": "Veritabanı artık şurada:"
+    },
+    {
+      "en": "A snapshot of the database is made every day by the first computer that opens it (14 daily and 12 monthly snapshots are kept in lcqc-backups next to it). We strongly recommend a second backup on another disk or server, or that IT backs up the database folder.",
+      "ru": "Каждый день первый открывший базу компьютер делает её снимок (14 ежедневных и 12 ежемесячных снимков хранятся рядом в папке lcqc-backups). Настоятельно рекомендуем вторую резервную копию на другом диске или сервере либо резервное копирование папки базы силами ИТ-отдела.",
+      "tr": "Veritabanının anlık kopyası her gün onu ilk açan bilgisayar tarafından alınır (14 günlük ve 12 aylık kopya yanındaki lcqc-backups klasöründe saklanır). Başka bir disk veya sunucuda ikinci bir yedek almanızı ya da veritabanı klasörünün BT tarafından yedeklenmesini önemle tavsiye ederiz."
+    },
+    {
+      "en": "Backup made:",
+      "ru": "Резервная копия создана:",
+      "tr": "Yedek alındı:"
+    },
+    {
+      "en": "%s archive files copied",
+      "ru": "скопировано файлов архива: %s",
+      "tr": "%s arşiv dosyası kopyalandı"
+    },
+    {
+      "en": "The backup settings were saved.",
+      "ru": "Настройки резервного копирования сохранены.",
+      "tr": "Yedekleme ayarları kaydedildi."
+    },
+    {
+      "en": "Backing up (waiting for a quiet moment first)...",
+      "ru": "Резервное копирование (сначала ожидание паузы в работе)...",
+      "tr": "Yedekleniyor (önce sakin bir an bekleniyor)..."
+    },
+    {
+      "en": "The backup was made.",
+      "ru": "Резервная копия создана.",
+      "tr": "Yedek alındı."
+    },
+    {
+      "en": "The live database file is never overwritten: the snapshot becomes a new database file, which every computer uses from then on. Work saved after the snapshot was taken is not in it.",
+      "ru": "Рабочий файл базы никогда не перезаписывается: снимок становится новым файлом базы, с которым с этого момента работают все компьютеры. Данных, сохранённых после создания снимка, в нём нет.",
+      "tr": "Canlı veritabanı dosyasının üzerine asla yazılmaz: anlık kopya, bundan sonra her bilgisayarın kullandığı yeni bir veritabanı dosyası olur. Kopya alındıktan sonra kaydedilen işler içinde yoktur."
+    },
+    {
+      "en": "No snapshot found in the backup folders.",
+      "ru": "В папках резервных копий снимков не найдено.",
+      "tr": "Yedek klasörlerinde anlık kopya bulunamadı."
+    },
+    {
+      "en": "This snapshot is of another database.",
+      "ru": "Это снимок другой базы данных.",
+      "tr": "Bu anlık kopya başka bir veritabanına ait."
+    },
+    {
+      "en": "Choose the snapshot.",
+      "ru": "Выберите снимок.",
+      "tr": "Anlık kopyayı seçin."
+    },
+    {
+      "en": "Restoring the database...",
+      "ru": "Восстановление базы данных...",
+      "tr": "Veritabanı geri yükleniyor..."
+    },
+    {
+      "en": "The database was restored:",
+      "ru": "База данных восстановлена:",
+      "tr": "Veritabanı geri yüklendi:"
+    },
+    {
+      "en": "Its history does not continue this database's history.",
+      "ru": "Его история не продолжает историю этой базы данных.",
+      "tr": "Geçmişi bu veritabanının geçmişinin devamı değil."
+    },
+    {
+      "en": "No problems found.",
+      "ru": "Проблем не найдено.",
+      "tr": "Sorun bulunamadı."
+    },
+    {
+      "en": "Checking the database...",
+      "ru": "Проверка базы данных...",
+      "tr": "Veritabanı denetleniyor..."
+    },
+    {
+      "en": "It is moved to the folder outbox/discarded and is not saved to the database.",
+      "ru": "Он будет перемещён в папку outbox/discarded и не сохранится в базе данных.",
+      "tr": "outbox/discarded klasörüne taşınır ve veritabanına kaydedilmez."
+    },
+    {
+      "en": "Records also keep your Windows login and the computer name.",
+      "ru": "В записях также сохраняются ваш логин Windows и имя компьютера.",
+      "tr": "Kayıtlar Windows oturum adınızı ve bilgisayar adını da saklar."
+    },
+    {
+      "en": "Your name was saved.",
+      "ru": "Ваше имя сохранено.",
+      "tr": "Adınız kaydedildi."
+    },
+    {
+      "en": "LCQC then works without a database on this computer, until a database is set up again. The database itself is not changed.",
+      "ru": "После этого LCQC работает на этом компьютере без базы данных, пока база не будет настроена снова. Сама база данных не изменяется.",
+      "tr": "LCQC bundan sonra bu bilgisayarda, yeniden bir veritabanı kurulana kadar veritabanısız çalışır. Veritabanının kendisi değişmez."
+    },
+    {
+      "en": "%d rows and %d columns read from %s.",
+      "ru": "Прочитано строк: %d, столбцов: %d из файла %s.",
+      "tr": "%3$s dosyasından %1$d satır ve %2$d sütun okundu."
+    },
+    {
+      "en": "The first row holds the column names. Commas or semicolons, decimal commas and UTF-8 or Windows text are recognised. Dates: YYYY-MM-DD, dd.mm.yyyy, dd/mm/yyyy or Excel dates.",
+      "ru": "Первая строка содержит названия столбцов. Распознаются запятые или точки с запятой, десятичные запятые и текст в UTF-8 или кодировке Windows. Даты: ГГГГ-ММ-ДД, дд.мм.гггг, дд/мм/гггг или даты Excel.",
+      "tr": "İlk satır sütun adlarını içerir. Virgül veya noktalı virgül, ondalık virgül ve UTF-8 ya da Windows metni tanınır. Tarihler: YYYY-AA-GG, gg.aa.yyyy, gg/aa/yyyy veya Excel tarihleri."
+    },
+    {
+      "en": "Imported: %d new, %d updated; %d skipped, %d with errors.",
+      "ru": "Импортировано: новых %d, обновлено %d; пропущено %d, с ошибками %d.",
+      "tr": "İçe aktarıldı: %d yeni, %d güncellendi; %d atlandı, %d hatalı."
+    },
+    {
+      "en": "Check: %d new, %d to fill, %d skipped, %d with errors, %d with warnings. Nothing is written yet.",
+      "ru": "Проверка: новых %d, для заполнения %d, пропускается %d, с ошибками %d, с предупреждениями %d. Пока ничего не записано.",
+      "tr": "Denetim: %d yeni, %d doldurulacak, %d atlanacak, %d hatalı, %d uyarılı. Henüz hiçbir şey yazılmadı."
+    },
+    {
+      "en": "The file cannot be read:",
+      "ru": "Файл не удаётся прочитать:",
+      "tr": "Dosya okunamıyor:"
+    },
+    {
+      "en": "The file has no rows.",
+      "ru": "В файле нет строк.",
+      "tr": "Dosyada satır yok."
+    },
+    {
+      "en": "A key metric is taken from one peak of each analysis. Lowest or highest value: over the peaks with a retention factor k of at least 1, so the void marker never decides. Retention time window: the one peak within plus or minus 3 % of the time given; an analysis with no peak or with two peaks in the window is left empty with a note, never filled from the wrong peak. Peak number: simple, but numbers shift when one run has an extra peak.",
+      "ru": "Ключевой показатель берётся с одного пика каждого анализа. Наименьшее или наибольшее значение: среди пиков с коэффициентом удерживания k не меньше 1, поэтому маркер мёртвого времени никогда не определяет результат. Окно времени удерживания: единственный пик в пределах плюс-минус 3 % от заданного времени; анализ без пика или с двумя пиками в окне остаётся пустым с пометкой и никогда не заполняется значением чужого пика. Номер пика: просто, но номера сдвигаются, если в одном из прогонов есть лишний пик.",
+      "tr": "Anahtar metrik her analizin tek bir pikinden alınır. En düşük veya en yüksek değer: alıkonma faktörü k en az 1 olan pikler arasından; böylece ölü hacim işaretleyicisi asla belirleyici olmaz. Alıkonma süresi penceresi: verilen sürenin artı eksi %3'ü içindeki tek pik; pencerede piki olmayan ya da iki piki olan bir analiz bir notla boş bırakılır, asla yanlış pikten doldurulmaz. Pik numarası: basit, ancak bir çalışmada fazladan bir pik varsa numaralar kayar."
+    },
+    {
+      "en": "The database file lcqc.sqlite, or the folder that holds it. On a network share use the server path (\\\\server\\share\\LCQC\\lcqc.sqlite) rather than a mapped drive letter; keep the folder path under 150 characters; never a OneDrive, Dropbox, Google Drive, iCloud or Box folder. Every user needs Modify rights on the folder.",
+      "ru": "Файл базы данных lcqc.sqlite или папка, в которой он находится. В сетевой папке используйте путь сервера (\\\\server\\share\\LCQC\\lcqc.sqlite), а не букву подключённого диска; путь к папке — не длиннее 150 символов; никогда не используйте папки OneDrive, Dropbox, Google Drive, iCloud или Box. Каждому пользователю нужны права «Изменение» на эту папку.",
+      "tr": "Veritabanı dosyası lcqc.sqlite ya da onu içeren klasör. Ağ paylaşımında eşlenmiş sürücü harfi yerine sunucu yolunu (\\\\server\\share\\LCQC\\lcqc.sqlite) kullanın; klasör yolu 150 karakterin altında kalsın; asla OneDrive, Dropbox, Google Drive, iCloud veya Box klasörü kullanmayın. Her kullanıcının klasörde Değiştirme izni olmalıdır."
+    }
+  ]
+}

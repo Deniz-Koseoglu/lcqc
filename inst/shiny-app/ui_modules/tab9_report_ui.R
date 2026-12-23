@@ -342,7 +342,16 @@ report_ui <- function(id, config, i18n) {
             fluidRow(
               column(4, tags$label(i18n$t("Column Serial Number"))),
               column(8, textAreaInput(ns("tpars_sn"), NULL, rows = 1, value = config$rpr$tpars_sn, placeholder = "C18-2024000001"))
-            )
+            ),
+            # Database (Phase 2): with a database open, Enter in this field links
+            # the analysis to the column of that serial number (the server says
+            # when a database is open; without one, Enter works as before)
+            tags$script(HTML(sprintf(paste0(
+              "if (!window.lcqcDbOnHandler) { window.lcqcDbOnHandler = true; ",
+              "try { Shiny.addCustomMessageHandler('lcqc_db_on', function(m) { window.lcqcDbOn = !!m.on; }); } catch (err) {} }",
+              "$(document).on('keydown', '#%s', function(e) { if (e.key === 'Enter' && window.lcqcDbOn) { e.preventDefault(); ",
+              "Shiny.setInputValue('db_serial_enter', {value: $(this).val(), n: Date.now()}, {priority: 'event'}); } });"),
+              ns("tpars_sn"))))
           ),
           div(
             id = ns("column_part_number_div"),

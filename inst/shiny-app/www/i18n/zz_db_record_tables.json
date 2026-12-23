@@ -1,0 +1,349 @@
+{
+  "translation": [
+    {
+      "en": "Overlay",
+      "ru": "Наложение",
+      "tr": "Çakıştır"
+    },
+    {
+      "en": "Compare",
+      "ru": "Сравнить",
+      "tr": "Karşılaştır"
+    },
+    {
+      "en": "Trend",
+      "ru": "Тренд",
+      "tr": "Eğilim"
+    },
+    {
+      "en": "Set verdict",
+      "ru": "Задать заключение",
+      "tr": "Karar ver"
+    },
+    {
+      "en": "Link to column",
+      "ru": "Привязать к колонке",
+      "tr": "Kolona bağla"
+    },
+    {
+      "en": "Correct relation",
+      "ru": "Исправить связь",
+      "tr": "İlişkiyi düzelt"
+    },
+    {
+      "en": "Set as product reference",
+      "ru": "Сделать эталоном продукта",
+      "tr": "Ürün referansı yap"
+    },
+    {
+      "en": "Import older analyses...",
+      "ru": "Импорт старых анализов...",
+      "tr": "Eski analizleri içe aktar..."
+    },
+    {
+      "en": "Key metrics...",
+      "ru": "Ключевые показатели...",
+      "tr": "Anahtar ölçütler..."
+    },
+    {
+      "en": "Key metrics",
+      "ru": "Ключевые показатели",
+      "tr": "Anahtar ölçütler"
+    },
+    {
+      "en": "peak no.",
+      "ru": "пик №",
+      "tr": "pik no."
+    },
+    {
+      "en": "peak named",
+      "ru": "пик с названием",
+      "tr": "adlı pik"
+    },
+    {
+      "en": "peak name",
+      "ru": "название пика",
+      "tr": "pik adı"
+    },
+    {
+      "en": "min over peaks with k ≥ 1",
+      "ru": "мин. по пикам с k ≥ 1",
+      "tr": "k ≥ 1 olan piklerde en küçük"
+    },
+    {
+      "en": "max over peaks with k ≥ 1",
+      "ru": "макс. по пикам с k ≥ 1",
+      "tr": "k ≥ 1 olan piklerde en büyük"
+    },
+    {
+      "en": "no single peak in the window",
+      "ru": "в окне нет единственного пика",
+      "tr": "pencerede tek bir pik yok"
+    },
+    {
+      "en": "Injection date",
+      "ru": "Дата ввода пробы",
+      "tr": "Enjeksiyon tarihi"
+    },
+    {
+      "en": "Date saved",
+      "ru": "Дата сохранения",
+      "tr": "Kayıt tarihi"
+    },
+    {
+      "en": "(all)",
+      "ru": "(все)",
+      "tr": "(tümü)"
+    },
+    {
+      "en": "invalidated",
+      "ru": "недействителен",
+      "tr": "geçersiz kılındı"
+    },
+    {
+      "en": "re-processed",
+      "ru": "обработан повторно",
+      "tr": "yeniden işlendi"
+    },
+    {
+      "en": "retested",
+      "ru": "испытан повторно",
+      "tr": "yeniden test edildi"
+    },
+    {
+      "en": "Date",
+      "ru": "Дата",
+      "tr": "Tarih"
+    },
+    {
+      "en": "Dates",
+      "ru": "Даты",
+      "tr": "Tarihler"
+    },
+    {
+      "en": "Date of",
+      "ru": "Дата",
+      "tr": "Tarih türü"
+    },
+    {
+      "en": "saving",
+      "ru": "сохранения",
+      "tr": "kayıt"
+    },
+    {
+      "en": "injection",
+      "ru": "ввода пробы",
+      "tr": "enjeksiyon"
+    },
+    {
+      "en": "undecided",
+      "ru": "не решено",
+      "tr": "karar verilmedi"
+    },
+    {
+      "en": "Normalise",
+      "ru": "Нормировка",
+      "tr": "Normalize et"
+    },
+    {
+      "en": "no normalisation",
+      "ru": "без нормировки",
+      "tr": "normalizasyon yok"
+    },
+    {
+      "en": "max = 1",
+      "ru": "макс. = 1",
+      "tr": "en büyük = 1"
+    },
+    {
+      "en": "height of a peak",
+      "ru": "по высоте пика",
+      "tr": "bir pikin yüksekliği"
+    },
+    {
+      "en": "Peak tR (min)",
+      "ru": "tR пика (мин)",
+      "tr": "Pik tR (dk)"
+    },
+    {
+      "en": "Offset (stack)",
+      "ru": "Смещение (стопкой)",
+      "tr": "Kaydır (üst üste)"
+    },
+    {
+      "en": "Add the product reference",
+      "ru": "Добавить эталон продукта",
+      "tr": "Ürün referansını ekle"
+    },
+    {
+      "en": "Full resolution",
+      "ru": "Полное разрешение",
+      "tr": "Tam çözünürlük"
+    },
+    {
+      "en": "reference",
+      "ru": "эталон",
+      "tr": "referans"
+    },
+    {
+      "en": "Export CSV",
+      "ru": "Экспорт CSV",
+      "tr": "CSV dışa aktar"
+    },
+    {
+      "en": "Export PDF",
+      "ru": "Экспорт PDF",
+      "tr": "PDF dışa aktar"
+    },
+    {
+      "en": "tR, RRT, name or no.",
+      "ru": "tR, RRT, название или №",
+      "tr": "tR, RRT, ad veya no."
+    },
+    {
+      "en": "Over",
+      "ru": "По",
+      "tr": "Kapsam"
+    },
+    {
+      "en": "the selection",
+      "ru": "выбранным",
+      "tr": "seçim"
+    },
+    {
+      "en": "the lot",
+      "ru": "партии",
+      "tr": "lot"
+    },
+    {
+      "en": "the product",
+      "ru": "продукту",
+      "tr": "ürün"
+    },
+    {
+      "en": "mean",
+      "ru": "среднее",
+      "tr": "ortalama"
+    },
+    {
+      "en": "Serial number (empty: not linked)",
+      "ru": "Серийный номер (пусто: без привязки)",
+      "tr": "Seri numarası (boş: bağlı değil)"
+    },
+    {
+      "en": "Retest of",
+      "ru": "Повторное испытание",
+      "tr": "Yeniden testi:"
+    },
+    {
+      "en": "Re-processing of",
+      "ru": "Повторная обработка",
+      "tr": "Yeniden işlemesi:"
+    },
+    {
+      "en": "Analysis (A-number)",
+      "ru": "Анализ (A-номер)",
+      "tr": "Analiz (A-numarası)"
+    },
+    {
+      "en": "Tolerance (%)",
+      "ru": "Допуск (%)",
+      "tr": "Tolerans (%)"
+    },
+    {
+      "en": "Default",
+      "ru": "По умолчанию",
+      "tr": "Varsayılan"
+    },
+    {
+      "en": "Search (serial, lot, order reference, part number, sample)",
+      "ru": "Поиск (серийный номер, партия, номер заказа, артикул, проба)",
+      "tr": "Ara (seri, lot, sipariş referansı, parça numarası, numune)"
+    },
+    {
+      "en": "Current analyses only",
+      "ru": "Только действующие анализы",
+      "tr": "Yalnızca geçerli analizler"
+    },
+    {
+      "en": "Not linked only",
+      "ru": "Только не привязанные",
+      "tr": "Yalnızca bağlı olmayanlar"
+    },
+    {
+      "en": "Export table (CSV)",
+      "ru": "Экспорт таблицы (CSV)",
+      "tr": "Tabloyu dışa aktar (CSV)"
+    },
+    {
+      "en": "Export results (CSV)",
+      "ru": "Экспорт результатов (CSV)",
+      "tr": "Sonuçları dışa aktar (CSV)"
+    },
+    {
+      "en": "Choose what to trace:",
+      "ru": "Выберите, что прослеживать:",
+      "tr": "Neyin izleneceğini seçin:"
+    },
+    {
+      "en": "Backward trace",
+      "ru": "Обратное прослеживание",
+      "tr": "Geriye doğru izleme"
+    },
+    {
+      "en": "File the PDF in the database",
+      "ru": "Сохранить PDF в базе данных",
+      "tr": "PDF'i veritabanına kaydet"
+    },
+    {
+      "en": "undone",
+      "ru": "отменена",
+      "tr": "geri alındı"
+    },
+    {
+      "en": "Recall list (every order these columns were shipped against)",
+      "ru": "Список для отзыва (все заказы, по которым отгружались эти колонки)",
+      "tr": "Geri çağırma listesi (bu kolonların sevk edildiği tüm siparişler)"
+    },
+    {
+      "en": "Lot, serial, order or return reference, hardware lot or test-mix lot",
+      "ru": "Партия, серийный номер, номер заказа или возврата, партия корпусов или тестовой смеси",
+      "tr": "Lot, seri, sipariş veya iade referansı, donanım lotu veya test karışımı lotu"
+    },
+    {
+      "en": "or",
+      "ru": "или",
+      "tr": "veya"
+    },
+    {
+      "en": "Starting point",
+      "ru": "Начальная точка",
+      "tr": "Başlangıç noktası"
+    },
+    {
+      "en": "Saved at",
+      "ru": "Сохранено",
+      "tr": "Kayıt zamanı"
+    },
+    {
+      "en": "Saved by",
+      "ru": "Кем сохранено",
+      "tr": "Kaydeden"
+    },
+    {
+      "en": "Found by",
+      "ru": "Найдено по",
+      "tr": "Bulunma yolu"
+    },
+    {
+      "en": "Verdict (pass / fail)",
+      "ru": "Заключение (pass / fail)",
+      "tr": "Karar (pass / fail)"
+    },
+    {
+      "en": "Problem",
+      "ru": "Проблема",
+      "tr": "Sorun"
+    }
+  ]
+}

@@ -45,6 +45,7 @@ Suggests:
     glue,
     htmltools,
     knitr (>= 1.45),
+    later,
     ncdf4,
     pdftools,
     pkgload,
