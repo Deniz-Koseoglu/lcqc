@@ -48,7 +48,8 @@ test_that("recording writes the analysis, peaks, results, raw files, trace, docu
                    list(settings_sha256 = sm$meta$settings_sha256, results_digest = lcqc_results_digest(sm$peaks, sm$results)))
   #a forced error inside the transaction leaves nothing behind
   n_ev <- cnt(db, "SELECT COUNT(*) FROM event")
-  expect_error(lcqc_db_record(db, fake_lcqc(), column = "C18-0002", retest_of = 999), class = "lcqc_db_not_found")
+  expect_error(lcqc_db_record(db, fake_lcqc(), column = "C18-0002", retest_of = 999, retest_reason = "other"),
+               class = "lcqc_db_not_found")
   expect_identical(cnt(db, "SELECT COUNT(*) FROM analysis"), 1L)
   expect_identical(cnt(db, "SELECT COUNT(*) FROM event"), n_ev)
 })
@@ -114,7 +115,8 @@ test_that("the deciding analysis: relations first, then the time saved; referenc
   r <- db_registry_fixture(db)
   #a test at 10:00 fails, its retest at 11:00 passes; an outbox entry saved at 10:30 arrives last
   a1 <- db_rec(db, "C18-0001", verdict = "fail", saved_at = t0 + 2 * 3600)
-  a2 <- db_rec(db, "C18-0001", verdict = "pass", retest_of = a1$analysis_id, saved_at = t0 + 3 * 3600)
+  a2 <- db_rec(db, "C18-0001", verdict = "pass", retest_of = a1$analysis_id,
+                 retest_reason = "other", saved_at = t0 + 3 * 3600)
   expect_identical(a2$column_status, "passed")
   a3 <- db_rec(db, "C18-0001", verdict = "fail", origin = "outbox", saved_at = t0 + 2.5 * 3600)
   expect_identical(a3$column_status, "passed")
@@ -122,7 +124,8 @@ test_that("the deciding analysis: relations first, then the time saved; referenc
                    as.integer(a2$analysis_id))
   #a retest decides over the analysis it repeats, whatever the clock
   b1 <- db_rec(db, "C18-0002", verdict = "pass", saved_at = t0 + 5 * 3600)
-  b2 <- db_rec(db, "C18-0002", verdict = "fail", retest_of = b1$analysis_id, saved_at = t0 + 1 * 3600)
+  b2 <- db_rec(db, "C18-0002", verdict = "fail", retest_of = b1$analysis_id,
+                 retest_reason = "other", saved_at = t0 + 1 * 3600)
   expect_identical(b2$column_status, "failed")
   #a reference analysis never decides
   c1 <- db_rec(db, "C18-0003", verdict = "pass", saved_at = t0)
@@ -146,7 +149,8 @@ test_that("status after verdict changes and invalidations: falls back to the ear
                     class = "lcqc_db_conflict")
   v <- lcqc_db_set_verdict(db, a1$analysis_id, "fail", reason = "peak 3 out of specification", row_version = v$row_version)
   expect_identical(v$column_status, "failed")
-  a2 <- db_rec(db, "C18-0001", verdict = "pass", retest_of = a1$analysis_id, saved_at = t0 + 3600)
+  a2 <- db_rec(db, "C18-0001", verdict = "pass", retest_of = a1$analysis_id,
+                 retest_reason = "other", saved_at = t0 + 3600)
   expect_identical(a2$column_status, "passed")
   expect_error(lcqc_db_invalidate(db, a2$analysis_id, reason = ""), class = "lcqc_db_reason_needed")
   iv <- lcqc_db_invalidate(db, a2$analysis_id, reason = "wrong test mix")
@@ -312,7 +316,8 @@ test_that("a relation to an analysis of another column recomputes that column; a
   expect_identical(db_status(db, "C18-0001")$status, "shipped")
   #a retest recorded on another column takes the deciding analysis away from the first column: it is recomputed
   a2 <- db_rec(db, "C18-0002", verdict = "pass", saved_at = t0)
-  db_rec(db, "C18-0003", verdict = "fail", retest_of = a2$analysis_id, saved_at = t0 + 60)
+  db_rec(db, "C18-0003", verdict = "fail", retest_of = a2$analysis_id,
+                 retest_reason = "other", saved_at = t0 + 60)
   expect_true(is.na(dec("C18-0002")))
   expect_identical(db_status(db, "C18-0002")$status, "packed")
   #a relation correction pointing to another column's analysis recomputes that column too, and its removal again

@@ -7,7 +7,7 @@
 lcqc_archive_put(
   db,
   file,
-  kind = c("analysis", "document", "import", "trace"),
+  kind = c("analysis", "document", "import", "trace", "asset", "batch"),
   original_name = basename(file)
 )
 }
@@ -17,7 +17,8 @@ lcqc_archive_put(
 
 \item{file}{The path of the local file to archive.}
 
-\item{kind}{\code{"analysis"} (a \code{.lcqc} file), \code{"document"}, \code{"import"} or \code{"trace"}.}
+\item{kind}{\code{"analysis"} (a \code{.lcqc} file), \code{"document"}, \code{"import"}, \code{"trace"},
+\code{"asset"} (a PNG or JPEG image such as a certificate logo) or \code{"batch"} (a batch summary, JSON).}
 
 \item{original_name}{The file's own name, kept with the archive record (default: \code{basename(file)}).}
 }

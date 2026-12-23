@@ -1,33 +1,53 @@
-#Schema of the LCQC database (migration 1 = section 1.2 of design/phase2_database_spec.md): creation, PRAGMAs,
-#objects, seeds, triggers and their lcqc:<code>: prefixes, status triggers, *_key uniqueness, date checks, folders.
+#Schema of the LCQC database (migration 1 = section 1.2 of design/phase2_database_spec.md, migration 2 = section 1.2
+#of design/phase3_certificates_spec.md): creation, PRAGMAs, objects, seeds, triggers and their lcqc:<code>: prefixes,
+#status triggers, *_key uniqueness, date checks, folders. The Phase 3 refusals are in test-db-schema-p3 below.
 
-test_that("a new database has every table, index, trigger, view and seed row of migration 1", {
+test_that("a new database has every table, index, trigger, view and seed row of migrations 1 and 2", {
   db <- local_test_db()
   expect_s3_class(db, "lcqc_db")
   expect_false(db$readonly)
   expect_identical(db$state, "ok")
-  expect_identical(db$schema, 1L)
+  expect_identical(db$schema, 2L)
+  expect_identical(LCQC_DB_SCHEMA, 2L)
   objs <- lcqc_db_read(db, function(con) {
     DBI::dbGetQuery(con, "SELECT type, name FROM sqlite_master WHERE sql IS NOT NULL ORDER BY type, name")
   })
-  #every CREATE statement of the migration is in the file, nothing else
-  created <- regmatches(.lcqc_db_sql_0001, regexpr("CREATE (UNIQUE )?(TABLE|INDEX|TRIGGER|VIEW) [a-z_0-9]+",
-                                                    .lcqc_db_sql_0001))
-  created <- sub("^CREATE (UNIQUE )?(TABLE|INDEX|TRIGGER|VIEW) ", "", created)
+  #every CREATE statement of the migrations is in the file, nothing else (dropped triggers are created again)
+  sql <- c(.lcqc_db_sql_0001, .lcqc_db_sql_0002)
+  created <- regmatches(sql, regexpr("CREATE (UNIQUE )?(TABLE|INDEX|TRIGGER|VIEW) [a-z_0-9]+", sql))
+  created <- unique(sub("^CREATE (UNIQUE )?(TABLE|INDEX|TRIGGER|VIEW) ", "", created))
   expect_setequal(objs$name, created)
   tables <- c("meta", "schema_version", "status_transition", "event", "product_line", "test_method",
               "method_version", "product", "lot", "lot_property", "lc_column", "shipment", "instrument", "test_mix",
               "archive_file", "analysis", "analysis_raw_file", "analysis_peak", "analysis_result", "analysis_trace",
-              "document", "document_link")
+              "document", "document_link",
+              "signatory", "cert_template", "cert_template_version", "lot_spec_version", "lot_property_history",
+              "method_peak", "method_spec", "batch_run", "replicate_group", "evaluation", "batch_item",
+              "analysis_ident", "analysis_spec_result", "replicate_spec_result", "cert_number",
+              "cert_request", "certificate", "certificate_test", "certificate_file")
   expect_setequal(objs$name[objs$type == "table"], tables)
-  expect_setequal(objs$name[objs$type == "view"], c("v_analysis_current", "v_column_latest"))
-  expect_identical(sum(objs$type == "trigger"), 41L)
+  expect_setequal(objs$name[objs$type == "view"], c("v_analysis_current", "v_column_latest", "v_analysis_peak_named",
+                                                    "v_certificate_basis"))
+  expect_identical(sum(objs$type == "trigger"), 41L + 62L)
   expect_true(all(c("ux_analysis_file", "ux_method_one_approved", "ux_shipment_open", "ux_doc_number",
-                    "ix_event_entity", "ix_column_hardware", "ix_result_metric") %in% objs$name))
+                    "ix_event_entity", "ix_column_hardware", "ix_result_metric", "ux_method_peak_void",
+                    "ux_doc_column_cert", "ux_request_column", "ix_analysis_batch") %in% objs$name))
   seeds <- lcqc_db_read(db, function(con) DBI::dbGetQuery(con, "SELECT * FROM status_transition"))
-  expect_identical(nrow(seeds), 44L)
-  expect_true(all(seeds$mode %in% lcqc_db_codes()$transition_mode))
-  expect_true(all(seeds$to_status[seeds$entity == "column"] %in% lcqc_db_codes()$column_status))
+  expect_identical(nrow(seeds), 44L + 18L)
+  codes <- lcqc_db_codes()
+  expect_true(all(seeds$mode %in% codes$transition_mode))
+  expect_true(all(seeds$to_status[seeds$entity == "column"] %in% codes$column_status))
+  expect_setequal(seeds$to_status[seeds$entity == "cert_request"], codes$request_status)
+  expect_setequal(seeds$to_status[seeds$entity == "batch"], codes$batch_status)
+  expect_setequal(seeds$to_status[seeds$entity == "document"], codes$document_status)
+  expect_setequal(seeds$to_status[seeds$entity == "template_version"], codes$template_version_status)
+  #every status_transition entity is one .lcqc_db_status_entity() knows
+  expect_true(all(vapply(unique(seeds$entity), .lcqc_db_status_entity, "") == unique(seeds$entity)))
+  meta <- lcqc_db_read(db, function(con) DBI::dbGetQuery(con, "SELECT key, value FROM meta"))
+  meta <- stats::setNames(meta$value, meta$key)
+  expect_identical(meta[["cert_format_column"]], "CC-{YYYY}-{#####}")
+  expect_identical(meta[["cert_four_eyes"]], "0")
+  expect_true(meta[["company_tz"]] %in% OlsonNames())
 })
 
 test_that("PRAGMAs: application_id, user_version, rollback journal, synchronous FULL, foreign keys", {
@@ -41,7 +61,7 @@ test_that("PRAGMAs: application_id, user_version, rollback journal, synchronous 
                                  (SELECT trusted_schema FROM pragma_trusted_schema) AS ts")
   })
   expect_identical(as.numeric(pr$app), 1279480131)
-  expect_identical(as.integer(pr$uv), 1L)
+  expect_identical(as.integer(pr$uv), 2L)
   expect_identical(pr$jm, "delete")
   expect_identical(as.integer(pr$sync), 2L)
   expect_identical(as.integer(pr$fk), 1L)
@@ -66,8 +86,8 @@ test_that("creation writes meta, schema_version, the first event and the folders
   expect_identical(meta[["change_seq"]], "1")
   expect_identical(meta[["created_by"]], "TESTDOM\\tester")
   expect_identical(meta[["db_name"]], "LCQC Database")
-  expect_identical(x$sv$version, 1L)
-  expect_identical(x$sv$name, "0001_init")
+  expect_identical(x$sv$version, 1:2)
+  expect_identical(x$sv$name, c("0001_init", "0002_certificates"))
   expect_identical(nrow(x$ev), 1L)
   expect_identical(x$ev$entity, "database")
   expect_identical(x$ev$action, "create")
@@ -85,13 +105,17 @@ test_that("migrations already applied are not applied again", {
   db <- local_test_db()
   applied <- lcqc_db_write(db, function(con, ctx) .lcqc_db_migrate(con, actor = test_db_actor()))
   expect_identical(nrow(applied), 0L)
-  expect_identical(lcqc_db_read(db, function(con) nrow(DBI::dbGetQuery(con, "SELECT * FROM schema_version"))), 1L)
+  expect_identical(lcqc_db_read(db, function(con) nrow(DBI::dbGetQuery(con, "SELECT * FROM schema_version"))), 2L)
 })
 
 test_that("every trigger message starts with lcqc:<code>:", {
   db <- local_test_db()
   trg <- lcqc_db_read(db, function(con) DBI::dbGetQuery(con, "SELECT name, sql FROM sqlite_master WHERE type = 'trigger'"))
-  msgs <- regmatches(trg$sql, regexpr("RAISE\\(ABORT, '[^']*'", trg$sql))
+  #the two history triggers of lot properties (migration 2) insert rows and raise nothing
+  raise <- grepl("RAISE(ABORT", trg$sql, fixed = TRUE)
+  expect_setequal(trg$name[!raise], c("lot_property_keep_upd", "lot_property_keep_del"))
+  trg <- trg[raise, ]
+  msgs <-regmatches(trg$sql, regexpr("RAISE\\(ABORT, '[^']*'", trg$sql))
   expect_identical(length(msgs), nrow(trg))
   expect_true(all(grepl("^RAISE\\(ABORT, 'lcqc:[a-z_]+: ", msgs)))
 })
@@ -291,4 +315,326 @@ test_that("creation is refused for a long folder path, an existing file, a cloud
   dir.create(file.path(base, "m"))
   writeLines('{"lcqc.sqlite": "D:/new/lcqc.sqlite"}', file.path(base, "m", "MOVED.txt"))
   expect_db_error(lcqc_db_create(file.path(base, "m", "lcqc.sqlite")), "lcqc_db_moved")
+})
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#Migration 2 (Phase 3): the refusals listed at the end of spec 1.2, the partial unique indexes, lot property history,
+#v_certificate_basis, manifest version 2, group record hashes and evaluation results hashes.
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+#A schema-2 database with a registry and one analysis (analysis 1 on column C18-0001, method version 'version'), and a
+#raw connection with foreign keys on. Returns list(db, con, ids, a1, T).
+p3_schema_db <- function(env = parent.frame()) {
+  db <- local_test_db(env = env)
+  ids <- db_test_seed(db)
+  a1 <- lcqc_db_write(db, function(con, ctx) db_test_analysis(con, ctx, column_id = ids$columns[1],
+                                                                 method_version_id = ids$version))
+  con <- raw_db_con(db$path, env = env)
+  DBI::dbExecute(con, "PRAGMA foreign_keys = ON")
+  list(db = db, con = con, ids = ids, a1 = a1, T = "2027-01-14T10:00:00.000Z")
+}
+sql_ok <- function(con, sql, ...) db_exec(con, sql, ...)
+sql_refused <- function(con, sql, pattern, ...) testthat::expect_error(db_exec(con, sql, ...), pattern)
+
+test_that("migration 2: method peaks and specifications refuse what spec 1.2 lists, and freeze with the version", {
+  x <- p3_schema_db()
+  con <- x$con
+  v <- x$ids$version
+  sql_ok(con, "INSERT INTO method_peak (lineage_uid, version_id, seq, name, role, target, lo, hi)
+               VALUES ('L-u', ?, 1, 'uracil', 'void', 1.0, 0.9, 1.1)", v)
+  sql_ok(con, "INSERT INTO method_peak (lineage_uid, version_id, seq, name, target, lo, hi)
+               VALUES ('L-t', ?, 2, 'toluene', 5.0, 4.8, 5.2)", v)
+  sql_ok(con, "INSERT INTO method_peak (lineage_uid, version_id, seq, name, id_by, anchor_id, target, lo, hi)
+               VALUES ('L-n', ?, 3, 'naphthalene', 'rrt', 2, 1.4, 1.35, 1.45)", v)
+  sql_refused(con, "INSERT INTO method_peak (lineage_uid, version_id, seq, name, role, target, lo, hi)
+                    VALUES ('L-x', ?, 4, 'thiourea', 'void', 1.0, 0.9, 1.1)", "UNIQUE", v)
+  sql_refused(con, "INSERT INTO method_peak (lineage_uid, version_id, seq, name, target, lo, hi)
+                    VALUES ('L-y', ?, 5, 'TOLUENE', 5.0, 4.8, 5.2)", "UNIQUE", v)
+  sql_refused(con, "INSERT INTO method_peak (lineage_uid, version_id, seq, name, target, lo, hi)
+                    VALUES ('L-z', ?, 6, 'z', 5.0, 5.1, 5.2)", "CHECK", v)
+  sql_refused(con, "INSERT INTO method_peak (lineage_uid, version_id, seq, name, id_by, target, lo, hi)
+                    VALUES ('L-z', ?, 6, 'z', 'rrt', 1.4, 1.3, 1.5)", "CHECK", v)
+  sql_ok(con, "INSERT INTO method_spec (version_id, seq, metric, scope, peak_id, lower, decimals)
+               VALUES (?, 1, 'N_USP', 'peak', 3, 12000, 0)", v)
+  sql_ok(con, "INSERT INTO method_spec (version_id, seq, metric, scope, peak_id, limit_rule, rule_b, decimals)
+               VALUES (?, 2, 'rsd_area', 'replicate', 3, 'rsdmax', 2.0, 2)", v)
+  sql_refused(con, "INSERT INTO method_spec (version_id, seq, metric, scope, peak_id, limit_rule, decimals)
+                    VALUES (?, 3, 'rsd_area', 'replicate', 3, 'rsdmax', 2)", "CHECK", v)
+  sql_refused(con, "INSERT INTO method_spec (version_id, seq, metric, scope, peak_id, limit_rule, rule_b, decimals)
+                    VALUES (?, 3, 'rsd_rt', 'replicate', 3, 'rsdmax', 2.0, 2)", "CHECK", v)
+  sql_refused(con, "INSERT INTO method_spec (version_id, seq, metric, scope, peak_id, limit_rule, rule_b, decimals)
+                    VALUES (?, 3, 'rsd_area', 'replicate', 3, 'rsdmax', 2.0, 3)", "CHECK", v)
+  sql_refused(con, "INSERT INTO method_spec (version_id, seq, metric, scope, peak_id, limit_rule, rule_b, decimals)
+                    VALUES (?, 3, 'N_USP', 'peak', 3, 'rsdmax', 2.0, 2)", "CHECK", v)
+  sql_refused(con, "INSERT INTO method_spec (version_id, seq, metric, scope, peak_id, peak2_id, lower, decimals)
+                    VALUES (?, 3, 'Rs_USP', 'pair', 2, 2, 2, 1)", "CHECK", v)
+  sql_refused(con, "INSERT INTO method_spec (version_id, seq, metric, scope, decimals) VALUES (?, 3, 'bp', 'column', 0)",
+              "CHECK", v)
+  v2 <- lcqc_db_method_version_new(x$db, x$ids$method, list(lcqc_version = "1.4.0"), change_note = "second")
+  sql_refused(con, "INSERT INTO method_spec (version_id, seq, metric, scope, peak_id, lower, decimals)
+                    VALUES (?, 1, 'k', 'peak', 2, 1, 1)", "lcqc:spec_peak:", v2)
+  sql_refused(con, "INSERT INTO method_peak (lineage_uid, version_id, seq, name, id_by, anchor_id, target, lo, hi)
+                    VALUES ('L-n', ?, 1, 'n', 'rrt', 2, 1.4, 1.3, 1.5)", "lcqc:spec_peak:", v2)
+  #a draft can be edited; an approved version cannot
+  sql_ok(con, "UPDATE method_peak SET hi = 5.25 WHERE peak_id = 2")
+  #(the approval checks of 2.1, WP1 rest: the rsdmax spec needs 3 replicates, the version a detection)
+  sql_ok(con, "UPDATE method_version SET replicates = 3, conditions_json = '{\"wl\":\"UV 254 nm\"}'
+               WHERE version_id = ?", v)
+  lcqc_db_method_version_status(x$db, v, "approved")
+  sql_refused(con, "UPDATE method_peak SET hi = 5.3 WHERE peak_id = 2", "lcqc:identity_frozen:")
+  sql_refused(con, "UPDATE method_peak SET lineage_uid = 'z' WHERE peak_id = 2", "lcqc:identity_frozen:")
+  sql_refused(con, "DELETE FROM method_peak WHERE peak_id = 3", "lcqc:identity_frozen:")
+  sql_refused(con, "DELETE FROM method_spec WHERE spec_id = 1", "lcqc:identity_frozen:")
+  sql_refused(con, "INSERT INTO method_spec (version_id, seq, metric, scope, lower, decimals)
+                    VALUES (?, 9, 'bp', 'column', 1, 0)", "lcqc:identity_frozen:", v)
+  sql_refused(con, "UPDATE method_version SET asym_metric = 'Tf' WHERE version_id = ?", "lcqc:identity_frozen:", v)
+  sql_refused(con, "UPDATE method_version SET reference_analysis_id = ? WHERE version_id = ?", "lcqc:identity_frozen:",
+              x$a1, v)
+  #the Phase 2 freeze still holds
+  sql_refused(con, "UPDATE method_version SET settings_json = '{}' WHERE version_id = ?", "lcqc:identity_frozen:", v)
+})
+
+test_that("migration 2: evaluations, identification rows and replicate groups are append-only and move forward", {
+  x <- p3_schema_db()
+  con <- x$con
+  v <- x$ids$version
+  T <- x$T
+  sql_ok(con, "INSERT INTO method_peak (lineage_uid, version_id, seq, name, target, lo, hi)
+               VALUES ('L-t', ?, 1, 'toluene', 5.0, 4.8, 5.2)", v)
+  ins_eval <- function(no, cause, verdict, h, reason = NA) {
+    sql_ok(con, "INSERT INTO evaluation (analysis_id, eval_no, version_id, cause, reason, auto_verdict, results_sha256,
+                 evaluated_at, evaluated_by, lcqc_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'u', '1.4.0')",
+           x$a1, no, v, cause, reason, verdict, strrep(h, 64), T)
+  }
+  ins_eval(1L, "record", "incomplete", "e")
+  sql_ok(con, "UPDATE analysis SET eval_id = 1, auto_verdict = 'incomplete' WHERE analysis_id = ?", x$a1)
+  sql_ok(con, "INSERT INTO analysis_ident (eval_id, peak_id, peak_no, n_candidates) VALUES (1, 1, 1, 1)")
+  ins_eval(2L, "amend", "pass", "f", "bp typed")
+  sql_ok(con, "UPDATE analysis SET eval_id = 2, auto_verdict = 'pass' WHERE analysis_id = ?", x$a1)
+  sql_refused(con, "UPDATE analysis SET eval_id = 1 WHERE analysis_id = ?", "lcqc:identity_frozen:", x$a1)
+  sql_refused(con, "UPDATE analysis SET eval_id = NULL WHERE analysis_id = ?", "lcqc:identity_frozen:", x$a1)
+  expect_error(ins_eval(2L, "evaluate", "pass", "f"), "UNIQUE")
+  sql_refused(con, "INSERT INTO evaluation (eval_no, version_id, cause, auto_verdict, results_sha256, evaluated_at,
+                    evaluated_by, lcqc_version) VALUES (1, ?, 'record', 'pass', ?, ?, 'u', '1.4.0')", "CHECK",
+              v, strrep("f", 64), T)
+  sql_refused(con, "UPDATE analysis_ident SET peak_no = 5", "lcqc:results_immutable:")
+  sql_refused(con, "DELETE FROM analysis_ident", "lcqc:results_immutable:")
+  sql_refused(con, "UPDATE evaluation SET reason = 'x'", "lcqc:results_immutable:")
+  sql_refused(con, "UPDATE analysis SET batch_id = NULL WHERE analysis_id = ?", "lcqc:identity_frozen:", x$a1)
+  sql_refused(con, "UPDATE analysis SET manifest_version = 0 WHERE analysis_id = ?", "lcqc:identity_frozen:", x$a1)
+  sql_ok(con, "UPDATE analysis SET manifest_version = 2 WHERE analysis_id = ?", x$a1)
+  #the named-peak view reads the current evaluation only (its identification row comes with evaluation 2)
+  expect_identical(nrow(DBI::dbGetQuery(con, "SELECT * FROM v_analysis_peak_named")), 0L)
+  sql_ok(con, "INSERT INTO analysis_ident (eval_id, peak_id, peak_no, n_candidates) VALUES (2, 1, 1, 1)")
+  nv <- DBI::dbGetQuery(con, "SELECT * FROM v_analysis_peak_named")
+  expect_identical(c(nv$eval_id, nv$peak_no), c(2L, 1L))
+  expect_identical(c(nv$name, nv$lineage_uid), c("toluene", "L-t"))
+  #groups
+  sql_ok(con, "INSERT INTO replicate_group (column_id, method_version_id, n, members, stats_json, record_sha256,
+               created_at, created_by) VALUES (?, ?, 2, '[]', '{}', ?, ?, 'u')", x$ids$columns[1], v, strrep("9", 64), T)
+  sql_ok(con, "UPDATE analysis SET group_id = 1 WHERE analysis_id = ?", x$a1)
+  sql_refused(con, "UPDATE analysis SET group_id = NULL WHERE analysis_id = ?", "lcqc:grouped:", x$a1)
+  sql_refused(con, "UPDATE replicate_group SET stats_json = '{\"a\":1}'", "lcqc:identity_frozen:")
+  sql_refused(con, "DELETE FROM replicate_group", "lcqc:no_delete:")
+  sql_ok(con, "UPDATE replicate_group SET invalidated_at = ?, invalidated_by = 'u', invalid_reason = 'r'", T)
+  sql_ok(con, "UPDATE analysis SET group_id = NULL WHERE analysis_id = ?", x$a1)
+  sql_refused(con, "UPDATE replicate_group SET invalidated_at = NULL, invalid_reason = NULL", "lcqc:identity_frozen:")
+  expect_identical(nrow(DBI::dbGetQuery(con, "PRAGMA foreign_key_check")), 0L)
+})
+
+test_that("migration 2: templates, lot specifications, signatories and lot property history", {
+  x <- p3_schema_db()
+  con <- x$con
+  T <- x$T
+  sql_ok(con, "INSERT INTO cert_template (name, created_at, created_by) VALUES ('LCQC default', ?, 'u')", T)
+  sql_ok(con, "INSERT INTO cert_template_version (template_id, version_no, layout_json, created_at, created_by)
+               VALUES (1, 1, '{}', ?, 'u')", T)
+  sql_ok(con, "UPDATE cert_template_version SET layout_json = '{\"draft\":1}' WHERE tversion_id = 1")
+  sql_ok(con, "UPDATE cert_template_version SET status = 'approved' WHERE tversion_id = 1")
+  sql_refused(con, "UPDATE cert_template_version SET layout_json = '{\"a\":1}' WHERE tversion_id = 1",
+              "lcqc:identity_frozen:")
+  sql_refused(con, "INSERT INTO cert_template_version (template_id, version_no, status, layout_json, created_at,
+                    created_by) VALUES (1, 2, 'approved', '{}', ?, 'u')", "lcqc:status_initial:", T)
+  sql_ok(con, "INSERT INTO cert_template_version (template_id, version_no, layout_json, created_at, created_by)
+               VALUES (1, 2, '{}', ?, 'u')", T)
+  sql_refused(con, "UPDATE cert_template_version SET status = 'approved' WHERE tversion_id = 2", "UNIQUE")
+  sql_refused(con, "DELETE FROM cert_template_version WHERE tversion_id = 2", "lcqc:no_delete:")
+  sql_refused(con, "UPDATE cert_template_version SET status = 'draft' WHERE tversion_id = 1", "lcqc:status_change:")
+  sql_ok(con, "INSERT INTO lot_spec_version (line_id, version_no, items_json, created_at, created_by)
+               VALUES (?, 1, '[]', ?, 'u')", x$ids$line, T)
+  sql_ok(con, "UPDATE lot_spec_version SET status = 'approved' WHERE lspec_id = 1")
+  sql_refused(con, "UPDATE lot_spec_version SET min_columns = 1 WHERE lspec_id = 1", "lcqc:identity_frozen:")
+  sql_ok(con, "INSERT INTO signatory (login, display_name, created_at, created_by) VALUES ('DOM\\qcm', 'A. Manager', ?, 'u')", T)
+  sql_refused(con, "INSERT INTO signatory (login, display_name, created_at, created_by) VALUES ('dom\\QCM', 'B', ?, 'u')",
+              "UNIQUE", T)
+  sql_refused(con, "UPDATE signatory SET login = 'x'", "lcqc:identity_frozen:")
+  sql_refused(con, "UPDATE signatory SET status = 'gone'", "lcqc:status_change:")
+  sql_refused(con, "DELETE FROM signatory", "lcqc:no_delete:")
+  #instrument qualification date and lot property dates are checked like other business dates
+  sql_refused(con, "UPDATE instrument SET qualified_until = '31.12.2027'", "CHECK")
+  #lot property history: an update and a delete each keep the old row
+  sql_ok(con, "INSERT INTO lot_property (lot_id, name, value_num, updated_at, updated_by) VALUES (?, 'carbon_pct', 17.1, ?, 'u')",
+         x$ids$lot, T)
+  sql_ok(con, "UPDATE lot_property SET value_num = 17.4, method = 'CHN', updated_at = '2027-02-01T00:00:00.000Z',
+               updated_by = 'v'")
+  sql_ok(con, "DELETE FROM lot_property")
+  h <- DBI::dbGetQuery(con, "SELECT * FROM lot_property_history ORDER BY rowid")
+  expect_identical(h$change, c("update", "delete"))
+  expect_identical(h$value_num, c(17.1, 17.4))
+  expect_identical(h$method, c(NA, "CHN"))
+  expect_identical(h$valid_from, c(T, "2027-02-01T00:00:00.000Z"))
+  expect_identical(h$changed_by, c("v", NA))
+  sql_refused(con, "UPDATE lot_property_history SET value_num = 1", "lcqc:results_immutable:")
+  sql_refused(con, "DELETE FROM lot_property_history", "lcqc:results_immutable:")
+})
+
+test_that("migration 2: numbers, requests, certificates and v_certificate_basis", {
+  x <- p3_schema_db()
+  con <- x$con
+  T <- x$T
+  col <- x$ids$columns[1]
+  sql_ok(con, "INSERT INTO cert_template (name, created_at, created_by) VALUES ('LCQC default', ?, 'u')", T)
+  sql_ok(con, "INSERT INTO cert_template_version (template_id, version_no, layout_json, created_at, created_by)
+               VALUES (1, 1, '{}', ?, 'u')", T)
+  sql_ok(con, "INSERT INTO cert_number (kind, period, seq, number, reserved_at, reserved_by)
+               SELECT 'column_certificate', '2027', COALESCE(MAX(seq), 0) + 1, 'CC-2027-00001', ?, 'u'
+                 FROM cert_number WHERE kind = 'column_certificate' AND period = '2027'", T)
+  sql_ok(con, "INSERT INTO cert_request (kind, number, column_id, tversion_id, langs, basis_json, requested_at,
+               requested_by) VALUES ('column_certificate', 'CC-2027-00001', ?, 1, 'en', '{}', ?, 'tech')", col, T)
+  sql_refused(con, "INSERT INTO cert_request (kind, number, revision, column_id, tversion_id, langs, basis_json,
+                    requested_at, requested_by) VALUES ('column_certificate', 'CC-2027-00002', 0, ?, 1, 'en', '{}', ?,
+                    'tech')", "UNIQUE", col, T)
+  sql_refused(con, "INSERT INTO cert_request (kind, number, lot_id, tversion_id, langs, basis_json, requested_at,
+                    requested_by, status) VALUES ('lot_certificate', 'LC-1', ?, 1, 'en', '{}', ?, 'tech', 'approved')",
+              "lcqc:status_initial:", x$ids$lot, T)
+  sql_refused(con, "UPDATE cert_request SET basis_json = '{\"x\":1}'", "lcqc:identity_frozen:")
+  sql_refused(con, "UPDATE cert_request SET status = 'approved'", "CHECK")   #approval needs its document
+  sql_refused(con, "INSERT INTO document (kind, file_sha256, status, column_id, issued_at, issued_by)
+                    VALUES ('column_certificate', ?, 'void', ?, ?, 'u')", "lcqc:status_initial:",
+              strrep("c", 64), col, T)
+  sql_ok(con, "INSERT INTO archive_file (sha256, kind, rel_path, size_bytes, added_at, added_by)
+               VALUES (?, 'document', 'documents/cc/x.pdf', 10, ?, 'u')", strrep("c", 64), T)
+  sql_ok(con, "INSERT INTO document (kind, file_sha256, number, column_id, issued_at, issued_by)
+               VALUES ('column_certificate', ?, 'CC-2027-00001', ?, ?, 'qcm')", strrep("c", 64), col, T)
+  d <- DBI::dbGetQuery(con, "SELECT MAX(document_id) AS d FROM document")$d
+  sql_ok(con, "UPDATE cert_request SET status = 'approved', decided_at = ?, decided_by = 'qcm', document_id = ?", T, d)
+  sql_ok(con, "UPDATE cert_number SET document_id = ? WHERE number = 'CC-2027-00001'", d)
+  sql_ok(con, "INSERT INTO evaluation (analysis_id, eval_no, version_id, cause, auto_verdict, results_sha256,
+               evaluated_at, evaluated_by, lcqc_version) VALUES (?, 1, ?, 'record', 'pass', ?, ?, 'u', '1.4.0')",
+         x$a1, x$ids$version, strrep("e", 64), T)
+  sql_ok(con, "INSERT INTO certificate (document_id, request_id, tversion_id, requested_by, approved_by, approved_name,
+               approved_at, self_approved, payload_json, payload_sha256, verify_code)
+               VALUES (?, 1, 1, 'tech', 'qcm', 'A. Manager', ?, 0, '{}', ?, 'ABCD-EF01-23')", d, T, strrep("7", 64))
+  sql_ok(con, "INSERT INTO certificate_test (document_id, seq, method_version_id, analysis_id, eval_id)
+               VALUES (?, 1, ?, ?, 1)", d, x$ids$version, x$a1)
+  sql_ok(con, "INSERT INTO certificate_file (document_id, lang, sha256, created_at, created_by) VALUES (?, 'en', ?, ?, 'qcm')",
+         d, strrep("c", 64), T)
+  sql_ok(con, "INSERT INTO document_link (document_id, entity, entity_id, role) VALUES (?, 'analysis', ?, 'subject')",
+         d, x$a1)
+  sql_refused(con, "UPDATE cert_number SET lapsed_at = ?, lapsed_reason = 'x' WHERE number = 'CC-2027-00001'",
+              "lcqc:identity_frozen:", T)
+  sql_refused(con, "DELETE FROM cert_number", "lcqc:no_delete:")
+  sql_refused(con, "INSERT INTO document (kind, file_sha256, number, revision, column_id, issued_at, issued_by)
+                    VALUES ('column_certificate', ?, 'CC-2027-00001', 1, ?, ?, 'qcm')", "UNIQUE",
+              strrep("c", 64), col, T)
+  sql_refused(con, "UPDATE certificate SET approved_name = 'X'", "lcqc:identity_frozen:")
+  sql_refused(con, "DELETE FROM certificate_file", "lcqc:no_delete:")
+  #the basis: the deciding analysis has no verdict yet -> changed
+  basis <- function() DBI::dbGetQuery(con, "SELECT n_analyses_changed AS a, n_deciders_moved AS m,
+                                                   n_properties_changed AS p FROM v_certificate_basis")
+  expect_identical(unlist(basis()), c(a = 1L, m = 0L, p = 0L))
+  sql_ok(con, "UPDATE analysis SET verdict = 'pass', verdict_source = 'auto' WHERE analysis_id = ?", x$a1)
+  expect_identical(unlist(basis()), c(a = 0L, m = 0L, p = 0L))
+  #a later test of the column saved without a retest relation moves the decider
+  lcqc_db_write(x$db, function(con2, ctx) db_test_analysis(con2, ctx, column_id = col, verdict = "fail",
+                                                           saved_at = "2027-03-01T00:00:00.000Z"))
+  expect_identical(unlist(basis()), c(a = 0L, m = 1L, p = 0L))
+  #void ends the basis view's interest; void is final
+  sql_ok(con, "UPDATE document SET status = 'void', void_reason = 'wrong column' WHERE document_id = ?", d)
+  expect_identical(nrow(basis()), 0L)
+  sql_refused(con, "UPDATE document SET status = 'issued' WHERE document_id = ?", "lcqc:status_change:", d)
+  expect_identical(nrow(DBI::dbGetQuery(con, "PRAGMA foreign_key_check")), 0L)
+  expect_identical(DBI::dbGetQuery(con, "PRAGMA integrity_check")[[1]], "ok")
+})
+
+test_that("existing documents keep working under the document status triggers", {
+  db <- local_test_db()
+  ids <- db_test_seed(db)
+  pdf <- tempfile(fileext = ".pdf")
+  writeBin(charToRaw("%PDF-1.4 test"), pdf)
+  d <- lcqc_db_add_document(db, pdf, kind = "other", column = ids$columns[1], title = "note")
+  expect_false(is.null(d))
+})
+
+test_that("manifest version 2: version-1 records keep their hash, version 2 adds the evaluation", {
+  x <- p3_schema_db()
+  con <- x$con
+  m1 <- lcqc_db_read(x$db, function(c) lcqc_record_manifest(c, x$a1))
+  expect_setequal(names(jsonlite::fromJSON(m1)), .lcqc_manifest_fields)
+  stored <- DBI::dbGetQuery(con, "SELECT record_sha256 FROM analysis WHERE analysis_id = ?", params = list(x$a1))[[1]]
+  expect_identical(stored, lcqc_sha256(text = m1))
+  expect_identical(.lcqc_manifest_fields_for(NA), .lcqc_manifest_fields)
+  expect_error(.lcqc_manifest_fields_for(3L), "not known")
+  #an evaluation and the move to version 2 (no rows: its results_sha256 is that of an empty evaluation, which the
+  #full check recomputes)
+  rs <- .lcqc_eval_results_sha256(NULL, NULL)
+  sql_ok(con, "INSERT INTO evaluation (analysis_id, eval_no, version_id, cause, auto_verdict, results_sha256,
+               evaluated_at, evaluated_by, lcqc_version) VALUES (?, 1, ?, 'record', 'pass', ?, ?, 'u', '1.4.0')",
+         x$a1, x$ids$version, rs, x$T)
+  sql_ok(con, "UPDATE analysis SET eval_id = 1, auto_verdict = 'pass', verdict_source = 'auto', injection_no = 2,
+               manifest_version = 2 WHERE analysis_id = ?", x$a1)
+  m2 <- jsonlite::fromJSON(lcqc_db_read(x$db, function(c) lcqc_record_manifest(c, x$a1)))
+  expect_setequal(names(m2), .lcqc_manifest_fields_v2)
+  expect_identical(m2$eval_results_sha256, rs)
+  expect_identical(m2$injection_no, 2L)
+  expect_identical(m2$auto_verdict, "pass")
+  expect_null(m2$batch_uid)
+  #the full check reports the stale hash, then accepts it after the rehash
+  ck <- lcqc_db_check(x$db, "full")
+  expect_identical(ck$problems$object[ck$problems$check == "records"], paste("analysis", x$a1))
+  lcqc_db_write(x$db, function(c, ctx) .lcqc_db_record_rehash(c, ctx, x$a1))
+  ck <- lcqc_db_check(x$db, "full")
+  expect_identical(nrow(ck$problems[ck$problems$check %in% c("records", "groups"), ]), 0L)
+})
+
+test_that("group record hashes: computed from the manifest, recomputed, checked by the full check", {
+  x <- p3_schema_db()
+  con <- x$con
+  sql_ok(con, "INSERT INTO replicate_group (column_id, method_version_id, n, members, stats_json, record_sha256,
+               created_at, created_by) VALUES (?, ?, 2, '[\"a\",\"b\"]', '{\"rt\":1.5}', ?, ?, 'u')",
+         x$ids$columns[1], x$ids$version, strrep("0", 64), x$T)
+  r <- lcqc_db_write(x$db, function(c, ctx) .lcqc_db_group_rehash(c, ctx, 1))
+  expect_true(r$changed)
+  j <- jsonlite::fromJSON(lcqc_db_read(x$db, function(c) .lcqc_group_manifest(c, 1)))
+  expect_setequal(names(j), .lcqc_group_manifest_fields)
+  expect_null(j$verdict)
+  expect_identical(j$members, "[\"a\",\"b\"]")
+  ck <- lcqc_db_check(x$db, "full")
+  expect_identical(nrow(ck$problems[ck$problems$check == "groups", ]), 0L)
+  expect_identical(ck$summary$status[ck$summary$check == "groups"], "ok")
+  #a verdict changed outside LCQC is reported
+  sql_ok(con, "UPDATE replicate_group SET verdict = 'pass'")
+  ck <- lcqc_db_check(x$db, "full")
+  expect_identical(ck$problems$object[ck$problems$check == "groups"], "replicate group 1")
+  expect_true(lcqc_db_write(x$db, function(c, ctx) .lcqc_db_group_rehash(c, ctx, 1))$changed)
+  expect_db_error(lcqc_db_read(x$db, function(c) .lcqc_group_manifest(c, 99)), "lcqc_db_not_found")
+})
+
+test_that("evaluation results hash: canonical, order-independent, sensitive to every field", {
+  id <- data.frame(peak_id = c(2, 1), uid = c("u2", "u1"), peak_no = c(3L, 1L), n_candidates = c(1L, 2L),
+                   flag = c(NA, "ambiguous"))
+  sp <- data.frame(spec_id = c(1, 2), value = c(15000.4, NA), value_printed = c("15000", NA), limit_lower = c(12000, NA),
+                   limit_upper = c(NA, 1.3), pass = c(1L, NA), problem = c(NA, "ambiguous"), detail = NA)
+  h <- .lcqc_eval_results_sha256(id, sp)
+  expect_match(h, "^[0-9a-f]{64}$")
+  expect_identical(.lcqc_eval_results_sha256(id[2:1, ], sp[2:1, ]), h)
+  sp2 <- sp
+  sp2$value_printed[1] <- "15001"
+  expect_false(identical(.lcqc_eval_results_sha256(id, sp2), h))
+  id2 <- id
+  id2$flag[2] <- "resolved"
+  expect_false(identical(.lcqc_eval_results_sha256(id2, sp), h))
+  expect_false(identical(.lcqc_eval_results_sha256(NULL, NULL), h))
+  #ids are used when there is no uid
+  expect_false(identical(.lcqc_eval_results_sha256(id[, -2], sp), h))
 })

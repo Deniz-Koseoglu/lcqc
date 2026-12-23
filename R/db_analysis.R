@@ -149,15 +149,33 @@
   as.integer(r$column_id)
 }
 
-#Read an analysis file and its summary (the bundle stored in the file, else the legacy reader).
+#Read an analysis file and its summary (the bundle stored in the file, else the legacy reader). The bundle is
+#returned too (its settings decide the method match, its identification is compared with the record's, Phase 3);
+#NULL when a summary was given and the file stores none.
 .lcqc_read_for_record <- function(file, summary = NULL) {
   a <- lcqc_analysis_file_read(file)
+  bundle <- a$content$results_bundle
   if (is.null(summary)) {
-    bundle <- a$content$results_bundle
     if (!is.list(bundle)) bundle <- lcqc_results_bundle_legacy(a$content)
     summary <- lcqc_analysis_summary(bundle, a$header)
   }
-  list(header = a$header, content = a$content, summary = summary)
+  list(header = a$header, content = a$content, summary = summary, bundle = if (is.list(bundle)) bundle else NULL)
+}
+
+#The method match of an analysis against a method version (2.1, lcqc_method_match()): with a named peak table the
+#settings are compared without the peak-number fields; without one the settings hash is compared as in LCQC 1.3.0.
+#settings: the analysis's settings (results bundle or file content), NULL when unknown (then the summary's hash is
+#compared). v: the method_version row; named: whether it has named peaks.
+.lcqc_record_match <- function(settings, settings_sha256, v, named) {
+  if (!is.list(settings) || !length(settings)) {
+    return(if (is.na(settings_sha256) || is.na(v$settings_sha256)) NA_integer_
+           else as.integer(identical(v$settings_sha256, settings_sha256)))
+  }
+  if (isTRUE(named)) {
+    vs <- tryCatch(jsonlite::fromJSON(v$settings_json, simplifyVector = FALSE), error = function(e) NULL)
+    if (is.list(vs)) return(lcqc_method_match(settings, vs, named = TRUE))
+  }
+  lcqc_method_match(settings, v$settings_sha256)
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -175,6 +193,8 @@
 #' @param summary The summary of the file (\code{\link{lcqc_analysis_summary}}), or \code{NULL} to compute it.
 #' @param new_column Instead of \code{column}: the column the dialog would create (\code{list(serial, product, ...)},
 #' as for \code{\link{lcqc_db_record}}), to check its serial against the product line's pattern.
+#' @param run_values The per-run values for the evaluation preview (\code{list(bp = )}), as for
+#' \code{\link{lcqc_db_record}}.
 #'
 #' @return A \code{list} with
 #' \describe{
@@ -186,7 +206,8 @@
 #'   \item{suggested_relation}{\code{list(type = "reprocess" | "retest", of = analysis_id)}, or \code{NULL};}
 #'   \item{method_version}{the approved version of the product's default method (\code{version_id}, \code{name},
 #'   \code{version_no}, \code{settings_sha256}), or \code{NULL};}
-#'   \item{method_match}{\code{TRUE} when the file's settings hash equals the version's, \code{FALSE}, or \code{NA};}
+#'   \item{method_match}{\code{TRUE} when the file's settings are the version's (\code{\link{lcqc_method_match}}:
+#'   without the peak-number fields when the version has named peaks), \code{FALSE}, or \code{NA};}
 #'   \item{column_problems}{codes: \code{"shipped"} (refused: mark it returned first), \code{"scrapped"},
 #'   \code{"void"} (refused);}
 #'   \item{lot_problems}{codes: \code{"blocked"}, \code{"parent_blocked"} (a reason is needed), \code{"closed"};}
@@ -194,15 +215,22 @@
 #'   \item{attention_risk}{\code{TRUE} when the column is shipped or returned, so that the release basis may change;}
 #'   \item{serial_pattern}{with \code{new_column}: \code{list(ok, policy, pattern)}, the check of the new serial
 #'   against its product line's pattern (\code{ok = FALSE} with policy \code{"refuse"}: refused; \code{"warn"}: the
-#'   user must confirm, see \code{new_column} of \code{\link{lcqc_db_record}}); else \code{NULL}.}
+#'   user must confirm, see \code{new_column} of \code{\link{lcqc_db_record}}); else \code{NULL};}
+#'   \item{evaluation}{when the method version has specifications: what the record step would store,
+#'   \code{list(version_id, ident, results, flags, auto_verdict, run_values)} (see \code{\link{lcqc_spec_eval}});
+#'   else \code{NULL}.}
 #' }
 #'
 #' @seealso \code{\link{lcqc_db_record}}
 #' @export
-lcqc_db_record_check <- function(db, file, column = NULL, summary = NULL, new_column = NULL) {
+lcqc_db_record_check <- function(db, file, column = NULL, summary = NULL, new_column = NULL, run_values = NULL) {
   .lcqc_need_db()
+  run_values <- .lcqc_run_values_in(run_values, na_ok = TRUE)
   sha <- lcqc_sha256(path = file)
-  if (is.null(summary)) summary <- .lcqc_read_for_record(file)$summary
+  rd <- .lcqc_read_for_record(file, summary)
+  summary <- rd$summary
+  bundle <- rd$bundle
+  settings <- bundle$settings %||% rd$content$settings
   raw_sha <- summary$raw_files$sha256[summary$raw_files$role %in% "chromatogram"]
   lcqc_db_read(db, function(con) {
     DBI::dbExecute(con, "BEGIN")
@@ -221,7 +249,7 @@ lcqc_db_record_check <- function(db, file, column = NULL, summary = NULL, new_co
                 invalidated_duplicate = if (nrow(inv)) inv[, c("analysis_id", "a_number", "serial", "invalidated_at", "invalid_reason")] else NULL,
                 raw_duplicates = raw, suggested_relation = NULL, method_version = NULL, method_match = NA,
                 column_problems = character(), lot_problems = character(), test_mix_problems = character(),
-                attention_risk = FALSE, serial_pattern = NULL)
+                attention_risk = FALSE, serial_pattern = NULL, evaluation = NULL)
     if (!is.null(new_column)) {
       serial <- .lcqc_clean_text(new_column$serial)
       product <- tryCatch(.lcqc_ref_id(con, new_column$product, "product", "product_id", keycol = "part_key",
@@ -249,7 +277,16 @@ lcqc_db_record_check <- function(db, file, column = NULL, summary = NULL, new_co
                           JOIN test_method m ON m.method_id = v.method_id WHERE p.product_id = ?", cs$product_id)
     if (nrow(mv)) {
       out$method_version <- as.list(mv[1, ])
-      out$method_match <- identical(mv$settings_sha256[1], summary$meta$settings_sha256)
+      def <- .lcqc_method_def_con(con, mv$version_id[1])
+      out$method_match <- as.logical(.lcqc_record_match(settings, summary$meta$settings_sha256, def$version,
+                                                        nrow(def$peaks) > 0))
+      #the evaluation the record step would store (Phase 3, 6.5): identification, specification results, flags and
+      #the automatic verdict
+      if (nrow(def$specs)) {
+        ev <- .lcqc_eval_compute(con, summary, def, run_values %||% list(), run_ident = summary$ident %||% bundle$ident)
+        out$evaluation <- list(version_id = .lcqc_id(mv$version_id[1]), ident = ev$ident, results = ev$results,
+                               flags = ev$flags, auto_verdict = ev$auto_verdict, run_values = ev$run_values)
+      }
     }
     out
   })
@@ -333,10 +370,25 @@ lcqc_db_record_check <- function(db, file, column = NULL, summary = NULL, new_co
 #' @param archived Results of \code{\link{lcqc_archive_put}} done earlier (the app copies in its background process):
 #' \code{list(analysis = , trace = , documents = list(...))}, or just the analysis file's result. \code{NULL} copies
 #' here.
+#' @param batch The batch the analysis was made in (\code{batch_id} or uid of \code{batch_run}), or \code{NULL}.
+#' @param group A replicate group whose \code{members} already list this analysis's uid (a batch writes its analyses
+#' with their uids first, then the group, F8), or \code{NULL}. The analysis then carries the group's verdict.
+#' @param injection_no The injection number within its replicate group or batch (a whole number >= 1), or
+#' \code{NULL}.
+#' @param run_values The per-run values of the evaluation, a named \code{list}: \code{bp} (the back pressure in the
+#' method's \code{bp_unit}, a positive number; \code{NA}: not given) and others; \code{NULL}: none. The unit is
+#' always the method's: a \code{bp_unit} given here is refused.
+#' @param acks Acknowledgements of flags raised by the evaluation, a named \code{list} flag -> reason (e.g.
+#' \code{list("ambiguous:naphthalene" = "checked by hand")}); stored with the evaluation.
+#' @param retest_reason With \code{retest_of}, required: why the column was tested again, a code of
+#' \code{lcqc_db_codes()$retest_reason} (\code{"instrument_fault"}, \code{"equilibration"},
+#' \code{"injection_error"}, \code{"oos_investigation"}, \code{"other"}).
+#' @param verdict_reason The reason for a verdict against the automatic verdict (an override); required then.
 #'
 #' @return A \code{list} with \code{analysis_id}, \code{uid}, \code{sha256} (of the file), \code{column_status} (the
-#' column's status afterwards, or \code{NA}) and \code{attention} (\code{TRUE} when the column's release basis
-#' changed).
+#' column's status afterwards, or \code{NA}), \code{attention} (\code{TRUE} when the column's release basis
+#' changed), and (LCQC 1.4.0) \code{eval_id}, \code{auto_verdict}, \code{verdict}, \code{verdict_source} and
+#' \code{flags} (\code{NA} / empty without an evaluation).
 #'
 #' @details Refused with a classed condition: the same file already saved as a valid analysis
 #' (\code{lcqc_db_duplicate}, with \code{$existing}); the same raw chromatogram saved under another column without
@@ -350,15 +402,30 @@ lcqc_db_record_check <- function(db, file, column = NULL, summary = NULL, new_co
 #'
 #' The analysis keeps the time it was saved (\code{header$saved_at}, in UTC), which decides which analysis counts for
 #' its column (with relations first); \code{created_at} is the time it was recorded. Every change is logged in the
-#' hash-chained history, and the record hash (\code{record_sha256}) is computed.
+#' hash-chained history, and the record hash (\code{record_sha256}, record manifest version 2) is computed.
 #'
-#' @seealso \code{\link{lcqc_db_record_check}}, \code{\link{lcqc_db_set_verdict}}, \code{\link{lcqc_db_analyses}}
+#' \strong{Evaluation} (LCQC 1.4.0, design/phase3_certificates_spec.md 2.3): when \code{method_version} is an approved
+#' (or retired) version with specifications, the named peaks are identified in the final peak table
+#' (\code{\link{lcqc_identify_peaks}}), the specifications evaluated (\code{\link{lcqc_spec_eval}}, with
+#' \code{run_values} and the method's \code{bp_unit}) and the evaluation stored in the same transaction (cause
+#' \code{"record"}), with its flags (\code{ident_mismatch} when the run's identification in the results bundle
+#' differs) and \code{acks}. The verdict is then the automatic one: \code{verdict = NA} takes it (pass or fail; an
+#' \code{"incomplete"} evaluation leaves the verdict undecided), the same verdict is \code{"auto"}, another one is an
+#' override and needs \code{verdict_reason} (\code{lcqc_db_reason_needed}, code \code{"verdict_override"}). Without
+#' specifications a verdict given is \code{"manual"}. A member of a replicate group carries the group's verdict
+#' (\code{"group"}; a verdict given is refused). The method match is \code{\link{lcqc_method_match}} (without the
+#' peak-number fields when the version has named peaks). A retest needs \code{retest_reason}
+#' (\code{lcqc_db_reason_needed}, code \code{"retest_reason"}).
+#'
+#' @seealso \code{\link{lcqc_db_record_check}}, \code{\link{lcqc_db_set_verdict}}, \code{\link{lcqc_db_analyses}},
+#' \code{\link{lcqc_db_evaluate}}
 #' @export
 lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose = "column_test", method_version = NULL,
                            instrument = NULL, instrument_source = NULL, test_mix = NULL, analyst = NULL, verdict = NA,
                            verdict_note = NULL, retest_of = NULL, reprocess_of = NULL, comment = NULL,
                            documents = list(), origin = "app", reasons = list(), summary = NULL, uid = NULL,
-                           archived = NULL) {
+                           archived = NULL, batch = NULL, group = NULL, injection_no = NULL, run_values = NULL,
+                           acks = NULL, retest_reason = NULL, verdict_reason = NULL) {
   .lcqc_need_db()
   .lcqc_check_db(db)
   if (isTRUE(db$readonly)) .lcqc_db_abort_readonly(db)
@@ -369,6 +436,26 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
   if (!is.null(instrument_source) && !is.na(instrument_source)) instrument_source <- match.arg(instrument_source, codes$instrument_source)
   if (!is.null(retest_of) && !is.null(reprocess_of)) stop("An analysis is either a retest or a re-processing, not both.", call. = FALSE)
   if (!is.null(column) && !is.null(new_column)) stop("Give either 'column' or 'new_column'.", call. = FALSE)
+  #a retest says why (Phase 3, R28)
+  if (!is.null(retest_of)) {
+    .lcqc_need_reason(retest_reason, "retest_reason", paste0("A retest needs a retest reason (",
+                                                             paste(codes$retest_reason, collapse = ", "), ")."))
+    retest_reason <- .lcqc_db_code(retest_reason, codes$retest_reason, "retest reason")
+  } else if (!.lcqc_blank(retest_reason)) {
+    stop("'retest_reason' goes with 'retest_of'.", call. = FALSE)
+  } else {
+    retest_reason <- NA_character_
+  }
+  if (!is.null(injection_no)) {
+    inj <- suppressWarnings(as.numeric(injection_no[1]))
+    if (is.na(inj) || inj < 1 || inj != round(inj)) stop("'injection_no' must be a whole number >= 1.", call. = FALSE)
+    injection_no <- as.integer(inj)
+  } else {
+    injection_no <- NA_integer_
+  }
+  acks <- .lcqc_acks_in(acks)
+  #the same rules as lcqc_db_amend_run_values(): no bp_unit (the method's), bp a positive number (review of WP1)
+  run_values <- .lcqc_run_values_in(run_values, na_ok = TRUE)
 
   #before the transaction: read, summarise, archive
   rd <- .lcqc_read_for_record(file, summary)
@@ -443,11 +530,53 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
     mv <- .lcqc_ref_id(con, method_version, "method_version", "version_id", entity = "method version")
     match <- NA_integer_
     mname <- meta$method_name
+    ev <- NULL
+    def <- NULL
     if (!is.na(mv)) {
-      v <- .lcqc_q(con, "SELECT v.settings_sha256, v.version_no, m.name FROM method_version v
-                          JOIN test_method m ON m.method_id = v.method_id WHERE v.version_id = ?", mv)
-      match <- as.integer(identical(v$settings_sha256, meta$settings_sha256))
-      if (is.na(mname)) mname <- paste0(v$name, " v", v$version_no)
+      def <- .lcqc_method_def_con(con, mv)
+      v <- def$version
+      match <- .lcqc_record_match(rd$bundle$settings %||% rd$content$settings, meta$settings_sha256, v,
+                                  nrow(def$peaks) > 0)
+      if (is.na(mname)) mname <- paste0(v$method_name, " v", v$version_no)
+      #the evaluation of 2.3, from the final peak table (a draft version can still change: not evaluated)
+      if (nrow(def$specs) && !identical(v$status, "draft")) {
+        ev <- .lcqc_eval_compute(con, sm, def, run_values %||% list(), run_ident = sm$ident %||% rd$bundle$ident)
+      }
+    }
+    if (length(acks)) .lcqc_acks_check(acks, if (is.null(ev)) character() else ev$flags)
+    #the batch and the replicate group (a group lists its members' uids before they are written, F8)
+    bid <- .lcqc_ref_id(con, batch, "batch_run", "batch_id", entity = "batch")
+    gid <- if (is.null(group)) NA_integer_ else .lcqc_group_ref(con, group)
+    grp <- NULL
+    if (!is.na(gid)) {
+      grp <- .lcqc_valid_group(con, gid)
+      if (is.null(grp)) .lcqc_abort("lcqc_db_rule", "The replicate group is invalidated.", code = "invalidated")
+      if (!.lcqc_same(grp$column_id, col) || !.lcqc_same(grp$method_version_id, mv)) {
+        .lcqc_abort("lcqc_db_rule", "A replicate group holds injections of its own column and method version.",
+                    code = "group_column")
+      }
+      if (!is.na(verdict)) {
+        .lcqc_abort("lcqc_db_rule", "A member of a replicate group carries the group's verdict.", code = "grouped")
+      }
+    }
+    #the verdict and where it comes from (1.3)
+    auto <- if (is.null(ev)) NA_character_ else ev$auto_verdict
+    vsrc <- NA_character_
+    if (!is.null(grp)) {
+      verdict <- grp$verdict
+      vsrc <- "group"
+    } else if (!is.null(ev)) {
+      autov <- if (auto %in% c("pass", "fail")) auto else NA_character_
+      if (is.na(verdict) || identical(verdict, autov)) {
+        verdict <- autov
+        vsrc <- "auto"
+      } else {
+        .lcqc_need_reason(verdict_reason, "verdict_override",
+                          paste0("The verdict differs from the automatic one (", auto, "): give a reason."))
+        vsrc <- "override"
+      }
+    } else if (!is.na(verdict)) {
+      vsrc <- "manual"
     }
     ins <- .lcqc_ref_id(con, instrument, "instrument", "instrument_id", namecol = "name", entity = "instrument")
     tm <- .lcqc_ref_id(con, test_mix, "test_mix", "test_mix_id", entity = "test mix")
@@ -481,6 +610,13 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
     a_uid <- tolower(uid %||% meta$analysis_uid %||% NA_character_)
     if (is.na(a_uid) || !grepl("^[0-9a-f]{32}$", a_uid) ||
         nrow(.lcqc_q(con, "SELECT 1 FROM analysis WHERE uid = ?", a_uid))) a_uid <- .lcqc_uid(con)
+    if (!is.null(grp)) {
+      mem <- tryCatch(as.character(unlist(jsonlite::fromJSON(grp$members))), error = function(e) character())
+      if (!(a_uid %in% mem)) {
+        .lcqc_abort("lcqc_db_rule", paste0("Replicate group ", .lcqc_g_number(gid), " does not list this analysis."),
+                    code = "group_member")
+      }
+    }
     saved_at <- meta$saved_at
     if (is.na(saved_at)) saved_at <- ctx$at
     .lcqc_x(con, "INSERT INTO analysis (uid, file_sha256, column_id, purpose, method_version_id, method_name,
@@ -488,9 +624,10 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
                     sample_id, injected_at, injected_tz_known, injected_at_raw, saved_at, saved_by, saved_on,
                     lcqc_version, r_version, format_version, results_status, report_fields, origin, verdict,
                     verdict_by, verdict_at, verdict_note, retest_of, reprocess_of, comment, record_sha256,
-                    created_at, created_by)
+                    created_at, created_by, batch_id, group_id, injection_no, auto_verdict, verdict_source,
+                    retest_reason, manifest_version)
                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                          ?, ?, ?, ?)",
+                          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 2)",
             a_uid, sha, col, purpose, mv, .lcqc_chr(mname), meta$settings_sha256, match, ins,
             .lcqc_chr(instrument_source), tm, .lcqc_chr(.lcqc_clean_text(analyst)), .lcqc_chr(meta$sample_name),
             .lcqc_chr(meta$sample_id), .lcqc_chr(meta$injected_at), .lcqc_int(meta$injected_tz_known),
@@ -498,7 +635,8 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
             .lcqc_chr(meta$lcqc_version) %|na|% "unknown", .lcqc_chr(meta$r_version),
             .lcqc_int(meta$format_version) %|na|% 1L, meta$results_status, .lcqc_chr(meta$report_fields), origin,
             verdict, if (is.na(verdict)) NA_character_ else ctx$login, if (is.na(verdict)) NA_character_ else ctx$at,
-            .lcqc_chr(verdict_note), rt_of, rp_of, .lcqc_chr(comment), strrep("0", 64), ctx$at, ctx$login)
+            .lcqc_chr(verdict_note), rt_of, rp_of, .lcqc_chr(comment), strrep("0", 64), ctx$at, ctx$login,
+            bid, gid, injection_no, auto, vsrc, retest_reason)
     id <- .lcqc_last_id(con)
     #peaks, results, raw files, trace
     pk <- sm$peaks
@@ -537,6 +675,12 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
       .lcqc_db_log(con, ctx, "document", did, "create", analysis_id = id,
                    detail = list(kind = d$kind, file_sha256 = d$put$sha256, title = .lcqc_chr(d$title)))
     }
+    #the evaluation (cause 'record'), then the analysis points to it
+    ins <- NULL
+    if (!is.null(ev)) {
+      ins <- .lcqc_eval_insert(con, ctx, list(analysis_id = id), mv, ev, "record", acks = acks)
+      .lcqc_x(con, "UPDATE analysis SET eval_id = ? WHERE analysis_id = ?", ins$eval_id, id)
+    }
     rh <- .lcqc_db_record_rehash(con, ctx, id)
     .lcqc_db_log(con, ctx, "analysis", id, "create", analysis_id = id, reason = reason_txt,
                  detail = list(uid = a_uid, file_sha256 = sha, column_id = if (is.na(col)) NULL else col,
@@ -546,11 +690,21 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
                                results_status = meta$results_status, saved_at = saved_at,
                                raw_duplicate_of = if (nrow(other)) as.list(other$analysis_id) else NULL,
                                documents = if (length(doc_ids)) as.list(doc_ids) else NULL,
+                               retest_reason = if (is.na(retest_reason)) NULL else retest_reason,
+                               batch_id = if (is.na(bid)) NULL else bid, group_id = if (is.na(gid)) NULL else gid,
+                               injection_no = if (is.na(injection_no)) NULL else injection_no,
+                               eval_id = ins$eval_id, auto_verdict = if (is.na(auto)) NULL else auto,
+                               verdict_source = if (is.na(vsrc)) NULL else vsrc,
+                               verdict_reason = if (identical(vsrc, "override")) .lcqc_chr(verdict_reason),
+                               flags = if (!is.null(ev)) as.list(ev$flags), acks = if (length(acks)) acks,
+                               run_values = if (!is.null(ev) && length(ev$run_values)) ev$run_values,
                                record_sha256 = list(rh$old, rh$new)))
     rc <- if (!is.na(col)) .lcqc_db_column_recompute(con, ctx, col, id) else NULL
     rel <- lapply(rel_cols, function(cl) .lcqc_db_column_recompute(con, ctx, cl, id))
     list(analysis_id = id, uid = a_uid, sha256 = sha, column_status = if (is.null(rc)) NA_character_ else rc$status,
-         attention = isTRUE(rc$attention) || any(vapply(rel, function(x) isTRUE(x$attention), logical(1))))
+         attention = isTRUE(rc$attention) || any(vapply(rel, function(x) isTRUE(x$attention), logical(1))),
+         eval_id = if (is.null(ins)) NA_integer_ else ins$eval_id, auto_verdict = auto, verdict = verdict,
+         verdict_source = vsrc, flags = if (is.null(ev)) character() else ev$flags)
   }, reason = reason_txt)
 }
 
@@ -600,12 +754,24 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
 #'
 #' @return Invisibly, a \code{list} with \code{analysis_id}, \code{row_version} (new), \code{column_status} (of the
 #' analysis's column afterwards) and \code{attention} (\code{TRUE} when a shipped or returned column's release basis
-#' changed: it is then on the Attention list).
+#' changed: it is then on the Attention list). \code{lcqc_db_invalidate()} adds \code{group_invalidated} (the
+#' replicate group invalidated with it, or \code{NA}) and \code{certificates} (the numbers of issued certificates
+#' this analysis is the basis of: they now need review).
 #'
 #' @details An invalidated analysis stays visible but no longer counts (status, trends, overlays); its file may be
 #' saved again. Invalidation cannot be undone and no further change is accepted on an invalidated analysis. A column
 #' that is scrapped or void cannot receive an analysis. When a change removes the passing test of a shipped or
 #' returned column, the column is flagged for attention (see \code{.lcqc_db_column_recompute}).
+#'
+#' From LCQC 1.4.0 (design/phase3_certificates_spec.md 1.3, 2.4): \code{lcqc_db_set_verdict()} records where the
+#' verdict comes from (\code{verdict_source}): \code{"auto"} when it is the automatic verdict of the current
+#' evaluation, \code{"override"} when it is set against it (a reason is then always needed, code
+#' \code{"verdict_override"}), \code{"manual"} for an analysis without an evaluation. The verdict of a member of a
+#' valid replicate group is changed only through the group (\code{\link{lcqc_db_group_set_verdict}}; refused with
+#' code \code{"grouped"}). Invalidating a member of a valid replicate group invalidates the group in the same
+#' transaction (reason "member A-000412 invalidated: ..."); the other members go back to their own automatic
+#' verdicts and the column's status is recomputed. A member of a valid replicate group cannot be linked to another
+#' column (or unlinked) while the group is valid (code \code{"grouped"}).
 #'
 #' @name lcqc_db_analysis_change
 #' @seealso \code{\link{lcqc_db_record}}
@@ -619,15 +785,34 @@ lcqc_db_set_verdict <- function(db, id, verdict, reason = NULL, row_version = NU
     a <- .lcqc_analysis_row(con, aid)
     if (!is.na(a$invalidated_at)) .lcqc_abort("lcqc_db_rule", "The analysis is invalidated: its verdict cannot change.", code = "invalidated")
     .lcqc_check_row_version(con, "analysis", "analysis_id", aid, row_version)
+    #a member of a valid replicate group carries the group's verdict (2.4)
+    g <- .lcqc_valid_group(con, a$group_id)
+    if (!is.null(g)) {
+      .lcqc_abort("lcqc_db_rule", paste0("The analysis is in replicate group ", .lcqc_g_number(g$group_id),
+                                         ": change the group's verdict."), code = "grouped", group_id = g$group_id)
+    }
     if (identical(a$verdict, verdict) || (is.na(a$verdict) && is.na(verdict))) {
       return(list(analysis_id = aid, row_version = a$row_version, column_status = NA_character_, attention = FALSE))
     }
     if (!is.na(a$verdict)) .lcqc_need_reason(reason, "verdict_change", "Changing a verdict needs a reason.")
-    .lcqc_x(con, "UPDATE analysis SET verdict = ?, verdict_by = ?, verdict_at = ?, updated_at = ?, updated_by = ?,
-                  row_version = row_version + 1 WHERE analysis_id = ?",
-            verdict, if (is.na(verdict)) NA_character_ else ctx$login, if (is.na(verdict)) NA_character_ else ctx$at,
-            ctx$at, ctx$login, aid)
-    .lcqc_analysis_changed(con, ctx, aid, "verdict", list(verdict = list(a$verdict, verdict)), reason, a$column_id)
+    #where the verdict comes from (1.3): the automatic verdict of the current evaluation, set by hand without one, or
+    #an override against it (with a reason)
+    autov <- if (isTRUE(a$auto_verdict %in% c("pass", "fail"))) a$auto_verdict else NA_character_
+    src <- if (is.na(a$auto_verdict)) (if (is.na(verdict)) NA_character_ else "manual")
+           else if (.lcqc_same(verdict, autov)) "auto" else "override"
+    if (identical(src, "override")) {
+      .lcqc_need_reason(reason, "verdict_override", paste0("The verdict differs from the automatic one (",
+                                                           a$auto_verdict, "): give a reason."))
+    }
+    .lcqc_x(con, "UPDATE analysis SET verdict = ?, verdict_source = ?, verdict_by = ?, verdict_at = ?,
+                  manifest_version = 2, updated_at = ?, updated_by = ?, row_version = row_version + 1
+                  WHERE analysis_id = ?",
+            verdict, src, if (is.na(verdict)) NA_character_ else ctx$login,
+            if (is.na(verdict)) NA_character_ else ctx$at, ctx$at, ctx$login, aid)
+    nn <- function(x) if (is.null(x) || !length(x) || is.na(x)) NULL else x
+    .lcqc_analysis_changed(con, ctx, aid, "verdict", list(verdict = list(a$verdict, verdict),
+                                                          verdict_source = list(nn(a$verdict_source), nn(src))),
+                           reason, a$column_id)
   }, reason = reason)
   invisible(out)
 }
@@ -645,8 +830,26 @@ lcqc_db_invalidate <- function(db, id, reason, row_version = NULL) {
     .lcqc_x(con, "UPDATE analysis SET invalidated_at = ?, invalidated_by = ?, invalid_reason = ?, updated_at = ?,
                   updated_by = ?, row_version = row_version + 1 WHERE analysis_id = ?",
             ctx$at, ctx$login, .lcqc_clean_text(reason), ctx$at, ctx$login, aid)
-    .lcqc_analysis_changed(con, ctx, aid, "invalidate", list(invalidated_at = list(NULL, ctx$at)), reason,
-                           c(a$column_id, .lcqc_related_columns(con, c(a$retest_of, a$reprocess_of))))
+    #the group rule (1.3): invalidating a member invalidates its replicate group; the other members go back to their
+    #own automatic verdicts, and the column is recomputed below
+    g <- .lcqc_valid_group(con, a$group_id)
+    if (!is.null(g)) {
+      .lcqc_group_invalidate_con(con, ctx, g$group_id, paste0("member ", .lcqc_a_number(aid), " invalidated: ",
+                                                             .lcqc_clean_text(reason)), skip = aid)
+    }
+    #the certificates this analysis is the basis of (5.9): they are to be reviewed (v_certificate_basis)
+    certs <- .lcqc_q(con, "SELECT DISTINCT d.number FROM document_link l JOIN document d ON d.document_id = l.document_id
+                            WHERE l.entity = 'analysis' AND l.entity_id = ? AND l.role IN ('subject', 'replicate', 'basis')
+                              AND d.kind IN ('column_certificate', 'lot_certificate') AND d.status = 'issued'
+                            ORDER BY d.number", aid)$number
+    res <- .lcqc_analysis_changed(con, ctx, aid, "invalidate",
+                                  list(invalidated_at = list(NULL, ctx$at),
+                                       group_invalidated = if (!is.null(g)) .lcqc_id(g$group_id),
+                                       certificates = if (length(certs)) as.list(certs)), reason,
+                                  c(a$column_id, .lcqc_related_columns(con, c(a$retest_of, a$reprocess_of))))
+    res$group_invalidated <- if (is.null(g)) NA_integer_ else .lcqc_id(g$group_id)
+    res$certificates <- as.character(certs)
+    res
   }, reason = reason)
   invisible(out)
 }
@@ -663,6 +866,14 @@ lcqc_db_link <- function(db, id, column, reason = NULL, row_version = NULL) {
     col <- .lcqc_column_id(con, column)
     if (identical(as.numeric(col), as.numeric(a$column_id)) || (is.na(col) && is.na(a$column_id))) {
       return(list(analysis_id = aid, row_version = a$row_version, column_status = NA_character_, attention = FALSE))
+    }
+    #a member of a valid replicate group stays on the group's column: the group is frozen on that column and its
+    #verdict would otherwise decide another column's status (Phase 3 group rule; review of WP1, finding 2)
+    g <- .lcqc_valid_group(con, a$group_id)
+    if (!is.null(g)) {
+      .lcqc_abort("lcqc_db_rule", paste0("The analysis is in replicate group ", .lcqc_g_number(g$group_id), " of its ",
+                                         "column: invalidate the group before linking it to another column."),
+                  code = "grouped", group_id = g$group_id)
     }
     if (!is.na(a$column_id)) .lcqc_need_reason(reason, "relink", "Linking an analysis to another column needs a reason.")
     if (!is.na(col)) {
@@ -1412,20 +1623,26 @@ lcqc_db_import_analyses <- function(db, files, serials = NULL, verdicts = NULL, 
   if (scope != "deep") return(out)
   add <- function(severity, object, detail) out[nrow(out) + 1L, ] <<- list("summaries", severity, object, detail)
   rows <- lcqc_db_read(db, function(con) {
-    DBI::dbGetQuery(con, "SELECT a.analysis_id, a.file_sha256, a.results_status, t.trace_sha256, f.rel_path AS trace_rel
+    DBI::dbGetQuery(con, "SELECT a.analysis_id, a.file_sha256, a.results_status, a.format_version, t.trace_sha256,
+                                 f.rel_path AS trace_rel
                             FROM analysis a LEFT JOIN analysis_trace t ON t.analysis_id = a.analysis_id
                             LEFT JOIN archive_file f ON f.sha256 = t.trace_sha256 ORDER BY a.analysis_id")
   })
   root <- .lcqc_archive_root(db)
   n <- nrow(rows)
+  #analyses saved in a later file format (by a newer LCQC) cannot be read here: they are listed in one note, never
+  #reported as unreadable (Phase 3 WP0, spec 1.6)
+  newer <- integer()
   for (i in seq_len(n)) {
     if (is.function(progress)) try(progress(i / n, "summaries"), silent = TRUE)
     id <- rows$analysis_id[i]
     obj <- .lcqc_a_number(id)
+    if (isTRUE(rows$format_version[i] > LCQC_ANALYSIS_FORMAT_VERSION)) { newer <- c(newer, id); next }
     local <- tryCatch(lcqc_archive_get(db, rows$file_sha256[i]), error = function(e) e)
     if (inherits(local, "error")) { add("error", obj, paste("file not readable:", conditionMessage(local))); next }
     sm <- tryCatch(.lcqc_read_for_record(local)$summary, error = function(e) e)
     unlink(local)
+    if (inherits(sm, "lcqc_analysis_newer")) { newer <- c(newer, id); next }
     if (inherits(sm, "error")) { add("error", obj, paste("analysis not readable:", conditionMessage(sm))); next }
     stored <- lcqc_db_analysis_digest(db, id)$results_digest
     if (!identical(stored, lcqc_results_digest(sm$peaks, sm$results))) {
@@ -1442,6 +1659,11 @@ lcqc_db_import_analyses <- function(db, files, serials = NULL, verdicts = NULL, 
       }
       unlink(tf)
     }
+  }
+  if (length(newer)) {
+    add("info", paste(length(newer), if (length(newer) == 1L) "analysis" else "analyses"),
+        paste0(.lcqc_db_newer_records, " (saved in a later file format: ",
+               paste(.lcqc_a_number(utils::head(newer, 20L)), collapse = ", "), if (length(newer) > 20L) ", ...", ")"))
   }
   out
 }

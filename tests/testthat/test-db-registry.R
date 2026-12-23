@@ -331,3 +331,58 @@ test_that("editing a product with columns or a column with analyses needs a reas
   expect_identical(d$serial, list("C18-0002", "C18-0012"))
   expect_length(d$record_sha256[[1]], 2L)
 })
+
+test_that("Phase 3 fields: storage solvent and USP class of products, qualification of instruments, in saves and imports", {
+  db <- local_test_db()
+  p <- lcqc_db_product_save(db, list(part_number = "P-1", storage_solvent = "  ACN/water 65:35 ", usp_class = "L1"))
+  row <- lcqc_db_get(db, "product", p)
+  expect_identical(row$storage_solvent, "ACN/water 65:35")
+  expect_identical(row$usp_class, "L1")
+  lcqc_db_product_save(db, list(usp_class = "L7"), id = p, row_version = row$row_version)
+  expect_identical(lcqc_db_get(db, "product", p)$usp_class, "L7")
+  i <- lcqc_db_register_save(db, "instrument", list(name = "HPLC-9", qualified_until = as.Date("2027-06-30"),
+                                                    qualification_ref = "OQ-2026-014"))
+  row <- lcqc_db_get(db, "instrument", i)
+  expect_identical(row$qualified_until, "2027-06-30")
+  expect_identical(row$qualification_ref, "OQ-2026-014")
+  expect_db_error(lcqc_db_register_save(db, "instrument", list(qualified_until = "30.06.2027"), id = i), "lcqc_db_rule",
+                  "date")
+  expect_error(lcqc_db_register_save(db, "test_mix", list(name = "M", lot_number = "1", qualified_until = "2027-01-01")),
+               "Unknown field")
+  #the import mapping and the import
+  m <- lcqc_import_mapping(c("Part number", "USP class", "Shipping solvent"), "products")
+  expect_identical(m[c("part_number", "usp_class", "storage_solvent")],
+                   c(part_number = "Part number", usp_class = "USP class", storage_solvent = "Shipping solvent"))
+  m <- lcqc_import_mapping(c("Name", "Qualified until", "Qualification report"), "instruments")
+  expect_identical(m[c("name", "qualified_until", "qualification_ref")],
+                   c(name = "Name", qualified_until = "Qualified until", qualification_ref = "Qualification report"))
+  r <- lcqc_db_import(db, data.frame(`Part number` = "P-2", `USP class` = "L11", `Shipping solvent` = "methanol",
+                                     check.names = FALSE), "products", dry_run = FALSE)
+  expect_identical(r$action, "create")
+  row <- lcqc_db_get(db, "product", key = "P-2")
+  expect_identical(c(row$usp_class, row$storage_solvent), c("L11", "methanol"))
+  r <- lcqc_db_import(db, data.frame(Name = "HPLC-10", `Qualified until` = "2027-03-31", `Qualification report` = "PQ-7",
+                                     check.names = FALSE), "instruments", dry_run = FALSE)
+  row <- lcqc_db_get(db, "instrument", key = "HPLC-10")
+  expect_identical(c(row$qualified_until, row$qualification_ref), c("2027-03-31", "PQ-7"))
+  expect_identical(lcqc_db_import(db, data.frame(Name = "HPLC-11", `Qualified until` = "soon", check.names = FALSE),
+                                  "instruments")$action, "error")
+})
+
+test_that("lot properties keep their history: every replaced or removed value goes to lot_property_history", {
+  db <- local_test_db()
+  l <- lcqc_db_lot_save(db, list(lot_number = "L-1"), properties = list(carbon_pct = 17.2, pore_size_A = 100))
+  lcqc_db_lot_save(db, list(), id = l, properties = data.frame(name = "carbon_pct", value_num = 17.5, unit = "%"),
+                   reason = "CoA corrected")
+  lcqc_db_lot_save(db, list(), id = l, properties = list(pore_size_A = NA), reason = "not measured")
+  h <- lcqc_db_read(db, function(con) DBI::dbGetQuery(con, "SELECT name, value_num, change, changed_by FROM
+                                                            lot_property_history WHERE lot_id = ? ORDER BY changed_at, name",
+                                                     params = list(l)))
+  expect_identical(h$name, c("carbon_pct", "pore_size_A"))
+  expect_identical(h$value_num, c(17.2, 100))
+  expect_identical(h$change, c("update", "delete"))
+  expect_identical(h$changed_by[1], "TESTDOM\\tester")
+  cur <- lcqc_db_read(db, function(con) DBI::dbGetQuery(con, "SELECT name, value_num FROM lot_property WHERE lot_id = ?",
+                                                       params = list(l)))
+  expect_identical(cur$value_num, 17.5)
+})

@@ -16,8 +16,11 @@ lcqc_record_manifest(con, analysis_id)
 A \code{character} string of JSON with the keys (sorted) \code{analysis_uid}, \code{analyst},
 \code{column_uid}, \code{file_sha256}, \code{instrument_uid}, \code{invalid_reason}, \code{invalidated_at},
 \code{method_match}, \code{method_version_uid}, \code{purpose}, \code{reprocess_of_uid}, \code{retest_of_uid},
-\code{serial}, \code{test_mix_uid}, \code{verdict}, \code{verdict_at} and \code{verdict_by}. Missing values are
-\code{null}.
+\code{serial}, \code{test_mix_uid}, \code{verdict}, \code{verdict_at} and \code{verdict_by} (manifest version 1).
+An analysis with \code{manifest_version = 2} (LCQC 1.4.0 and later) also has \code{auto_verdict},
+\code{verdict_source}, \code{retest_reason}, \code{batch_uid}, \code{group_uid}, \code{injection_no},
+\code{eval_uid} and \code{eval_results_sha256} (the current evaluation and the hash of its identification and
+specification results). Missing values are \code{null}.
 }
 \description{
 Returns the canonical JSON of what a saved analysis record means: its file, identity, column, purpose,

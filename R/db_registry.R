@@ -374,13 +374,16 @@
 #'   see \code{\link{lcqc_pattern_regex}}), \code{pattern_policy} (\code{"warn"} or \code{"refuse"}), \code{notes}.}
 #'   \item{Product}{\code{part_number}, \code{name}, \code{line}, \code{phase}, \code{length_mm}, \code{id_mm},
 #'   \code{particle_um}, \code{pore_A}, \code{hardware}, \code{default_method}, \code{reference_analysis},
-#'   \code{notes}.}
+#'   \code{notes}, and (printed on certificates, LCQC 1.4.0) \code{storage_solvent} (the shipping solvent) and
+#'   \code{usp_class} (the USP L-designation of the phase, e.g. \code{"L1"}).}
 #'   \item{Lot}{\code{lot_number}, \code{kind} (\code{"media"} or \code{"packing"}), \code{parent_lot}, \code{line},
 #'   \code{material}, \code{manufactured_on}, \code{supplier}, \code{supplier_lot}, \code{notes}.}
 #'   \item{Column}{\code{serial}, \code{product}, \code{lot}, \code{packed_on}, \code{packing_station},
 #'   \code{packed_by}, \code{hardware_lot}, \code{notes}.}
 #'   \item{Instrument}{\code{name}, \code{model}, \code{serial_no}, \code{location}, \code{match_text} (one name per
-#'   line, matched against the instrument name in the raw files and the file name), \code{notes}.}
+#'   line, matched against the instrument name in the raw files and the file name), \code{notes}, and (LCQC 1.4.0)
+#'   \code{qualified_until} (the date its qualification is valid until) and \code{qualification_ref} (the OQ/PQ
+#'   report number, printed on certificates).}
 #'   \item{Test mix}{\code{name}, \code{lot_number}, \code{expires_on}, \code{composition}, \code{notes}.}
 #' }
 #' Statuses are changed with \code{\link{lcqc_db_set_status}}, never here. Dates are \code{Date} values or
@@ -422,7 +425,8 @@ lcqc_db_line_save <- function(db, values, id = NULL, row_version = NULL, reason 
 #' @export
 lcqc_db_product_save <- function(db, values, id = NULL, row_version = NULL, reason = NULL) {
   values <- .lcqc_db_values(values, c("part_number", "name", "line", "phase", "length_mm", "id_mm", "particle_um",
-                                      "pore_A", "hardware", "default_method", "reference_analysis", "notes"))
+                                      "pore_A", "hardware", "default_method", "reference_analysis", "notes",
+                                      "storage_solvent", "usp_class"))
   row <- list()
   if ("part_number" %in% names(values)) {
     row$part_number <- .lcqc_clean_text(values$part_number)
@@ -430,7 +434,9 @@ lcqc_db_product_save <- function(db, values, id = NULL, row_version = NULL, reas
     row$part_key <- lcqc_key(row$part_number)
   }
   if ("name" %in% names(values)) row$name <- .lcqc_clean_text(values$name)
-  for (f in c("phase", "hardware")) if (f %in% names(values)) row[[f]] <- .lcqc_clean_text(values[[f]])
+  for (f in c("phase", "hardware", "storage_solvent", "usp_class")) {
+    if (f %in% names(values)) row[[f]] <- .lcqc_clean_text(values[[f]])
+  }
   for (f in c("length_mm", "id_mm", "particle_um", "pore_A")) {
     if (f %in% names(values)) row[[f]] <- .lcqc_db_posnum(values[[f]], f)
   }
@@ -732,12 +738,14 @@ lcqc_db_column_save <- function(db, values, id, row_version, reason = NULL) {
 lcqc_db_register_save <- function(db, table = c("instrument", "test_mix"), values, id = NULL, row_version = NULL) {
   table <- match.arg(table)
   if (table == "instrument") {
-    values <- .lcqc_db_values(values, c("name", "model", "serial_no", "location", "match_text", "notes"))
+    values <- .lcqc_db_values(values, c("name", "model", "serial_no", "location", "match_text", "notes",
+                                        "qualified_until", "qualification_ref"))
   } else {
     values <- .lcqc_db_values(values, c("name", "lot_number", "expires_on", "composition", "notes"))
   }
   row <- list()
-  for (f in intersect(names(values), c("name", "model", "serial_no", "location", "lot_number", "composition"))) {
+  for (f in intersect(names(values), c("name", "model", "serial_no", "location", "lot_number", "composition",
+                                       "qualification_ref"))) {
     row[[f]] <- .lcqc_clean_text(values[[f]])
   }
   if ("match_text" %in% names(values)) {
@@ -749,6 +757,9 @@ lcqc_db_register_save <- function(db, table = c("instrument", "test_mix"), value
     row$match_text <- m
   }
   if ("expires_on" %in% names(values)) row$expires_on <- .lcqc_db_date(values$expires_on, "expires_on")
+  if ("qualified_until" %in% names(values)) {
+    row$qualified_until <- .lcqc_db_date(values$qualified_until, "qualified_until")
+  }
   if ("notes" %in% names(values)) row$notes <- .lcqc_db_note(values$notes)
   need <- if (table == "instrument") "name" else c("name", "lot_number")
   for (f in need) {

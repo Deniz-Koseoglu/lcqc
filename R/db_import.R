@@ -9,12 +9,13 @@
 .lcqc_import_fields <- list(
   lines = c("name", "serial_pattern", "lot_pattern", "pattern_policy", "notes"),
   products = c("part_number", "name", "line", "phase", "length_mm", "id_mm", "particle_um", "pore_A", "hardware",
-               "default_method", "notes"),
+               "default_method", "storage_solvent", "usp_class", "notes"),
   lots = c("lot_number", "kind", "parent_lot", "line", "material", "manufactured_on", "supplier", "supplier_lot",
            "status", "notes"),
   columns = c("serial", "product", "lot", "packed_on", "packing_station", "packed_by", "hardware_lot", "status",
               "order_ref", "shipped_on", "notes"),
-  instruments = c("name", "model", "serial_no", "location", "match_text", "notes"),
+  instruments = c("name", "model", "serial_no", "location", "match_text", "qualified_until", "qualification_ref",
+                  "notes"),
   test_mixes = c("name", "lot_number", "expires_on", "composition", "notes")
 )
 .lcqc_import_required <- list(lines = "name", products = "part_number", lots = "lot_number",
@@ -70,6 +71,13 @@
     default_method = c("method", "test method", "default method", "y\u00f6ntem", "test y\u00f6ntemi",
       "\u043c\u0435\u0442\u043e\u0434",
       "\u043c\u0435\u0442\u043e\u0434 \u0438\u0441\u043f\u044b\u0442\u0430\u043d\u0438\u044f"),
+    storage_solvent = c("storage solvent", "shipping solvent", "shipment solvent", "storage",
+      "saklama \u00e7\u00f6z\u00fcc\u00fcs\u00fc",
+      "sevkiyat \u00e7\u00f6z\u00fcc\u00fcs\u00fc",
+      "\u0440\u0430\u0441\u0442\u0432\u043e\u0440\u0438\u0442\u0435\u043b\u044c \u0434\u043b\u044f \u0445\u0440\u0430\u043d\u0435\u043d\u0438\u044f",
+      "\u0440\u0430\u0441\u0442\u0432\u043e\u0440\u0438\u0442\u0435\u043b\u044c \u0445\u0440\u0430\u043d\u0435\u043d\u0438\u044f"),
+    usp_class = c("usp class", "usp", "usp code", "usp designation", "usp l", "usp s\u0131n\u0131f\u0131", "usp kodu",
+      "\u043a\u043b\u0430\u0441\u0441 usp", "\u043a\u043e\u0434 usp"),
     notes = c("notes", "note", "comment", "comments", "notlar", "not", "a\u00e7\u0131klama",
       "\u043f\u0440\u0438\u043c\u0435\u0447\u0430\u043d\u0438\u0435",
       "\u043f\u0440\u0438\u043c\u0435\u0447\u0430\u043d\u0438\u044f",
@@ -156,6 +164,14 @@
     match_text = c("match text", "match", "names in files", "e\u015fle\u015fme", "e\u015fle\u015fme metni",
       "\u0442\u0435\u043a\u0441\u0442 \u0441\u043e\u043f\u043e\u0441\u0442\u0430\u0432\u043b\u0435\u043d\u0438\u044f",
       "\u0442\u0435\u043a\u0441\u0442 \u0434\u043b\u044f \u0440\u0430\u0441\u043f\u043e\u0437\u043d\u0430\u0432\u0430\u043d\u0438\u044f"),
+    qualified_until = c("qualified until", "qualification valid until", "qualification until", "qualification due",
+      "next qualification", "kalifikasyon ge\u00e7erlilik tarihi", "kalifikasyon biti\u015f tarihi",
+      "\u043a\u0432\u0430\u043b\u0438\u0444\u0438\u043a\u0430\u0446\u0438\u044f \u0434\u043e",
+      "\u043a\u0432\u0430\u043b\u0438\u0444\u0438\u043a\u0430\u0446\u0438\u044f \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0442\u0435\u043b\u044c\u043d\u0430 \u0434\u043e"),
+    qualification_ref = c("qualification ref", "qualification reference", "qualification report", "oq/pq",
+      "oq pq report", "oq/pq report", "kalifikasyon raporu", "kalifikasyon no",
+      "\u043e\u0442\u0447\u0451\u0442 \u043e \u043a\u0432\u0430\u043b\u0438\u0444\u0438\u043a\u0430\u0446\u0438\u0438",
+      "\u043e\u0442\u0447\u0435\u0442 \u043e \u043a\u0432\u0430\u043b\u0438\u0444\u0438\u043a\u0430\u0446\u0438\u0438"),
     notes = c("notes", "note", "comment", "comments", "notlar", "not", "a\u00e7\u0131klama",
       "\u043f\u0440\u0438\u043c\u0435\u0447\u0430\u043d\u0438\u0435",
       "\u043f\u0440\u0438\u043c\u0435\u0447\u0430\u043d\u0438\u044f",
@@ -557,6 +573,8 @@ lcqc_import_template <- function(what = c("lines", "products", "lots", "columns"
     for (f in c("length_mm", "id_mm", "particle_um", "pore_A")) row[[f]] <- num(f)
     row$hardware <- txt("hardware")
     row$default_method_id <- ref("method", "default_method")
+    row$storage_solvent <- txt("storage_solvent")
+    row$usp_class <- txt("usp_class")
     row$notes <- .lcqc_db_note(v$notes)
   } else if (what == "lots") {
     key <- txt("lot_number")
@@ -651,7 +669,8 @@ lcqc_import_template <- function(what = c("lines", "products", "lots", "columns"
     }
   } else if (what == "instruments") {
     key <- txt("name")
-    for (f in c("name", "model", "serial_no", "location")) row[[f]] <- txt(f)
+    for (f in c("name", "model", "serial_no", "location", "qualification_ref")) row[[f]] <- txt(f)
+    row$qualified_until <- dat("qualified_until")
     mt <- .lcqc_db_note(gsub("[;|]", "\n", v$match_text %||% NA_character_))
     row$match_text <- mt
     row$notes <- .lcqc_db_note(v$notes)

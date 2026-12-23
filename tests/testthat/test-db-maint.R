@@ -226,13 +226,13 @@ test_that("restoring a snapshot with an older schema places a complete copy that
   db <- local_test_db()
   withr::local_options(lcqc.db_snapshot_quiet_s = 0)
   db_test_seed(db)
-  m2 <- list(version = 2L, name = "0002_test", min_reader = 1L, sql = "CREATE TABLE zz_new (id INTEGER PRIMARY KEY)",
+  m2 <- list(version = 3L, name = "0003_test", min_reader = 1L, sql = "CREATE TABLE zz_new (id INTEGER PRIMARY KEY)",
              r = NULL)
-  local_mocked_bindings(LCQC_DB_SCHEMA = 2L)
+  local_mocked_bindings(LCQC_DB_SCHEMA = 3L)
   old <- lcqc_db_open(db$path, actor = test_db_actor())
   expect_identical(old$readonly_reason, "upgrade")
   up <- lcqc_db_upgrade(old, migrations = c(.lcqc_db_migrations, list(m2)))
-  snap <- list.files(up$backups, pattern = "^before-schema-2-", full.names = TRUE)
+  snap <- list.files(up$backups, pattern = "^before-schema-3-", full.names = TRUE)
   expect_length(snap, 1L)
   new <- lcqc_db_restore(up, snap)
   expect_identical(new$readonly_reason, "upgrade")
@@ -354,4 +354,72 @@ test_that("snapshot while another process writes every 500 ms: every write succe
   expect_identical(.lcqc_db_with_con(snap$file, rw = FALSE, function(con) DBI::dbGetQuery(con, "PRAGMA integrity_check")[[1]]),
                    "ok")
   expect_identical(snap$sha256, lcqc_sha256(snap$file))
+})
+
+test_that("WP0: on a database of a newer schema the record checks report 'not checked' instead of altered records", {
+  db <- local_test_db()
+  ids <- db_test_seed(db)
+  a <- lcqc_db_write(db, function(con, ctx) db_test_analysis(con, ctx, column_id = ids$columns[1], verdict = "pass"))
+  #a record this LCQC verifies; then the same database seen by an LCQC whose schema is one lower (mocked)
+  ck <- lcqc_db_check(db, "full")
+  expect_identical(nrow(ck$problems[ck$problems$check %in% c("records", "groups"), ]), 0L)
+  local_mocked_bindings(LCQC_DB_SCHEMA = LCQC_DB_SCHEMA - 1L)
+  old <- lcqc_db_open(db$path, actor = test_db_actor())
+  expect_identical(old$readonly_reason, "newer")
+  #even a record whose hash no longer matches is not reported as altered: it is not checked at all
+  con <- raw_db_con(db$path)
+  DBI::dbExecute(con, "UPDATE analysis SET analyst = 'changed outside' WHERE analysis_id = ?", params = list(a))
+  ck <- lcqc_db_check(old, "full")
+  p <- ck$problems[ck$problems$check %in% c("records", "groups"), ]
+  expect_identical(p$check, c("records", "groups"))
+  expect_identical(p$severity, c("info", "info"))
+  expect_identical(p$detail, c(.lcqc_db_newer_records, .lcqc_db_newer_records))
+  expect_identical(ck$summary$status[ck$summary$check %in% c("records", "groups")], c("ok", "ok"))
+  #a quick check does not look at records at all
+  expect_identical(nrow(lcqc_db_check(old, "quick")$problems[lcqc_db_check(old, "quick")$problems$check == "records", ]), 0L)
+})
+
+test_that("records: an unknown manifest version is reported for its analysis and the check goes on", {
+  db <- local_test_db()
+  ids <- db_test_seed(db)
+  a <- lcqc_db_write(db, function(con, ctx) {
+    c(db_test_analysis(con, ctx, column_id = ids$columns[1], verdict = "pass"),
+      db_test_analysis(con, ctx, column_id = ids$columns[2], verdict = "pass"))
+  })
+  con <- raw_db_con(db$path)
+  #a version no LCQC writes (the forward-only trigger allows a higher number), and an ordinary change on the other
+  DBI::dbExecute(con, "UPDATE analysis SET manifest_version = 7 WHERE analysis_id = ?", params = list(a[1]))
+  DBI::dbExecute(con, "UPDATE analysis SET analyst = 'changed outside' WHERE analysis_id = ?", params = list(a[2]))
+  expect_error(.lcqc_manifest_fields_for(7L), class = "lcqc_db_manifest_version")
+  ck <- lcqc_db_check(db, "full")
+  expect_identical(ck$summary$status[ck$summary$check == "records"], "problems")
+  p <- ck$problems[ck$problems$check == "records", ]
+  expect_setequal(p$object, paste("analysis", a))
+  expect_match(p$detail[p$object == paste("analysis", a[1])], "manifest version 7 is not known")
+  expect_match(p$detail[p$object == paste("analysis", a[2])], "does not match")
+})
+
+test_that("records: a version-1 record with version-2 fields set is reported as changed outside LCQC", {
+  db <- local_test_db()
+  ids <- db_test_seed(db)
+  a <- lcqc_db_write(db, function(con, ctx) db_test_analysis(con, ctx, column_id = ids$columns[1], verdict = "pass"))
+  expect_identical(nrow(lcqc_db_check(db, "full")$problems[lcqc_db_check(db, "full")$problems$check == "records", ]), 0L)
+  con <- raw_db_con(db$path)
+  DBI::dbExecute(con, "UPDATE analysis SET auto_verdict = 'fail', verdict_source = 'override' WHERE analysis_id = ?",
+                 params = list(a))
+  #the version-1 hash does not cover these fields: it still matches
+  expect_identical(lcqc_db_read(db, function(c) lcqc_sha256(text = lcqc_record_manifest(c, a))),
+                   DBI::dbGetQuery(con, "SELECT record_sha256 FROM analysis WHERE analysis_id = ?", params = list(a))[[1]])
+  p <- lcqc_db_check(db, "full")$problems
+  p <- p[p$check == "records", ]
+  expect_identical(p$object, paste("analysis", a))
+  expect_identical(p$severity, "error")
+  expect_match(p$detail, "version-1 record with version-2 fields set (auto_verdict, verdict_source)", fixed = TRUE)
+})
+
+test_that("lcqc_db_codes() does not rebuild the flag table on every call (it runs for every logged event)", {
+  first <- lcqc_db_codes()
+  local_mocked_bindings(.lcqc_flag_table = function() stop("the flag table was rebuilt"))
+  expect_identical(lcqc_db_codes(), first)
+  expect_identical(first$flag, .lcqc_flag_codes())
 })

@@ -132,3 +132,252 @@ test_that("lcqc_db_method_for gives the approved version of the product's defaul
   lcqc_db_method_save(db, "RP test (150 mm)", id = m)
   expect_identical(lcqc_db_method_for(db, "P-1")$name, "RP test (150 mm)")
 })
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#Phase 3 (design/phase3_certificates_spec.md 2.1-2.4, 7.1): the definition of a method version, copy_from, approval
+#checks, steps and conditions, and the method match
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+#The named peaks and specifications of the test mix as editor input (peaks by name, no ids).
+def_peaks <- function() {
+  mp <- fake_method_peaks()
+  mp[, c("name", "role", "id_by", "target", "lo", "hi", "pick", "required", "lineage_uid")]
+}
+def_specs <- function() {
+  sp <- fake_method_specs()
+  nm <- fake_method_peaks()$name
+  sp$peak <- nm[sp$peak_id]
+  sp$peak2 <- nm[sp$peak2_id]
+  sp[, setdiff(names(sp), c("spec_id", "peak_id", "peak2_id"))]
+}
+mq <- function(db, sql, ...) lcqc_db_read(db, function(con) {
+  p <- list(...)
+  if (length(p)) DBI::dbGetQuery(con, sql, params = p) else DBI::dbGetQuery(con, sql)
+})
+
+test_that("definition save on a draft: peaks in place by uid, specs remapped, removed peaks with their specs", {
+  db <- local_test_db()
+  m <- lcqc_db_method_save(db, "Mix")
+  v <- lcqc_db_method_version_new(db, m, method_settings(), list(wl = "UV 254 nm"), change_note = "v1")
+  rv <- lcqc_db_get(db, "method_version", v)$row_version
+  s1 <- lcqc_db_method_definition_save(db, v, peaks = def_peaks(), specs = def_specs(),
+                                       cert = list(asym_metric = "Tf", plate_metric = "N_USP", res_metric = "Rs_USP",
+                                                   bp_unit = "psi", mix = "RP mix"),
+                                       row_version = rv)
+  expect_identical(s1$row_version, rv + 1L)
+  expect_identical(s1$peaks$name, c("uracil", "toluene", "naphthalene", "biphenyl"))
+  expect_identical(nrow(s1$specs), 8L)
+  #the foreign keys are on for every connection
+  expect_identical(mq(db, "PRAGMA foreign_keys")[[1]], 1L)
+  d <- lcqc_db_method_definition(db, v)
+  expect_identical(d$conditions, list(bp_unit = "psi", mix = "RP mix", wl = "UV 254 nm"))
+  expect_identical(d$specs$peak_name[d$specs$metric == "Rs_USP"], "toluene")
+  expect_identical(d$specs$peak2_name[d$specs$metric == "Rs_USP"], "naphthalene")
+  expect_identical(d$peaks$lineage_uid, paste0("L-", c("ura", "tol", "nap", "bip")))
+  expect_identical(nrow(d$problems), 0L)
+  #a stale row_version is refused
+  expect_error(lcqc_db_method_definition_save(db, v, peaks = def_peaks(), row_version = rv), class = "lcqc_db_conflict")
+  #second save: rename toluene and swap two seq numbers (kept peaks keep their uid and lineage), remove biphenyl (its
+  #area % spec goes with it), add ethylbenzene identified relative to a new peak inserted in the same save
+  pk <- d$peaks[, c("uid", "seq", "name", "role", "id_by", "target", "lo", "hi", "pick", "required")]
+  pk$name[2] <- "Toluene (ref)"
+  pk$seq[1:2] <- c(2L, 1L)
+  pk <- pk[pk$name != "biphenyl", ]
+  pk$anchor <- NA
+  pk <- rbind(pk, data.frame(uid = NA, seq = 5:6, name = c("ethylbenzene", "propylbenzene"), role = "analyte",
+                             id_by = c("rrt", "rt"), target = c(1.2, 8), lo = c(1.15, 7.8), hi = c(1.25, 8.2),
+                             pick = "flag", required = 1L, anchor = c("propylbenzene", NA)))
+  s2 <- lcqc_db_method_definition_save(db, v, peaks = pk, row_version = s1$row_version)
+  d2 <- lcqc_db_method_definition(db, v)
+  expect_identical(d2$peaks$name, c("Toluene (ref)", "uracil", "naphthalene", "ethylbenzene", "propylbenzene"))
+  expect_identical(d2$peaks$uid[1:3], d$peaks$uid[c(2, 1, 3)])
+  expect_identical(d2$peaks$lineage_uid[1:3], d$peaks$lineage_uid[c(2, 1, 3)])
+  expect_identical(d2$peaks$anchor_name[d2$peaks$name == "ethylbenzene"], "propylbenzene")
+  expect_false("area_pct" %in% d2$specs$metric)
+  expect_identical(nrow(d2$specs), 7L)
+  expect_identical(d2$specs$peak_name[d2$specs$metric == "Rs_USP"], "Toluene (ref)")
+  ev <- lcqc_db_history(db, "method_version", v)
+  det <- jsonlite::fromJSON(ev$detail[nrow(ev)])
+  expect_identical(unlist(det$peaks), c(added = 2L, updated = 3L, removed = 1L))
+  #specs given again by uid and by name: updated in place, one removed, one added
+  sp <- d2$specs[, c("uid", "seq", "metric", "peak_uid", "peak2_uid", "lower", "upper", "decimals", "severity")]
+  names(sp)[4:5] <- c("peak", "peak2")
+  sp$lower[sp$metric == "N_USP"] <- 15000
+  sp <- sp[sp$metric != "n_peaks", ]
+  sp <- rbind(sp, data.frame(uid = NA, seq = 20L, metric = "k", peak = "ethylbenzene", peak2 = NA, lower = 0.5,
+                             upper = NA, decimals = 1L, severity = "info"))
+  s3 <- lcqc_db_method_definition_save(db, v, specs = sp, row_version = s2$row_version)
+  d3 <- lcqc_db_method_definition(db, v)
+  expect_identical(d3$specs$uid[d3$specs$metric == "N_USP"], d2$specs$uid[d2$specs$metric == "N_USP"])
+  expect_identical(d3$specs$lower[d3$specs$metric == "N_USP"], 15000)
+  expect_identical(nrow(d3$specs), 7L)
+  expect_identical(d3$specs$peak_name[d3$specs$seq == 20L], "ethylbenzene")
+  #wrong tables are refused with their problems, and nothing is written
+  bad <- pk
+  bad$name[3] <- "TOLUENE (REF)"
+  e <- expect_db_error(lcqc_db_method_definition_save(db, v, peaks = bad, row_version = NULL), "lcqc_db_rule", "definition")
+  expect_match(e$problems, "two peaks are named", all = FALSE)
+  bad <- pk
+  bad$anchor[bad$name == "ethylbenzene"] <- NA
+  expect_db_error(lcqc_db_method_definition_save(db, v, peaks = bad, row_version = NULL), "lcqc_db_rule", "definition")
+  bad <- sp
+  bad$peak[bad$metric == "Tf"] <- "biphenyl"
+  expect_db_error(lcqc_db_method_definition_save(db, v, specs = bad, row_version = NULL), "lcqc_db_rule", "definition")
+  bad <- sp
+  bad$metric[1] <- "bogus"
+  expect_db_error(lcqc_db_method_definition_save(db, v, specs = bad, row_version = NULL), "lcqc_db_rule", "definition")
+  bad <- sp
+  bad$scope <- NA
+  bad$scope[1] <- "pair"
+  expect_db_error(lcqc_db_method_definition_save(db, v, specs = bad, row_version = NULL), "lcqc_db_rule", "definition")
+  expect_db_error(lcqc_db_method_definition_save(db, v, cert = list(bp_unit = "atm"), row_version = NULL),
+                  "lcqc_db_rule", "code")
+  expect_error(lcqc_db_method_definition_save(db, v, cert = list(colour = "red"), row_version = NULL), "Unknown")
+  expect_identical(lcqc_db_method_definition(db, v)$version$row_version, s3$row_version)
+})
+
+test_that("an approved version's definition is frozen; the database refuses changes too", {
+  db <- local_test_db()
+  r <- db_registry_fixture(db)
+  fm <- fake_method(db)
+  d <- lcqc_db_method_definition(db, fm$version)
+  expect_db_error(lcqc_db_method_definition_save(db, fm$version, peaks = d$peaks, row_version = NULL), "lcqc_db_rule",
+                  "identity_frozen")
+  expect_db_error(lcqc_db_method_definition_save(db, fm$version, cert = list(wl = "UV 220 nm"), row_version = NULL),
+                  "lcqc_db_rule", "identity_frozen")
+  expect_db_error(lcqc_db_write(db, function(con, ctx) DBI::dbExecute(con, "UPDATE method_peak SET hi = hi + 1
+                                                                        WHERE version_id = ?", params = list(fm$version))),
+                  "lcqc_db_rule", "identity_frozen")
+  expect_db_error(lcqc_db_write(db, function(con, ctx) DBI::dbExecute(con, "DELETE FROM method_spec WHERE version_id = ?",
+                                                                      params = list(fm$version))),
+                  "lcqc_db_rule", "identity_frozen")
+})
+
+test_that("copy_from keeps the lineage, remaps anchors and spec peaks, copies certificate choices and conditions", {
+  db <- local_test_db()
+  r <- db_registry_fixture(db)
+  fm <- fake_method(db, rrt = TRUE)
+  d1 <- lcqc_db_method_definition(db, fm$version)
+  #default: the newest earlier version of the method
+  v2 <- lcqc_db_method_version_new(db, fm$method, fake_settings(), list(mp = "ACN/water 50:50"), change_note = "v2")
+  d2 <- lcqc_db_method_definition(db, v2)
+  expect_identical(d2$peaks$lineage_uid, d1$peaks$lineage_uid)
+  expect_false(any(d2$peaks$uid %in% d1$peaks$uid))
+  expect_false(any(d2$peaks$peak_id %in% d1$peaks$peak_id))
+  bip <- d2$peaks[d2$peaks$name == "biphenyl", ]
+  expect_identical(bip$id_by, "rrt")
+  expect_identical(bip$anchor_name, "toluene")
+  expect_true(bip$anchor_id %in% d2$peaks$peak_id)
+  expect_identical(d2$specs[, c("metric", "peak_name", "peak2_name", "lower", "upper", "decimals")],
+                   d1$specs[, c("metric", "peak_name", "peak2_name", "lower", "upper", "decimals")])
+  expect_true(all(stats::na.omit(c(d2$specs$peak_id, d2$specs$peak2_id)) %in% d2$peaks$peak_id))
+  expect_identical(d2$cert[c("asym_metric", "plate_metric", "res_metric", "replicates")],
+                   d1$cert[c("asym_metric", "plate_metric", "res_metric", "replicates")])
+  expect_identical(d2$conditions, list(mp = "ACN/water 50:50", wl = "UV 254 nm"))
+  expect_identical(jsonlite::fromJSON(lcqc_db_history(db, "method_version", v2)$detail[1])$copy_from, fm$version)
+  #copy_from = FALSE: nothing; an explicit version of another method
+  v3 <- lcqc_db_method_version_new(db, fm$method, fake_settings(), change_note = "empty", copy_from = FALSE)
+  expect_identical(nrow(lcqc_db_method_definition(db, v3)$peaks), 0L)
+  m2 <- lcqc_db_method_save(db, "Other method")
+  v4 <- lcqc_db_method_version_new(db, m2, fake_settings(), change_note = "from the mix", copy_from = fm$version)
+  expect_identical(lcqc_db_method_definition(db, v4)$peaks$lineage_uid, d1$peaks$lineage_uid)
+  #Phase 2 hashes are unchanged: settings_sha256 is lcqc_settings_hash() of the settings
+  expect_identical(lcqc_db_get(db, "method_version", v2)$settings_sha256, lcqc_settings_hash(fake_settings()))
+})
+
+test_that("approval checks: problems refused with their list, confirm items approved with a confirmation", {
+  db <- local_test_db()
+  m <- lcqc_db_method_save(db, "Mix")
+  v <- lcqc_db_method_version_new(db, m, method_settings(), change_note = "v1", steps = c("baseline", "detect", "integ"))
+  pk <- def_peaks()
+  pk$pick[3] <- "largest"
+  pk$hi[2] <- 6.0                                      #toluene's window reaches naphthalene's
+  pk$lineage_uid <- NULL
+  sp <- def_specs()
+  sp <- rbind(sp, data.frame(seq = 9:10, metric = c("rsd_height", "rt_dev_ref"), scope = c("replicate", "peak"),
+                             lower = NA, upper = c(1.0, 2.0), lower_incl = 1L, upper_incl = 1L, decimals = 2L,
+                             severity = "release", peak = "naphthalene", peak2 = NA))
+  sp$limit_rule <- c(rep("fixed", 8), "jp_reduced", "fixed")
+  rv <- lcqc_db_get(db, "method_version", v)$row_version
+  lcqc_db_method_definition_save(db, v, peaks = pk, specs = sp, cert = list(asym_metric = "Tf"), row_version = rv)
+  s <- method_settings()
+  d <- lcqc_db_method_definition(db, v)
+  codes <- d$problems$code
+  expect_true(all(c("window_overlap", "pick_not_flag", "steps", "replicates", "rsd_height", "reference_missing",
+                    "wl_missing") %in% codes))
+  expect_identical(d$steps, c("baseline", "detect", "integ"))
+  expect_false(d$steps_derived)
+  e <- expect_error(lcqc_db_method_version_status(db, v, "approved", confirm = TRUE), class = "lcqc_method_incomplete")
+  expect_s3_class(e, "lcqc_db_rule")
+  expect_identical(e$code, "method_incomplete")
+  expect_setequal(e$problems$code, c("steps", "replicates", "reference_missing", "wl_missing"))
+  expect_identical(lcqc_db_get(db, "method_version", v)$status, "draft")
+  #fix the problems that need fixing; the confirm items remain
+  ref <- lcqc_db_write(db, function(con, ctx) db_test_analysis(con, ctx))
+  rv <- lcqc_db_get(db, "method_version", v)$row_version
+  lcqc_db_method_definition_save(db, v, cert = list(steps = NA, replicates = 3, reference_analysis = sprintf("A-%06d", ref),
+                                                    wl = "UV 254 nm"), row_version = rv)
+  d <- lcqc_db_method_definition(db, v)
+  expect_true(d$steps_derived)
+  expect_true(all(c("baseline", "detect", "integ", "tplate", "psym", "res", "retf") %in% d$steps))
+  expect_true(all(d$problems$confirm))
+  e <- expect_error(lcqc_db_method_version_status(db, v, "approved", confirm = c("window_overlap", "pick_not_flag")),
+                    class = "lcqc_method_incomplete")
+  expect_identical(e$confirm, "rsd_height")
+  lcqc_db_method_version_status(db, v, "approved", confirm = c("window_overlap", "pick_not_flag", "rsd_height"))
+  expect_identical(lcqc_db_get(db, "method_version", v)$status, "approved")
+  h <- lcqc_db_history(db, "method_version", v)
+  expect_setequal(unlist(jsonlite::fromJSON(h$detail[h$action == "status"])$confirmed),
+                  c("window_overlap", "pick_not_flag", "rsd_height"))
+  #Target Peaks with release specifications needs a confirmation; an rrt peak on an rrt anchor is a problem
+  s$pdet$mode$selected <- "target"
+  v2 <- lcqc_db_method_version_new(db, m, s, list(wl = "UV 254 nm"), change_note = "target", copy_from = FALSE)
+  pk <- def_peaks()
+  pk$lineage_uid <- NULL
+  pk$id_by[4] <- "rrt"; pk$anchor <- c(NA, NA, NA, "toluene"); pk$target[4] <- 2.25; pk$lo[4] <- 2.2; pk$hi[4] <- 2.3
+  lcqc_db_method_definition_save(db, v2, peaks = pk, specs = def_specs(), row_version = NULL)
+  expect_identical(lcqc_db_method_definition(db, v2)$problems$code, "target_mode")
+  expect_error(lcqc_db_method_version_status(db, v2, "approved"), class = "lcqc_method_incomplete")
+  lcqc_db_method_version_status(db, v2, "approved", confirm = "target_mode")
+  #a version without named peaks and specifications is approved as in 1.3.0 (no wavelength needed)
+  v3 <- lcqc_db_method_version_new(db, m, method_settings(), change_note = "plain", copy_from = FALSE)
+  lcqc_db_method_version_status(db, v3, "approved")
+  expect_identical(lcqc_db_get(db, "method_version", v3)$status, "approved")
+})
+
+test_that("conditions: wl, mix, bp_unit and bp_corrected are kept; steps are checked", {
+  db <- local_test_db()
+  m <- lcqc_db_method_save(db, "Mix")
+  v <- lcqc_db_method_version_new(db, m, method_settings(), list(wl = "UV 254 nm", tpars_mix = "RP mix",
+                                                                  bp_unit = "PSI", bp_corrected = "true"),
+                                  change_note = "v1", steps = "baseline, detect,integ,tplate")
+  row <- lcqc_db_get(db, "method_version", v)
+  expect_identical(jsonlite::fromJSON(row$conditions_json),
+                   list(bp_corrected = TRUE, bp_unit = "psi", mix = "RP mix", wl = "UV 254 nm"))
+  expect_identical(row$steps, "baseline,detect,integ,tplate")
+  expect_db_error(lcqc_db_method_version_new(db, m, method_settings(), list(bp_unit = "atm"), change_note = "x"),
+                  "lcqc_db_rule", "code")
+  expect_db_error(lcqc_db_method_version_new(db, m, method_settings(), change_note = "x", steps = "magic"),
+                  "lcqc_db_rule", "code")
+})
+
+test_that("method match: arming the peak-number fields keeps 1 with a named peak table; a mode field gives 0", {
+  v <- method_settings()
+  a <- v
+  a$rpr$peak_indices <- list(value = c(1, 3, 4, 6))
+  a$perf$retf$t0_peak_index <- list(value = 2)
+  expect_identical(lcqc_method_match(a, v, named = TRUE), 1L)
+  expect_identical(lcqc_method_match(a, v), 0L)
+  a$integ$method$selected <- if (identical(a$integ$method$selected, "pd")) "eg" else "pd"
+  expect_identical(lcqc_method_match(a, v, named = TRUE), 0L)
+  #recorded: the database's method_match uses the same rule (see also test-db-eval.R)
+  db <- local_test_db()
+  r <- db_registry_fixture(db)
+  fm <- fake_method(db)
+  s <- fake_settings()
+  s$perf$res$peaks1_manual <- list(value = "3")
+  rec <- rec_testmix(db, "C18-0001", method_version = fm$version, run_values = list(bp = 150), settings = s)
+  expect_identical(lcqc_db_get(db, "analysis", rec$analysis_id)$method_match, 1L)
+  rec2 <- rec_testmix(db, "C18-0002", method_version = r$version, settings = s)
+  expect_identical(lcqc_db_get(db, "analysis", rec2$analysis_id)$method_match, 0L)
+})

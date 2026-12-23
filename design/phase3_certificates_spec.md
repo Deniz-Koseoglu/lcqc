@@ -982,7 +982,11 @@ group manifest hashes `members` and `stats_json` as the stored JSON text. `resul
 `.lcqc_eval_results_sha256(ident, specs)` over `.lcqc_hash_fields()`: per identification row (by `peak_id`) the method
 peak uid, `peak_no`, `n_candidates`, `flag`; per spec row (by `spec_id`) the spec uid, `value`, `value_printed`, the
 two limits, `pass`, `problem`, `detail` (ids instead of uids when no uid is given). The group hashes are a check of
-their own (`groups`, after `records`). From WP1 rest on, `lcqc_db_record()` writes every new analysis with manifest
+their own (`groups`, after `records`). *Adversarial review:* the record and group hashes cover only the stored
+`results_sha256` text, so the full check also recomputes `results_sha256` of every evaluation from its
+identification and specification rows (`records` for analyses, `groups` for groups; object `evaluation <id>`). No
+BEFORE INSERT trigger on the result tables was added (the DDL of 1.2 is unchanged); the recomputed hash finds a row
+added to an old evaluation. From WP1 rest on, `lcqc_db_record()` writes every new analysis with manifest
 version 2 (with or without an evaluation), and every Phase 3 write that sets a version-2 field (verdict source,
 evaluation, group) moves the analysis to version 2 in the same statement.
 
@@ -1186,7 +1190,11 @@ takes `run_values[["bp"]]` (exact name) and otherwise the summary's own `bp` (ta
 latter only when `run_values$bp_unit` is `"bar"`, with detail `{"source":"file"}` (review of M1: a method in psi must
 not compare a bar value with its limit; the caller passes the method's `bp_unit`); with neither, `no_value` and the
 flag `no_bp`. Rounding (step 2) uses a 1e-10 relative tolerance, not 1e-9: 1e-9 rounds 12000.49999 up to 12001, and
-1e-10 still rounds 1.2499999999 to 1.3. `spermeability` (stored in mm², about 4e-8) is evaluated and printed in
+1e-10 still rounds 1.2499999999 to 1.3. *Adversarial review:* a relative tolerance alone also rounds large values up
+(10000000.4995 -> 10000001 at 0 decimals: areas, N per metre), so the tolerance is 1e-10 of the value but at most 1e-9
+absolute, and at least 64 units in the last place: τ = max(min(1e-10·y, 1e-9·10^d), 64·ε·y) with y = |x|·10^d. The
+"1.2499999999" example is not a binary-representation error (it is 1e-10 below the half); it is kept as a value
+computed with ten significant digits. `spermeability` (stored in mm², about 4e-8) is evaluated and printed in
 10⁻¹⁴ m² (value × 1e8, unit code `1e-14 m2`), since `decimals` is at most 6. A spec
 on a peak with `anchor_missing` is `no_value` with detail `{"flag":"anchor_missing"}`; for a pair the worse problem of
 its two peaks counts (`missing_peak` before `optional_absent`, `ambiguous`, `no_value`). `lcqc_spec_verdict()` with no
@@ -1309,6 +1317,20 @@ are ordered by `injected_at`, then the order given (no sequence number is stored
 group only when its `members` already list the new analysis's uid (the batch writes the group after its members' uids
 are fixed, F8; code `group_member`), and refuses a verdict given for a member (`grouped`). A group override reason is
 stored in `replicate_group.verdict_reason`.
+
+*Implementation note (WP1, adversarial review):* (a) While a group is valid its members are frozen with it:
+`lcqc_db_evaluate()`, `lcqc_db_amend_run_values()` and `lcqc_db_resolve_ident()` refuse a member (`grouped`; the check
+is in `.lcqc_db_reevaluate()`), and so does `lcqc_db_link()` (a member would otherwise decide another column's status
+with the group's verdict). Invalidate the group, correct the analysis, form the group again. (b) Members must be
+current (`not_current`: an analysis superseded by a valid re-processing) and of different injections (`same_injection`:
+two members with the same raw chromatogram SHA-256 would count one injection twice). (c) The stored identification
+rows carry no flags, so each member's current evaluation flags are passed to `lcqc_replicate_eval()` as the flags of
+its identification and the group's evaluation raises them all (`unassigned_peak`, `ambiguous:x`, `ident_mismatch`,
+...); a flag that every member raising it has acknowledged is acknowledged on the group with the members' reasons
+(`"A-000124: reason; A-000125: reason"`). (d) `lcqc_db_acknowledge()` refuses an evaluation of an invalidated analysis
+or group (`invalidated`). (e) The back-pressure unit is always the method's (`.lcqc_eval_compute()` sets it);
+`lcqc_db_record()` and `lcqc_db_record_check()` check `run_values` as `lcqc_db_amend_run_values()` does (no
+`bp_unit`; `bp` a positive number, code `number`; `NA` means not given at record time).
 
 ### 2.5 Making a test method from the workbench
 

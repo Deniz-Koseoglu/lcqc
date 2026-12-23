@@ -20,10 +20,18 @@ lcqc_db_method_version_new(
   method,
   settings,
   conditions = list(),
-  change_note
+  change_note,
+  copy_from = NULL,
+  steps = NULL
 )
 
-lcqc_db_method_version_status(db, version_id, to, reason = NULL)
+lcqc_db_method_version_status(
+  db,
+  version_id,
+  to,
+  reason = NULL,
+  confirm = NULL
+)
 
 lcqc_db_method_for(db, product)
 }
@@ -45,16 +53,34 @@ changed meanwhile).}
 or that list as JSON text).}
 
 \item{conditions}{The test conditions printed on reports: a named \code{list} with any of \code{mp} (mobile phase),
-\code{flow}, \code{temp}, \code{inj} (injection volume) and \code{sp} (shipment phase); the names may also carry
-the tab-9 prefix \code{tpars_}.}
+\code{flow}, \code{temp}, \code{inj} (injection volume), \code{sp} (shipment phase), \code{wl} (detection, e.g.
+\code{"UV 254 nm"}), \code{mix} (the expected test mix), \code{bp_unit} (\code{"bar"}, \code{"psi"} or
+\code{"MPa"}; bar when not given) and \code{bp_corrected} (\code{TRUE} when the system pressure is subtracted); the
+names may also carry the tab-9 prefix \code{tpars_}.}
 
 \item{change_note}{What changed in this version (required).}
+
+\item{copy_from}{The version whose definition the new version starts from (id or uid): its named peaks (with their
+\code{lineage_uid}, anchors remapped), its specifications (peaks remapped), its certificate choices
+(\code{cert_template_id}, \code{asym_metric}, \code{plate_metric}, \code{plates_per}, \code{res_metric},
+\code{replicates}, \code{replicate_stat}, \code{reference_analysis_id}, \code{unassigned_max_pct}) and the
+certificate conditions (\code{wl}, \code{mix}, \code{bp_unit}, \code{bp_corrected}) that \code{conditions} does not
+give. \code{NULL} (default): the newest earlier version of the method, when there is one. \code{FALSE}: nothing.}
+
+\item{steps}{The steps the headless engine runs for this version (\code{"baseline"}, \code{"smooth"},
+\code{"detect"}, \code{"integ"}, \code{"dconv"}, \code{"psym"}, \code{"tplate"}, \code{"res"}, \code{"pv"},
+\code{"retf"}, \code{"sepf"}, \code{"addmets"}, \code{"visc"}): the steps completed in the session that made the
+version. \code{NULL}: derived from the definition when it runs (see \code{\link{lcqc_db_method_definition}}).}
 
 \item{version_id}{The id of the method version.}
 
 \item{to}{The new status: \code{"approved"} or \code{"retired"}.}
 
 \item{reason}{The reason; required to retire a version.}
+
+\item{confirm}{For approval: the codes of the approval checks the user confirmed (\code{"window_overlap"},
+\code{"pick_not_flag"}, \code{"target_mode"}, \code{"rsd_height"}), or \code{TRUE} for all of them. They are
+recorded in the event.}
 
 \item{product}{A product: its id or part number.}
 }
@@ -75,11 +101,26 @@ stored with every per-run field blanked (\code{\link{LCQC_METHOD_PER_RUN_FIELDS}
 description, operator, document number, back pressure and the column dimensions), so that the serial, lot and
 analyst of the session that made the method can never reach another analysis. Its \code{settings_sha256} is
 \code{\link{lcqc_settings_hash}} of the settings: an analysis processed with these settings has the same hash.
+The named peaks, specifications and certificate choices are edited with
+\code{\link{lcqc_db_method_definition_save}} while the version is a draft.
 
 Approving a version retires the approved version before it in the same transaction (one approved version per
 method). An approved or retired version cannot be changed (the database refuses it). Retiring needs a reason.
 Every change is recorded as an event.
+
+A version with named peaks or specifications (LCQC 1.4.0) is approved only when its definition is complete
+(design/phase3_certificates_spec.md 2.1): every \code{rrt} peak is anchored on an \code{rt} peak; the windows of
+required peaks do not overlap (*); a peak a release specification names has \code{pick = "flag"} (*); the detection
+mode is not Target Peaks when the version has release specifications (*); the asymmetry, plate and resolution
+choices and the specifications match the steps; \code{replicate} specifications have \code{replicates >= 2}
+(\code{>= 3} with a \%RSDmax or JP rule) and \code{rsd_height} with a rule is confirmed as quantified by height (*);
+an \code{rt_dev_ref} specification has a reference analysis; and the detection (\code{wl}) is filled. Otherwise the
+approval is refused with a condition of class \code{lcqc_method_incomplete} (also \code{lcqc_db_rule}, code
+\code{"method_incomplete"}) whose \code{$problems} lists them (\code{code}, \code{confirm}, \code{detail}); the
+items marked (*) can be approved with \code{confirm}. A version without named peaks and specifications is approved
+as in LCQC 1.3.0.
 }
 \seealso{
-\code{\link{lcqc_settings_hash}}, \code{\link{lcqc_db_product_save}}
+\code{\link{lcqc_settings_hash}}, \code{\link{lcqc_db_product_save}},
+\code{\link{lcqc_db_method_definition_save}}
 }

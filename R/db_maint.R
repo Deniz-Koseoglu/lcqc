@@ -19,7 +19,8 @@
 
 #Registered checks, run in this order.
 .lcqc_db_checks <- list(sqlite = ".lcqc_db_check_sqlite", chain = ".lcqc_db_check_chain",
-                        records = ".lcqc_db_check_records", archive = ".lcqc_db_check_archive",
+                        records = ".lcqc_db_check_records", groups = ".lcqc_db_check_groups",
+                        archive = ".lcqc_db_check_archive",
                         summaries = ".lcqc_db_check_summaries", backups = ".lcqc_db_check_backups")
 
 #The problem table of a check (vectorised; zero rows when called without arguments).
@@ -69,10 +70,15 @@
 #' @details The checks are \code{sqlite} (SQLite's own \code{quick_check}, or \code{integrity_check} from
 #' \code{"full"} on; foreign keys; journal mode; schema version), \code{chain} (the hash chain of the history: the last
 #' 100 events in a quick check, all of them from \code{"full"} on), \code{records} (from \code{"full"} on: every
-#' analysis record hash and the shipping records of every column), \code{archive} (archived files: present, unchanged,
+#' analysis record hash, the results SHA-256 of every evaluation recomputed from its rows, and the shipping records
+#' of every column), \code{groups} (from \code{"full"} on: the record hash of every replicate group and the results
+#' SHA-256 of its evaluations), \code{archive} (archived files: present, unchanged,
 #' orphans) and \code{summaries} (\code{"deep"}: the stored results are extracted again from every archived analysis),
 #' and \code{backups} (age of the last snapshot, second backup target). A check that cannot run is reported as a
-#' problem of that check; the others still run.
+#' problem of that check; the others still run. On a database made by a newer LCQC (schema above this LCQC's) the
+#' record hashes are not checked: \code{records} and \code{groups} report the note "made by a newer LCQC: not checked"
+#' instead; analyses saved in a later file format are listed in one such note of \code{summaries}, not reported as
+#' unreadable.
 #'
 #' Unless the database is open read-only, the run writes one event (\code{database}/\code{check}) with the counts and
 #' the list of problems, and updates \code{last_check}, \code{last_check_scope} and \code{last_check_problems} in the
@@ -185,23 +191,97 @@ lcqc_db_check <- function(db, scope = c("quick", "full", "deep"), progress = NUL
   .lcqc_db_problems("chain", "error", paste("event", bad$event_id), bad$problem)
 }
 
-#records (full, deep): every analysis.record_sha256 against its manifest; shipments against the column mirror.
+#What the record checks say when the database was made by a newer LCQC (schema above LCQC_DB_SCHEMA): its records may
+#carry manifest versions this LCQC does not know, so their hashes are not checked rather than reported as altered
+#(Phase 3 WP0, spec 1.6, critique F17).
+.lcqc_db_newer_records <- "made by a newer LCQC: not checked"
+
+#The evaluations (Phase 3, schema 2 on) whose stored results_sha256 no longer matches their rows: the SHA-256 is
+#recomputed (.lcqc_eval_results_sha256) from the identification rows (analysis_ident, method peaks by uid) and the
+#specification rows (analysis_spec_result or replicate_spec_result, specifications by uid) of every evaluation of an
+#analysis (kind "analysis") or of a replicate group (kind "group"). The record and group hashes only cover the stored
+#results_sha256 text, so a row changed or added outside LCQC is found here only (review of WP1, finding 6). Inside a
+#read transaction. Returns the eval_id values that do not match (and those whose stored value is missing).
+.lcqc_db_eval_hash_bad <- function(con, kind = c("analysis", "group")) {
+  kind <- match.arg(kind)
+  key <- if (kind == "group") "group_id" else "analysis_id"
+  tab <- if (kind == "group") "replicate_spec_result" else "analysis_spec_result"
+  ev <- DBI::dbGetQuery(con, sprintf("SELECT eval_id, results_sha256 FROM evaluation WHERE %s IS NOT NULL
+                                       ORDER BY eval_id", key))
+  if (!nrow(ev)) return(numeric())
+  id <- if (kind == "group") NULL else
+    DBI::dbGetQuery(con, "SELECT i.eval_id, i.peak_id, mp.uid, i.peak_no, i.n_candidates, i.flag
+                            FROM analysis_ident i JOIN evaluation e ON e.eval_id = i.eval_id
+                            LEFT JOIN method_peak mp ON mp.peak_id = i.peak_id
+                           WHERE e.analysis_id IS NOT NULL")
+  sp <- DBI::dbGetQuery(con, sprintf("SELECT r.eval_id, r.spec_id, s.uid AS spec_uid, r.value, r.value_printed,
+                                             r.limit_lower, r.limit_upper, r.pass, r.problem, r.detail
+                                        FROM %s r JOIN evaluation e ON e.eval_id = r.eval_id
+                                        LEFT JOIN method_spec s ON s.spec_id = r.spec_id
+                                       WHERE e.%s IS NOT NULL", tab, key))
+  ids <- if (is.null(id)) list() else split(id, id$eval_id)
+  sps <- split(sp, sp$eval_id)
+  h <- vapply(as.character(ev$eval_id), function(e) .lcqc_eval_results_sha256(ids[[e]], sps[[e]]), character(1))
+  ev$eval_id[is.na(ev$results_sha256) | h != ev$results_sha256]
+}
+
+#records (full, deep): every analysis.record_sha256 against its manifest (by the analysis's manifest version);
+#shipments against the column mirror. The record hashes are skipped on a database of a newer schema. Per analysis:
+#an unknown manifest version is reported for that analysis and the others are still checked; a version-1 record with a
+#version-2 field set (which no hash covers, since LCQC moves a record to version 2 when it writes one) is reported as
+#changed outside LCQC.
 .lcqc_db_check_records <- function(db, scope, progress = NULL) {
   if (scope == "quick") return(.lcqc_db_problems())
   lcqc_db_read(db, function(con) {
     DBI::dbExecute(con, "BEGIN")
     on.exit(try(DBI::dbExecute(con, "COMMIT"), silent = TRUE), add = TRUE)
     p <- .lcqc_db_problems()
-    rows <- .lcqc_manifest_rows(con)
+    newer <- isTRUE(.lcqc_con_schema(con) > LCQC_DB_SCHEMA)
+    rows <- if (newer) data.frame() else .lcqc_manifest_rows(con)
+    if (newer) p <- rbind(p, .lcqc_db_problems("records", "info", "record hashes", .lcqc_db_newer_records))
     stored <- DBI::dbGetQuery(con, "SELECT analysis_id, record_sha256 FROM analysis ORDER BY analysis_id")
     if (nrow(rows)) {
-      json <- vapply(seq_len(nrow(rows)), function(i) .lcqc_manifest_json(rows[i, , drop = FALSE]), character(1))
-      h <- lcqc_sha256(text = json)
+      unknown <- rep(NA_character_, nrow(rows))
+      json <- vapply(seq_len(nrow(rows)), function(i) {
+        tryCatch(.lcqc_manifest_json(rows[i, , drop = FALSE]), lcqc_db_manifest_version = function(e) {
+          unknown[i] <<- conditionMessage(e)
+          NA_character_
+        })
+      }, character(1))
+      ok <- !is.na(json)
+      h <- rep(NA_character_, nrow(rows))
+      if (any(ok)) h[ok] <- lcqc_sha256(text = json[ok])
       st <- stored$record_sha256[match(rows$analysis_id, stored$analysis_id)]
-      bad <- which(h != st)
+      bad <- which(ok & h != st)
       if (length(bad)) {
         p <- rbind(p, .lcqc_db_problems("records", "error", paste("analysis", rows$analysis_id[bad]),
                                         "record_sha256 does not match the record (changed outside LCQC)"))
+      }
+      if (any(!ok)) {
+        p <- rbind(p, .lcqc_db_problems("records", "error", paste("analysis", rows$analysis_id[!ok]),
+                                        paste(unknown[!ok], "Its record hash cannot be checked.")))
+      }
+      v2cols <- intersect(.lcqc_manifest_v2_only, names(rows))
+      if (length(v2cols)) {
+        v1 <- suppressWarnings(as.integer(rows$manifest_version)) %in% 1L
+        set <- Reduce(`|`, lapply(v2cols, function(k) !is.na(rows[[k]])))
+        odd <- which(ok & v1 & set)
+        if (length(odd)) {
+          what <- vapply(odd, function(i) paste(v2cols[!is.na(unlist(rows[i, v2cols]))], collapse = ", "), "")
+          p <- rbind(p, .lcqc_db_problems("records", "error", paste("analysis", rows$analysis_id[odd]),
+                                          paste0("a version-1 record with version-2 fields set (", what,
+                                                 "): changed outside LCQC")))
+        }
+      }
+    }
+    #the evaluations of the analyses (schema 2 on): results_sha256 recomputed from their rows
+    if (!newer && isTRUE(.lcqc_con_schema(con) >= 2L)) {
+      progress(0.5, "evaluations")
+      bad_ev <- .lcqc_db_eval_hash_bad(con, "analysis")
+      if (length(bad_ev)) {
+        p <- rbind(p, .lcqc_db_problems("records", "error", paste("evaluation", bad_ev),
+                                        paste("results_sha256 does not match its identification and specification",
+                                              "rows (changed outside LCQC)")))
       }
     }
     progress(0.7, "shipments")
@@ -227,6 +307,39 @@ lcqc_db_check <- function(db, scope = c("quick", "full", "deep"), progress = NUL
       } else if (r$n_open > 0 && !identical(r$order_ref, r$open_ref)) {
         p <- rbind(p, .lcqc_db_problems("records", "warning", obj, "order reference differs from the open shipment"))
       }
+    }
+    p
+  })
+}
+
+#groups (full, deep): every replicate_group.record_sha256 against its manifest (Phase 3, spec 1.5). Nothing to check
+#on a schema-1 database; skipped, like the analysis records, on a database of a newer schema.
+.lcqc_db_check_groups <- function(db, scope, progress = NULL) {
+  if (scope == "quick") return(.lcqc_db_problems())
+  lcqc_db_read(db, function(con) {
+    sv <- .lcqc_con_schema(con)
+    if (isTRUE(sv > LCQC_DB_SCHEMA)) {
+      return(.lcqc_db_problems("groups", "info", "record hashes", .lcqc_db_newer_records))
+    }
+    if (!isTRUE(sv >= 2L)) return(.lcqc_db_problems())
+    DBI::dbExecute(con, "BEGIN")
+    on.exit(try(DBI::dbExecute(con, "COMMIT"), silent = TRUE), add = TRUE)
+    rows <- .lcqc_group_manifest_rows(con)
+    if (!nrow(rows)) return(.lcqc_db_problems())
+    stored <- DBI::dbGetQuery(con, "SELECT group_id, record_sha256 FROM replicate_group")
+    h <- lcqc_sha256(text = vapply(seq_len(nrow(rows)), function(i) .lcqc_group_manifest_json(rows[i, , drop = FALSE]),
+                                   character(1)))
+    bad <- which(h != stored$record_sha256[match(rows$group_id, stored$group_id)])
+    p <- .lcqc_db_problems()
+    if (length(bad)) {
+      p <- rbind(p, .lcqc_db_problems("groups", "error", paste("replicate group", rows$group_id[bad]),
+                                      "record_sha256 does not match the record (changed outside LCQC)"))
+    }
+    #the evaluations of the groups: results_sha256 recomputed from their specification rows
+    bad_ev <- .lcqc_db_eval_hash_bad(con, "group")
+    if (length(bad_ev)) {
+      p <- rbind(p, .lcqc_db_problems("groups", "error", paste("evaluation", bad_ev),
+                                      "results_sha256 does not match its specification rows (changed outside LCQC)"))
     }
     p
   })

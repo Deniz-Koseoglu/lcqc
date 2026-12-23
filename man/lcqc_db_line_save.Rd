@@ -70,13 +70,16 @@ Fields:
 see \code{\link{lcqc_pattern_regex}}), \code{pattern_policy} (\code{"warn"} or \code{"refuse"}), \code{notes}.}
 \item{Product}{\code{part_number}, \code{name}, \code{line}, \code{phase}, \code{length_mm}, \code{id_mm},
 \code{particle_um}, \code{pore_A}, \code{hardware}, \code{default_method}, \code{reference_analysis},
-\code{notes}.}
+\code{notes}, and (printed on certificates, LCQC 1.4.0) \code{storage_solvent} (the shipping solvent) and
+\code{usp_class} (the USP L-designation of the phase, e.g. \code{"L1"}).}
 \item{Lot}{\code{lot_number}, \code{kind} (\code{"media"} or \code{"packing"}), \code{parent_lot}, \code{line},
 \code{material}, \code{manufactured_on}, \code{supplier}, \code{supplier_lot}, \code{notes}.}
 \item{Column}{\code{serial}, \code{product}, \code{lot}, \code{packed_on}, \code{packing_station},
 \code{packed_by}, \code{hardware_lot}, \code{notes}.}
 \item{Instrument}{\code{name}, \code{model}, \code{serial_no}, \code{location}, \code{match_text} (one name per
-line, matched against the instrument name in the raw files and the file name), \code{notes}.}
+line, matched against the instrument name in the raw files and the file name), \code{notes}, and (LCQC 1.4.0)
+\code{qualified_until} (the date its qualification is valid until) and \code{qualification_ref} (the OQ/PQ
+report number, printed on certificates).}
 \item{Test mix}{\code{name}, \code{lot_number}, \code{expires_on}, \code{composition}, \code{notes}.}
 }
 Statuses are changed with \code{\link{lcqc_db_set_status}}, never here. Dates are \code{Date} values or

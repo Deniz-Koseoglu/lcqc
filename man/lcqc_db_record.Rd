@@ -25,7 +25,14 @@ lcqc_db_record(
   reasons = list(),
   summary = NULL,
   uid = NULL,
-  archived = NULL
+  archived = NULL,
+  batch = NULL,
+  group = NULL,
+  injection_no = NULL,
+  run_values = NULL,
+  acks = NULL,
+  retest_reason = NULL,
+  verdict_reason = NULL
 )
 }
 \arguments{
@@ -80,11 +87,33 @@ already saved for another column), \code{blocked_lot} (the column's lot is block
 \item{archived}{Results of \code{\link{lcqc_archive_put}} done earlier (the app copies in its background process):
 \code{list(analysis = , trace = , documents = list(...))}, or just the analysis file's result. \code{NULL} copies
 here.}
+
+\item{batch}{The batch the analysis was made in (\code{batch_id} or uid of \code{batch_run}), or \code{NULL}.}
+
+\item{group}{A replicate group whose \code{members} already list this analysis's uid (a batch writes its analyses
+with their uids first, then the group, F8), or \code{NULL}. The analysis then carries the group's verdict.}
+
+\item{injection_no}{The injection number within its replicate group or batch (a whole number >= 1), or
+\code{NULL}.}
+
+\item{run_values}{The per-run values of the evaluation, a named \code{list}: \code{bp} (the back pressure in the
+method's \code{bp_unit}, a positive number; \code{NA}: not given) and others; \code{NULL}: none. The unit is
+always the method's: a \code{bp_unit} given here is refused.}
+
+\item{acks}{Acknowledgements of flags raised by the evaluation, a named \code{list} flag -> reason (e.g.
+\code{list("ambiguous:naphthalene" = "checked by hand")}); stored with the evaluation.}
+
+\item{retest_reason}{With \code{retest_of}, required: why the column was tested again, a code of
+\code{lcqc_db_codes()$retest_reason} (\code{"instrument_fault"}, \code{"equilibration"},
+\code{"injection_error"}, \code{"oos_investigation"}, \code{"other"}).}
+
+\item{verdict_reason}{The reason for a verdict against the automatic verdict (an override); required then.}
 }
 \value{
 A \code{list} with \code{analysis_id}, \code{uid}, \code{sha256} (of the file), \code{column_status} (the
-column's status afterwards, or \code{NA}) and \code{attention} (\code{TRUE} when the column's release basis
-changed).
+column's status afterwards, or \code{NA}), \code{attention} (\code{TRUE} when the column's release basis
+changed), and (LCQC 1.4.0) \code{eval_id}, \code{auto_verdict}, \code{verdict}, \code{verdict_source} and
+\code{flags} (\code{NA} / empty without an evaluation).
 }
 \description{
 Records a complete analysis (\code{.lcqc} file): archives the file and its trace, and stores in one
@@ -104,8 +133,22 @@ archive before the transaction; the transaction is short.
 
 The analysis keeps the time it was saved (\code{header$saved_at}, in UTC), which decides which analysis counts for
 its column (with relations first); \code{created_at} is the time it was recorded. Every change is logged in the
-hash-chained history, and the record hash (\code{record_sha256}) is computed.
+hash-chained history, and the record hash (\code{record_sha256}, record manifest version 2) is computed.
+
+\strong{Evaluation} (LCQC 1.4.0, design/phase3_certificates_spec.md 2.3): when \code{method_version} is an approved
+(or retired) version with specifications, the named peaks are identified in the final peak table
+(\code{\link{lcqc_identify_peaks}}), the specifications evaluated (\code{\link{lcqc_spec_eval}}, with
+\code{run_values} and the method's \code{bp_unit}) and the evaluation stored in the same transaction (cause
+\code{"record"}), with its flags (\code{ident_mismatch} when the run's identification in the results bundle
+differs) and \code{acks}. The verdict is then the automatic one: \code{verdict = NA} takes it (pass or fail; an
+\code{"incomplete"} evaluation leaves the verdict undecided), the same verdict is \code{"auto"}, another one is an
+override and needs \code{verdict_reason} (\code{lcqc_db_reason_needed}, code \code{"verdict_override"}). Without
+specifications a verdict given is \code{"manual"}. A member of a replicate group carries the group's verdict
+(\code{"group"}; a verdict given is refused). The method match is \code{\link{lcqc_method_match}} (without the
+peak-number fields when the version has named peaks). A retest needs \code{retest_reason}
+(\code{lcqc_db_reason_needed}, code \code{"retest_reason"}).
 }
 \seealso{
-\code{\link{lcqc_db_record_check}}, \code{\link{lcqc_db_set_verdict}}, \code{\link{lcqc_db_analyses}}
+\code{\link{lcqc_db_record_check}}, \code{\link{lcqc_db_set_verdict}}, \code{\link{lcqc_db_analyses}},
+\code{\link{lcqc_db_evaluate}}
 }

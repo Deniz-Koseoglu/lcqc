@@ -563,7 +563,10 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
                      instrument_source = form$instrument_source,
                      test_mix = if (!is.null(form$test_mix_id)) as.numeric(form$test_mix_id),
                      analyst = if (nzchar(form$analyst %||% "")) form$analyst, verdict = verdict,
-                     retest_of = rt, reprocess_of = rp, comment = if (nzchar(form$comment %||% "")) form$comment,
+                     retest_of = rt, reprocess_of = rp,
+                     # a retest says why (Phase 3, R28); the dialog asks for it from WP5 on, until then "other"
+                     retest_reason = if (!is.null(rt)) form$retest_reason %||% "other",
+                     comment = if (nzchar(form$comment %||% "")) form$comment,
                      documents = docs, origin = if (!is.null(job$entry)) "outbox" else "app", reasons = form$reasons,
                      summary = job$final_summary, uid = job$uid, archived = archived, write = TRUE,
                      error = function(cnd) { failed <<- cnd; TRUE }, session = root)

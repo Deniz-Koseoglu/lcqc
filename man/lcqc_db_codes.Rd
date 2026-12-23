@@ -12,7 +12,14 @@ A named \code{list} of \code{character} vectors: \code{column_status}, \code{lot
 \code{lot_kind}, \code{pattern_policy}, \code{purpose}, \code{verdict}, \code{origin}, \code{results_status},
 \code{instrument_source}, \code{raw_role}, \code{trace_kind}, \code{archive_kind}, \code{document_kind},
 \code{document_status}, \code{link_entity}, \code{link_role}, \code{attention}, \code{event_entity},
-\code{event_action} and \code{transition_mode}.
+\code{event_action} and \code{transition_mode}; from LCQC 1.4.0 (Phase 3: test methods, identification,
+specifications, batches and certificates) also \code{peak_role}, \code{ident_by}, \code{ident_pick},
+\code{ident_flag}, \code{spec_scope}, \code{limit_rule}, \code{spec_severity}, \code{spec_problem},
+\code{auto_verdict}, \code{verdict_source}, \code{eval_cause}, \code{retest_reason},
+\code{plates_per}, \code{replicate_stat}, \code{asym_metric}, \code{plate_metric}, \code{res_metric},
+\code{batch_status}, \code{batch_item_state}, \code{batch_item_role}, \code{batch_item_source},
+\code{template_kind}, \code{template_version_status}, \code{request_status}, \code{lot_basis}, \code{cert_lang},
+\code{cert_kind} and \code{flag} (the review flags of \code{\link{lcqc_flags}}).
 }
 \description{
 Returns the code lists used by the LCQC database (statuses, kinds, purposes, verdicts and so on), for
@@ -22,8 +29,12 @@ building choices in the user interface and validating input.
 The database stores these codes as plain text without \code{CHECK} constraints, so that later versions can
 add codes without rebuilding tables. Status changes are checked by the database itself (table
 \code{status_transition} and triggers). A code that this version of LCQC does not know (for example a status added
-by a newer LCQC) should be shown as it is, never hidden.
+by a newer LCQC) should be shown as it is, never hidden. Every code has a label in English, Russian and Turkish in
+\code{\link{lcqc_labels}}.
 }
 \examples{
 lcqc_db_codes()$column_status
+}
+\seealso{
+\code{\link{lcqc_labels}}, \code{\link{lcqc_flags}}
 }

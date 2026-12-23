@@ -29,10 +29,15 @@ history.
 The checks are \code{sqlite} (SQLite's own \code{quick_check}, or \code{integrity_check} from
 \code{"full"} on; foreign keys; journal mode; schema version), \code{chain} (the hash chain of the history: the last
 100 events in a quick check, all of them from \code{"full"} on), \code{records} (from \code{"full"} on: every
-analysis record hash and the shipping records of every column), \code{archive} (archived files: present, unchanged,
+analysis record hash, the results SHA-256 of every evaluation recomputed from its rows, and the shipping records
+of every column), \code{groups} (from \code{"full"} on: the record hash of every replicate group and the results
+SHA-256 of its evaluations), \code{archive} (archived files: present, unchanged,
 orphans) and \code{summaries} (\code{"deep"}: the stored results are extracted again from every archived analysis),
 and \code{backups} (age of the last snapshot, second backup target). A check that cannot run is reported as a
-problem of that check; the others still run.
+problem of that check; the others still run. On a database made by a newer LCQC (schema above this LCQC's) the
+record hashes are not checked: \code{records} and \code{groups} report the note "made by a newer LCQC: not checked"
+instead; analyses saved in a later file format are listed in one such note of \code{summaries}, not reported as
+unreadable.
 
 Unless the database is open read-only, the run writes one event (\code{database}/\code{check}) with the counts and
 the list of problems, and updates \code{last_check}, \code{last_check_scope} and \code{last_check_problems} in the

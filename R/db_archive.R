@@ -7,7 +7,8 @@
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 #The sub-folder of each kind of archived file.
-.lcqc_archive_dirs <- c(analysis = "analyses", trace = "traces", document = "documents", import = "imports")
+.lcqc_archive_dirs <- c(analysis = "analyses", trace = "traces", document = "documents", import = "imports",
+                        asset = "assets", batch = "batches")
 
 #The archive root of a database: an lcqc_db object, or a list with $archive (the background I/O process gets one).
 .lcqc_archive_root <- function(db) {
@@ -16,11 +17,18 @@
   gsub("\\\\", "/", root)
 }
 
-#The file extension (with its dot) under which a file of this kind is archived.
+#The file extension (with its dot) under which a file of this kind is archived. Assets (certificate logos, Phase 3)
+#are PNG or JPEG images (.png / .jpg); a batch summary is JSON (.json).
 .lcqc_archive_ext <- function(kind, original_name = NULL) {
   if (kind == "analysis") return(".lcqc")
   if (kind == "trace") return(".trace")
+  if (kind == "batch") return(".json")
   ext <- tolower(tools::file_ext(as.character(original_name %||% "")))
+  if (kind == "asset") {
+    if (length(ext) == 1L && !is.na(ext) && ext %in% c("jpg", "jpeg")) return(".jpg")
+    if (length(ext) == 1L && !is.na(ext) && ext == "png") return(".png")
+    stop("An asset must be a PNG or JPEG image (.png, .jpg or .jpeg).", call. = FALSE)
+  }
   if (length(ext) != 1L || is.na(ext) || !grepl("^[a-z0-9]{1,8}$", ext)) "" else paste0(".", ext)
 }
 
@@ -38,7 +46,8 @@
 #' @param db An open database (\code{\link{lcqc_db_open}}), or a \code{list} with \code{archive}, the archive folder
 #' (as the background I/O process of the app receives it).
 #' @param file The path of the local file to archive.
-#' @param kind \code{"analysis"} (a \code{.lcqc} file), \code{"document"}, \code{"import"} or \code{"trace"}.
+#' @param kind \code{"analysis"} (a \code{.lcqc} file), \code{"document"}, \code{"import"}, \code{"trace"},
+#' \code{"asset"} (a PNG or JPEG image such as a certificate logo) or \code{"batch"} (a batch summary, JSON).
 #' @param original_name The file's own name, kept with the archive record (default: \code{basename(file)}).
 #'
 #' @return A \code{list} with \code{sha256}, \code{rel_path} (relative to the archive folder, with \code{/}),
@@ -55,7 +64,7 @@
 #'
 #' @seealso \code{\link{lcqc_archive_get}}
 #' @export
-lcqc_archive_put <- function(db, file, kind = c("analysis", "document", "import", "trace"),
+lcqc_archive_put <- function(db, file, kind = c("analysis", "document", "import", "trace", "asset", "batch"),
                              original_name = basename(file)) {
   kind <- match.arg(kind)
   root <- .lcqc_archive_root(db)

@@ -39,7 +39,8 @@ build_query_fixture <- function() {
   a$a1 <- db_rec(db, "C18-0001", verdict = "fail", saved_at = day(1), instrument = "HPLC-1", test_mix = tm_ok,
                  analyst = "A. Analyst", method_version = r$version)
   a$a2 <- db_rec(db, "C18-0001", verdict = "pass", saved_at = day(2), instrument = "HPLC-1", test_mix = tm_ok,
-                 analyst = "B. Analyst", retest_of = a$a1$analysis_id, method_version = r$version)
+                 analyst = "B. Analyst", retest_of = a$a1$analysis_id, method_version = r$version,
+                 retest_reason = "other")
   a$a3 <- db_rec(db, "C18-0002", verdict = "pass", saved_at = day(2, 12), instrument = "HPLC-2", raw = raw3)
   a$a4 <- db_rec(db, "C18-0002", verdict = "pass", saved_at = day(3), instrument = "HPLC-2", raw = raw3,
                  reprocess_of = a$a3$analysis_id)
@@ -48,7 +49,8 @@ build_query_fixture <- function() {
                   verdict = "pass", instrument = "HPLC-1", test_mix = r$test_mixes[["expired"]],
                   reasons = list(test_mix_expired = "only one"))
   a$a7 <- db_rec(db, "C18-0005", verdict = "fail", saved_at = day(4, 12))
-  a$a8 <- db_rec(db, "C18-0005", verdict = "pass", saved_at = day(5), retest_of = a$a7$analysis_id)
+  a$a8 <- db_rec(db, "C18-0005", verdict = "pass", saved_at = day(5), retest_of = a$a7$analysis_id,
+                 retest_reason = "other")
   a$a9 <- db_rec(db, "HIL-0001", verdict = "pass", saved_at = day(5, 12), instrument = "HPLC-2")
   a$a10 <- db_rec(db, "HIL-0002", saved_at = day(6))
   a$a11 <- rec_mod(db, NULL, function(s) { s$meta$sample_name <- "System check standard"; s }, saved_at = day(6, 11),

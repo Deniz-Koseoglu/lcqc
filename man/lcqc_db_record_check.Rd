@@ -9,7 +9,8 @@ lcqc_db_record_check(
   file,
   column = NULL,
   summary = NULL,
-  new_column = NULL
+  new_column = NULL,
+  run_values = NULL
 )
 }
 \arguments{
@@ -23,6 +24,9 @@ lcqc_db_record_check(
 
 \item{new_column}{Instead of \code{column}: the column the dialog would create (\code{list(serial, product, ...)},
 as for \code{\link{lcqc_db_record}}), to check its serial against the product line's pattern.}
+
+\item{run_values}{The per-run values for the evaluation preview (\code{list(bp = )}), as for
+\code{\link{lcqc_db_record}}.}
 }
 \value{
 A \code{list} with
@@ -35,7 +39,8 @@ A \code{list} with
 \item{suggested_relation}{\code{list(type = "reprocess" | "retest", of = analysis_id)}, or \code{NULL};}
 \item{method_version}{the approved version of the product's default method (\code{version_id}, \code{name},
 \code{version_no}, \code{settings_sha256}), or \code{NULL};}
-\item{method_match}{\code{TRUE} when the file's settings hash equals the version's, \code{FALSE}, or \code{NA};}
+\item{method_match}{\code{TRUE} when the file's settings are the version's (\code{\link{lcqc_method_match}}:
+without the peak-number fields when the version has named peaks), \code{FALSE}, or \code{NA};}
 \item{column_problems}{codes: \code{"shipped"} (refused: mark it returned first), \code{"scrapped"},
 \code{"void"} (refused);}
 \item{lot_problems}{codes: \code{"blocked"}, \code{"parent_blocked"} (a reason is needed), \code{"closed"};}
@@ -43,7 +48,10 @@ A \code{list} with
 \item{attention_risk}{\code{TRUE} when the column is shipped or returned, so that the release basis may change;}
 \item{serial_pattern}{with \code{new_column}: \code{list(ok, policy, pattern)}, the check of the new serial
 against its product line's pattern (\code{ok = FALSE} with policy \code{"refuse"}: refused; \code{"warn"}: the
-user must confirm, see \code{new_column} of \code{\link{lcqc_db_record}}); else \code{NULL}.}
+user must confirm, see \code{new_column} of \code{\link{lcqc_db_record}}); else \code{NULL};}
+\item{evaluation}{when the method version has specifications: what the record step would store,
+\code{list(version_id, ident, results, flags, auto_verdict, run_values)} (see \code{\link{lcqc_spec_eval}});
+else \code{NULL}.}
 }
 }
 \description{

@@ -44,7 +44,9 @@ removes the relation).}
 \value{
 Invisibly, a \code{list} with \code{analysis_id}, \code{row_version} (new), \code{column_status} (of the
 analysis's column afterwards) and \code{attention} (\code{TRUE} when a shipped or returned column's release basis
-changed: it is then on the Attention list).
+changed: it is then on the Attention list). \code{lcqc_db_invalidate()} adds \code{group_invalidated} (the
+replicate group invalidated with it, or \code{NA}) and \code{certificates} (the numbers of issued certificates
+this analysis is the basis of: they now need review).
 }
 \description{
 Set or change the verdict of an analysis, invalidate it, link it to (another) column, or correct its
@@ -56,6 +58,16 @@ An invalidated analysis stays visible but no longer counts (status, trends, over
 saved again. Invalidation cannot be undone and no further change is accepted on an invalidated analysis. A column
 that is scrapped or void cannot receive an analysis. When a change removes the passing test of a shipped or
 returned column, the column is flagged for attention (see \code{.lcqc_db_column_recompute}).
+
+From LCQC 1.4.0 (design/phase3_certificates_spec.md 1.3, 2.4): \code{lcqc_db_set_verdict()} records where the
+verdict comes from (\code{verdict_source}): \code{"auto"} when it is the automatic verdict of the current
+evaluation, \code{"override"} when it is set against it (a reason is then always needed, code
+\code{"verdict_override"}), \code{"manual"} for an analysis without an evaluation. The verdict of a member of a
+valid replicate group is changed only through the group (\code{\link{lcqc_db_group_set_verdict}}; refused with
+code \code{"grouped"}). Invalidating a member of a valid replicate group invalidates the group in the same
+transaction (reason "member A-000412 invalidated: ..."); the other members go back to their own automatic
+verdicts and the column's status is recomputed. A member of a valid replicate group cannot be linked to another
+column (or unlinked) while the group is valid (code \code{"grouped"}).
 }
 \seealso{
 \code{\link{lcqc_db_record}}

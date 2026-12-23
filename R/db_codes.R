@@ -15,13 +15,22 @@
 #' \code{lot_kind}, \code{pattern_policy}, \code{purpose}, \code{verdict}, \code{origin}, \code{results_status},
 #' \code{instrument_source}, \code{raw_role}, \code{trace_kind}, \code{archive_kind}, \code{document_kind},
 #' \code{document_status}, \code{link_entity}, \code{link_role}, \code{attention}, \code{event_entity},
-#' \code{event_action} and \code{transition_mode}.
+#' \code{event_action} and \code{transition_mode}; from LCQC 1.4.0 (Phase 3: test methods, identification,
+#' specifications, batches and certificates) also \code{peak_role}, \code{ident_by}, \code{ident_pick},
+#' \code{ident_flag}, \code{spec_scope}, \code{limit_rule}, \code{spec_severity}, \code{spec_problem},
+#' \code{auto_verdict}, \code{verdict_source}, \code{eval_cause}, \code{retest_reason},
+#' \code{plates_per}, \code{replicate_stat}, \code{asym_metric}, \code{plate_metric}, \code{res_metric},
+#' \code{batch_status}, \code{batch_item_state}, \code{batch_item_role}, \code{batch_item_source},
+#' \code{template_kind}, \code{template_version_status}, \code{request_status}, \code{lot_basis}, \code{cert_lang},
+#' \code{cert_kind} and \code{flag} (the review flags of \code{\link{lcqc_flags}}).
 #'
 #' @details The database stores these codes as plain text without \code{CHECK} constraints, so that later versions can
 #' add codes without rebuilding tables. Status changes are checked by the database itself (table
 #' \code{status_transition} and triggers). A code that this version of LCQC does not know (for example a status added
-#' by a newer LCQC) should be shown as it is, never hidden.
+#' by a newer LCQC) should be shown as it is, never hidden. Every code has a label in English, Russian and Turkish in
+#' \code{\link{lcqc_labels}}.
 #'
+#' @seealso \code{\link{lcqc_labels}}, \code{\link{lcqc_flags}}
 #' @export
 #'
 #' @examples
@@ -41,26 +50,65 @@ lcqc_db_codes <- function() {
     instrument_source = c("metadata", "remembered", "chosen"),
     raw_role = c("chromatogram", "blank", "other"),
     trace_kind = c("corrected", "raw"),
-    archive_kind = c("analysis", "document", "import", "trace"),
-    document_kind = c("test_report", "lot_coa", "media_coa", "trace_report", "other"),
+    archive_kind = c("analysis", "document", "import", "trace", "asset", "batch"),
+    document_kind = c("test_report", "lot_coa", "media_coa", "trace_report", "other", "column_certificate",
+                      "lot_certificate", "batch_report"),
     document_status = c("issued", "superseded", "void"),
     link_entity = c("analysis", "column", "lot", "product"),
-    link_role = c("subject", "replicate", "reference"),
+    link_role = c("subject", "replicate", "reference", "basis"),
     attention = c("release_basis_changed"),
     event_entity = c("product_line", "product", "method", "method_version", "lot", "column", "instrument",
-                     "test_mix", "analysis", "document", "database"),
+                     "test_mix", "analysis", "document", "database", "cert_template", "lot_spec", "batch",
+                     "replicate_group", "cert_request", "signatory"),
     event_action = c("create", "update", "status", "link", "relation", "verdict", "invalidate", "ship", "return",
                      "unship", "repack", "attention", "attention_resolved", "import", "migrate", "backup", "check",
-                     "move", "restore", "recovered", "went_back", "archive_issue"),
-    transition_mode = c("manual", "auto", "ship", "import", "repack")
+                     "move", "restore", "recovered", "went_back", "archive_issue", "evaluate", "amend", "resolve",
+                     "group", "batch_save", "reserve", "lapse", "request", "approve", "reject", "withdraw", "issue",
+                     "render", "supersede", "void", "acknowledge"),
+    transition_mode = c("manual", "auto", "ship", "import", "repack", "certificate"),
+    #Phase 3 (schema 2; design/phase3_certificates_spec.md, 1.4)
+    peak_role = c("void", "reference", "analyte"),
+    ident_by = c("rt", "rrt"),
+    ident_pick = c("flag", "largest", "nearest"),
+    ident_flag = c("missing", "optional_absent", "ambiguous", "contested", "anchor_missing", "resolved"),
+    spec_scope = c("peak", "pair", "column", "replicate"),
+    limit_rule = c("fixed", "rsdmax", "jp_reduced"),
+    spec_severity = c("release", "info"),
+    spec_problem = c("missing_peak", "optional_absent", "ambiguous", "no_value", "rsd_n", "no_reference"),
+    auto_verdict = c("pass", "fail", "incomplete"),
+    verdict_source = c("auto", "manual", "override", "group"),
+    #acknowledge: flags acknowledged outside a batch or a request (lcqc_db_acknowledge(), a copy of the current
+    #evaluation with the acknowledgements added; evaluations are never changed)
+    eval_cause = c("record", "evaluate", "amend", "resolve", "group", "acknowledge"),
+    retest_reason = c("instrument_fault", "equilibration", "injection_error", "oos_investigation", "other"),
+    plates_per = c("column", "m", "both"),
+    replicate_stat = c("mean", "each"),
+    asym_metric = c("Tf", "As"),
+    plate_metric = c("N_USP", "N_TAN", "N_EP", "N_AH", "N_S5", "N_EMG"),
+    res_metric = c("Rs_USP", "Rs_TAN", "Rs_W50_2", "Rs_W0"),
+    batch_status = c("saving", "saved", "abandoned"),
+    batch_item_state = c("saved", "excluded", "error"),
+    batch_item_role = c("test", "blank"),
+    batch_item_source = c("engine", "app"),
+    template_kind = c("column", "lot"),
+    template_version_status = c("draft", "approved", "retired"),
+    request_status = c("pending", "approved", "rejected", "withdrawn"),
+    lot_basis = c("tested", "passed"),
+    cert_lang = c("en", "ru", "tr", "en+ru", "en+tr", "ru+en", "tr+en"),
+    cert_kind = c("column_certificate", "lot_certificate"),
+    flag = .lcqc_flag_codes()
   )
 }
 
-#The status_transition entity of a table or entity name ('product', 'product_line', 'instrument', 'test_mix' -> 'record').
+#The status_transition entity of a table or entity name (product, product_line, instrument, test_mix, cert_template
+#and signatory -> record; batch_run -> batch; cert_template_version -> template_version).
 .lcqc_db_status_entity <- function(entity) {
   entity <- match.arg(entity, c("column", "lc_column", "lot", "method_version", "record", "product", "product_line",
-                                "instrument", "test_mix"))
-  switch(entity, lc_column = "column", product = , product_line = , instrument = , test_mix = "record", entity)
+                                "instrument", "test_mix", "document", "batch", "batch_run", "cert_request",
+                                "template_version", "cert_template_version", "lot_spec_version", "cert_template",
+                                "signatory"))
+  switch(entity, lc_column = "column", product = , product_line = , instrument = , test_mix = , cert_template = ,
+         signatory = "record", batch_run = "batch", cert_template_version = "template_version", entity)
 }
 
 #' @title Status changes a user can make
@@ -227,10 +275,34 @@ lcqc_sha256 <- function(path = NULL, text = NULL) {
 #Record manifest of an analysis (1.7)
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-#The fields of the manifest, in the names used in its JSON.
+#The fields of the manifest, in the names used in its JSON (version 1: every analysis recorded before LCQC 1.4.0;
+#their record_sha256 must stay valid, so this list never changes).
 .lcqc_manifest_fields <- c("analysis_uid", "analyst", "column_uid", "file_sha256", "instrument_uid", "invalid_reason",
                            "invalidated_at", "method_match", "method_version_uid", "purpose", "reprocess_of_uid",
                            "retest_of_uid", "serial", "test_mix_uid", "verdict", "verdict_at", "verdict_by")
+
+#Version 2 (Phase 3, spec 1.5) = version 1 + what decides the verdict from LCQC 1.4.0 on: the automatic verdict and
+#where the verdict came from, the retest reason, the batch, the replicate group and the injection number, and the
+#current evaluation (its uid and its results_sha256: identification + specification rows). analysis.manifest_version
+#selects the list; an analysis moves to version 2 when a 1.4.0 write changes one of these fields, never back.
+.lcqc_manifest_fields_v2 <- sort(c(.lcqc_manifest_fields, "auto_verdict", "verdict_source", "retest_reason",
+                                   "batch_uid", "group_uid", "injection_no", "eval_uid", "eval_results_sha256"),
+                                 method = "radix")
+
+#The field list of a manifest version. An unknown version (a newer one, or a value written outside LCQC) cannot be
+#verified here: a condition of class lcqc_db_manifest_version, which the records check reports per analysis.
+.lcqc_manifest_fields_for <- function(version) {
+  version <- if (is.null(version) || !length(version) || is.na(version[1])) 1L else as.integer(version[1])
+  switch(as.character(version), `1` = .lcqc_manifest_fields, `2` = .lcqc_manifest_fields_v2,
+         .lcqc_abort("lcqc_db_manifest_version", paste0("Record manifest version ", version,
+                                                       " is not known to this LCQC."), version = version))
+}
+
+#The columns behind the manifest fields that only version 2 has (the row ids, not the uids, so that a link to a row
+#that does not exist is caught as well), as .lcqc_manifest_rows() returns them. LCQC moves an analysis to
+#version 2 whenever it writes one of them (spec 1.5), so a version-1 row with any of them set was changed outside LCQC.
+.lcqc_manifest_v2_only <- c("auto_verdict", "verdict_source", "retest_reason", "batch_id", "group_id", "injection_no",
+                            "eval_id")
 
 #' @title Record manifest of an archived analysis
 #'
@@ -245,8 +317,11 @@ lcqc_sha256 <- function(path = NULL, text = NULL) {
 #' @return A \code{character} string of JSON with the keys (sorted) \code{analysis_uid}, \code{analyst},
 #' \code{column_uid}, \code{file_sha256}, \code{instrument_uid}, \code{invalid_reason}, \code{invalidated_at},
 #' \code{method_match}, \code{method_version_uid}, \code{purpose}, \code{reprocess_of_uid}, \code{retest_of_uid},
-#' \code{serial}, \code{test_mix_uid}, \code{verdict}, \code{verdict_at} and \code{verdict_by}. Missing values are
-#' \code{null}.
+#' \code{serial}, \code{test_mix_uid}, \code{verdict}, \code{verdict_at} and \code{verdict_by} (manifest version 1).
+#' An analysis with \code{manifest_version = 2} (LCQC 1.4.0 and later) also has \code{auto_verdict},
+#' \code{verdict_source}, \code{retest_reason}, \code{batch_uid}, \code{group_uid}, \code{injection_no},
+#' \code{eval_uid} and \code{eval_results_sha256} (the current evaluation and the hash of its identification and
+#' specification results). Missing values are \code{null}.
 #'
 #' @details The JSON is canonical: keys sorted, single values unboxed, numbers with all digits
 #' (\code{jsonlite::toJSON(auto_unbox = TRUE, digits = NA)}). Linked records (column, method version, instrument, test
@@ -263,32 +338,135 @@ lcqc_record_manifest <- function(con, analysis_id) {
   .lcqc_manifest_json(r[1, , drop = FALSE])
 }
 
-#The manifest fields of one analysis (ids = a single id) or of all analyses (ids = NULL), with analysis_id.
+#The schema version of the database behind a connection (PRAGMA user_version).
+.lcqc_con_schema <- function(con) {
+  as.integer(DBI::dbGetQuery(con, "SELECT user_version AS v FROM pragma_user_version")$v)
+}
+
+#The manifest fields of one analysis (ids = a single id) or of all analyses (ids = NULL), with analysis_id and
+#manifest_version (1 on a schema-1 database, which has neither the column nor the version-2 fields).
 .lcqc_manifest_rows <- function(con, ids = NULL) {
-  sql <- "
+  v2 <- isTRUE(.lcqc_con_schema(con) >= 2L)
+  sql <- paste0("
     SELECT a.analysis_id, a.file_sha256, a.uid AS analysis_uid, c.uid AS column_uid, c.serial, a.purpose, a.verdict,
            a.verdict_by, a.verdict_at, mv.uid AS method_version_uid, a.method_match, i.uid AS instrument_uid,
            t.uid AS test_mix_uid, a.analyst, rt.uid AS retest_of_uid, rp.uid AS reprocess_of_uid, a.invalidated_at,
-           a.invalid_reason
+           a.invalid_reason, ",
+    if (v2) "a.manifest_version, a.auto_verdict, a.verdict_source, a.retest_reason, b.uid AS batch_uid,
+             g.uid AS group_uid, a.injection_no, e.uid AS eval_uid, e.results_sha256 AS eval_results_sha256,
+             a.batch_id, a.group_id, a.eval_id"
+    else "1 AS manifest_version", "
       FROM analysis a
       LEFT JOIN lc_column c       ON c.column_id = a.column_id
       LEFT JOIN method_version mv ON mv.version_id = a.method_version_id
       LEFT JOIN instrument i      ON i.instrument_id = a.instrument_id
       LEFT JOIN test_mix t        ON t.test_mix_id = a.test_mix_id
       LEFT JOIN analysis rt       ON rt.analysis_id = a.retest_of
-      LEFT JOIN analysis rp       ON rp.analysis_id = a.reprocess_of"
+      LEFT JOIN analysis rp       ON rp.analysis_id = a.reprocess_of",
+    if (v2) "
+      LEFT JOIN batch_run b       ON b.batch_id = a.batch_id
+      LEFT JOIN replicate_group g ON g.group_id = a.group_id
+      LEFT JOIN evaluation e      ON e.eval_id = a.eval_id" else "")
   if (is.null(ids)) DBI::dbGetQuery(con, paste(sql, "ORDER BY a.analysis_id"))
   else DBI::dbGetQuery(con, paste(sql, "WHERE a.analysis_id = ?"), params = list(ids))
 }
 
-#Canonical JSON of one row of .lcqc_manifest_rows().
+#Canonical JSON of one row of .lcqc_manifest_rows(), with the field list of the row's manifest_version (version 1
+#when the row has none).
 .lcqc_manifest_json <- function(r) {
-  vals <- lapply(.lcqc_manifest_fields, function(f) {
+  fields <- .lcqc_manifest_fields_for(r[["manifest_version"]])
+  vals <- lapply(fields, function(f) {
     v <- r[[f]][1]
-    if (is.na(v)) NULL else if (is.numeric(v)) as.integer(v) else enc2utf8(as.character(v))
+    if (is.null(v) || is.na(v)) NULL else if (is.numeric(v)) as.integer(v) else enc2utf8(as.character(v))
   })
-  names(vals) <- .lcqc_manifest_fields
+  names(vals) <- fields
   .lcqc_canonical_json(vals)
+}
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#Record hash of a replicate group and results hash of an evaluation (Phase 3, spec 1.5, critique F16)
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+#The fields of a replicate group's manifest. members and stats_json are hashed as the JSON text stored (never parsed
+#and written again, so a number cannot change its spelling on the way).
+.lcqc_group_manifest_fields <- c("column_uid", "eval_results_sha256", "eval_uid", "invalidated_at", "members",
+                                 "method_version_uid", "stats_json", "uid", "verdict", "verdict_source")
+
+#The manifest fields of one replicate group (ids = a single id) or of all of them (ids = NULL), with group_id.
+.lcqc_group_manifest_rows <- function(con, ids = NULL) {
+  sql <- "
+    SELECT g.group_id, g.uid, c.uid AS column_uid, mv.uid AS method_version_uid, g.members, g.stats_json,
+           e.uid AS eval_uid, e.results_sha256 AS eval_results_sha256, g.verdict, g.verdict_source, g.invalidated_at
+      FROM replicate_group g
+      LEFT JOIN lc_column c       ON c.column_id = g.column_id
+      LEFT JOIN method_version mv ON mv.version_id = g.method_version_id
+      LEFT JOIN evaluation e      ON e.eval_id = g.eval_id"
+  if (is.null(ids)) DBI::dbGetQuery(con, paste(sql, "ORDER BY g.group_id"))
+  else DBI::dbGetQuery(con, paste(sql, "WHERE g.group_id = ?"), params = list(ids))
+}
+
+#Canonical JSON of one row of .lcqc_group_manifest_rows().
+.lcqc_group_manifest_json <- function(r) {
+  vals <- lapply(.lcqc_group_manifest_fields, function(f) {
+    v <- r[[f]][1]
+    if (is.null(v) || is.na(v)) NULL else enc2utf8(as.character(v))
+  })
+  names(vals) <- .lcqc_group_manifest_fields
+  .lcqc_canonical_json(vals)
+}
+
+#The manifest of a replicate group (canonical JSON; its SHA-256 is replicate_group.record_sha256).
+.lcqc_group_manifest <- function(con, group_id) {
+  r <- .lcqc_group_manifest_rows(con, .lcqc_id(group_id))
+  if (!nrow(r)) .lcqc_abort("lcqc_db_not_found", paste0("Replicate group ", group_id, " does not exist."),
+                            entity = "replicate_group", id = group_id)
+  .lcqc_group_manifest_json(r[1, , drop = FALSE])
+}
+
+#Recompute replicate_group.record_sha256 after a change of one of its manifest's fields (inside the write
+#transaction; insert the group with record_sha256 = strrep("0", 64), then call this). Returns list(old, new,
+#changed) invisibly, as .lcqc_db_record_rehash() does.
+.lcqc_db_group_rehash <- function(con, ctx, group_id) {
+  old <- DBI::dbGetQuery(con, "SELECT record_sha256 FROM replicate_group WHERE group_id = ?",
+                         params = list(.lcqc_id(group_id)))$record_sha256
+  if (!length(old)) .lcqc_abort("lcqc_db_not_found", paste0("Replicate group ", group_id, " does not exist."),
+                                entity = "replicate_group", id = group_id)
+  new <- lcqc_sha256(text = .lcqc_group_manifest(con, group_id))
+  changed <- !identical(old, new)
+  if (changed) DBI::dbExecute(con, "UPDATE replicate_group SET record_sha256 = ? WHERE group_id = ?",
+                              params = list(new, .lcqc_id(group_id)))
+  invisible(list(old = old, new = new, changed = changed))
+}
+
+#results_sha256 of an evaluation (evaluation.results_sha256): SHA-256 over its identification rows in peak_id order
+#and its specification rows in spec_id order, through the canonical serialiser .lcqc_hash_fields(). The rows name
+#method peaks and specifications by uid when given (columns uid / spec_uid), else by id. ident: data.frame(peak_id,
+#[uid], peak_no, n_candidates, flag), as lcqc_identify_peaks() returns or analysis_ident holds; specs:
+#data.frame(spec_id, [spec_uid], value, value_printed, limit_lower, limit_upper, pass, problem, detail), as
+#lcqc_spec_eval() returns or analysis_spec_result / replicate_spec_result hold. Either may be NULL or empty.
+.lcqc_eval_results_sha256 <- function(ident, specs) {
+  col <- function(d, k) if (k %in% names(d)) d[[k]] else rep(NA, nrow(d))
+  num <- function(x) { x <- suppressWarnings(as.numeric(x)); x[!is.finite(x)] <- NA_real_; x }
+  txt <- function(x) { x <- as.character(x); x[!is.na(x) & !nzchar(x)] <- NA_character_; x }
+  f <- list("ident")
+  if (is.data.frame(ident) && nrow(ident)) {
+    ident <- ident[order(as.numeric(ident$peak_id)), , drop = FALSE]
+    key <- txt(col(ident, "uid"))
+    key[is.na(key)] <- as.character(as.integer(ident$peak_id[is.na(key)]))
+    pk <- num(col(ident, "peak_no")); nc <- num(col(ident, "n_candidates")); fl <- txt(col(ident, "flag"))
+    for (i in seq_len(nrow(ident))) f <- c(f, list(key[i], pk[i], nc[i], fl[i]))
+  }
+  f <- c(f, list("spec"))
+  if (is.data.frame(specs) && nrow(specs)) {
+    specs <- specs[order(as.numeric(specs$spec_id)), , drop = FALSE]
+    key <- txt(col(specs, "spec_uid"))
+    key[is.na(key)] <- as.character(as.integer(specs$spec_id[is.na(key)]))
+    v <- num(col(specs, "value")); vp <- txt(col(specs, "value_printed")); lo <- num(col(specs, "limit_lower"))
+    hi <- num(col(specs, "limit_upper")); ps <- num(col(specs, "pass")); pr <- txt(col(specs, "problem"))
+    de <- txt(col(specs, "detail"))
+    for (i in seq_len(nrow(specs))) f <- c(f, list(key[i], v[i], vp[i], lo[i], hi[i], ps[i], pr[i], de[i]))
+  }
+  lcqc_sha256(text = do.call(.lcqc_hash_fields, f))
 }
 
 #Recompute analysis.record_sha256 after a change of one of the manifest's fields (inside the write transaction).

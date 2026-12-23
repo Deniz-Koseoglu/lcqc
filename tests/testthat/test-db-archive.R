@@ -182,3 +182,26 @@ test_that("the deep check re-extracts every summary, finds a changed result and 
   res <- lcqc_db_check(db, "deep")
   expect_true(any(res$problems$check == "summaries" & res$problems$severity == "error"))
 })
+
+test_that("WP0: the deep check lists analyses of a later file format in one note instead of reporting them unreadable", {
+  db <- local_test_db()
+  a1 <- lcqc_db_record(db, fake_lcqc())
+  a2 <- lcqc_db_record(db, fake_lcqc(version = "1.1.1"))
+  #an LCQC that reads only an older format (mocked): both analyses are of a later format, by their database row
+  local({
+    local_mocked_bindings(LCQC_ANALYSIS_FORMAT_VERSION = 0L)
+    chk <- .lcqc_db_check_summaries(db, "deep")
+    expect_identical(chk$severity, "info")
+    expect_identical(chk$object, "2 analyses")
+    expect_match(chk$detail, .lcqc_db_newer_records, fixed = TRUE)
+    expect_match(chk$detail, sprintf("A-%06d", a2$analysis_id), fixed = TRUE)
+  })
+  #the file itself says so (lcqc_analysis_newer): the same note, not an error
+  local({
+    local_mocked_bindings(.lcqc_read_for_record = function(...) .lcqc_abort("lcqc_analysis_newer", "later format"))
+    chk <- .lcqc_db_check_summaries(db, "deep")
+    expect_identical(c(chk$severity, chk$object), c("info", "2 analyses"))
+    res <- lcqc_db_check(db, "deep")
+    expect_identical(res$summary$status[res$summary$check == "summaries"], "ok")
+  })
+})
