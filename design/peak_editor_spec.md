@@ -53,6 +53,13 @@ baseline that leaves the trace (drawn below a valley), and editing in tabs 5-8.
    person" is on.
 6. **Re-detection.** Default: re-apply the edits and open the editor to review them before they count.
 
+**Decisions of 2026-12-23 (they override the text below where it differs).**
+* The user wants the **full version built right away and thoroughly checked**.
+* **Q2:** hand edits are marked inside LCQC only; the tab 9 PDF report and the certificate never mention them (no marks,
+  footnote, block or overlay figure).
+* **Q9:** splitting a peak (E1) and adding a peak (E2) are in v1.
+* Other questions: the defaults below.
+
 ---
 
 Status: design for review, **revised 2026-12-23 after two critiques** (dispositions at the end). Nothing is built.
@@ -899,8 +906,10 @@ the automatic-integration toggle, the export sheet, the report overlay figure (E
 * **Q1. Release.** Default: 1.4.0, with Phase 3 (the columns and flags go into migration 0002, not yet released).
   Alternative: the package function and editor in a 1.3.x with the marker only in the file and the report; a 1.3.x
   analysis saved to a 1.3 database then carries no edit marker. Affects PE4.
-* **Q2. Certificate.** Default: no mention on the certificate (marked inside LCQC only, as Phase 3 Q4/Q11); the tab 9
-  report has the marks and the block. Alternative: a footnote "peak integration edited by hand". Affects Phase 3 WP4.
+* **Q2. Certificate and report.** DECIDED 2026-12-23 (the user: "Do NOT include that in the report"): hand edits are
+  marked **inside LCQC only** (tab 4 badge, peak-table column, "4*" on the app's plots, information lines, export
+  sheet, database record and flag). Neither the certificate nor the tab 9 PDF report mentions them: no "M" marks, no
+  footnote, no "Manual peak edits" block, no overlay figure (E7 dropped). Affects PE3 and Phase 3 WP4.
 * **Q3. Exclusions.** Default: `peaks_excluded` is an information flag; blocking only for an excluded peak at or above
   the method's `unassigned_max_pct` that no method window claims. Alternatives: never flagged; always blocking.
   Asked separately from the editor. Affects PE4.
@@ -915,7 +924,10 @@ the automatic-integration toggle, the export sheet, the report overlay figure (E
   Alternative: merge without asking, with undo. Affects PE2.
 * **Q8. Split-peak warning thresholds.** Default: absorbed height ≥ 10 % of the survivor, or valley ≥ 50 % of its
   height; constants in the code. Alternative: a setting per method. Affects PE1/PE2.
-* **Q9. Scope after v1.** Default: none of E1, E2, E4-E7 until asked; E1 (split) is the next candidate.
+* **Q9. Scope.** DECIDED 2026-12-23 (the user wants a full-fledged version built right away and thoroughly checked,
+  and: "Do it now"): **E1 split a peak and E2 add a peak are part of v1** (PE1 actions, PE2 gestures as in simdisR:
+  add by a click near the top or by drawing its baseline; split by placing a drop line inside a peak). E4-E6 stay
+  later options; E7 is dropped (Q2).
 
 ## Critique dispositions
 
