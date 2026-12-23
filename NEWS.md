@@ -47,9 +47,12 @@ Changes since LCQC 1.1.1. The app and the Windows desktop version change togethe
 
 ## Report
 
-* **One results table:** each specification limit is printed under its value (smaller, grey) and a value outside it
-  in dark red and bold, judged as printed (rounded to the printed decimals, or the limit's when it has more). The separate
-  specification table, the notes under the table and any pass/fail column are gone.
+* **One results table**, the specification limits in a muted blue: side by side with the values (a "Value" and a
+  "Limit" column under each metric with limits) when all columns fit the page at the report's font size, otherwise each
+  limit under its value with a small "limit" tag under the peak name. The fit is judged with room for the usual widest
+  results of the metrics ticked, so reports of the same metrics and limits keep one layout from lot to lot. A value
+  outside its limit is printed in dark red and bold, judged as printed (rounded to the printed decimals, or the limit's
+  when it has more). The separate specification table, the notes under the table and any pass/fail column are gone.
 * At most **7 metrics** fit the table at a readable size: the app unticks an eighth with a message; `lcqc_render()`
   stops with an error of class `"lcqc_report_too_many_metrics"`. `mets = "all"` no longer includes EP (same as USP).
   Settings or analysis files that tick more are trimmed to seven with a message naming the unticked metrics.

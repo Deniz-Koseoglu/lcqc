@@ -47,8 +47,10 @@ Only **USP** is ticked by default: one plate number is usually enough for a colu
 module **8. Performance Metrics**, from which the data are taken, so another one can be added here without going back to that module.
 At most **7 metrics** (of all sections together) can be ticked: that is as many columns as the results table of the report holds
 at a readable size next to the peak names. The count is shown above the metrics; a box ticked beyond seven is unticked again with
-a message. The report shows the observed values and their specification in one table: a value with a specification has its limit
-on a second line of its cell, in a smaller grey font, and a value outside its specification is printed in **dark red** (bold). The
+a message. The report shows the observed values and their specification in one table, the limits in a muted blue: when all columns
+fit the page at the report font size, each metric with limits has a **Value** and a **Limit** column; otherwise each limit is printed
+under its value in a smaller font, marked *limit* under the peak name. The fit is judged with room for the usual widest results
+of the ticked metrics, so reports with the same metrics and specifications keep one layout from lot to lot. A value outside its specification is printed in **dark red** (bold). The
 value is judged as it is printed: it is rounded to the decimals it is printed with (or to those of its limit when the limit
 has more, and then printed with them) before it is compared with the limit (e.g. 1.204, printed 1.20, meets **<=1.20**, and 1.60
 is below **<2**). Limits are written with a space after their sign (**> 5,000**, **<= 1.20**; **>=** and **<=** are printed as the

@@ -66,9 +66,12 @@ Defaults to an empty \code{list()}.}
 
 \item{spec}{A \strong{named} \code{list} of QC specifications to display in the report. Names \strong{must match}
 the elements of \code{mets}. Each element holds either one value (used for every peak) or one value per reported peak.
-An empty list (default) leaves the specification out. The results are one table: a value with a specification has its
-limit on a second line of its cell, in a smaller grey font, and a value outside its specification is printed in dark red
-(bold). A limit is written \code{">5000"}, \code{">= 5000"} (or with the sign \eqn{\ge}, or \code{"NLT 5000"}),
+An empty list (default) leaves the specification out. The results are one table, the limits in a muted blue: when all
+its columns fit the page at the font size, each metric with limits has a "Value" and a "Limit" column; otherwise
+each limit is on a second line of the cell of its value, in a smaller font, marked by "limit" under the peak name.
+The fit is judged with room for the usual widest results of each metric, so that the same metrics and limits keep
+one layout from column to column.
+A value outside its specification is printed in dark red (bold). A limit is written \code{">5000"}, \code{">= 5000"} (or with the sign \eqn{\ge}, or \code{"NLT 5000"}),
 \code{"<"}, \code{"<="} (\code{"NMT"}), or as a range \code{"0.8-1.2"}; it is printed with a space after its sign, a
 range with an en dash, and its numbers in the number format of the report language. The numbers of a limit are read
 in the number format of the report language: one comma is a decimal comma in Russian and Turkish (\code{"0,950"}), a

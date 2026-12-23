@@ -6,8 +6,10 @@
 # - writes nothing into the package folder and leaves no half-written file behind;
 # - prints empty text fields and unnamed peaks cleanly, and fits Russian labels on the page;
 # - in the app, Visual Select always rewrites the names/concentrations and names may contain commas;
-# - shows the observed values and their specification in one table: each limit under its value, a value outside it in
-#   dark red and bold, no specification table, no pass/fail column and no notes under the table;
+# - shows the observed values and their specification in one table, the limits in their own colour: side by side with
+#   the values ('Value'/'Limit' columns under each metric) when all columns fit at the font size, else each limit under
+#   its value with a tag ('limit') under the peak name; a value outside it in dark red and bold, no specification table,
+#   no pass/fail column and no notes under the table;
 # - prints numbers in the number format of the report language (results, limits, column metrics, method block);
 # - holds at most seven metrics (the app unticks an eighth with a message; lcqc_render gives a classed error);
 # - can report the retention factor k and the resolution Rs to the previous peak;
@@ -81,6 +83,20 @@ rep_dark_red <- function(f, w, page = 1, dpi = 216) {
   red <- r > 0.3 & r < 0.75 & g < 0.25 & b < 0.25 & r - g > 0.25
   if (!any(ink)) return(0)
   sum(red & ink)/sum(ink)
+}
+
+#The same for the muted blue of the limits (#4A6A8A and its anti-aliased shades): bluer than red and green, unlike
+#black, grey and dark red
+rep_lim_blue <- function(f, w, page = 1, dpi = 216) {
+  bm <- pdftools::pdf_render_page(f, page = page, dpi = dpi, numeric = TRUE)
+  s <- dpi/72
+  rows <- max(1, floor(w$y*s)):min(dim(bm)[1], ceiling((w$y + w$height)*s))
+  cols <- max(1, floor(w$x*s)):min(dim(bm)[2], ceiling((w$x + w$width)*s))
+  r <- bm[rows, cols, 1]; g <- bm[rows, cols, 2]; b <- bm[rows, cols, 3]
+  ink <- (r + g + b) < 2.4
+  blue <- b - r > 0.12 & b - g > 0.05
+  if (!any(ink)) return(0)
+  sum(blue & ink)/sum(ink)
 }
 
 rep_all7 <- c("USP", "EP", "AH", "S5", "EMG", "As", "Tf")
@@ -452,10 +468,128 @@ test_that("a value outside its specification is printed in dark red and bold, th
   expect_equal(nrow(w1), 1); expect_equal(nrow(w2), 1)
   expect_gt(rep_dark_red(f, w1), 0.5); expect_lt(rep_dark_red(f, w2), 0.05)
   expect_match(w1$font_name, "Bold", fixed = TRUE); expect_false(grepl("Bold", w2$font_name, fixed = TRUE))
-  #the limits are grey, not red, and there is no pass/fail column
+  #the limits are in the limit colour (also the limit of the failed value), not red, and there is no pass/fail column
   lim <- p[p$text == formatC(tf[1] - 0.02, format = "f", digits = 2), ]
-  expect_equal(nrow(lim), 1); expect_lt(rep_dark_red(f, lim), 0.05)
+  expect_equal(nrow(lim), 1); expect_lt(rep_dark_red(f, lim), 0.05); expect_gt(rep_lim_blue(f, lim), 0.5)
+  expect_lt(rep_lim_blue(f, w2), 0.05)
   expect_false(any(grepl("^(Pass|Fail|PASS|FAIL)$", p$text)))
+})
+
+test_that("limits side by side: a metric with limits has a value and a limit column under its label, the limits in their colour (EN/RU)", {
+  skip_on_cran(); skip_if_not(capabilities("cairo"), "no cairo PDF device"); skip_if_not_installed("pdftools")
+  I <- rep_inputs(); skip_if(length(I$resolved) < 2, "too few resolved peaks")
+  pk <- utils::head(I$resolved, 4); n <- length(pk)
+  tf <- I$asym$results$Tf[match(pk, I$asym$results$peak)]
+  skip_if(any(!is.finite(tf)) || max(tf) > 9, "unexpected results")
+  hd <- list(en = c("Value", "Limit"), ru = c("Результат", "Норма"))
+  for (lang in c("en", "ru")) {
+    #three metrics, two with limits: Tf fails its limit for the first peak (just below its value), passes the others
+    sp <- c(paste0("<=", formatC(tf[1] - 0.02, format = "f", digits = 2)), rep("<=9.00", n - 1))
+    f <- rep_render(tpl = I$tpl, cplot = I$plot, sym = I$asym, which_pks = pk, mets = c("USP", "As", "Tf"),
+                    spec = list(USP = ">1000", Tf = sp),
+                    addpars = list(replabel = paste0("HPLC_QC_REPORT_1_", lang), nametag = "Peak"))
+    expect_equal(rep_pages(f), 1, info = lang)
+    p <- pdftools::pdf_data(f, font_info = TRUE)[[1]]; pw <- pdftools::pdf_pagesize(f)$width[1]
+    expect_true(all(p$x + p$width <= pw - 33), info = lang); expect_equal(rep_overlaps(p), 0, info = lang)
+    #'Value' and 'Limit' under N (USP) and Tf (none under As, which has no limits), and no tag under the names
+    expect_equal(sum(p$text == hd[[lang]][1]), 2, info = lang); expect_equal(sum(p$text == hd[[lang]][2]), 2, info = lang)
+    expect_false(any(p$text %in% c("limit", "норма")), info = lang)
+    #each Tf limit on the line of its value, right of it, at the size of the values, in the limit colour
+    le <- which(p$text == "≤"); expect_equal(length(le), n, info = lang)
+    expect_true(all(p$font_size[le] > 9.5), info = lang)
+    for (j in seq_len(n)) {
+      i <- le[order(p$y[le])][j]
+      same <- p[abs(p$y - p$y[i]) < 1.5 & p$x < p$x[i], ]
+      expect_true(lcqc:::.rpt_num(tf[j], 2, lang) %in% same$text, info = paste(lang, j))
+      expect_gt(rep_lim_blue(f, p[i + 1, ]), 0.5)
+    }
+    #the failed value: dark red and bold; the others black; its limit in the limit colour
+    w1 <- p[p$text == lcqc:::.rpt_num(tf[1], 2, lang) & abs(p$y - min(p$y[le])) < 1.5, ]
+    expect_equal(nrow(w1), 1, info = lang); expect_gt(rep_dark_red(f, w1), 0.5); expect_match(w1$font_name, "Bold", fixed = TRUE)
+    l1 <- p[p$text == lcqc:::.rpt_num(tf[1] - 0.02, 2, lang) & abs(p$y - min(p$y[le])) < 1.5, ]
+    expect_equal(nrow(l1), 1, info = lang); expect_gt(rep_lim_blue(f, l1), 0.5); expect_lt(rep_dark_red(f, l1), 0.05)
+    #the 'Limit' labels are in the limit colour, the 'Value' labels black
+    expect_gt(rep_lim_blue(f, p[which(p$text == hd[[lang]][2])[1], ]), 0.5)
+    expect_lt(rep_lim_blue(f, p[which(p$text == hd[[lang]][1])[1], ]), 0.05)
+  }
+})
+
+test_that("limits under the values: a tag in the limit colour under the names of the rows with limits, on the line of the limits (EN/RU)", {
+  skip_on_cran(); skip_if_not(capabilities("cairo"), "no cairo PDF device"); skip_if_not_installed("pdftools")
+  I <- rep_inputs(); n <- length(I$resolved)
+  skip_if(n < 3 || n > length(rep_long), "unexpected number of resolved peaks")
+  tag <- c(en = "limit", ru = "норма")
+  #seven metrics with limits, except for the first peak (a row without limits); long names that wrap
+  sp <- lapply(rep_spec7, function(x) c("-", rep(x, n - 1)))
+  for (lang in c("en", "ru")) {
+    f <- rep_render(tpl = I$tpl, cplot = I$plot, sym = I$asym, which_pks = I$resolved, pnms = rep_long[seq_len(n)], mets = rep_all7,
+                    spec = sp, addpars = list(replabel = paste0("HPLC_QC_REPORT_1_", lang), nametag = "Peak"))
+    p <- pdftools::pdf_data(f, font_info = TRUE)[[1]]; pw <- pdftools::pdf_pagesize(f)$width[1]
+    expect_true(all(p$x + p$width <= pw - 33), info = lang); expect_equal(rep_overlaps(p), 0, info = lang)
+    expect_false(any(p$text %in% c("Value", "Limit", "Норма")), info = lang)
+    #one tag per row with limits, in the smaller font and the limit colour, on the line of the limits of its row and
+    #left of them (in the name column)
+    tg <- which(p$text == tag[[lang]]); gt <- which(p$text == ">")
+    expect_equal(length(tg), n - 1, info = lang); expect_equal(length(gt), 5 * (n - 1), info = lang)
+    expect_true(all(p$font_size[tg] < 9), info = lang)
+    for (i in tg) {
+      same <- gt[abs(p$y[gt] - p$y[i]) < 1.5]
+      expect_equal(length(same), 5, info = lang); expect_true(all(p$x[same] > p$x[i] + p$width[i]), info = lang)
+    }
+    expect_gt(rep_lim_blue(f, p[tg[1], ]), 0.5); expect_gt(rep_lim_blue(f, p[gt[1] + 1, ]), 0.5)
+  }
+})
+
+test_that("the layout switches from side by side to under the values when the columns no longer fit at the font size (EN/RU)", {
+  skip_on_cran(); skip_if_not(capabilities("cairo"), "no cairo PDF device")
+  tmp <- tempfile(fileext = ".pdf"); grDevices::cairo_pdf(tmp); dv <- grDevices::dev.cur(); on.exit({ grDevices::dev.off(dv); unlink(tmp) }, add = TRUE)
+  G <- lcqc:::.rpt_geom()
+  #The results of the sample report (simlc4: void marker and five test peaks); the metrics are added in this order,
+  #each with its limits but the last (RRT); with Arial (Windows) up to four fit side by side in each language
+  ord <- c("USP", "As", "Tf", "SN", "K", "RS", "RRT")
+  nm <- c("1: Uracil", "2: Acetophenone", "3: Benzene", "4: Toluene", "5: Naphthalene", "6: Biphenyl")
+  vals <- list(USP = c(2447, 4273, 7009, 8241, 11663, 13448), As = c(1.53, 1.27, 1.05, 1.09, 1.45, 1.07),
+               Tf = c(1.30, 1.15, 1.03, 1.05, 1.25, 1.03), SN = c(1654.2, 5578.2, 2332.6, 2625.1, 1379.9, 354.1),
+               K = c(NA, 0.41, 1.02, 1.44, 5.49, 9.22), RS = c(NA, NA, 6.68, 4.09, 23.35, 12.62),
+               RRT = c(NA, 0.579, 0.829, 1, 2.66, 4.189))
+  dig <- c(USP = 0, As = 2, Tf = 2, SN = 1, K = 2, RS = 2, RRT = 3)
+  lims <- list(USP = c("", ">3000", ">5000", ">7000", ">10000", ">12000"), As = c("", rep("0.80-1.50", 5)),
+               Tf = c("", rep("<=1.20", 5)), SN = c("", rep(">100", 5)), K = c("", rep("1-20", 5)), RS = c("", "", rep(">2.0", 4)),
+               RRT = rep("", 6))
+  sw <- c(en = NA, ru = NA)
+  for (lang in c("en", "ru")) {
+    lab <- lcqc:::.rpt_labels(lang)
+    res_n <- function(n, sc = 1) {
+      m <- ord[seq_len(n)]
+      list(names = nm,
+           obs = stats::setNames(lapply(m, function(k) { v <- lcqc:::.rpt_num(vals[[k]] * (if (k %in% c("USP", "SN")) sc else 1), dig[[k]], lang); v[is.na(v)] <- "–"; v }), m),
+           lim = stats::setNames(lapply(m, function(k) vapply(lims[[k]], function(s) lcqc:::.rpt_spec(s, lang, k == "USP")$text, "", USE.NAMES = FALSE)), m),
+           fail = stats::setNames(lapply(m, function(k) rep(FALSE, 6)), m))
+    }
+    b <- lapply(1:7, function(n) lcqc:::.rpt_results_block(res_n(n), lab, lang, G$w, 10))
+    lay <- vapply(b, function(x) x$layout, "")
+    ns <- sum(lay == "side")
+    #side by side up to a number of metrics, under the values from the next one on; never smaller than 10 pt side by side
+    expect_true(ns >= 2 && ns <= 6, info = lang)
+    expect_true(all(lay[seq_len(ns)] == "side") && all(lay[-seq_len(ns)] == "under"), info = lang)
+    for (x in b[seq_len(ns)]) { expect_equal(x$size, 10); expect_equal(sum(x$widths), G$w, tolerance = 1e-9) }
+    #side by side: two columns for each metric with limits; under: one per metric
+    expect_equal(length(b[[ns]]$widths), 1 + 2 * ns, info = lang); expect_equal(length(b[[ns + 1]]$widths), 1 + ns + 1, info = lang)
+    #the layout depends on the metrics and their limits, not on the size of the results of a column (a lot with five
+    #times the plate numbers and S/N, or a fifth of them, keeps the layout of the same metrics)
+    for (sc in c(5, 0.2)) {
+      lay_sc <- vapply(1:7, function(n) lcqc:::.rpt_results_block(res_n(n, sc), lab, lang, G$w, 10)$layout, "")
+      expect_identical(lay_sc, lay, info = paste(lang, sc))
+    }
+    sw[[lang]] <- ns
+  }
+  #Russian labels and number formats are the widest: never more metrics side by side than in English
+  expect_lte(sw[["ru"]], sw[["en"]])
+  #no limits at all: one column per metric, as before
+  lab <- lcqc:::.rpt_labels("en")
+  b0 <- lcqc:::.rpt_results_block(list(names = nm[1:2], obs = list(USP = c("1,000", "2,000")), lim = list(USP = c("", "")),
+                                       fail = list(USP = c(FALSE, FALSE))), lab, "en", G$w, 10)
+  expect_identical(b0$layout, "none"); expect_length(b0$widths, 2)
 })
 
 test_that("numbers follow the report language: results, limits, column metrics (with their decimals), method block and test mix", {

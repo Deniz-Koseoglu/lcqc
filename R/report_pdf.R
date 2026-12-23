@@ -4,8 +4,9 @@
 #plots, tables) on A4 pages, continues long tables on the following pages and draws the header and footer on each page.
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #Texts of the report in the three languages of the templates (ASCII-only source: non-ASCII letters are escaped).
-#'vv' follows the mobile phase (v/v); 'per_m', 'u_mm', 'u_s' and 'u_bar' are the units of the plates per metre and of
-#the column-specific metrics.
+# 'vv' follows the mobile phase (v/v); 'per_m', 'u_mm', 'u_s' and 'u_bar' are the units of the plates per metre and of
+#the column-specific metrics; 'val' and 'lim' head the value and the limit column of a metric in the results table, and
+# 'lim_tag' marks the line of the limits under a peak name.
 .rpt_labels <- function(lang = "en") {
   L <- list(
     en = c(title1 = "LC Column", title2 = "Performance Report", oper = "Operator:",
@@ -15,7 +16,8 @@
            temp = "Temperature:", inj = "Injection Volume:", detect = "Detection:", instr = "Instrument:",
            tmix = "Test Mix:", obs = "Observed Values", colmets = "Column-Specific Metrics",
            tpa = "Total Peak Analysis (TPA)", page = "Page %d of %d", cont = "continued", peak = "Peak",
-           gen = "Generated with LCQC %s", tan = "tangent", vv = "v/v", per_m = "m", u_mm = "mm", u_s = "s", u_bar = "bar"),
+           gen = "Generated with LCQC %s", tan = "tangent", vv = "v/v", per_m = "m", u_mm = "mm", u_s = "s", u_bar = "bar",
+           val = "Value", lim = "Limit", lim_tag = "limit"),
     ru = c(
            title1 = "\u041f\u0440\u043e\u0442\u043e\u043a\u043e\u043b \u0438\u0441\u043f\u044b\u0442\u0430\u043d\u0438\u044f",       #Protokol ispytaniya
            title2 = "\u0416\u0425-\u043a\u043e\u043b\u043e\u043d\u043a\u0438",
@@ -43,7 +45,9 @@
            cont = "\u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0435\u043d\u0438\u0435", peak = "\u041f\u0438\u043a",
            gen = "\u0421\u043e\u0437\u0434\u0430\u043d\u043e \u0432 LCQC %s",
            tan = "\u043a\u0430\u0441\u0430\u0442.",
-           vv = "\u043e\u0431./\u043e\u0431.", per_m = "\u043c", u_mm = "\u043c\u043c", u_s = "\u0441", u_bar = "\u0431\u0430\u0440"),
+           vv = "\u043e\u0431./\u043e\u0431.", per_m = "\u043c", u_mm = "\u043c\u043c", u_s = "\u0441", u_bar = "\u0431\u0430\u0440",
+           val = "\u0420\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442",                                                #Rezul'tat
+           lim = "\u041d\u043e\u0440\u043c\u0430", lim_tag = "\u043d\u043e\u0440\u043c\u0430"),                        #Norma (the limit of a QC specification)
     tr = c(title1 = "LC Kolonu", title2 = "Performans Raporu", oper = "Operat\u00f6r:",
            shipped = "Bu kolon \u015fu ortamda g\u00f6nderilmektedir:", docnum = "Belge Numaras\u0131:",
            prod = "\u00dcr\u00fcn Bilgileri", method = "Analitik Y\u00f6ntem", sn = "Seri Numaras\u0131:",
@@ -53,7 +57,8 @@
            tmix = "Test Kar\u0131\u015f\u0131m\u0131:", obs = "G\u00f6zlemlenen De\u011ferler",
            colmets = "Kolon Parametreleri", tpa = "Toplam Pik Analizi (TPA)", page = "Sayfa %d / %d",
            cont = "devam", peak = "Pik", gen = "LCQC %s ile olu\u015fturulmu\u015ftur", tan = "te\u011fet",
-           vv = "h/h", per_m = "m", u_mm = "mm", u_s = "s", u_bar = "bar"))
+           vv = "h/h", per_m = "m", u_mm = "mm", u_s = "s", u_bar = "bar", val = "De\u011fer", lim = "S\u0131n\u0131r",
+           lim_tag = "s\u0131n\u0131r"))
   if(!lang %in% names(L)) lang <- "en"
   L[[lang]]
 }
@@ -78,10 +83,11 @@
   grid::gpar(fontsize = size, fontface = face, fontfamily = family, col = col, lineheight = 1)
 }
 
-#Colours of a value outside its specification (dark red, bold) and of the limit printed under a value (grey)
+#Colours of a value outside its specification (dark red, bold) and of the specification limits (a muted blue, apart from
+#the black values, the dark red of a failed value and the grey of other secondary text, and readable in print)
 .rpt_fail_col <- "#8B0000"
-.rpt_sub_col <- "grey35"
-#Font size of the limit printed under a value
+.rpt_lim_col <- "#4A6A8A"
+#Font size of the limit printed under a value (and of the 'Value'/'Limit' column labels)
 .rpt_sub_size <- function(size) max(6, round(size*0.8*2)/2)
 
 #Width of a label (character or plotmath expression) in inches on the open device
@@ -121,7 +127,7 @@
 }
 
 #Reads a number typed in a specification or a concentration, in the number format of the report language 'lang':
-#'10000', '10 000' (thousands), '0.8' (decimals), '1.234,5' or '1,234.5' (the mark that comes last is the decimal mark).
+# '10000', '10 000' (thousands), '0.8' (decimals), '1.234,5' or '1,234.5' (the mark that comes last is the decimal mark).
 #One comma is a decimal comma in Russian and Turkish ('0,950' is 0.95); in English a comma followed by exactly three
 #digits is a thousands separator ('10,000'), except after a lone 0 ('0,800' is 0.8). One dot is a decimal point, except
 #in Turkish when exactly three digits follow it ('10.000' is 10000, '0.125' is 0.125). With 'int' TRUE (a metric
@@ -485,7 +491,7 @@
 #The subtitles of the TPA plots ('parts': for each plot, its pieces 'residual sum', 'fronting', 'tailing'), laid out the
 #same way in every plot so that the plots of a row stay level: on one line at 'size' points when every subtitle fits
 #the room of its plot, else the residual sum on a first line and the rest on a second, at the largest size (down to
-#'min_size') at which every line fits, else one piece per line. Returns the plots with their subtitles.
+# 'min_size') at which every line fits, else one piece per line. Returns the plots with their subtitles.
 .rpt_tpa_subtitles <- function(plots, parts, width, size = 9, min_size = 7) {
   if(!length(plots) || length(parts) != length(plots)) return(plots)
   avail <- min(vapply(plots, .rpt_title_room, numeric(1), width = width))
@@ -551,29 +557,47 @@
 #of several lines); widths: column widths (inches);
 #groups: optional list of list(label =, col =) headings drawn above the table at the left edge of column 'col';
 #rules: draw the top, header and bottom rules; bold_head: bold column labels; wrap_col: column whose text is wrapped;
-#sub: optional character matrix (the dimensions of 'body') of texts printed under the values in a smaller grey font
-#(the specification limits); fail: optional logical matrix of values printed in dark red and bold (outside their
-#specification).
+#sub: optional character matrix (the dimensions of 'body') of texts printed on a second line of a row in the smaller
+#font and the limit colour: the specification limits under their values, and in the wrap column a tag under the name
+#(in italics) that marks that line as the limits; in a row with such texts the values are on the line of the last line
+#of the name, the texts of 'sub' on the line below it;
+#fail: optional logical matrix of values printed in dark red and bold (outside their specification);
+#col_col: optional colour of the texts of each column (NA: black), e.g. of a column of limits;
+#head2, span: optional second row of column labels (a character vector, one per column, printed in the smaller font in
+#the colours 'head2_col'; NA: black): the columns with the same 'span' id share the label 'head' of the first of them,
+#printed over them with a short rule under it, e.g. a metric over its 'Value' and 'Limit' columns; a column whose
+# 'head2' is "" has its own label, centred over both rows.
 .rpt_table <- function(body, head, widths, size = 10, groups = NULL, rules = TRUE, bold_head = FALSE, wrap_col = 1L,
-                       cont = NULL, sub = NULL, fail = NULL) {
+                       cont = NULL, sub = NULL, fail = NULL, col_col = NULL, head2 = NULL, span = NULL, head2_col = NULL) {
   body <- as.matrix(body); storage.mode(body) <- "character"; body[is.na(body)] <- ""
   nr <- nrow(body); nc <- ncol(body)
   sub <- if(is.null(sub)) matrix("", nr, nc) else { s <- as.matrix(sub); storage.mode(s) <- "character"; s[is.na(s)] <- ""; s }
   fail <- if(is.null(fail)) matrix(FALSE, nr, nc) else { f <- as.matrix(fail); f[is.na(f)] <- FALSE; f }
+  col_col <- if(is.null(col_col)) rep(NA_character_, nc) else rep_len(as.character(col_col), nc)
+  two <- !is.null(head2) && any(nzchar(head2))
+  if(two) {
+    head2 <- rep_len(as.character(head2), nc); head2[is.na(head2)] <- ""
+    span <- if(is.null(span)) seq_len(nc) else rep_len(span, nc)
+    head2_col <- if(is.null(head2_col)) rep(NA_character_, nc) else rep_len(as.character(head2_col), nc)
+  }
   ss <- .rpt_sub_size(size)
-  gp <- .rpt_gp(size); gpf <- .rpt_gp(size, "bold", col = .rpt_fail_col); gps <- .rpt_gp(ss, col = .rpt_sub_col)
+  gp <- .rpt_gp(size); gpf <- .rpt_gp(size, "bold", col = .rpt_fail_col)
+  gps <- .rpt_gp(ss, col = .rpt_lim_col); gpt <- .rpt_gp(ss, "italic", col = .rpt_lim_col)
+  gpk <- lapply(col_col, function(cc) if(is.na(cc)) gp else .rpt_gp(size, col = cc))
   lh <- size/72*1.15; slh <- ss/72*1.2; padv <- size/72*0.25; padx <- 0.06
   cells <- lapply(seq_len(nr), function(i) {
     ln <- if(is.na(wrap_col)) "" else .rpt_wrap(body[i, wrap_col], widths[wrap_col] - 2*padx, gp)
-    has_sub <- any(nzchar(sub[i, ]))
-    list(lines = ln, sub = has_sub, h = max(length(ln)*lh, lh + if(has_sub) slh else 0) + padv)
+    has_sub <- any(nzchar(sub[i, ])); nl <- max(1L, length(ln))
+    list(lines = ln, sub = has_sub, nl = nl, h = if(has_sub) nl*lh + slh + padv else nl*lh + padv)
   })
   gh <- if(length(groups)) 11.5/72*1.7 + 0.03 else 0
   hlines <- function(h) if(is.list(h)) h else list(h)
   nh <- max(1L, vapply(head, function(h) length(hlines(h)), integer(1)))
   #(the lines of a label on several lines are spaced more widely: a unit with superscripts, e.g. s^-1, needs the room)
   hlh <- if(nh > 1) lh*1.3 else lh
-  hh <- nh*hlh + padv + 0.03
+  #(a second row of labels: the first row, a short rule under a shared label, the second row)
+  h1 <- nh*hlh; h2 <- if(two) ss/72*1.3 + 0.05 else 0
+  hh <- h1 + h2 + padv + 0.03
   row_h <- vapply(cells, function(c) c$h, numeric(1))
   list(type = "table", split = TRUE, n = nr, row_h = row_h, rows_together = TRUE,
        head_h = gh + hh + 0.05, h = gh + hh + 0.05 + sum(row_h) + 0.05,
@@ -592,11 +616,29 @@
            y <- y - gh
          }
          if(rules) .rpt_line(x, x + tw, y - 0.01, lwd = 1.3)
-         for(k in seq_along(head)) {
-           hl <- hlines(head[[k]]); n <- length(hl)
-           for(m in seq_len(n)) {
-             grid::grid.text(hl[[m]], x = grid::unit((xs[k] + xs[k + 1])/2, "in"), y = grid::unit(y - 0.02 - hh/2 + hlh*((n + 1)/2 - m), "in"),
-                             gp = .rpt_gp(size, if(bold_head) "bold" else "plain"))
+         hgp <- .rpt_gp(size, if(bold_head) "bold" else "plain")
+         label <- function(hl, cx, cy) {
+           n <- length(hl)
+           for(m in seq_len(n)) grid::grid.text(hl[[m]], x = grid::unit(cx, "in"), y = grid::unit(cy + hlh*((n + 1)/2 - m), "in"), gp = hgp)
+         }
+         if(!two) {
+           for(k in seq_along(head)) label(hlines(head[[k]]), (xs[k] + xs[k + 1])/2, y - 0.02 - hh/2)
+         } else {
+           y1 <- y - 0.02 - padv/2 - h1/2
+           for(g in unique(span)) {
+             ks <- which(span == g)
+             if(!any(nzchar(head2[ks]))) {
+               for(k in ks) label(hlines(head[[k]]), (xs[k] + xs[k + 1])/2, y - 0.02 - hh/2)
+               next
+             }
+             xl <- xs[min(ks)]; xr <- xs[max(ks) + 1]
+             label(hlines(head[[ks[1]]]), (xl + xr)/2, y1)
+             if(rules) .rpt_line(xl + 0.05, xr - 0.05, y1 - h1/2 - 0.02, lwd = 0.5)
+             for(k in ks) {
+               if(!nzchar(head2[k])) next
+               grid::grid.text(head2[k], x = grid::unit((xs[k] + xs[k + 1])/2, "in"), y = grid::unit(y1 - h1/2 - 0.03 - h2/2, "in"),
+                               gp = .rpt_gp(ss, col = if(is.na(head2_col[k])) "black" else head2_col[k]))
+             }
            }
          }
          y <- y - hh - 0.02
@@ -604,21 +646,21 @@
          y <- y - 0.03
          for(r in i:j) {
            cl <- cells[[r]]; ch <- cl$h
+           #(in a row with limits the values are on the line of the last line of the name, their limits on the line below)
+           vy <- if(cl$sub) y - padv/2 - lh*(cl$nl - 0.5) else y - ch/2
+           sy <- y - padv/2 - lh*cl$nl - slh*0.5
            for(k in seq_len(nc)) {
              cx <- (xs[k] + xs[k + 1])/2
              if(!is.na(wrap_col) && k == wrap_col) {
                for(m in seq_along(cl$lines)) grid::grid.text(cl$lines[m], x = grid::unit(cx, "in"),
-                                                             y = grid::unit(y - padv/2 - lh*(m - 0.5), "in"), gp = gp)
+                                                             y = grid::unit(y - padv/2 - lh*(m - 0.5), "in"), gp = gpk[[k]])
+               if(nzchar(sub[r, k])) grid::grid.text(sub[r, k], x = grid::unit(cx, "in"), y = grid::unit(sy, "in"), gp = gpt)
                next
              }
-             #(in a row with limits the value is on the first line of the row, its limit on the second)
              if(nzchar(body[r, k])) {
-               vy <- if(cl$sub) y - padv/2 - lh*0.5 else y - ch/2
-               grid::grid.text(body[r, k], x = grid::unit(cx, "in"), y = grid::unit(vy, "in"), gp = if(isTRUE(fail[r, k])) gpf else gp)
+               grid::grid.text(body[r, k], x = grid::unit(cx, "in"), y = grid::unit(vy, "in"), gp = if(isTRUE(fail[r, k])) gpf else gpk[[k]])
              }
-             if(nzchar(sub[r, k])) {
-               grid::grid.text(sub[r, k], x = grid::unit(cx, "in"), y = grid::unit(y - padv/2 - lh - slh*0.5, "in"), gp = gps)
-             }
+             if(nzchar(sub[r, k])) grid::grid.text(sub[r, k], x = grid::unit(cx, "in"), y = grid::unit(sy, "in"), gp = gps)
            }
            y <- y - ch
          }
@@ -627,10 +669,10 @@
 }
 
 #Column widths of a results table (body: character matrix, its first column the peak names; head: column labels; sub:
-#optional matrix of the limits printed under the values) and the font size at which its cells fit: the metric columns
-#share the width equally; the name column gets what its longest name needs (at least one share, at most 35 percent of
-#the width and what the metric columns leave; longer names are wrapped). Values are measured in bold (a value outside
-#its specification is bold), the limits in their smaller font. The font shrinks in steps of 0.5 pt from 'fontsize' (down
+#optional matrix of the limits printed under the values and of the tag under the names) and the font size at which its
+#cells fit: the metric columns share the width equally; the name column gets what its longest name needs (at least one
+#share, at most 35 percent of the width and what the metric columns leave; longer names are wrapped). Values are
+#measured in bold (a value outside its specification is bold), the limits and the tag in their smaller font. The font shrinks in steps of 0.5 pt from 'fontsize' (down
 #to 6.5 pt) until every metric cell fits with at least 'min_name' inches (or what the longest name needs) left for the
 #names; 'fits' is FALSE when they do not fit even then.
 .rpt_fit_cols <- function(body, head, width, fontsize = 10, sub = NULL, min_name = 1.2) {
@@ -649,6 +691,36 @@
     size <- size - 0.5
   }
   list(size = size, fits = fits, widths = if(ncols == 1) width else c(w1, rep(wk, ncols - 1)))
+}
+
+#Column widths of the results table with the limits side by side with the values (body: character matrix, its first
+#column the peak names; head, head2, span: the column labels as in .rpt_table; lim_cols: the columns of limits) at the
+#font size 'fontsize' (not shrunk): each column gets what its widest text needs (values in bold, the limits in the
+#plain font, the second-row labels in the smaller font, else the column label), the columns under one label together at
+#least what that label needs, and each metric 'gap' inches more (shared by its columns), so that the cells of a metric do
+#not run into those of the next; the name column gets what its longest name needs (at least one share, at most 35
+#percent of the width and what the other columns leave), and the width left over is shared equally by the other
+#columns. 'fits' is FALSE when the other columns leave less than 'min_name' inches (or what the longest name needs) for
+#the names.
+.rpt_fit_side <- function(body, head, head2, span, width, fontsize = 10, lim_cols = integer(0), min_name = 1.2, gap = 0.2) {
+  nc <- ncol(body)
+  gp <- .rpt_gp(fontsize); gpb <- .rpt_gp(fontsize, "bold"); gph <- .rpt_gp(.rpt_sub_size(fontsize))
+  hw <- function(h) max(vapply(if(is.list(h)) h else list(h), .rpt_tw, numeric(1), gp = gp))
+  need <- vapply(seq_len(nc), function(k) {
+    max(c(vapply(body[, k], .rpt_tw, numeric(1), gp = if(k == 1 || k %in% lim_cols) gp else gpb),
+          if(nzchar(head2[k])) .rpt_tw(head2[k], gph) else hw(head[[k]])))
+  }, numeric(1)) + 0.12
+  for(g in unique(span[-1])) {
+    ks <- which(span == g)
+    if(length(ks) < 2) next
+    d <- hw(head[[ks[1]]]) + 0.12 - sum(need[ks])
+    if(d > 0) need[ks] <- need[ks] + d/length(ks)
+  }
+  for(g in unique(span[-1])) { ks <- which(span == g); need[ks] <- need[ks] + gap/length(ks) }
+  avail <- width - sum(need[-1])
+  fits <- avail >= min(need[1], min_name) - 1e-9
+  w1 <- max(min(avail, max(need[1], width/nc), 0.35*width), min(need[1], min_name))
+  list(size = fontsize, fits = fits, need = need, widths = c(w1, need[-1] + max(0, width - w1 - sum(need[-1]))/max(nc - 1, 1)))
 }
 
 #Page frame ----------------------------------------------------------------------------------------------------
@@ -790,6 +862,71 @@
   else bquote(italic(.(m)))
 }
 
+#Texts as wide as the widest usual value and limit of a metric 'm' in the report language 'lang' (with the decimals of
+#the metric in the report): a plate number of five digits (plates per metre: six), S/N of five digits, a range limit of
+#the symmetry factors, k and RRT. The columns of the side-by-side layout are at least as wide as these, so that the
+#layout depends on the metrics and their limits, not on the size of the results of one column or lot.
+.rpt_side_tmpl <- function(m, lang = "en") {
+  n <- function(x, d) .rpt_num(x, d, lang)
+  ge <- function(x, d) paste0("\u2265 ", n(x, d)); rg <- function(a, b, d) paste0(n(a, d), "\u2013", n(b, d))
+  if(m == "NM") c(n(888888, 0), ge(888888, 0))
+  else if(m %in% .rpt_int_mets) c(n(88888, 0), ge(88888, 0))
+  else if(m == "SN") c(n(88888.8, 1), ge(8888, 0))
+  else if(m %in% c("As", "Tf")) c(n(8.88, 2), rg(0.88, 8.88, 2))
+  else if(m == "K") c(n(88.88, 2), rg(8.8, 88.8, 1))
+  else if(m == "RRT") c(n(8.888, 3), rg(0.888, 8.888, 3))
+  else c(n(88.88, 2), ge(8.88, 2))
+}
+
+#The results table, one row per peak (res, nametag: see .rpt_render; lab: .rpt_labels(lang); width: the text width).
+#Its layout is chosen from the metrics and their limits and the page geometry:
+#- "side": each metric with a limit for at least one peak gets two columns under its label, its values ('Value') and
+#  its limits ('Limit', in the limit colour); a metric without limits one. Used when all the columns fit the width at
+#  the font size 'fontsize', measured from the texts to be printed and the usual widest texts of each metric
+#  (.rpt_side_tmpl), so that the same metrics with limits give the same layout for every column (.rpt_fit_side).
+#- "under" (otherwise): one column per metric, each limit under its value in the smaller font and the limit colour, and
+#  in the rows with limits a tag under the peak name (lab[["lim_tag"]], e.g. 'limit') on the line of the limits; the
+#  font is reduced when the columns do not fit at 'fontsize' (.rpt_fit_cols).
+#- "none": no limits; one column per metric.
+#A value outside its limit is printed in dark red and bold. Returns the table block (.rpt_table) with 'layout', the font
+#size 'size' and the column widths 'widths' added.
+.rpt_results_block <- function(res, lab, lang, width, fontsize = 10, nametag = NULL) {
+  mets <- names(res$obs); npk <- length(res$names); nm <- length(mets)
+  heads <- lapply(mets, .rpt_met_head, lab = lab, lang = lang)
+  name_head <- if(is.null(nametag) || nametag %in% c("Peak", "Name")) lab[["peak"]] else nametag
+  col <- function(v, fill) if(is.null(v)) rep(fill, npk) else v
+  vals <- matrix(unlist(lapply(mets, function(m) as.character(res$obs[[m]]))), nrow = npk)
+  lims <- matrix(unlist(lapply(mets, function(m) as.character(col(res$lim[[m]], "")))), nrow = npk); lims[is.na(lims)] <- ""
+  fails <- matrix(unlist(lapply(mets, function(m) .rpt_true(col(res$fail[[m]], FALSE)))), nrow = npk)
+  has_lim <- colSums(lims != "") > 0
+  grp <- list(list(label = lab[["obs"]], col = 1))
+  if(any(has_lim)) {
+    #(the columns: j for the values of metric j, -j for its limits)
+    cs <- unlist(lapply(seq_len(nm), function(j) if(has_lim[j]) c(j, -j) else j))
+    body <- cbind(res$names, matrix(unlist(lapply(cs, function(j) if(j > 0) vals[, j] else lims[, -j])), nrow = npk))
+    fail <- cbind(FALSE, matrix(unlist(lapply(cs, function(j) if(j > 0) fails[, j] else rep(FALSE, npk))), nrow = npk))
+    head <- c(list(name_head), lapply(cs, function(j) heads[[abs(j)]]))
+    head2 <- c("", ifelse(cs < 0, lab[["lim"]], ifelse(has_lim[abs(cs)], lab[["val"]], "")))
+    span <- c(0L, abs(cs)); lim_cols <- which(c(0, cs) < 0)
+    tmpl <- lapply(mets, .rpt_side_tmpl, lang = lang)
+    wide <- c("", vapply(cs, function(j) tmpl[[abs(j)]][if(j > 0) 1L else 2L], character(1)))
+    f <- .rpt_fit_side(rbind(body, wide), head, head2, span, width, fontsize, lim_cols = lim_cols)
+    if(f$fits) {
+      b <- .rpt_table(body, head, f$widths, size = fontsize, groups = grp, cont = lab[["cont"]], fail = fail,
+                      col_col = ifelse(seq_len(ncol(body)) %in% lim_cols, .rpt_lim_col, NA), head2 = head2, span = span,
+                      head2_col = ifelse(seq_len(ncol(body)) %in% lim_cols, .rpt_lim_col, NA))
+      b$layout <- "side"; b$size <- fontsize; b$widths <- f$widths
+      return(b)
+    }
+  }
+  body <- cbind(res$names, vals); head <- c(list(name_head), heads)
+  sub <- cbind(ifelse(rowSums(lims != "") > 0, lab[["lim_tag"]], ""), lims)
+  f <- .rpt_fit_cols(body, head, width, fontsize, sub = sub)
+  b <- .rpt_table(body, head, f$widths, size = f$size, groups = grp, cont = lab[["cont"]], sub = sub, fail = cbind(FALSE, fails))
+  b$layout <- if(any(has_lim)) "under" else "none"; b$size <- f$size; b$widths <- f$widths
+  b
+}
+
 #Builds and writes the report. All texts arrive ready to print; see lcqc_render() for the meaning of the arguments.
 #res: list(names =, obs = named list of character vectors (one per metric, the values as printed), lim = named list of
 #character vectors (the limits as printed, "" for none), fail = named list of logical vectors (TRUE: outside the limit))
@@ -819,7 +956,6 @@
   }, add = TRUE)
   blocks <- list()
   push <- function(b) blocks[[length(blocks) + 1]] <<- b
-  npk <- length(res$names)
   tval <- function(k) vapply(k, function(x) { v <- tpars[[x]]; if(.rpt_blank(v)) "" else as.character(v) }, character(1), USE.NAMES = FALSE)
 
   #Product information and analytical method. The detection and the instrument are listed only when they were given.
@@ -840,17 +976,9 @@
   push(.rpt_plot(cplot, G$w, asprat))
   push(.rpt_spacer(0.05))
 
-  #Observed values, one row per peak; a value with a specification has its limit on a second line of its cell, and a
-  #value outside it is printed in dark red
-  mets <- names(res$obs)
-  obs_head <- c(list(if(is.null(nametag) || nametag %in% c("Peak", "Name")) lab[["peak"]] else nametag),
-                lapply(mets, .rpt_met_head, lab = lab, lang = lang))
-  obs_body <- cbind(res$names, do.call(cbind, res$obs))
-  lim <- cbind("", do.call(cbind, lapply(mets, function(m) { v <- res$lim[[m]]; if(is.null(v)) rep("", npk) else as.character(v) })))
-  fail <- cbind(FALSE, do.call(cbind, lapply(mets, function(m) { v <- res$fail[[m]]; if(is.null(v)) rep(FALSE, npk) else .rpt_true(v) })))
-  f <- .rpt_fit_cols(obs_body, obs_head, G$w, fontsize, sub = lim)
-  push(.rpt_table(obs_body, obs_head, f$widths, size = f$size, groups = list(list(label = lab[["obs"]], col = 1)),
-                  cont = lab[["cont"]], sub = lim, fail = fail))
+  #Observed values, one row per peak, with their limits side by side with them or under them (.rpt_results_block); a
+  #value outside its limit is printed in dark red
+  push(.rpt_results_block(res, lab, lang, G$w, fontsize, nametag = nametag))
 
   #Column-specific metrics
   #(a label that is wider than its column, e.g. in Russian, is wrapped, with its unit on a line of its own)
