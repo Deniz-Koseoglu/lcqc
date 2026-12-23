@@ -1851,10 +1851,11 @@ blank_noise <- function(blank, apex, whalf, nwd = 5, min_pts = 10) {
 #is measured above the straight line from the start of its first to the end of its last candidate (the baseline under the run),
 #divided at the valleys between them (drop lines): for each candidate in such a run, the area of the signal above that line between
 #its own start and end (parts below the line count as zero). A small fused bump on the flank or tail of a much larger peak is not
-#linked to it and keeps its own area (it would otherwise inherit the larger peak's tail). A run whose start or end is not shared with
+#linked to it (it would otherwise inherit the larger peak's tail; see .tp_skim_area for such a peak). A run whose start or end is not shared with
 #another candidate (a baseline boundary) but lies at the bottom of a dip (the median signal over the run's width outside it is higher
-#by more than 0.2 times the largest own height in the run), as next to a solvent front, is not measured so: that line would lie below
-#the baseline. Returns one value per candidate: that area, NA for a candidate in no such run.
+#by more than 0.2 times the largest own height in the run; .tp_dip), as next to a solvent front, is not measured so: that line would lie
+#below the baseline. Returns one value per candidate: that area, NA for a candidate in no such run. (The caller ranks a fused candidate
+#by the largest of its own area, this area and its skim area from .tp_skim_area.)
 .tp_fused_area <- function(sig, rtime, starts, ends, ptype, own_prom) {
   n <- length(starts)
   out <- rep(NA_real_, n)
@@ -1877,10 +1878,7 @@ blank_noise <- function(blank, apex, whalf, nwd = 5, min_pts = 10) {
     run <- x0
     repeat { y <- nxt[match(run[length(run)], idx)]; if(is.na(y) || y %in% run) break; run <- c(run, y) }
     s <- starts[run[1]]; e <- ends[run[length(run)]]
-    w <- e - s; lim <- 0.2*max(own_prom[run]); ns <- length(sig)
-    dip_s <- s > 1 && !(s %in% ends) && isTRUE(stats::median(sig[max(1, s - w):(s - 1)], na.rm = TRUE) - sig[s] > lim)
-    dip_e <- e < ns && !(e %in% starts) && isTRUE(stats::median(sig[(e + 1):min(ns, e + w)], na.rm = TRUE) - sig[e] > lim)
-    if(dip_s || dip_e) next
+    if(.tp_dip(sig, s, e, starts, ends, 0.2*max(own_prom[run]))) next
     for(x in run) {
       i <- starts[x]:ends[x]
       exc <- pmax(sig[i] - (sig[s] + (sig[e] - sig[s])*(i - s)/(e - s)), 0)
@@ -1888,6 +1886,88 @@ blank_noise <- function(blank, apex, whalf, nwd = 5, min_pts = 10) {
     }
   }
   out
+}
+
+#INTERNAL: the ranking area of a small fused candidate (a rider; Target Peaks mode) measured above a skim of the flank of a larger
+#fused neighbour, as an exponential skim (Empower, LabSolutions; see exskim of chrom_skim) would integrate it. Its own chord runs from
+#the valley, high on the neighbour's tail or front, to its far end and cuts off much of its area, so a smaller isolated impurity could
+#outrank it; the caller (peakfind) ranks a candidate by the largest of its own area, this skim area and its .tp_fused_area (a rider is
+#never linked to its larger neighbour there), and says so in the information (.tp_info). A candidate ('ptype' "F")
+#is a tail rider of the fused candidate that ends where it starts, and a front rider of the one that starts where it ends, when that
+#neighbour's own height ('own_prom') is more than twice its own. For each such side: the signal is taken above the straight line from
+#the start of the first to the end of the second candidate of the pair (the baseline under the pair); an exponential curve through the
+#valley between them, y = y_v*exp(B*(t - t_v)), is fitted to the logarithm of that signal (least squares through the valley point) over
+#the neighbour's flank, from its inflection point on the valley side (when that lies between its apex and the valley; else from halfway
+#between its apex and the valley) to the valley; and the curve, extrapolated under the small candidate, models the neighbour's tail
+#(or front) there. The skim area is the area of the signal above the higher of the curve and the baseline line (parts below count as
+#zero), from the valley to the small candidate's far end. The fit is not used (the straight tangent skim from the valley to the small
+#candidate's end, i.e. its own chord, is left to stand: NA here) when the small candidate is no peak above its own chord (its own
+#height is below 3 times the noise h, i.e. its own S/N ratio 'own_sn' from .tp_measure is below 6; not checked when the noise is
+#unknown: a run of flat baseline after a large peak would otherwise count as a rider), when the start or end of the baseline line under
+#the pair is not shared with another candidate and lies at the bottom of a dip (the median signal over the pair's width outside it is
+#higher by more than 0.2 times the neighbour's own height; .tp_dip, the same test as for a run of .tp_fused_area), as next to a solvent
+#front (that line would lie below the baseline, and the whole gap between it and the baseline would count as rider area), when the
+#neighbour's apex is unknown or does not lie on its own side of the valley, when the valley does not lie above the baseline line, when
+#fewer than 5 points of the fit region lie above it, or when the curve does not decay away from the neighbour (B not negative for a tail
+#rider, not positive for a front rider) or is not finite; the candidate is then ranked by its own area, as without the skim. A
+#candidate between two larger neighbours keeps the larger of its two skim areas. Returns one value per candidate: that area, NA for a
+#candidate that is no rider or whose fit was not used.
+.tp_skim_area <- function(sig, rtime, starts, ends, ptype, own_prom, apex, linf, rinf, own_sn = NULL) {
+  n <- length(starts)
+  out <- rep(NA_real_, n)
+  ok <- ptype %in% "F" & !is.na(starts) & !is.na(ends) & ends > starts & is.finite(own_prom) & own_prom > 0
+  idx <- which(ok)
+  if(length(idx) < 2 || is.null(apex)) return(out)
+  if(is.null(linf)) linf <- rep(NA_real_, n)
+  if(is.null(rinf)) rinf <- rep(NA_real_, n)
+  for(x in idx) {
+    #(a rider must be a peak above its own chord: own height at least 3 h, i.e. own S/N 2H/h at least 6, when the noise is known)
+    if(isTRUE(own_sn[x] < 6)) next
+    for(tail in c(TRUE, FALSE)) {
+      #(the larger neighbour: it ends where a tail rider starts, or starts where a front rider ends)
+      p <- if(tail) idx[ends[idx] == starts[x] & idx != x] else idx[starts[idx] == ends[x] & idx != x]
+      if(length(p) != 1 || !isTRUE(own_prom[p] > 2*own_prom[x])) next
+      v <- if(tail) starts[x] else ends[x]
+      s <- if(tail) starts[p] else starts[x]; e <- if(tail) ends[x] else ends[p]
+      #(no skim from the bottom of a dip, as next to a solvent front; the neighbour has the larger own height of the pair)
+      if(.tp_dip(sig, s, e, starts, ends, 0.2*own_prom[p])) next
+      i <- s:e
+      y <- sig[i] - (sig[s] + (sig[e] - sig[s])*(i - s)/(e - s))
+      yv <- y[v - s + 1]
+      if(!isTRUE(yv > 0)) next
+      #(the fit region on the neighbour's flank: from its inflection point on the valley side to the valley)
+      #(no fit when the neighbour's apex is unknown or not on its own side of the valley; the region is kept inside the pair)
+      ap <- apex[p]; f0 <- if(tail) rinf[p] else linf[p]
+      if(!isTRUE(if(tail) ap < v else ap > v)) next
+      if(!isTRUE(if(tail) f0 > ap && f0 < v else f0 < ap && f0 > v)) f0 <- round((ap + v)/2)
+      f0 <- if(tail) max(f0, s) else min(f0, e)
+      fi <- if(tail) f0:v else v:f0
+      yf <- y[fi - s + 1]; dx <- rtime[fi] - rtime[v]
+      use <- is.finite(yf) & yf > 0
+      if(sum(use) < 5) next
+      use <- use & dx != 0
+      B <- sum(dx[use]*log(yf[use]/yv))/sum(dx[use]^2)
+      if(!is.finite(B) || (tail && B >= 0) || (!tail && B <= 0)) next
+      #(the skim under the small candidate, and the signal above the higher of it and the baseline line)
+      ci <- if(tail) v:e else s:v
+      exc <- pmax(y[ci - s + 1] - pmax(yv*exp(B*(rtime[ci] - rtime[v])), 0), 0)
+      ar <- sum(diff(rtime[ci])*(exc[-1] + exc[-length(exc)])/2, na.rm = TRUE)
+      if(is.finite(ar)) out[x] <- max(out[x], ar, na.rm = TRUE)
+    }
+  }
+  out
+}
+
+#INTERNAL: does the straight baseline line from data index 's' to 'e' under a run or pair of fused candidates (Target Peaks mode:
+#.tp_fused_area, .tp_skim_area) start or end at the bottom of a dip? TRUE when 's' is not the end of another candidate ('ends') and the
+#median signal 'sig' over the e - s points before it lies higher than the signal at 's' by more than 'lim', or when 'e' is not the
+#start of another candidate ('starts') and the median over the e - s points after it does so, as next to a solvent front: that line
+#would lie below the baseline. A boundary shared with another candidate is a valley inside a cluster, not a baseline boundary.
+.tp_dip <- function(sig, s, e, starts, ends, lim) {
+  w <- e - s; ns <- length(sig)
+  dip_s <- s > 1 && !(s %in% ends) && isTRUE(stats::median(sig[max(1, s - w):(s - 1)], na.rm = TRUE) - sig[s] > lim)
+  dip_e <- e < ns && !(e %in% starts) && isTRUE(stats::median(sig[(e + 1):min(ns, e + w)], na.rm = TRUE) - sig[e] > lim)
+  dip_s || dip_e
 }
 
 #INTERNAL: keep the 'n' largest candidates of the pool (Target Peaks mode). 'score' is the ranking measure (own area or own height),
@@ -1962,10 +2042,11 @@ blank_noise <- function(blank, apex, whalf, nwd = 5, min_pts = 10) {
 #candidate could be ranked), 'rt' the retention times of the candidates, 'by' "area" or "height", 'npeaks' the target, 'n_merged' and
 # 'n_base' the numbers of removed candidates merged into a neighbouring peak or returned to the baseline, 'alt_keep' the peaks the
 #other measure would have kept (logical, or NULL), 'lod_relaxed' and 'minsn' the S/N floor, 'edge_rt' and 'sys_rt' the retention
-#times of the kept peaks flagged by .tp_flags, 'gap_rt' those of the removed candidates that could not be merged, and 'fused_rt' those
-#of the kept fused peaks whose ranking area was measured with their neighbours of similar size (.tp_fused_area).
+#times of the kept peaks flagged by .tp_flags, 'gap_rt' those of the removed candidates that could not be merged, 'fused_rt' those
+#of the kept fused peaks whose ranking area was measured with their neighbours of similar size (.tp_fused_area), and 'skim_rt' those
+#of the kept fused peaks on the tail or front of a larger peak whose ranking area was measured above a skim of its flank (.tp_skim_area).
 .tp_info <- function(tp, rt, by, npeaks, n_merged = 0, n_base = 0, alt_keep = NULL, lod_relaxed = FALSE, minsn = 3,
-                     edge_rt = numeric(0), sys_rt = numeric(0), gap_rt = numeric(0), fused_rt = numeric(0)) {
+                     edge_rt = numeric(0), sys_rt = numeric(0), gap_rt = numeric(0), fused_rt = numeric(0), skim_rt = numeric(0)) {
   if(is.null(tp)) return(paste0("\nTarget peaks: no candidate peak could be ranked (none has a measurable area above the straight line between ",
                                 "its own start and end), so no peaks were removed for the target."))
   num <- function(v) paste(.info_num(sort(v)), collapse = ", ")
@@ -1975,6 +2056,8 @@ blank_noise <- function(blank, apex, whalf, nwd = 5, min_pts = 10) {
   if(length(fused_rt)) out <- paste0(out, "\nTarget peaks: the kept peaks at retention times ", num(fused_rt), " are fused with peaks of similar ",
                                      "height, so their ranking area was measured above the straight line under these peaks together, divided at ",
                                      "the valleys between them.")
+  if(length(skim_rt)) out <- paste0(out, "\nTarget peaks: the kept peaks at retention times ", num(skim_rt), " ride on the tail or front of ",
+                                    "a larger peak, so their ranking area was measured above an exponential skim of that peak's flank.")
   out <- paste0(out, "\nTarget peaks: the heights, areas and S/N ratios in the peak table are measured again from the baseline of each ",
                 "peak's group, so their order can differ from the ranking order.")
   if(tp$n_pool < npeaks) out <- paste0(out, "\nTarget peaks: only ", tp$n_pool, " candidate peaks were found, fewer than the target of ",

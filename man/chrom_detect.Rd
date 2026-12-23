@@ -205,7 +205,12 @@ somewhat too large). That line runs up to the valley of a fused peak and would c
 size (e.g. a critical pair): fused peaks next to one whose own height differs by less than a factor of 2, with a clear valley
 between them (at most 0.7 times the lower top), are ranked by their area above the straight line under these peaks together,
 divided at the valleys between them, when that is larger (\code{own_area} of
-the candidates). Only candidates with a start and an end, a measurable area of their own, at least 5 points and an S/N ratio of
+the candidates). A small fused peak on the tail or front of a peak more than twice its own height (a rider) is ranked by its area
+above an exponential skim of that peak's flank (as an exponential skim in Empower or LabSolutions would integrate it), when that is
+larger: the straight line between its own start and end starts high on that flank and cuts off much of it, so that a smaller
+isolated impurity could outrank it. The
+skim is not used when the straight line under the pair starts or ends at the bottom of a dip, as next to a solvent front, or when
+the rider's own S/N ratio is below 6; the rider is then ranked by its own area. Only candidates with a start and an end, a measurable area of their own, at least 5 points and an S/N ratio of
 their own height of at least \code{tp_minsn} are ranked (when the noise cannot be estimated: at least 1 \% of the tallest own height;
 when no candidate reaches the floor, all measurable ones are ranked). An exact tie goes to the earlier peak, so, within the same
 detection run, the peaks kept for \code{npeaks} are always among those kept for \code{npeaks + 1} (a larger target can make the

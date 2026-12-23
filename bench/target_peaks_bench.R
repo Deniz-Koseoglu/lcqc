@@ -2,23 +2,30 @@
 #(spec section 6.1), the acceptance metrics of section 6.2 and the real-data checks of section 6.3.
 #Not part of the package (bench/ is in .Rbuildignore). Run from anywhere; the package is loaded with devtools::load_all().
 #
-#  Rscript bench/target_peaks_bench.R run <outdir> [families=F1,F2,F3,F4,F5] [seeds=1:100] [workers=8]
+#  Rscript bench/target_peaks_bench.R run <outdir> [families=F1,F2,F3,F4,F5,F6] [seeds=1:100] [workers=3]
 #  Rscript bench/target_peaks_bench.R summary <outdir>
 #  Rscript bench/target_peaks_bench.R real <outdir>
 #
 #'run' writes <outdir>/trials/<family>_<seed>.rds (one per trial: per-variant metrics and per-compound matches) and, for every trial
 #that fails a check, <outdir>/fail/<family>_<seed>.rds (the chromatogram, the truth and the results, for regression tests).
-#'summary' combines them into <outdir>/trials.csv, <outdir>/compounds.csv and <outdir>/summary.csv (every metric with its target).
-#'real' runs the LabSolutions examples (inst/extdata/exlc_shim1-4.txt) and the test chromatograms in ../HELPER FILES (when present)
-#with npeaks = the vendor's number of peaks, and writes <outdir>/real.csv.
+#'summary' combines them into <outdir>/trials.csv, <outdir>/compounds.csv and <outdir>/summary.csv (every metric with its target),
+#and writes <outdir>/options.csv (the ranking-area options for unequal fused pairs compared, see below).
+#'real' runs the LabSolutions examples (inst/extdata/exlc_shim1-4.txt) and the test chromatograms in ../HELPER FILES (when present;
+#another folder can be given in the environment variable LCQC_HELPER_DIR)
+#with npeaks = the vendor's number of peaks, once per ranking-area option (column 'option'), and writes <outdir>/real.csv.
 #
 #Each synthetic trial runs chrom_detect five times (plotset = "none"):
-#  manual  default settings (Manual mode; the run time reference)
-#  area    npeaks = n_true, ranked by area (the default)
-#  height  npeaks = n_true, ranked by height
-#  n2      npeaks = n_true + 2, ranked by area ("too many requested")
-#  oracle  default settings plus the height filter rej = c(ht = ) at the geometric mean of the smallest compound height and the
-#          largest impurity height (half the smallest compound height without impurities)
+#  manual            default settings (Manual mode; the run time reference)
+#  area              npeaks = n_true, ranked by area (the default; a small fused rider is ranked by its area above an exponential
+#                    skim of its larger neighbour's flank, see .tp_skim_area)
+#  height            npeaks = n_true, ranked by height
+#  n2                npeaks = n_true + 2, ranked by area ("too many requested")
+#  oracle            default settings plus the height filter rej = c(ht = ) at the geometric mean of the smallest compound height and
+#                    the largest impurity height (half the smallest compound height without impurities)
+#(Until the benchmark of 2026-12-23 an internal option, lcqc.tp_unequal, chose how unequal fused pairs were ranked, and the variants
+#area_link ("link": linked when the valley is <= 0.5 x the lower top), area_link_strict ("link_strict": <= 0.3 x and the smaller one's
+#own S/N >= 10) and area_skim ("skim") ran as well; "skim", with its two guards, then became the behaviour of 'area' and the option
+#was removed from the package.)
 #
 #--- The generator (spec 6.1) -----------------------------------------------------------------------------------------------------
 #All families: 0-20 min; 10 Hz (10 % of runs 2 Hz, 10 % 40 Hz); 1-10 compounds (n_true, uniform; it includes the void marker);
@@ -39,6 +46,14 @@
 #  and front         hump (sd 0.5-1 min, 2-10 % height); 80 % a solvent front (derivative of a Gaussian, sd 0.015-0.05 min, at the
 #                    void time - 0.1 min, either polarity, 10-60 % of the largest compound); 20 % 1/f noise added
 #  F5 low S/N        as F2 (0-6 impurities, no near-tie impurity), smallest compound S/N 10-30; 20 % 1/f noise added
+#  F6 unequal fused  n_true >= 2; always one unequal critical pair: one compound ('ucrit') at 5-40 % of its neighbour's height
+#     pair           (log-uniform), Rs 0.8-1.5 (log-uniform) from it, after it in 70 % of runs, before it in 30 % (never the void
+#                    marker); other spacing as F2 (Rs 1.5-15); 1-5 impurities as F2; 50 % of runs one isolated near-tie impurity at
+#                    50-80 % of the smallest compound's area (widened when needed so that its height stays below 80 % of the
+#                    smallest compound height). The truth marks 'ucrit': the F6 partner, and in the other families the smaller one of a
+#                    critical pair whose heights differ by more than a factor 2. The design Rs uses the widths with tailing (as F3);
+#                    the trial description also records u_rs_hh (Rs from the half-height widths, about 0.9-2.3) and u_valley (the
+#                    noise-free valley over the partner's top; >= 1: a shoulder without a valley).
 #
 #--- The metrics (spec 6.2) -------------------------------------------------------------------------------------------------------
 #A compound is matched when a kept peak's apex lies within max(0.02 min, 0.5 sd) of its true apex (one-to-one, nearest first).
@@ -46,6 +61,15 @@
 #mean of 5 points), i.e. the perpendicular-drop areas of the detection's boundaries; true areas are the noise-free compound areas.
 
 `%||%` <- function(a, b) if(is.null(a)) b else a
+#rbind of data.frames whose columns differ (missing columns as NA; e.g. trial files written before a column was added)
+rbind_fill <- function(l) {
+  nms <- unique(unlist(lapply(l, names)))
+  do.call(rbind, lapply(l, function(d) { for(n in setdiff(nms, names(d))) d[[n]] <- NA; d[nms] }))
+}
+#The ranking-area options compared in options.csv and real.csv: only the package's own ranking is left ("skim", see the note on the
+#removed option lcqc.tp_unequal above), so these tables now hold one ranking-area option and height
+TP_OPTIONS <- c(area = "skim")
+OPT_VARIANTS <- c(names(TP_OPTIONS), "height")
 
 #Repository root: the parent of the folder of this script
 bench_repo <- function() {
@@ -73,7 +97,7 @@ pink <- function(n) {
   (y - mean(y))/stats::sd(y)
 }
 
-FAMILIES <- c("F1", "F2", "F3", "F4", "F5")
+FAMILIES <- c("F1", "F2", "F3", "F4", "F5", "F6")
 
 qc_mix <- function(seed, family = "F1") {
   stopifnot(family %in% FAMILIES)
@@ -82,21 +106,24 @@ qc_mix <- function(seed, family = "F1") {
   hz <- sample(c(10, 2, 40), 1, prob = c(0.8, 0.1, 0.1))
   dt <- 1/(60*hz)
   t <- seq(0, tmax, by = dt)
-  n_true <- if(family == "F3") sample(2:10, 1) else sample(1:10, 1)
+  n_true <- if(family %in% c("F3", "F6")) sample(2:10, 1) else sample(1:10, 1)
   void <- n_true >= 2 && stats::runif(1) < 0.8
+  if(family == "F6" && n_true == 2) void <- FALSE   #(the unequal pair never includes the void marker)
   t0 <- stats::runif(1, 0.8, 1.5)
   plates <- lunif(1, 2000, 20000)
   #tailing (tau/sd), one compound up to 3
   rtau <- stats::runif(n_true, 0, 2)
   rtau[pick(seq_len(n_true))] <- stats::runif(1, 0, 3)
   if(void) rtau[1] <- stats::runif(1, 0, 0.5)
-  rs_lo <- if(family %in% c("F1", "F2", "F4", "F5")) 1.5 else 0.8
+  rs_lo <- if(family == "F3") 0.8 else 1.5
   rs <- lunif(max(n_true - 1, 0), rs_lo, 15)
   crit <- NA_integer_
-  pcrit <- switch(family, F1 = 0, F3 = 1, 0.15)
+  pcrit <- switch(family, F1 = 0, F3 = 1, F6 = 1, 0.15)
+  u_after <- NA; u_ratio <- NA_real_
   if(n_true >= 2 && stats::runif(1) < pcrit) {
     crit <- pick(seq(if(void && n_true > 2) 2 else 1, n_true - 1))
-    rs[crit] <- stats::runif(1, 0.8, 1.2)
+    rs[crit] <- if(family == "F6") lunif(1, 0.8, 1.5) else stats::runif(1, 0.8, 1.2)
+    if(family == "F6") { u_after <- stats::runif(1) < 0.7; u_ratio <- lunif(1, 0.05, 0.4) }
   }
   rs_min <- rep(rs_lo, length(rs)); if(!is.na(crit)) rs_min[crit] <- rs[crit]   #(the floor when shrinking the spacing)
   weff <- function(tr, k) sqrt(1 + rtau[k]^2)*tr/sqrt(plates)
@@ -121,17 +148,35 @@ qc_mix <- function(seed, family = "F1") {
   sd_c <- tr/sqrt(plates); tau_c <- rtau*sd_c
   h <- hmax*lunif(n_true, 0.05, 1); h[if(void) pick(seq_len(n_true)[-1]) else pick(seq_len(n_true))] <- hmax
   if(void) h[1] <- hmax*stats::runif(1, 0.05, 0.3)
+  #(F6: the designed unequal partner 'ucrit' at u_ratio times its big neighbour's height; one compound stays at 100. Elsewhere the
+  #smaller one of a critical pair whose heights differ by more than a factor 2, when there is one)
+  ucrit <- NA_integer_
+  if(family == "F6" && !is.na(crit)) {
+    big <- if(u_after) crit else crit + 1; ucrit <- if(u_after) crit + 1 else crit
+    if(h[ucrit] >= max(h)) h[big] <- hmax
+    h[ucrit] <- u_ratio*h[big]
+  } else if(!is.na(crit) && min(h[crit + 0:1]) < 0.5*max(h[crit + 0:1])) ucrit <- crit - 1L + which.min(h[crit + 0:1])
   comp <- lapply(seq_len(n_true), function(k) emg_curve(t, tr[k], sd_c[k], tau_c[k], h[k]))
   area_c <- sapply(comp, function(y) sum(y)*dt)
   apex_c <- sapply(comp, function(y) t[which.max(y)])
   y0 <- Reduce(`+`, comp)
+  #(F6: the pair as seen by a user: the resolution from the half-height widths of the noise-free compounds (EP/USP; the design Rs
+  #above uses the widths with tailing and is lower for tailing peaks), and the valley between them over the smaller top (>= 1: no
+  #valley, a shoulder))
+  u_rs_hh <- u_valley <- NA_real_
+  if(family == "F6" && !is.na(crit)) {
+    hw <- sapply(comp[crit + 0:1], function(y) { w <- which(y >= max(y)/2); t[max(w)] - t[min(w)] })
+    u_rs_hh <- 1.18*abs(apex_c[crit + 1] - apex_c[crit])/sum(hw)
+    pr <- comp[[crit]] + comp[[crit + 1]]; ia <- which(t >= apex_c[crit] & t <= apex_c[crit + 1])
+    u_valley <- min(pr[ia])/h[ucrit]
+  }
   #unit EMG area for a width (to set impurity heights from areas)
   unit_area <- function(s, ta) { tt <- seq(-8*s, 8*s + 12*ta, length.out = 4001); sum(emg_curve(tt, 0, s, ta, 1))*(tt[2] - tt[1]) }
   #Impurities
-  n_imp <- switch(family, F1 = 0L, F2 = sample(1:6, 1), F3 = sample(1:4, 1), F4 = sample(0:6, 1), F5 = sample(0:6, 1))
+  n_imp <- switch(family, F1 = 0L, F2 = sample(1:6, 1), F3 = sample(1:4, 1), F4 = sample(0:6, 1), F5 = sample(0:6, 1), F6 = sample(1:5, 1))
   imp <- data.frame(rt = numeric(0), apex = numeric(0), sd = numeric(0), tau = numeric(0), height = numeric(0), area = numeric(0),
                     kind = character(0), host = integer(0), stringsAsFactors = FALSE)
-  near_tie <- family == "F2" && stats::runif(1) < 0.3
+  near_tie <- switch(family, F2 = stats::runif(1) < 0.3, F6 = stats::runif(1) < 0.5, FALSE)
   amax <- max(area_c); amin <- min(area_c); hmin <- min(h)
   occupied <- cbind(tr - 4*sqrt(sd_c^2 + tau_c^2), tr + 6*sqrt(sd_c^2 + tau_c^2))
   for(k in seq_len(n_imp + near_tie)) {
@@ -156,6 +201,8 @@ qc_mix <- function(seed, family = "F1") {
     #(a near-tie impurity has the width of the smallest compound, so that it is a near tie by height as well as by area)
     if(is_nt) { s <- sd_c[which.min(area_c)]; ta <- 0.3*s }
     hh <- a/unit_area(s, ta)
+    #(F6: a near-tie impurity too tall for the cap is widened, keeping its area; the unit area grows in proportion to the width)
+    if(is_nt && family == "F6" && hh > 0.8*hmin) { s <- s*hh/(0.8*hmin); ta <- 0.3*s; hh <- a/unit_area(s, ta) }
     if(!is_nt && hh > 0.8*hmin) { hh <- 0.8*hmin; a <- hh*unit_area(s, ta) }
     yi <- emg_curve(t, r, s, ta, hh)
     y0 <- y0 + yi
@@ -186,11 +233,12 @@ qc_mix <- function(seed, family = "F1") {
   if(one_f) noise <- noise + stats::runif(1, 0.5, 1)*nsd*pink(length(t))
   y <- y0 + base + noise
   truth <- data.frame(rt = tr, apex = apex_c, sd = sd_c, tau = tau_c, height = h, area = area_c, void = c(void, rep(FALSE, n_true - 1)),
-                      crit = seq_len(n_true) %in% c(crit, crit + 1))
+                      crit = seq_len(n_true) %in% c(crit, crit + 1), ucrit = seq_len(n_true) %in% ucrit)
   list(data = data.frame(Time = t, Signal = y), truth = truth, impurities = imp,
        meta = list(seed = seed, family = family, n_true = n_true, hz = hz, dt = dt, plates = plates, t0 = t0, void = void,
                    crit = crit, rs = rs, noise_sd = nsd, sn_min = sn_min, one_f = one_f, drift = drift, hump = hump, front = front,
-                   near_tie = near_tie, undersampled = min(sd_c)/dt < 2))
+                   near_tie = near_tie, undersampled = min(sd_c)/dt < 2, ucrit = ucrit, u_after = u_after, u_ratio = u_ratio,
+                   u_rs = if(family == "F6" && !is.na(crit)) rs[crit] else NA_real_, u_rs_hh = u_rs_hh, u_valley = u_valley))
 }
 
 #--- Matching and measuring -------------------------------------------------------------------------------------------------------
@@ -257,6 +305,7 @@ bench_trial <- function(family, seed, outdir) {
     un <- which(!seq_along(apex) %in% m)   #(kept peaks that are no compound)
     mi <- if(nrow(im)) match_apex(apex[un], data.frame(apex = im$apex, sd = im$sd)) else integer(0)
     un_imp <- un[stats::na.omit(mi)]
+    n_fimp <- if(nrow(im)) sum(im$kind[!is.na(mi)] != "isolated") else 0L   #(kept tail/front impurities; 'mi' is per impurity)
     un_rest <- setdiff(un, un_imp)
     fr <- g$meta$front
     is_front <- if(all(is.na(fr))) rep(FALSE, length(un_rest)) else abs(apex[un_rest] - fr[['mu']]) <= 4*fr[['sd']] + 0.05
@@ -281,6 +330,7 @@ bench_trial <- function(family, seed, outdir) {
     }
     rows[[v]] <- data.frame(variant = v, ok = !is.null(pe), err = r$err, secs = r$secs, n_rows = length(apex),
                             n_found = sum(!is.na(m)), n_false = length(apex) - sum(!is.na(m)), n_imp_kept = length(un_imp),
+                            n_fimp_kept = n_fimp,
                             n_false_front = sum(is_front), n_false_near = sum(near_c & !is_front), n_false_other = sum(!near_c & !is_front),
                             n_pool = tp$summary$n_pool %||% NA_integer_, n_kept_sel = tp$summary$n_kept %||% NA_integer_,
                             level = tp$summary$level %||% NA_character_, lod_relaxed = tp$summary$lod_relaxed %||% NA,
@@ -288,7 +338,7 @@ bench_trial <- function(family, seed, outdir) {
                             n_baseline = if(is.null(cand)) NA else sum(cand$status == "baseline"),
                             n_runs = if(is.null(tp$runs)) NA else nrow(tp$runs), t(fl), stringsAsFactors = FALSE)
     comp[[v]] <- data.frame(variant = v, cmp = seq_len(n), apex = tr$apex, height = tr$height, area_true = tr$area, void = tr$void,
-                            crit = tr$crit, found = !is.na(m), row = m,
+                            crit = tr$crit, ucrit = tr$ucrit, found = !is.na(m), row = m,
                             ptype = if(is.null(pe)) NA else pe$ptype[m], start = if(is.null(pe)) NA else pe$ind_starts[m],
                             end = if(is.null(pe)) NA else pe$ind_ends[m], area_meas = if(length(ar)) ar[m] else NA_real_,
                             merged_imp_area = if(length(ar)) merged_imp_area[m] else NA_real_, cand_status = cst, cand_rank = crk,
@@ -305,7 +355,10 @@ bench_trial <- function(family, seed, outdir) {
                      front = !all(is.na(g$meta$front)), front_amp = if(all(is.na(g$meta$front))) NA else g$meta$front[["a"]],
                      undersampled = g$meta$undersampled, near_tie_design = g$meta$near_tie,
                      imp_area_ratio = if(nrow(im)) max(im$area)/amin else 0, iso_area_ratio = if(nrow(iso)) max(iso$area)/amin else 0,
-                     iso_height_ratio = if(nrow(iso)) max(iso$height)/hmin else 0, oracle_thr = thr, stringsAsFactors = FALSE)
+                     iso_height_ratio = if(nrow(iso)) max(iso$height)/hmin else 0, oracle_thr = thr,
+                     ucrit = !is.na(g$meta$ucrit), u_ratio = g$meta$u_ratio, u_rs = g$meta$u_rs, u_after = g$meta$u_after,
+                     u_rs_hh = g$meta$u_rs_hh %||% NA_real_, u_valley = g$meta$u_valley %||% NA_real_,
+                     stringsAsFactors = FALSE)
   trial <- list(desc = desc, rows = rows, comp = comp)
   #failure checks (area variant and invariants)
   ra <- rows[rows$variant == "area",]; r2 <- rows[rows$variant == "n2",]
@@ -325,7 +378,7 @@ bench_trial <- function(family, seed, outdir) {
 }
 
 #--- Running in parallel ----------------------------------------------------------------------------------------------------------
-bench_run <- function(outdir, families = FAMILIES, seeds = 1:100, workers = 8) {
+bench_run <- function(outdir, families = FAMILIES, seeds = 1:100, workers = 3) {
   repo <- bench_repo(); script <- file.path(repo, "bench", "target_peaks_bench.R")
   dir.create(outdir, FALSE, TRUE)
   jobs <- expand.grid(seed = seeds, family = families, stringsAsFactors = FALSE)
@@ -357,10 +410,10 @@ bench_run <- function(outdir, families = FAMILIES, seeds = 1:100, workers = 8) {
 bench_summary <- function(outdir) {
   fs <- list.files(file.path(outdir, "trials"), "\\.rds$", full.names = TRUE)
   tl <- lapply(fs, readRDS)
-  desc <- do.call(rbind, lapply(tl, `[[`, "desc"))
-  rows <- do.call(rbind, lapply(tl, function(x) cbind(x$desc[c("family", "seed", "n_true")], x$rows)))
-  comp <- do.call(rbind, lapply(tl, function(x) cbind(x$desc[c("family", "seed")], x$comp)))
-  wide <- merge(desc, reshape(rows[, c("family", "seed", "variant", "ok", "secs", "n_rows", "n_found", "n_false", "n_imp_kept",
+  desc <- rbind_fill(lapply(tl, `[[`, "desc"))
+  rows <- rbind_fill(lapply(tl, function(x) cbind(x$desc[c("family", "seed", "n_true")], x$rows)))
+  comp <- rbind_fill(lapply(tl, function(x) cbind(x$desc[c("family", "seed")], x$comp)))
+  wide <- merge(desc, reshape(rows[, c("family", "seed", "variant", "ok", "secs", "n_rows", "n_found", "n_false", "n_imp_kept", "n_fimp_kept",
                                        "n_false_front", "n_false_near", "n_false_other", "n_pool",
                                        "level", "lod_relaxed", "gap", "n_merged", "n_baseline", "n_runs", names(INFO_PAT))],
                               idvar = c("family", "seed"), timevar = "variant", direction = "wide"), by = c("family", "seed"))
@@ -459,7 +512,50 @@ bench_summary <- function(outdir) {
   M <- do.call(rbind, M)
   utils::write.csv(M, file.path(outdir, "summary.csv"), row.names = FALSE)
   print(M, right = FALSE, row.names = FALSE)
-  invisible(list(summary = M, trials = wide, rows = rows, comp = comp, desc = desc))
+  O <- bench_options(rows, comp, desc)
+  utils::write.csv(O, file.path(outdir, "options.csv"), row.names = FALSE)
+  cat("\n--- Ranking-area options for unequal fused pairs (options.csv) ---\n")
+  print(O, right = FALSE, row.names = FALSE)
+  invisible(list(summary = M, options = O, trials = wide, rows = rows, comp = comp, desc = desc))
+}
+
+#The ranking-area options compared (options.csv), for the variants area and height: recall and false selections (overall and per
+#family), recall of the designed unequal partner ('ucrit': F6, and F3 critical
+#pairs with a height ratio below 0.5), the fraction of runs with a tail/front impurity in which one was kept, the trials whose recall
+#is better, worse or the same as with area, and the run time relative to Manual
+bench_options <- function(rows, comp, desc) {
+  O <- list()
+  addo <- function(fam, variant, metric, value) O[[length(O) + 1]] <<- data.frame(family = fam, variant = variant, metric = metric, value = value)
+  fams <- intersect(FAMILIES, unique(rows$family))
+  key <- function(d) paste(d$family, d$seed)
+  ra0 <- rows[rows$variant == "area",]; rm0 <- rows[rows$variant == "manual",]
+  for(v in intersect(OPT_VARIANTS, unique(rows$variant))) {
+    for(f in c("all", fams)) {
+      r <- rows[rows$variant == v & (f == "all" | rows$family == f),]
+      addo(f, v, "trials", nrow(r))
+      addo(f, v, "recall", sum(r$n_found)/sum(r$n_true))
+      addo(f, v, "false selections", sum(r$n_false)/max(1, sum(r$n_rows)))
+      addo(f, v, "runs with an error", sum(!r$ok))
+      nf <- desc$n_imp_fused[match(key(r), key(desc))]
+      addo(f, v, "runs with a tail/front impurity kept (of runs that have one)", mean(r$n_fimp_kept[nf > 0] > 0))
+      addo(f, v, "runs with a tail/front impurity", sum(nf > 0))
+      a0 <- ra0$n_found[match(key(r), key(ra0))]
+      addo(f, v, "trials with better recall than area", sum(r$n_found > a0, na.rm = TRUE))
+      addo(f, v, "trials with worse recall than area", sum(r$n_found < a0, na.rm = TRUE))
+      addo(f, v, "trials with the same recall as area", sum(r$n_found == a0, na.rm = TRUE))
+    }
+    for(f in list("F3+F6" = c("F3", "F6"), F3 = "F3", F6 = "F6")) {
+      cu <- comp[comp$variant == v & comp$ucrit %in% TRUE & comp$family %in% f,]
+      nm <- paste(f, collapse = "+")
+      addo(nm, v, "recall of the unequal partner (ucrit)", if(nrow(cu)) mean(cu$found) else NA_real_)
+      addo(nm, v, "unequal partners", nrow(cu))
+    }
+    r <- rows[rows$variant == v,]
+    ratio <- r$secs/rm0$secs[match(key(r), key(rm0))]
+    addo("all", v, "run time / Manual: median", stats::median(ratio, na.rm = TRUE))
+    addo("all", v, "run time / Manual: 95th percentile", stats::quantile(ratio, 0.95, na.rm = TRUE, names = FALSE))
+  }
+  do.call(rbind, O)
 }
 
 #--- Real data (spec 6.3) ---------------------------------------------------------------------------------------------------------
@@ -471,29 +567,32 @@ bench_real <- function(outdir) {
     ch <- ch[is.finite(ch$Time) & is.finite(ch$Signal),]
     nv <- nrow(pt); np <- min(nv, 100)
     man <- run_det(ch)
-    tgt <- run_det(ch, npeaks = np)
-    pe <- tgt$res$Peak_Extents; sm <- tgt$res$Target_Peaks$summary
     rtc <- intersect(c("RTime", "RetTime", "R.Time", "Ret.Time"), names(pt))[1]   #(LabSolutions LC/GC: RTime; GCMSsolution: RetTime)
     vrt <- suppressWarnings(as.numeric(pt[[rtc]])); varea <- suppressWarnings(as.numeric(pt$Area))
-    m <- if(is.null(pe)) rep(NA, nv) else match_apex(pe$rt_finmax, data.frame(apex = vrt, sd = 0), tol = rep(0.02, nv))
-    ar <- pk_areas(pe, ch$Time, ch$Signal)
-    #area agreement: area percent of the matched peaks among the matched set, lcqc vs vendor
-    ok <- !is.na(m)
-    ap_err <- if(sum(ok) >= 2) {
-      a1 <- ar[m[ok]]/sum(ar[m[ok]]); a2 <- varea[ok]/sum(varea[ok]); stats::median(abs(a1 - a2)/a2)
-    } else NA
-    fl <- info_flags(tgt$res$information)
-    #the vendor's np largest peaks by area, and the kept peaks that are in the vendor table
-    top <- order(-varea)[seq_len(np)]
-    kept_in_vendor <- if(is.null(pe)) NA else mean(seq_len(nrow(pe)) %in% m)
-    data.frame(source = src, channel = ch_name, n_vendor = nv, npeaks = np, ok = !is.null(pe), err = tgt$err, n_rows = if(is.null(pe)) NA else nrow(pe),
-               n_pool = sm$n_pool %||% NA, level = sm$level %||% NA, exact = !is.null(pe) && nrow(pe) == np,
-               rows_eq_min = !is.null(pe) && nrow(pe) == min(np, sm$n_pool %||% NA),
-               vendor_rt_matched = sum(ok), frac_vendor_matched = mean(ok), frac_vendor_topN_matched = mean(ok[top]),
-               frac_kept_in_vendor = kept_in_vendor, median_area_pct_relerr = ap_err,
-               secs_manual = man$secs, n_manual = if(is.null(man$res)) NA else nrow(man$res$Peak_Extents), secs_target = tgt$secs,
-               time_ratio = tgt$secs/man$secs, S3 = fl[["S3"]], S4 = fl[["S4"]], S9 = fl[["S9"]], S10 = fl[["S10"]], S11 = fl[["S11"]],
-               stringsAsFactors = FALSE)
+    #(one row per ranking-area option for unequal fused pairs)
+    rbind_fill(lapply(unname(TP_OPTIONS), function(o) {
+      tgt <- run_det(ch, npeaks = np)
+      pe <- tgt$res$Peak_Extents; sm <- tgt$res$Target_Peaks$summary
+      m <- if(is.null(pe)) rep(NA, nv) else match_apex(pe$rt_finmax, data.frame(apex = vrt, sd = 0), tol = rep(0.02, nv))
+      ar <- pk_areas(pe, ch$Time, ch$Signal)
+      #area agreement: area percent of the matched peaks among the matched set, lcqc vs vendor
+      ok <- !is.na(m)
+      ap_err <- if(sum(ok) >= 2) {
+        a1 <- ar[m[ok]]/sum(ar[m[ok]]); a2 <- varea[ok]/sum(varea[ok]); stats::median(abs(a1 - a2)/a2)
+      } else NA
+      fl <- info_flags(tgt$res$information)
+      #the vendor's np largest peaks by area, and the kept peaks that are in the vendor table
+      top <- order(-varea)[seq_len(np)]
+      kept_in_vendor <- if(is.null(pe)) NA else mean(seq_len(nrow(pe)) %in% m)
+      data.frame(source = src, channel = ch_name, option = o, n_vendor = nv, npeaks = np, ok = !is.null(pe), err = tgt$err, n_rows = if(is.null(pe)) NA else nrow(pe),
+                 n_pool = sm$n_pool %||% NA, level = sm$level %||% NA, exact = !is.null(pe) && nrow(pe) == np,
+                 rows_eq_min = !is.null(pe) && nrow(pe) == min(np, sm$n_pool %||% NA),
+                 vendor_rt_matched = sum(ok), frac_vendor_matched = mean(ok), frac_vendor_topN_matched = mean(ok[top]),
+                 frac_kept_in_vendor = kept_in_vendor, median_area_pct_relerr = ap_err,
+                 secs_manual = man$secs, n_manual = if(is.null(man$res)) NA else nrow(man$res$Peak_Extents), secs_target = tgt$secs,
+                 time_ratio = tgt$secs/man$secs, S3 = fl[["S3"]], S4 = fl[["S4"]], S9 = fl[["S9"]], S10 = fl[["S10"]], S11 = fl[["S11"]],
+                 stringsAsFactors = FALSE)
+    }))
   }
   for(f in 1:4) {
     x <- quiet(read_shim(file.path(repo, "inst", "extdata", paste0("exlc_shim", f, ".txt")), mode = "lc"))
@@ -501,8 +600,11 @@ bench_real <- function(outdir) {
   }
   #HELPER FILES test chromatograms: their LabSolutions/GCMSsolution ASCII exports (same runs) carry both the chromatogram and the
   #vendor peak table
-  tdir <- file.path(repo, "..", "HELPER FILES", "Test chromatograms")
-  rdir <- file.path(repo, "..", "..", "..", "Reports")
+  #(LCQC_HELPER_DIR: the HELPER FILES folder, for runs from a copy of the repo elsewhere; the exports are then looked for in
+  #<LCQC_HELPER_DIR>/../../../Reports, the same place as from the repo)
+  hdir <- Sys.getenv("LCQC_HELPER_DIR", file.path(repo, "..", "HELPER FILES"))
+  tdir <- file.path(hdir, "Test chromatograms")
+  rdir <- file.path(hdir, "..", "..", "..", "Reports")
   if(dir.exists(tdir) && dir.exists(rdir)) {
     idx <- list.files(rdir, "\\.txt$", recursive = TRUE, full.names = TRUE, ignore.case = TRUE)
     for(b in list.files(tdir, recursive = TRUE, full.names = TRUE)) {
@@ -530,10 +632,15 @@ bench_real <- function(outdir) {
       }
     }
   }
-  nms <- unique(unlist(lapply(out, names)))
-  res <- do.call(rbind, lapply(out, function(d) { for(n in setdiff(nms, names(d))) d[[n]] <- NA; d[nms] }))
+  res <- rbind_fill(out)
   utils::write.csv(res, file.path(outdir, "real.csv"), row.names = FALSE)
   print(res)
+  #(per option: the means over the channels of the vendor's top-N peaks matched and of the kept peaks that are in the vendor table)
+  if("option" %in% names(res)) {
+    ok <- !is.na(res$option)
+    cat("\nPer option (means over", length(unique(paste(res$source, res$channel)[ok])), "channels):\n")
+    print(stats::aggregate(cbind(frac_vendor_topN_matched, frac_kept_in_vendor) ~ option, data = res[ok,], FUN = function(x) mean(x, na.rm = TRUE), na.action = stats::na.pass))
+  }
   invisible(res)
 }
 
@@ -545,7 +652,7 @@ bench_main <- function(a = commandArgs(TRUE)) {
   suppressMessages(devtools::load_all(repo, quiet = TRUE, export_all = TRUE))
   switch(a[1],
          run = bench_run(outdir, families = if(length(a) >= 3) strsplit(a[3], ",")[[1]] else FAMILIES,
-                         seeds = if(length(a) >= 4) eval(parse(text = a[4])) else 1:100, workers = if(length(a) >= 5) as.integer(a[5]) else 8),
+                         seeds = if(length(a) >= 4) eval(parse(text = a[4])) else 1:100, workers = if(length(a) >= 5) as.integer(a[5]) else 3),
          summary = bench_summary(outdir),
          real = bench_real(outdir),
          stop("Unknown command: ", a[1]))

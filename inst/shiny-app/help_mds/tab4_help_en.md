@@ -30,7 +30,10 @@ How the peaks are chosen:
   a fused peak runs up to its valley and would cut off much of the area of fused peaks of similar size (e.g. a critical
   pair), so a fused peak next to one of similar height (within a factor of 2) with a clear valley between them is
   measured, when that gives more, above the straight line under these peaks together, divided at the valleys between
-  them.
+  them. A small fused peak on the tail or front of a peak more than twice its height is measured, when that gives
+  more, above an exponential skim of that peak's flank (as an exponential skim in Empower or LabSolutions would
+  integrate it), because the line under it starts high on that flank; this is not done next to a solvent front or for
+  a peak whose S/N ratio above its own line is below 6.
 - Candidates whose height above that line gives an S/N ratio below 3 (the detection limit; when the noise cannot be
   estimated, a height below 1 % of that of the tallest candidate), and candidates of fewer than 5 data points, are not
   ranked. This limit is the **detection floor**. If no candidate reaches it, the largest candidates are kept

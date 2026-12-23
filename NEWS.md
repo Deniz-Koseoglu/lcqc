@@ -34,7 +34,10 @@ Changes since LCQC 1.1.1. The app and the Windows desktop version change togethe
   or returned to the baseline, as the Max. Peaks filter of Shimadzu LabSolutions does. When fewer peaks are found,
   detection is repeated once with more permissive settings. In R: `chrom_detect(npeaks = , npeaks_by = ,
   tp_minsn = , tp_escalate = )`; in the app: *Target number of peaks* on the peak detection tab, with a table of the
-  candidate peaks.
+  candidate peaks. A small peak fused to the tail or front of a much larger one is ranked by its area above an
+  exponential skim of the larger peak's flank (not next to a solvent front, nor below an own S/N of 6), so a smaller
+  isolated impurity does not outrank it: in benchmark runs such a partner (5-40 % of its neighbour's height, Rs
+  0.8-1.5) was kept in 79 instead of 71 of 100, with no run made worse.
 * **Peak-to-valley ratio** `chrom_pv()`: p/v of pairs of peaks that are not baseline-separated, as the harmonized
   chapters define it, with a *Peak-to-valley ratio (p/v)* section in the column metrics tab.
 * **Relative retention.** `chrom_retf(ref = )` adds the relative retention r (adjusted, from the retention factors)

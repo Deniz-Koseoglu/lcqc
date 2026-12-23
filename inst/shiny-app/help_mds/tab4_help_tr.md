@@ -31,6 +31,10 @@ Piklerin seçimi:
   kaynaşık piklerin (ör. kritik bir çiftin) alanının büyük bir kısmını keserdi; bu nedenle benzer yükseklikteki (2
   kattan az fark) ve kendisinden belirgin bir vadiyle ayrılan bir pikin yanındaki kaynaşık pik, daha büyük bir değer
   verdiğinde, bu piklerin hepsinin altından geçen düz çizginin üzerinde, aralarındaki vadilerden bölünerek ölçülür.
+  Yüksekliği kendisininkinin 2 katından fazla olan bir pikin kuyruğunda veya ön yamacında yer alan küçük kaynaşık bir
+  pik, daha büyük bir değer verdiğinde, o pikin yamacının üstel sıyırması üzerinde ölçülür (Empower veya
+  LabSolutions'taki üstel sıyırmanın entegre edeceği gibi), çünkü altındaki çizgi o yamacın yüksek bir noktasından
+  başlar; çözücü cephesinin yanında ve kendi çizgisi üzerindeki S/N oranı 6'nın altında olan bir pikte bu yapılmaz.
 - Bu çizginin üzerindeki yüksekliği 3'ün altında bir S/N oranı (tespit sınırı; gürültü tahmin edilemezse en yüksek
   adayın yüksekliğinin %1'inden düşük bir yükseklik) veren adaylar ve 5'ten az veri noktasından oluşan adaylar
   sıralanmaz. Bu sınıra **tespit eşiği** denir. Hiçbir aday bu eşiğe ulaşmazsa en büyük adaylar yine de tutulur ve

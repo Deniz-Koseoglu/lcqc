@@ -479,7 +479,11 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   #kept, ranked by their area (or height) above the straight line between their own start and end (.tp_measure), not by the values
   #measured from the group baseline (a bump on the flank of a large peak would inherit that peak's tail). The own chord of a fused
   #candidate runs up to its valley, so fused candidates next to one of similar height (e.g. a critical pair) are ranked by their area
-  #above the straight line under them together, divided at the valleys (.tp_fused_area), when that is larger. Only candidates with a start
+  #above the straight line under them together, divided at the valleys (.tp_fused_area), when that is larger; and a small fused
+  #candidate on the tail or front of a peak more than twice its own height (a rider, whose own chord starts high on that peak's flank)
+  #is ranked by its area above an exponential skim of that flank (.tp_skim_area), when that is larger. The skim is not used next to a
+  #solvent front (the baseline line under the pair starting or ending at the bottom of a dip) or for a rider whose own S/N ratio is
+  #below 6 (it then keeps its own area). Only candidates with a start
   #and an end, a measurable area of their own, at least 5 points and (when the noise h is known) an S/N ratio of their own height of at
   #least 'tp_minsn' are ranked (without a noise estimate: at least 1 % of the tallest own height); when none reaches that floor, all
   #measurable candidates are ranked. The others ('tp_rej') are removed like the filtered peaks: a shoulder, fused or round one is merged
@@ -500,8 +504,13 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
     tp_relaxed <- !any(tp_pool) && any(tp_rankable)
     if(tp_relaxed) tp_pool <- tp_rankable
     tp_by <- if(identical(npeaks_by, "height")) "height" else "area"
-    #(the ranking area: the own area, or for fused candidates of similar size the larger area divided at the valleys)
+    #(the ranking area: the largest of the own area, the area divided at the valleys for fused candidates of similar size, and the
+    #area above a skim of the larger neighbour's flank for a rider; 'tp_skim' marks the candidates ranked by the skim area)
     tp_fa <- .tp_fused_area(sig, rtime, tp_s0, tp_e0, type_peak, tpm[["own_prom"]])
+    tp_sk <- .tp_skim_area(sig, rtime, tp_s0, tp_e0, type_peak, tpm[["own_prom"]], apex = peak_idres[,"ind_finmax"],
+                           linf = peak_idres[,"ind_linf"], rinf = peak_idres[,"ind_rinf"], own_sn = tpm[["own_sn"]])
+    tp_skim <- tp_rankable & is.finite(tp_sk) & tp_sk > tpm[["own_pa"]] & !(is.finite(tp_fa) & tp_fa >= tp_sk)
+    tp_fa[tp_skim] <- tp_sk[tp_skim]
     tp_fused <- tp_rankable & is.finite(tp_fa) & tp_fa > tpm[["own_pa"]]
     tp_area <- ifelse(tp_fused, tp_fa, tpm[["own_pa"]])
     tp_score <- if(tp_by == "area") tp_area else tpm[["own_prom"]]
@@ -646,7 +655,8 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
     information <- paste0(information, .tp_info(tp_sel, tp_rt, tp_by, npeaks, n_merged = sum(tp_rej & !is.na(tp_taken)),
                                                 n_base = sum(tp_rej & is.na(tp_taken)), alt_keep = alt, lod_relaxed = tp_relaxed, minsn = tp_minsn,
                                                 edge_rt = tp_rt[kidx[fl_edge]], sys_rt = tp_rt[kidx[fl_sys]], gap_rt = tp_rt[tp_gap],
-                                                fused_rt = if(tp_by == "area" && !is.null(tp_sel)) tp_rt[tp_fused & tp_sel[["keep"]]] else numeric(0)))
+                                                fused_rt = if(tp_by == "area" && !is.null(tp_sel)) tp_rt[tp_fused & !tp_skim & tp_sel[["keep"]]] else numeric(0),
+                                                skim_rt = if(tp_by == "area" && !is.null(tp_sel)) tp_rt[tp_skim & tp_sel[["keep"]]] else numeric(0)))
     if(!is.null(tp_sel) && nfin != tp_sel[["n_kept"]]) {
       information <- paste0(information, "\nTarget peaks: the peak table holds ", nfin, " peaks, but ", tp_sel[["n_kept"]], " were selected; check the result.")
     }

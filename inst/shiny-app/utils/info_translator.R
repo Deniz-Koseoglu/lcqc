@@ -757,6 +757,8 @@ target_info_patterns <- list(
        key = "Target peaks: the %s largest of %s candidate peaks, ranked by their height above the straight line between their own start and end, were kept (at retention times %s); %s were merged into a neighbouring peak and %s were returned to the baseline."),
   list(rx = "^Target peaks: the kept peaks at retention times (.+) are fused with peaks of similar height, so their ranking area was measured above the straight line under these peaks together, divided at the valleys between them\\.$",
        key = "Target peaks: the kept peaks at retention times %s are fused with peaks of similar height, so their ranking area was measured above the straight line under these peaks together, divided at the valleys between them."),
+  list(rx = "^Target peaks: the kept peaks at retention times (.+) ride on the tail or front of a larger peak, so their ranking area was measured above an exponential skim of that peak's flank\.$",
+       key = "Target peaks: the kept peaks at retention times %s ride on the tail or front of a larger peak, so their ranking area was measured above an exponential skim of that peak's flank."),
   list(rx = "^Target peaks: the heights, areas and S/N ratios in the peak table are measured again from the baseline of each peak's group, so their order can differ from the ranking order\\.$",
        key = "Target peaks: the heights, areas and S/N ratios in the peak table are measured again from the baseline of each peak's group, so their order can differ from the ranking order."),
   list(rx = "^Target peaks: only ([^ ]+) candidate peaks were found, fewer than the target of ([^ ,]+), so all of them were kept\\.$",

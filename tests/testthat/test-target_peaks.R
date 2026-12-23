@@ -1,6 +1,7 @@
 #Target Peaks mode of chrom_detect() ('npeaks', 'npeaks_by', 'tp_minsn', 'tp_escalate'): of the candidates that survive the filters,
 #the 'npeaks' largest are kept, ranked by their own area (or height) above the straight line between their own start and end
-#(peakfind; helpers .tp_measure, .tp_select, .tp_flags, .tp_info in peakfind_helpers.R; escalation in target_peaks.R).
+#(peakfind; helpers .tp_measure, .tp_select, .tp_fused_area, .tp_skim_area, .tp_flags, .tp_info in peakfind_helpers.R; escalation
+#in target_peaks.R).
 #All data below is synthetic except the bundled examples; the long sweeps run only with LCQC_FULL_TESTS=true.
 
 #Run quietly (detection prints its progress)
@@ -34,6 +35,26 @@ qc_comp <- list(c(1.0, 20, .02), c(2.5, 100, .04), c(4, 60, .05, .02), c(6, 40, 
 qc_imp <- list(c(3.2, 4, .04), c(5, 3, .05), c(7, 3.5, .05))
 qc_mix <- function(seed = 1, ...) mk(c(qc_comp, qc_imp), seed = seed, ...)
 pe_cols <- c("ptype", "ind_starts", "ind_ends", "ind_finmax", "pk_ht", "top_pa", "sn_ratio")
+#Exponentially modified Gaussian of height h, as in bench/target_peaks_bench.R (emg_curve; computed in log space, so long tails of
+#narrow peaks do not overflow), and a chromatogram of such peaks: each element of 'pk' is c(retention time, height, sd[, tau]);
+# 'extra' is a function of the time added to the signal (e.g. a solvent front)
+emg_curve <- function(t, mu, s, tau, h = 1) {
+  if(tau <= 1e-6*s) return(h*exp(-0.5*((t - mu)/s)^2))
+  z <- (t - mu)/s - s/tau
+  y <- exp(s^2/(2*tau^2) - (t - mu)/tau + stats::pnorm(z, log.p = TRUE))
+  y[!is.finite(y)] <- 0
+  h*y/max(y)
+}
+mk_emg <- function(pk, noise = 0.05, dt = 0.005, tmax = 10, seed = 1, extra = NULL) {
+  set.seed(seed)
+  t <- seq(0, tmax, by = dt)
+  y <- rnorm(length(t), sd = noise)
+  for(p in pk) y <- y + emg_curve(t, p[1], p[3], if(length(p) > 3) p[4] else 0, p[2])
+  if(!is.null(extra)) y <- y + extra(t)
+  data.frame(Time = t, Signal = y)
+}
+#.tp_skim_area replaced by one that never skims: the ranking by the own chord alone (for comparisons)
+no_skim <- function(sig, rtime, starts, ...) rep(NA_real_, length(starts))
 
 #--- U1: .tp_select ---------------------------------------------------------------------------------------------
 test_that(".tp_select ranks by score, then the other measure, then the earlier retention time, within the pool (U1)", {
@@ -163,6 +184,69 @@ test_that(".tp_fused_area measures fused candidates of similar height together, 
   v <- vall(y, 5, 5.18); s0 <- vall(y, 4.6, 4.8)
   st <- c(s0, v); en <- c(v, at(5.5))
   expect_true(all(is.na(fa(y, t, st, en, c("F", "F"), meas(y, t, st, en)$own_prom))))
+})
+
+#--- U4: .tp_skim_area ----------------------------------------------------------------------------------------
+test_that(".tp_skim_area measures a small rider above an exponential skim of its larger neighbour's flank, with its guards (U4)", {
+  sk <- getFromNamespace(".tp_skim_area", "lcqc"); meas <- getFromNamespace(".tp_measure", "lcqc")
+  t <- seq(0, 10, by = 0.005)
+  at <- function(v) which.min(abs(t - v))
+  vall <- function(y, a, b) { i <- at(a):at(b); i[which.min(y[i])] }
+  true_area <- 20*.04*sqrt(2*pi)
+  #a tail rider (20 % of a tailing peak's height, Rs about 1): its own chord starts high on the tail and cuts off much of it; the
+  #skim gives more, close to its true area; the large peak itself is no rider (NA)
+  y <- emg_curve(t, 4, .05, .06, 100) + emg_curve(t, 4.33, .04, 0, 20)
+  v <- vall(y, 4.1, 4.33)
+  st <- c(at(3.6), v); en <- c(v, at(4.65)); ap <- c(at(4.04), at(4.33))
+  own <- meas(y, t, st, en, snoise = 0.3)
+  a <- sk(y, t, st, en, c("F", "F"), own$own_prom, apex = ap, linf = NULL, rinf = NULL, own_sn = own$own_sn)
+  expect_true(is.na(a[1]))
+  expect_lt(own$own_pa[2], 0.75*true_area)
+  expect_gt(a[2], own$own_pa[2])
+  expect_equal(a[2], true_area, tolerance = 0.15)
+  #the S/N guard: a rider whose own S/N ratio is below 6 is not skimmed; 6 or more, or an unknown noise, is
+  expect_true(is.na(sk(y, t, st, en, c("F", "F"), own$own_prom, apex = ap, linf = NULL, rinf = NULL, own_sn = c(1000, 5.9))[2]))
+  expect_equal(sk(y, t, st, en, c("F", "F"), own$own_prom, apex = ap, linf = NULL, rinf = NULL, own_sn = c(1000, 6))[2], a[2])
+  expect_equal(sk(y, t, st, en, c("F", "F"), own$own_prom, apex = ap, linf = NULL, rinf = NULL)[2], a[2])
+  #only next to a neighbour more than twice its own height (a pair of similar size is .tp_fused_area's case), only fused
+  #candidates, and only with the neighbour's apex known
+  expect_true(all(is.na(sk(y, t, st, en, c("F", "F"), c(own$own_prom[1], own$own_prom[1]/2), apex = ap, linf = NULL, rinf = NULL))))
+  expect_equal(sk(y, t, st, en, c("F", "F"), c(2.1*own$own_prom[2], own$own_prom[2]), apex = ap, linf = NULL, rinf = NULL)[2], a[2])
+  expect_true(all(is.na(sk(y, t, st, en, c("F", "S"), own$own_prom, apex = ap, linf = NULL, rinf = NULL))))
+  expect_true(all(is.na(sk(y, t, st, en, c("F", "F"), own$own_prom, apex = NULL, linf = NULL, rinf = NULL))))
+  #no fit when the neighbour's apex lies on the rider's side of the valley
+  expect_true(is.na(sk(y, t, st, en, c("F", "F"), own$own_prom, apex = c(en[2], ap[2]), linf = NULL, rinf = NULL)[2]))
+  #no skim when the neighbour's flank rises towards the valley (the curve would not decay away from the neighbour)
+  yr <- ifelse(t < 3.6, 0, ifelse(t < 4.2, 50*(t - 3.6)/0.6, 50*exp(-(t - 4.2)/0.05))) + emg_curve(t, 4.33, .04, 0, 20)
+  expect_true(is.na(sk(yr, t, c(at(3.6), at(4.2)), c(at(4.2), at(4.65)), c("F", "F"), c(100, 20), apex = c(at(3.65), at(4.33)),
+                       linf = NULL, rinf = NULL)[2]))
+  #a front rider (before a symmetric peak): skimmed the same way, towards the front
+  y <- emg_curve(t, 4, .05, 0, 100) + emg_curve(t, 3.7, .04, 0, 20)
+  v <- vall(y, 3.7, 3.95)
+  st <- c(at(3.4), v); en <- c(v, at(4.4)); ap <- c(at(3.7), at(4))
+  own <- meas(y, t, st, en, snoise = 0.3)
+  a <- sk(y, t, st, en, c("F", "F"), own$own_prom, apex = ap, linf = NULL, rinf = NULL, own_sn = own$own_sn)
+  expect_true(is.na(a[2]))
+  expect_gt(a[1], own$own_pa[1])
+  expect_equal(a[1], true_area, tolerance = 0.15)
+  #the dip guard: when the baseline line under the pair starts at the bottom of a dip (as next to a solvent front), it lies below
+  #the baseline and the rider would collect the whole gap: no skim
+  y <- emg_curve(t, 4, .05, .06, 100) + emg_curve(t, 4.33, .04, 0, 20) - 40*exp(-(t - 3.62)^2/(2*.03^2))
+  v <- vall(y, 4.1, 4.33); s0 <- vall(y, 3.55, 3.7)
+  st <- c(s0, v); en <- c(v, at(4.65)); ap <- c(at(4.04), at(4.33))
+  own <- meas(y, t, st, en, snoise = 0.3)
+  expect_true(all(is.na(sk(y, t, st, en, c("F", "F"), own$own_prom, apex = ap, linf = NULL, rinf = NULL, own_sn = own$own_sn))))
+})
+
+#--- U5: .tp_info lines for fused peaks -------------------------------------------------------------------------
+test_that(".tp_info names fused peaks of similar height and skimmed riders on separate lines (U5)", {
+  info <- getFromNamespace(".tp_info", "lcqc"); sel <- getFromNamespace(".tp_select", "lcqc")
+  tp <- sel(c(10, 9, 8, 1), c(1, 1, 1, 1), c(1, 2, 3, 4), rep(TRUE, 4), 3)
+  l <- strsplit(info(tp, c(1, 2, 3, 4), "area", 3, fused_rt = c(1, 2), skim_rt = 3), "\n")[[1]]
+  expect_true("Target peaks: the kept peaks at retention times 1, 2 are fused with peaks of similar height, so their ranking area was measured above the straight line under these peaks together, divided at the valleys between them." %in% l)
+  expect_true("Target peaks: the kept peaks at retention times 3 ride on the tail or front of a larger peak, so their ranking area was measured above an exponential skim of that peak's flank." %in% l)
+  l <- strsplit(info(tp, c(1, 2, 3, 4), "area", 3), "\n")[[1]]
+  expect_false(any(grepl("exponential skim", l, fixed = TRUE)) || any(grepl("similar height", l, fixed = TRUE)))
 })
 
 #--- T1, T2, T3 (fast), T17: a clean QC mixture -------------------------------------------------------------------------
@@ -307,15 +391,60 @@ test_that("both compounds of a critical pair outrank a smaller isolated impurity
   expect_false(any(grepl("are fused with peaks of similar height", tp_lines(rh), fixed = TRUE)))
 })
 
-test_that("a front shoulder: its own area is measured above its own chord, and it is merged into the main peak when not counted (T9)", {
+test_that("a small compound on the tail of a large one is skimmed and kept over a slightly smaller isolated impurity (T8d)", {
+  #(after bench trial F6_002: void marker, a large peak, a tailing critical pair whose second compound has 18 % of the first one's
+  #height at Rs about 1, and a late isolated impurity of about 0.42 area units, a fifth of the small compound's true area)
+  d <- mk_emg(list(c(1.1, 12.6, .0167, .0069), c(1.66, 100, .0251, .0268), c(2.62, 92.5, .0398, .0249), c(2.785, 16.7, .0424, .0117),
+                   c(17.565, 9.66, .0167, .005)), noise = .0084, tmax = 20)
+  r <- q(chrom_detect(d, plotset = "none", npeaks = 4, tp_escalate = FALSE))
+  pe <- r$results$Peak_Extents; cd <- r$results$Target_Peaks$candidates
+  expect_equal(nrow(pe), 4)
+  expect_true(any(abs(pe$rt_finmax - 2.785) < 0.02))
+  expect_false(any(abs(pe$rt_finmax - 17.565) < 0.05))
+  rd <- which.min(abs(cd$rt - 2.785)); im <- which.min(abs(cd$rt - 17.565))
+  expect_equal(cd$ptype[rd], "F")
+  expect_equal(c(cd$status[rd], cd$status[im]), c("kept", "baseline"))
+  expect_gt(cd$own_area[rd], cd$own_area[im])
+  expect_true(has_line(r, paste0("Target peaks: the kept peaks at retention times ", .info_num(cd$rt[rd]), " ride on the tail or front of a larger peak, ",
+                                 "so their ranking area was measured above an exponential skim of that peak's flank.")))
+  expect_false(any(grepl("are fused with peaks of similar height", tp_lines(r), fixed = TRUE)))
+  #ranked by its own chord alone, the small compound loses its place to the impurity
+  r0 <- with_mocked_bindings(q(chrom_detect(d, plotset = "none", npeaks = 4, tp_escalate = FALSE)), .tp_skim_area = no_skim)
+  cd0 <- r0$results$Target_Peaks$candidates
+  expect_equal(c(cd0$status[rd], cd0$status[im]), c("merged", "kept"))
+  expect_lt(cd0$own_area[rd], cd0$own_area[im])
+  expect_false(any(grepl("exponential skim", tp_lines(r0), fixed = TRUE)))
+  #the peak table is measured as before: the same heights and areas for the peaks kept in both
+  pe0 <- r0$results$Peak_Extents
+  for(v in c(1.1, 1.66, 2.62)) expect_equal(pe$top_pa[which.min(abs(pe$rt_finmax - v))], pe0$top_pa[which.min(abs(pe0$rt_finmax - v))])
+})
+
+test_that("a small compound on the front of a large one is skimmed and kept over a slightly smaller isolated impurity (T8e)", {
+  d <- mk_emg(list(c(2, 50, .05), c(3.8, 20, .04), c(4, 100, .05), c(7, 12, .05)))
+  r <- q(chrom_detect(d, plotset = "none", npeaks = 3, tp_escalate = FALSE))
+  cd <- r$results$Target_Peaks$candidates
+  fr <- which.min(abs(cd$rt - 3.8)); im <- which.min(abs(cd$rt - 7))
+  expect_equal(cd$ptype[fr], "F")
+  expect_equal(c(cd$status[fr], cd$status[im]), c("kept", "baseline"))
+  expect_true(has_line(r, paste0("Target peaks: the kept peaks at retention times ", .info_num(cd$rt[fr]), " ride on the tail or front of a larger peak")))
+  r0 <- with_mocked_bindings(q(chrom_detect(d, plotset = "none", npeaks = 3, tp_escalate = FALSE)), .tp_skim_area = no_skim)
+  cd0 <- r0$results$Target_Peaks$candidates
+  expect_equal(c(cd0$status[fr], cd0$status[im]), c("merged", "kept"))
+})
+
+test_that("a fused front shoulder: ranked above an exponential skim of its main peak's front, and merged into the main peak when not counted (T9)", {
   d <- mk(list(c(2, 50, .05), c(4, 100, .06), c(3.81, 30, .06), c(6.5, 60, .06)))
   r4 <- q(chrom_detect(d, plotset = "none", npeaks = 4, tp_escalate = FALSE))
   cd <- r4$results$Target_Peaks$candidates
   fs <- which.min(abs(cd$rt - 3.82))
   expect_equal(cd$status[fs], "kept")
-  #(pinned: much less than its true area of 30*0.06*sqrt(2*pi) = 4.5, as only the part above the line between its own start and end counts;
-  #the documented caveat is that such a front shoulder can also keep a little of its main peak's flank above that line)
-  expect_gt(cd$own_area[fs], 0.3); expect_lt(cd$own_area[fs], 0.8)
+  #(pinned: a fused rider on the main peak's front, measured above an exponential skim of that front: more than the 0.3-0.8 above
+  #its own chord, still much less than its true area of 30*0.06*sqrt(2*pi) = 4.5)
+  expect_equal(cd$ptype[fs], "F")
+  expect_gt(cd$own_area[fs], 0.8); expect_lt(cd$own_area[fs], 2)
+  expect_true(has_line(r4, paste0("Target peaks: the kept peaks at retention times ", .info_num(cd$rt[fs]), " ride on the tail or front of a larger peak")))
+  own <- with_mocked_bindings(q(chrom_detect(d, plotset = "none", npeaks = 4, tp_escalate = FALSE)), .tp_skim_area = no_skim)$results$Target_Peaks$candidates
+  expect_gt(own$own_area[fs], 0.3); expect_lt(own$own_area[fs], 0.8)
   expect_equal(cd$rank[fs], 4L)
   r3 <- q(chrom_detect(d, plotset = "none", npeaks = 3, tp_escalate = FALSE))
   cd3 <- r3$results$Target_Peaks$candidates
@@ -347,6 +476,29 @@ test_that("a solvent front: a small one is ranked below the void marker by heigh
   expect_true(has_line(r, "Target peaks: ranking by the other measure (height instead of area, or area instead of height) would have kept the peaks at retention times 1 instead of those at"))
   #no dip flag on the clean compounds
   expect_equal(sum(grepl("has a dip below the baseline", tp_lines(r), fixed = TRUE)), 1)
+})
+
+test_that("no skim from the bottom of a solvent-front dip: the void marker next to a front is not inflated (T10b)", {
+  #(after bench trial F4_070: a solvent front (derivative of a Gaussian, negative lobe first) just before the void marker, whose
+  #pair with the front's positive lobe has its baseline line starting at the bottom of the dip; a small late compound of about
+  #0.28 area units, a little more than the void marker's own area)
+  fr <- function(t) { z <- (t - 0.944)/0.0161; -42.4*(-z)*exp(0.5 - 0.5*z^2) }
+  d <- mk_emg(list(c(1.044, 9.93, .0089, .0024), c(1.566, 47.3, .0133, .0132), c(2.259, 30.9, .0192, .0362), c(2.821, 82.7, .024, .0051),
+                   c(3.182, 100, .0271, .0787), c(4.2, 5.5, .02)), noise = .0442, tmax = 5, extra = fr)
+  r <- q(chrom_detect(d, plotset = "none", npeaks = 6, tp_escalate = FALSE))
+  cd <- r$results$Target_Peaks$candidates
+  vm <- which.min(abs(cd$rt - 1.044)); sc <- which.min(abs(cd$rt - 4.2))
+  expect_equal(cd$ptype[vm], "F")
+  expect_equal(c(cd$status[vm], cd$status[sc]), c("baseline", "kept"))
+  expect_false(any(grepl("exponential skim", tp_lines(r), fixed = TRUE)))
+  #the same result as the ranking by the own chord alone
+  r0 <- with_mocked_bindings(q(chrom_detect(d, plotset = "none", npeaks = 6, tp_escalate = FALSE)), .tp_skim_area = no_skim)
+  expect_identical(r$results[c("Peak_Extents", "Target_Peaks", "information")], r0$results[c("Peak_Extents", "Target_Peaks", "information")])
+  #without the dip guard the skim would inflate the void marker and swap it for the real compound
+  r1 <- with_mocked_bindings(q(chrom_detect(d, plotset = "none", npeaks = 6, tp_escalate = FALSE)), .tp_dip = function(...) FALSE)
+  cd1 <- r1$results$Target_Peaks$candidates
+  expect_gt(cd1$own_area[vm], 2*cd$own_area[vm])
+  expect_equal(c(cd1$status[vm], cd1$status[sc]), c("kept", "baseline"))
 })
 
 test_that("a late broad peak is kept when ranking by area and named by the cross-check when ranking by height (T11)", {
