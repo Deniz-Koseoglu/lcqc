@@ -927,10 +927,12 @@ icf_plot <- function(input, cols = "default", plabs = "default", plotsum = TRUE,
       if(!anyNA(suppressWarnings(as.integer(lbls)))) lbls <- as.integer(lbls)
       maxs <- cbind.data.frame(ind = lbls, x = pkdat[pkinds,"x"], y = pkdat[pkinds,"y"])
 
-      #Add text label layer to the individual peaks plot
-      #(each label is drawn above its own peak, not shifted sideways)
+      #Add text label layer to the individual peaks plot (each label above its own peak model, clear of the
+      #chromatogram and of the other labels, placed when the plot is drawn: see .lcqc_peak_label_layer)
       modplot[["Modeled_Peaks"]] <- modplot[["Modeled_Peaks"]] +
-        geom_text(data = maxs, aes(y = .data[[aes_yvar2]]), label = maxs[,"ind"], col = cols["none"], nudge_y = 0.04*max(maxs[,"y"], na.rm = TRUE), check_overlap = TRUE)
+        .lcqc_peak_label_layer(maxs[,"x"], maxs[,"y"], maxs[,"ind"], colour = cols[["none"]],
+                               trace_x = c(input[,aes_xvar], pkdat[,"x"]), trace_y = c(input[,aes_yvar], pkdat[,"y"]), trace_linewidth = 1.02,
+                               xlim = xlims, asprat = asprat)
     }
   }
 

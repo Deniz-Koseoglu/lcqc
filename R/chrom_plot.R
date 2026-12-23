@@ -65,7 +65,7 @@ chrom_plot <- function(chrom_df, ptab = NA, chrom_vars="auto", id = "auto", apex
     chrom_vars <- colnames(chrom_df)[1:2]
   } else if(length(chrom_vars)!=2) stop("The length of 'chrom_vars' must be 2 (RT and Signal columns, in that order)!")
 
-  if((length(zoom)!=2 | !is.numeric(zoom)) & !zoom %in% "auto" & !any(is.na(zoom))) stop("When provided, 'zoom' must be a numeric vector of length 2 or set to 'auto'!")
+  if((length(zoom)!=2 || !is.numeric(zoom)) && !identical(zoom, "auto") && !all(is.na(zoom))) stop("When provided, 'zoom' must be a numeric vector of length 2 or set to 'auto'!")
   if(!is.data.frame(chrom_df)) stop("The input chromatogram ('chrom_df') must be a data frame!")
   if(!all(is.na(ptab)) & !is.data.frame(ptab)) stop("When provided, the peak table ('ptab') must be a data frame!")
   if(!is.na(amp_line) & !is.numeric(amp_line)) stop("When provided, 'amp_line' must be a single numeric value!")
@@ -207,10 +207,10 @@ chrom_plot <- function(chrom_df, ptab = NA, chrom_vars="auto", id = "auto", apex
 
     plotres <- plotres +
       geom_point(data = peak_data, aes(col = .data[[aes_grpvar]]), pch = 16, size = 1.7, na.rm = TRUE) +
-      geom_text(data = peak_data, label = peak_data[,"Label"], col = text_colvec, size = 3, na.rm = TRUE,
-                #nudge_x = -0.005*max(peak_data[,chrom_vars[1]], na.rm = TRUE),
-                nudge_y = 0.03*max(peak_data[,chrom_vars[2]], na.rm = TRUE),
-                check_overlap = if(is.na(lablim)) TRUE else FALSE) +
+      #(peak numbers above the apex markers, placed when the plot is drawn: see .lcqc_peak_label_layer)
+      .lcqc_peak_label_layer(peak_data[,chrom_vars[1]], peak_data[,chrom_vars[2]], peak_data[,"Label"], colour = text_colvec, size = 3,
+                             trace_x = chrom_data[,chrom_vars[1]], trace_y = chrom_data[,chrom_vars[2]], trace_linewidth = 0.6,
+                             marker_size = 1.7, marker_shape = 16, xlim = xlims, asprat = asprat) +
       scale_colour_manual(name = "",
                           values = colscale_vals,
                           labels = colscale_labs)

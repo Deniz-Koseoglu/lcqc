@@ -805,15 +805,20 @@ integ_plot <- function(input, cols = "default", plabs = "default", norm = FALSE,
   aes_grpvar <- "group"
   aes_ory <- "orig_y"
 
+  #Displayed range (the integrated region with 3 more points on each side)
+  xlims <- c(main[min(grp[,"ind"], na.rm = TRUE)-3,"x"], main[max(grp[,"ind"], na.rm = TRUE)+3,"x"])
+
   integplot <- ggplot(data = main, aes(x = .data[[aes_xvar]], y = .data[[aes_yvar]])) +
     geom_path(colour = cols["main"]) +
     geom_line(data = grp, aes(y = .data[[aes_bline]], group = .data[[aes_grpvar]]), col = cols["grp"], lwd = 1.02) +
-    { if(txt_max) geom_text(data = maxs, aes(y = .data[[aes_ory]]), label=maxs[,"peak"], col = cols["main"], nudge_x = -0.005*max(maxs[,"x"], na.rm = TRUE), nudge_y = 0.04*max(main[,"y"], na.rm = TRUE), check_overlap = TRUE) } +
+    #(peak numbers above the apex markers, placed when the plot is drawn: see .lcqc_peak_label_layer)
+    { if(txt_max) .lcqc_peak_label_layer(maxs[,"x"], maxs[,"orig_y"], maxs[,"peak"], colour = cols[["main"]],
+                                         trace_x = main[,"x"], trace_y = main[,"y"], marker_size = if(plot_max) 3 else 0,
+                                         marker_shape = 20, xlim = xlims, asprat = asprat) } +
     { if(plot_max) geom_point(data = maxs, aes(y = .data[[aes_ory]]), col = cols["main"], pch = 20, size = 3) } +
     scale_x_continuous(breaks = breaks_pretty(n = 6)) +
     scale_y_continuous(breaks = breaks_pretty(n = 6)) +
-    coord_cartesian(xlim = c(main[min(grp[,"ind"], na.rm = TRUE)-3,"x"],
-                             main[max(grp[,"ind"], na.rm = TRUE)+3,"x"])) +
+    coord_cartesian(xlim = xlims) +
     labs(title = if(plabs["main"]=="") NULL else plabs["main"],
          x = plabs["x"],
          y = plabs["y"]) +
