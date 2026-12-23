@@ -3,6 +3,15 @@ library(shinyjs)
 source(system.file("shiny-app", "utils", "helper.R", package = "lcqc"))
 source(system.file("shiny-app", "intro", "tab9_intro.R", package = "lcqc"))
 
+# TRUE when the results that the k or Rs metric of the report needs exist
+# ('metrics' is sync$metrics): k comes with the retention factors, Rs is the
+# half-height (USP/EP/JP) resolution, column res_W50_1 of the resolution (a
+# resolution calculated only with other widths gives none)
+report_metric_has_results <- function(m, metrics) {
+  if (m == "K") return(!is.null(metrics$retf_outputs))
+  "res_W50_1" %in% colnames(metrics$res_outputs$results)
+}
+
 report_server <- function(id, sync, config, i18n) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
@@ -363,7 +372,9 @@ report_server <- function(id, sync, config, i18n) {
       metric_Tf  = config$rpr$spec_Tf,
       metric_SN  = config$rpr$spec_SN,
       metric_NM  = config$rpr$spec_NM,
-      metric_RRT = config$rpr$spec_RRT
+      metric_RRT = config$rpr$spec_RRT,
+      metric_K   = config$rpr$spec_K %||% "",
+      metric_RS  = config$rpr$spec_RS %||% ""
     )
     # Loading a settings file or the defaults (update_rpr_inputs() in
     # settings_server.R) replaces the stash with the loaded specifications,
@@ -388,7 +399,9 @@ report_server <- function(id, sync, config, i18n) {
         c(metric = "metric_Tf",  spec = "spec_Tf"),
         c(metric = "metric_SN",  spec = "spec_SN"),
         c(metric = "metric_NM",  spec = "spec_NM"),
-        c(metric = "metric_RRT", spec = "spec_RRT")
+        c(metric = "metric_RRT", spec = "spec_RRT"),
+        c(metric = "metric_K",   spec = "spec_K"),
+        c(metric = "metric_RS",  spec = "spec_RS")
       )
       for (p in pairs) {
         local({
@@ -433,9 +446,35 @@ report_server <- function(id, sync, config, i18n) {
       }
     })
 
-    # (any number of the plate metrics can be ticked: the report puts the
-    # specification below the observed values when the columns do not fit
-    # side by side at a readable size)
+    # The results table of the report has room for at most report_max_mets
+    # metrics (lcqc's .rpt_max_mets, from the page width at the default font
+    # size): a box ticked beyond that is unticked again with a message (the
+    # boxes ticked before are kept), and the count is shown under the metrics.
+    report_max_mets <- tryCatch(lcqc:::.rpt_max_mets, error = function(e) 7L)
+    report_all_mets <- c("USP", "TAN", "AH", "S5", "EMG", "As", "Tf", "SN", "NM", "RRT", "K", "RS")
+    ticked_before <- character(0)
+    observe({
+      ticked <- report_all_mets[vapply(report_all_mets, function(m) isTRUE(input[[paste0("metric_", m)]]), logical(1))]
+      if (length(ticked) > report_max_mets) {
+        keep <- c(intersect(ticked, ticked_before), setdiff(ticked, ticked_before))[seq_len(report_max_mets)]
+        dropped <- setdiff(ticked, keep)
+        for (m in dropped) updateCheckboxInput(session, paste0("metric_", m), value = FALSE)
+        # (several boxes ticked at once come from a settings or analysis file
+        # saved before the limit: say which were unticked)
+        msg <- if (length(setdiff(ticked, ticked_before)) > 1) {
+          sprintf(i18n_r()$t("The loaded settings tick more metrics than the results table of the report holds (at most %d). Unticked: %s."),
+                  report_max_mets, paste(dropped, collapse = ", "))
+        } else sprintf(i18n_r()$t("At most %d metrics fit in the results table of the report. Untick another metric first."), report_max_mets)
+        showNotification(msg, type = "warning", duration = 10)
+        ticked <- keep
+      }
+      ticked_before <<- ticked
+    })
+    output$metric_limit_ui <- renderUI({
+      n <- sum(vapply(report_all_mets, function(m) isTRUE(input[[paste0("metric_", m)]]), logical(1)))
+      tags$p(class = if (n >= report_max_mets) "text-warning" else "text-muted", style = "font-size: 12px; margin: 0 0 6px 0;",
+             sprintf(i18n_r()$t("%d of at most %d metrics ticked (the room of the results table of the report)."), min(n, report_max_mets), report_max_mets))
+    })
 
     # Aggregate validity → Generate Report button.
     # The button is enabled only when:
@@ -607,7 +646,7 @@ report_server <- function(id, sync, config, i18n) {
       current <- isolate(input$metric_SN)
       val <- if (!is.null(current)) current else isTRUE(config$rpr$metric_SN)
       metric_checkbox_server("metric_SN", "S/N", val,
-        i18n_r()$t("S/N — signal-to-noise ratio of USP <621> and Ph. Eur. 2.2.46: S/N = 2H/h, with H the peak height and h the peak-to-peak noise. h is measured on the blank injection over the noise window (Peak Detection), or on the sample outside the peaks when no blank injection was given. A note under the results table of the report says which."))
+        i18n_r()$t("S/N — signal-to-noise ratio of USP <621> and Ph. Eur. 2.2.46: S/N = 2H/h, with H the peak height and h the peak-to-peak noise. h is measured on the blank injection over the noise window (Peak Detection), or on the sample outside the peaks when no blank injection was given."))
     })
 
     output$metric_NM_ui <- renderUI({
@@ -622,6 +661,20 @@ report_server <- function(id, sync, config, i18n) {
       val <- if (!is.null(current)) current else isTRUE(config$rpr$metric_RRT)
       metric_checkbox_server("metric_RRT", "RRT", val,
         i18n_r()$t("RRT — unadjusted relative retention of USP <621> and Ph. Eur. 2.2.46: rG = tR / tRst, the retention time of the peak divided by that of the reference peak. Choose the reference peak in Performance Metrics (Retention Factor) and calculate the retention factors."))
+    })
+
+    output$metric_K_ui <- renderUI({
+      current <- isolate(input$metric_K)
+      val <- if (!is.null(current)) current else isTRUE(config$rpr$metric_K)
+      metric_checkbox_server("metric_K", HTML("<i>k</i>"), val,
+        i18n_r()$t("k — retention factor: k = (tR − t0) / t0, from the retention factors calculated in Performance Metrics (Retention Factor), with the dead time t0 set there."))
+    })
+
+    output$metric_RS_ui <- renderUI({
+      current <- isolate(input$metric_RS)
+      val <- if (!is.null(current)) current else isTRUE(config$rpr$metric_RS)
+      metric_checkbox_server("metric_RS", HTML("<i>R<sub>s</sub></i>"), val,
+        i18n_r()$t("Rs — resolution to the previous peak, harmonized USP <621>, Ph. Eur. 2.2.46 and JP: Rs = 1.18 × (tR2 − tR1) / (W½,1 + W½,2), from the resolution calculated in Performance Metrics (Resolution) with the half-height width (USP/EP/JP) for that pair of peaks. The first peak has none."))
     })
 
     # The reference peak of the relative retention: that of the retention
@@ -639,18 +692,6 @@ report_server <- function(id, sync, config, i18n) {
       tags$p(class = if (is.null(rrt_ref())) "text-warning" else "text-muted",
              style = "font-size: 12px; margin: 2px 0 6px 0;", txt)
     })
-
-    # How the noise h of the S/N ratios was measured, in the report language:
-    # on the blank injection over the noise window, or on the sample
-    # (as the peak detection used, read from its information)
-    sn_note_text <- function() {
-      det <- sync$peak_detection$outputs
-      inf <- det$results$information %||% det$information
-      inf <- if (is.character(inf)) paste(inf, collapse = "\n") else ""
-      win <- regmatches(inf, regexec("range of the blank injection over ([^ ]+) widths at half height", inf))[[1]]
-      if (length(win) == 2) sprintf(i18n_r()$t("S/N = 2H/h; h measured on the blank injection over %s × W½"), win[2])
-      else i18n_r()$t("S/N = 2H/h; h measured on the sample, outside the peaks (no blank injection)")
-    }
 
     output$metric_USP_ui <- renderUI({
       current <- isolate(input$metric_USP)
@@ -823,6 +864,9 @@ report_server <- function(id, sync, config, i18n) {
     outputOptions(output, "metric_SN_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "metric_NM_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "metric_RRT_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_K_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_RS_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_limit_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "add_tpa_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "add_addmets_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "asprat_ui", suspendWhenHidden = FALSE)
@@ -957,11 +1001,12 @@ report_server <- function(id, sync, config, i18n) {
     # Reactive for selected theoretical plate and asymmetry metrics (`mets`)
     selected_metrics <- reactive({
       # (one flag per metric, FALSE for a box not drawn yet, so the flags stay in step with the names)
-      c("USP", "TAN", "AH", "S5", "EMG", "As", "Tf", "SN", "NM", "RRT")[
+      c("USP", "TAN", "AH", "S5", "EMG", "As", "Tf", "SN", "NM", "RRT", "K", "RS")[
         vapply(list(
           input$metric_USP, input$metric_TAN, input$metric_AH, input$metric_S5,
           input$metric_EMG, input$metric_As, input$metric_Tf,
-          input$metric_SN, input$metric_NM, input$metric_RRT
+          input$metric_SN, input$metric_NM, input$metric_RRT,
+          input$metric_K, input$metric_RS
         ), isTRUE, logical(1))
       ]
     })
@@ -973,47 +1018,47 @@ report_server <- function(id, sync, config, i18n) {
 
       # Populate the list with specifications for selected metrics
       # Only include if the metric is selected and the specification text input is not empty
-      process_metric_input <- function(input_value) {
-        if (isTRUE(nzchar(trimws(input_value)))) {
-          # One value, or one value per peak separated by commas; a comma
-          # between digits that is followed by exactly three digits is a
-          # thousands separator (">10,000") and does not split. Spaces around
-          # each value are dropped. The values are kept as character for 'spec'.
-          parsed_values <- trimws(unlist(strsplit(input_value, "(?<![0-9]),|,(?![0-9]{3}(?![0-9]))", perl = TRUE)))
-          n_peaks <- length(selected_peak_indices()) # Get the number of selected peaks
-          if (length(parsed_values) == 1 && n_peaks > 1) {
-            return(rep(parsed_values, n_peaks))
-          } else if (length(parsed_values) == n_peaks) {
-            # If the number of values matches the number of peaks
-            return(parsed_values)
-          } else {
-            # Mismatch, return NULL and show a warning
-            showNotification(
-              paste0(
-                i18n_r()$t("Warning: Number of specifications ("), length(parsed_values),
-                i18n_r()$t(") for this metric does not match the number of selected peaks ("), n_peaks,
-                i18n_r()$t("). Please provide one value or one value per peak.")
-              ),
-              type = "warning",
-              duration = 5
-            )
-            return(NULL)
-          }
-        } else {
-          return(NULL)
+      # (the report language is the language of the app: its numbers are
+      # read in its number format)
+      rpt_lang <- sub("^.*_", "", i18n_r()$t("HPLC_QC_REPORT_1_en"))
+      if (!rpt_lang %in% c("en", "ru", "tr")) rpt_lang <- "en"
+      process_metric_input <- function(input_value, m) {
+        # One value, or one value per peak separated by semicolons or by
+        # commas that are not between digits; a comma between digits is a
+        # thousands separator or a decimal comma (">10,000", "<=1,5",
+        # "0,8-1,2"), unless the text then gives one limit while splitting at
+        # those commas gives several of one kind ("5000,6000", "2-10,3-12").
+        # An empty slot is a peak without a limit. See .rpt_split_spec in
+        # R/report_pdf.R. The values are kept as character for 'spec'.
+        n_peaks <- length(selected_peak_indices()) # Get the number of selected peaks
+        res <- lcqc:::.rpt_split_spec(input_value, n_peaks, lang = rpt_lang, m = m)
+        if (is.null(res$limits) && res$count > 0) {
+          # Mismatch, return NULL and show a warning
+          showNotification(
+            paste0(
+              i18n_r()$t("Warning: Number of specifications ("), res$count,
+              i18n_r()$t(") for this metric does not match the number of selected peaks ("), n_peaks,
+              i18n_r()$t("). Please provide one value or one value per peak.")
+            ),
+            type = "warning",
+            duration = 5
+          )
         }
+        res$limits
       }
 
-      if ("USP" %in% mets) specs$USP <- process_metric_input(input$spec_USP)
-      if ("TAN" %in% mets) specs$TAN <- process_metric_input(input$spec_TAN)
-      if ("AH" %in% mets) specs$AH <- process_metric_input(input$spec_AH)
-      if ("S5" %in% mets) specs$S5 <- process_metric_input(input$spec_S5)
-      if ("EMG" %in% mets) specs$EMG <- process_metric_input(input$spec_EMG)
-      if ("As" %in% mets) specs$As <- process_metric_input(input$spec_As)
-      if ("Tf" %in% mets) specs$Tf <- process_metric_input(input$spec_Tf)
-      if ("SN" %in% mets) specs$SN <- process_metric_input(input$spec_SN)
-      if ("NM" %in% mets) specs$NM <- process_metric_input(input$spec_NM)
-      if ("RRT" %in% mets) specs$RRT <- process_metric_input(input$spec_RRT)
+      if ("USP" %in% mets) specs$USP <- process_metric_input(input$spec_USP, "USP")
+      if ("TAN" %in% mets) specs$TAN <- process_metric_input(input$spec_TAN, "TAN")
+      if ("AH" %in% mets) specs$AH <- process_metric_input(input$spec_AH, "AH")
+      if ("S5" %in% mets) specs$S5 <- process_metric_input(input$spec_S5, "S5")
+      if ("EMG" %in% mets) specs$EMG <- process_metric_input(input$spec_EMG, "EMG")
+      if ("As" %in% mets) specs$As <- process_metric_input(input$spec_As, "As")
+      if ("Tf" %in% mets) specs$Tf <- process_metric_input(input$spec_Tf, "Tf")
+      if ("SN" %in% mets) specs$SN <- process_metric_input(input$spec_SN, "SN")
+      if ("NM" %in% mets) specs$NM <- process_metric_input(input$spec_NM, "NM")
+      if ("RRT" %in% mets) specs$RRT <- process_metric_input(input$spec_RRT, "RRT")
+      if ("K" %in% mets) specs$K <- process_metric_input(input$spec_K, "K")
+      if ("RS" %in% mets) specs$RS <- process_metric_input(input$spec_RS, "RS")
 
       if (length(specs) == 0) {
         return(NULL)
@@ -1040,6 +1085,9 @@ report_server <- function(id, sync, config, i18n) {
       if (!is.na(input$tpars_temp) && nzchar(as.character(input$tpars_temp))) tpars_list$temp <- paste(input$tpars_temp, i18n_r()$t("°C")) # Add unit
       if (!is.na(input$tpars_inj) && nzchar(as.character(input$tpars_inj))) tpars_list$inj <- paste(input$tpars_inj, i18n_r()$t("µL")) # Add unit
       if (!is.na(input$tpars_unitc) && nzchar(as.character(input$tpars_unitc))) tpars_list$unitc <- input$tpars_unitc
+      # (optional: printed in the method block only when given)
+      if (isTRUE(nzchar(trimws(input$tpars_detect %||% "")))) tpars_list$detect <- input$tpars_detect
+      if (isTRUE(nzchar(trimws(input$tpars_instr %||% "")))) tpars_list$instr <- input$tpars_instr
 
       # tpars_list$unitc <- "ppm" # Example if static
       tpars_list$tform <- "default" # Always use default timestamp format
@@ -1142,6 +1190,10 @@ report_server <- function(id, sync, config, i18n) {
       }
 
       # --- Prepare Arguments for lcqc_render ---
+      # (the y axis of the chromatogram names the detector unit when the file
+      # gives it, e.g. "Signal (mAU)"; the TPA plots are normalised)
+      sig_unit <- sync$infile$metadata$signal_unit
+      sig_lab <- if (length(sig_unit) == 1 && !is.na(sig_unit) && nzchar(trimws(sig_unit))) paste0(i18n_r()$t("Signal"), " (", trimws(sig_unit), ")") else i18n_r()$t("Signal")
       render_args <- list(
         tpl = tpl_data,
         cplot = chrom_plot,
@@ -1166,7 +1218,7 @@ report_server <- function(id, sync, config, i18n) {
         tform = "default",
         addpars = list(replabel = i18n_r()$t("HPLC_QC_REPORT_1_en"),
                        nametag = "Peak",
-                       chrom_labs = c(title = "", x = i18n_r()$t("Time (min)"), y = i18n_r()$t("Signal")),
+                       chrom_labs = c(title = "", x = i18n_r()$t("Time (min)"), y = sig_lab),
                        tpa_labs = c(resid = i18n_r()$t("Absolute Residual Sum"),
                                     front = i18n_r()$t("Fronting"),
                                     tail = i18n_r()$t("Tailing"),
@@ -1186,11 +1238,16 @@ report_server <- function(id, sync, config, i18n) {
         render_args$spec$RRT <- NULL
         if (!length(render_args$spec)) render_args$spec <- NULL
       }
-      if ("SN" %in% render_args$mets) {
-        render_args$det <- sync$peak_detection$outputs
-        render_args$addpars$sn_note <- sn_note_text()
+      if ("SN" %in% render_args$mets) render_args$det <- sync$peak_detection$outputs
+      if (any(c("K", "RRT") %in% render_args$mets)) render_args$rrt <- sync$metrics$retf_outputs
+      if ("RS" %in% render_args$mets) render_args$rs <- sync$metrics$res_outputs
+      # (more metrics than the table has room for, e.g. from a settings file:
+      # none is dropped silently)
+      if (length(render_args$mets) > report_max_mets) {
+        showNotification(sprintf(i18n_r()$t("At most %d metrics fit in the results table of the report. Untick another metric first."), report_max_mets),
+                         type = "error", duration = 15)
+        return()
       }
-      if ("RRT" %in% render_args$mets) render_args$rrt <- sync$metrics$retf_outputs
 
       # ---- Validate peak selection ------------------------------------------------
       if (is.null(render_args$which_pks) || length(render_args$which_pks) == 0) {
@@ -1303,6 +1360,7 @@ report_server <- function(id, sync, config, i18n) {
             final_render_args$fontsize <- render_args$fontsize
             if (!is.null(render_args$det)) final_render_args$det <- render_args$det
             if (!is.null(render_args$rrt)) final_render_args$rrt <- render_args$rrt
+            if (!is.null(render_args$rs)) final_render_args$rs <- render_args$rs
             # Database (Phase 2): an analysis opened from the database is named in
             # the footer, and marked when it was changed since (utils/db_link.R)
             footer_fun <- session$userData$lcqc_db_footer_note
@@ -1342,6 +1400,8 @@ report_server <- function(id, sync, config, i18n) {
             # (no ticked metric has results: a plain message instead of the technical one)
             msg <- if (inherits(e, "lcqc_report_no_metrics")) {
               i18n_r()$t("None of the ticked metrics has results for the selected peaks. Tick a metric that was calculated in the Performance Metrics (plate numbers) or Peak Symmetry tab, or calculate it there first.")
+            } else if (inherits(e, "lcqc_report_too_many_metrics")) {
+              sprintf(i18n_r()$t("At most %d metrics fit in the results table of the report. Untick another metric first."), report_max_mets)
             } else conditionMessage(e)
             output$render_log <- renderUI({
               HTML(paste0("<p style='color:red;'>", i18n_r()$t("Error generating report: "), htmltools::htmlEscape(msg), "</p>"))
@@ -1479,6 +1539,19 @@ report_server <- function(id, sync, config, i18n) {
     # (S/N, plates per metre and RRT come with the plate numbers' results:
     # the S/N from the peak detection, N/m from the USP plate number, the
     # RRT from the retention factors; see the notes under the metrics)
+    # (k comes with the retention factors, Rs with the resolution of
+    # Performance Metrics)
+    observe({
+      for (m in c("K", "RS")) {
+        no_results <- !report_metric_has_results(m, sync$metrics)
+        if (no_results) {
+          shinyjs::disable(paste0("metric_", m)); shinyjs::disable(paste0("spec_", m))
+        } else {
+          shinyjs::enable(paste0("metric_", m))
+          if (isTRUE(input[[paste0("metric_", m)]])) shinyjs::enable(paste0("spec_", m))
+        }
+      }
+    })
     observe({
       no_results <- is.null(sync$metrics$tplate_outputs)
       for (m in c("SN", "NM", "RRT")) {

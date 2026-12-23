@@ -413,6 +413,8 @@ get_current_settings <- function(main_input, i18n, rt_user = NULL) {
     metric_SN = main_input[['rep-metric_SN']],
     metric_NM = main_input[['rep-metric_NM']],
     metric_RRT = main_input[['rep-metric_RRT']],
+    metric_K = main_input[['rep-metric_K']],
+    metric_RS = main_input[['rep-metric_RS']],
     spec_USP = main_input[['rep-spec_USP']],
     spec_TAN = main_input[['rep-spec_TAN']],
     spec_AH = main_input[['rep-spec_AH']],
@@ -423,6 +425,8 @@ get_current_settings <- function(main_input, i18n, rt_user = NULL) {
     spec_SN = main_input[['rep-spec_SN']],
     spec_NM = main_input[['rep-spec_NM']],
     spec_RRT = main_input[['rep-spec_RRT']],
+    spec_K = main_input[['rep-spec_K']],
+    spec_RS = main_input[['rep-spec_RS']],
     peak_indices = main_input[['rep-peak_indices']],
 
     tpars_dnum = main_input[['rep-tpars_dnum']],
@@ -438,6 +442,8 @@ get_current_settings <- function(main_input, i18n, rt_user = NULL) {
     tpars_temp = main_input[['rep-tpars_temp']],
     tpars_inj = main_input[['rep-tpars_inj']],
     tpars_unitc = main_input[['rep-tpars_unitc']],
+    tpars_detect = main_input[['rep-tpars_detect']],
+    tpars_instr = main_input[['rep-tpars_instr']],
     asprat = main_input[['rep-asprat']],
     asprat_tpa = main_input[['rep-asprat_tpa']],
     fontsize = main_input[['rep-fontsize']],
@@ -702,7 +708,7 @@ update_rpr_inputs <- function(session, config, i18n) {
     # new session, with no specification)
     defs <- app_default_settings()
     specs <- list()
-    for (m in c("USP", "TAN", "AH", "S5", "EMG", "As", "Tf", "SN", "NM", "RRT")) {
+    for (m in c("USP", "TAN", "AH", "S5", "EMG", "As", "Tf", "SN", "NM", "RRT", "K", "RS")) {
       specs[[m]] <- as.character(setting_or_default(config, c("rpr", paste0("spec_", m)), defs) %||% "")
       updateCheckboxInput(session, paste0("rep-metric_", m), value = isTRUE(setting_or_default(config, c("rpr", paste0("metric_", m)), defs)))
       updateTextInput(session, paste0("rep-spec_", m), value = specs[[m]])
@@ -725,6 +731,9 @@ update_rpr_inputs <- function(session, config, i18n) {
     updateTextAreaInput(session, "rep-tpars_temp", value = config$rpr$tpars_temp)
     updateTextAreaInput(session, "rep-tpars_inj", value = config$rpr$tpars_inj)
     updateTextInput(session, "rep-tpars_unitc", value = config$rpr$tpars_unitc)
+    # (detection and instrument: empty when the file does not hold them)
+    updateTextAreaInput(session, "rep-tpars_detect", value = as.character(config$rpr$tpars_detect %||% ""))
+    updateTextAreaInput(session, "rep-tpars_instr", value = as.character(config$rpr$tpars_instr %||% ""))
     updateSliderInput(session, "rep-asprat", value = config$rpr$asprat)
     updateSliderInput(session, "rep-asprat_tpa", value = config$rpr$asprat_tpa)
     updateNumericInput(session, "rep-fontsize", value = config$rpr$fontsize)

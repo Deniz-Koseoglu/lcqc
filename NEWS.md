@@ -39,11 +39,38 @@ Changes since LCQC 1.1.1. The app and the Windows desktop version change togethe
   chapters define it, with a *Peak-to-valley ratio (p/v)* section in the column metrics tab.
 * **Relative retention.** `chrom_retf(ref = )` adds the relative retention r (adjusted, from the retention factors)
   and the unadjusted relative retention rG to a reference peak, chosen in the column metrics tab.
-* **New metrics on the PDF report:** S/N, plates per metre (N/m, from the USP plate number) and the relative
-  retention time (RRT). With S/N, a note says how the noise was measured (on the blank injection, or on the sample
-  outside the peaks); with RRT, a note names the reference peak.
+* **New metrics on the PDF report:** S/N, plates per metre (N/m, from the USP plate number), the relative
+  retention time (RRT), the retention factor k and the resolution Rs to the previous peak (the harmonized half-height
+  resolution; `lcqc_render(rs = )`).
 * A **formula specification** (`inst/validation/formula_specification.md`) defines every system-suitability metric,
   the pharmacopoeia text it implements and the test that checks it (`tests/testthat/test-pharmacopoeia.R`).
+
+## Report
+
+* **One results table:** each specification limit is printed under its value (smaller, grey) and a value outside it
+  in dark red and bold, judged as printed (rounded to the printed decimals, or the limit's when it has more). The separate
+  specification table, the notes under the table and any pass/fail column are gone.
+* At most **7 metrics** fit the table at a readable size: the app unticks an eighth with a message; `lcqc_render()`
+  stops with an error of class `"lcqc_report_too_many_metrics"`. `mets = "all"` no longer includes EP (same as USP).
+  Settings or analysis files that tick more are trimmed to seven with a message naming the unticked metrics.
+* Limits are read in the number format of the report language: one comma is a decimal comma in Russian and Turkish
+  ("<=1,250" is 1.25), a dot before three digits a thousands separator in Turkish ("10.000"), a comma before three digits
+  one in English; for plate numbers "10,000" and "10.000" are ten thousand in every language. Concentrations likewise.
+  Limits per peak are separated by semicolons or by commas between limits; "5000,6000" and "2-10,3-12" still give one
+  limit per peak, and an empty slot (",>3000,>5000") leaves that peak without a limit. Rs can be ticked only when the
+  half-height (USP/EP/JP) resolution was calculated.
+* **Numbers in the format of the report language** (1,234.5 / 1 234,5 / 1.234,5) in the table, the limits, the
+  column metrics, the plot axes, the TPA subtitles and the method block; limits written alike ("> 3,000", "0.80-1.50").
+  Column metrics with 2 decimals (flow resistance as a whole number). Peak labels "1: Uracil".
+* Header and footer in Arial like the body; optional **Detection** and **Instrument** lines in the method block; the
+  chromatogram's y axis names the detector unit when the file gives it. Russian and Turkish wording revised (the
+  Russian title now reads as a column test report; article number, pressure, column characteristics, units in
+  Cyrillic; v/v translated; Turkish terms for fronting, tailing and residuals, also in the app's Peak Symmetry tab).
+  TPA subtitles stay inside the page with the same layout in every plot, and a page that continues the TPA plots
+  repeats the heading and the legend.
+* **Peak labels** in every chromatogram (report, peak detection, integration, deconvolution) keep a fixed gap above
+  their markers whatever the scale, and labels of close peaks are moved apart (with a thin leader line) instead of
+  overlapping or being hidden.
 
 ## Column, lot and analysis database
 

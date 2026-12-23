@@ -7,12 +7,13 @@
 #' @rdname lcqc_render
 #' @export
 render_defs <- function() {
-  return(setNames(data.frame(list(Parameter = c("sn", "pn", "desc", "bn", "dnum", "oper", "mp", "sp", "bp", "flow", "temp", "inj", "unitc", "tform"),
+  return(setNames(data.frame(list(Parameter = c("sn", "pn", "desc", "bn", "dnum", "oper", "mp", "sp", "bp", "flow", "temp", "inj", "detect", "instr", "unitc", "tform"),
                                   Name = c("Serial Number", "Part Number", "Description", "Batch Number", "Document Number", "Operator", "Mobile Phase",
-                                           "Storage Phase", "Back Pressure", "Flow Rate", "Column Temperature", "Injection Volume", "Concentration Unit", "Time (Formatted)"),
+                                           "Storage Phase", "Back Pressure", "Flow Rate", "Column Temperature", "Injection Volume", "Detection", "Instrument",
+                                           "Concentration Unit", "Time (Formatted)"),
                                   Example = c("C18-2024000001", "L-C182546510", "AC-C18 Column\n(250x4.6 mm, 5 micron, 10 nm)", "20240000001", "LC-C18-20240000001",
                                               "Deniz Can Koseoglu", "70:30 MeOH:Water", "80:20 (volumetric) IPA:Water", "126 bar", "1.0 mL/min", "30 \u00b0C", "20 microL",
-                                              "ppm", "Apr 14, 2024 (01:19:04)"))), c("Parameter", "Name", "Example")))
+                                              "UV 254 nm", "HPLC-01", "ppm", "Apr 14, 2024 (01:19:04)"))), c("Parameter", "Name", "Example")))
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -24,7 +25,12 @@ render_defs <- function() {
 #' modular HPLC Column Performance Report in .PDF format. By default the report is drawn
 #' directly in R (no other software is needed); the \strong{Quarto} template can be used instead (\code{engine = "quarto"}).
 #' The report grows with the number of peaks: the results table continues on the following pages with its
-#' header repeated, a long test mix is printed as wrapped text, and the TPA plots fill as many pages as they need.
+#' header repeated, a long test mix is printed as wrapped text, and the TPA plots fill as many pages as they need (a page
+#' that continues them starts with the section heading, marked as continued, and the legend).
+#' Numbers are printed in the number format of the report language: 1,234.5 in English, 1 234,5 in Russian and
+#' 1.234,5 in Turkish (the results, the limits, the column-specific metrics, the axes of the plots and the TPA subtitles;
+#' decimal points typed in the back pressure, flow rate, temperature and injection volume, and in the concentrations, are
+#' written as decimal commas in Russian and Turkish).
 #' A small note "Generated with LCQC", followed by the version of \pkg{lcqc}, is printed below the footer of each page.
 #'
 #' @param tpl The output of function \code{\link{chrom_tplate}} containing theoretical plates and other metrics.
@@ -45,6 +51,8 @@ render_defs <- function() {
 #' \item Flow rate \code{"flow"}
 #' \item Column temperature \code{"temp"}
 #' \item Injection volume \code{"inj"}
+#' \item Detection, e.g. the wavelength \code{"detect"} (optional: listed only when given)
+#' \item Instrument \code{"instr"} (optional: listed only when given)
 #' \item Analyte concentration unit \code{"unitc"}
 #' \item Timestamp for the report genesis \code{"tform"} (\code{"default"} uses the current date and time)
 #' }
@@ -59,27 +67,47 @@ render_defs <- function() {
 #' @param ext \strong{Optional} additional column-specific metrics output from function \code{\link{chrom_addmets}}.
 #' @param spec A \strong{named} \code{list} of QC specifications to display in the report. Names \strong{must match}
 #' the elements of \code{mets}. Each element holds either one value (used for every peak) or one value per reported peak.
-#' An empty list (default) leaves the specification out. The specification is printed next to the observed values; when
-#' the columns do not fit side by side at a readable size (e.g. all seven metrics with a specification), it is printed below
-#' them in the same columns: as a last row when every peak has the same specification, otherwise as a table of its own.
+#' An empty list (default) leaves the specification out. The results are one table: a value with a specification has its
+#' limit on a second line of its cell, in a smaller grey font, and a value outside its specification is printed in dark red
+#' (bold). A limit is written \code{">5000"}, \code{">= 5000"} (or with the sign \eqn{\ge}, or \code{"NLT 5000"}),
+#' \code{"<"}, \code{"<="} (\code{"NMT"}), or as a range \code{"0.8-1.2"}; it is printed with a space after its sign, a
+#' range with an en dash, and its numbers in the number format of the report language. The numbers of a limit are read
+#' in the number format of the report language: one comma is a decimal comma in Russian and Turkish (\code{"0,950"}), a
+#' dot followed by exactly three digits is a thousands separator in Turkish (\code{"10.000"}), and a comma followed by
+#' exactly three digits is one in English (\code{"10,000"}); for the plate numbers and plates per metre (whole numbers)
+#' one comma or dot followed by exactly three digits is a thousands separator in every language. An empty limit
+#' (\code{""} or \code{"-"}) leaves the value of that peak without one. A value is judged as it is
+#' printed: it is rounded (halves away from zero) to the decimals it is printed with, or to those of its limit when the
+#' limit has more (the value is then printed with them), before it is compared with the limit; so a value printed equal to
+#' an inclusive limit passes, and 1.60 is below \code{"<2"}. A limit that cannot be read (e.g. a text) is printed as typed
+#' and not evaluated. The report has no pass/fail column, overall
+#' verdict or notes under the table.
 #' @param mets A \code{character} vector of theoretical plate (\emph{N}) and asymmetry metrics to display in the report.
 #' Possible metrics are: the harmonized USP/EP/JP half-height \emph{N} (\code{"USP"}), the tangent-width \emph{N} of the USP before
 #' 2022 (\code{"TAN"}), European Pharmacopoeia \emph{N} (\code{"EP"}, the same equation as \code{"USP"}), Area-Height \emph{N} (\code{"AH"}),
 #' sigma-5 \emph{N} (\code{"S5"}), Exponentially-Modified Gaussian \emph{N} (\code{"EMG"}), the asymmetry factor at 10% height
-#' (\code{"As"}, \eqn{b/a}), and/or the USP/EP symmetry (tailing) factor at 5% height (\code{"Tf"}), or \code{"all"}. A metric that is missing from \code{tpl} or \code{sym}
+#' (\code{"As"}, \eqn{b/a}), and/or the USP/EP symmetry (tailing) factor at 5% height (\code{"Tf"}), or \code{"all"} (all of these
+#' except \code{"EP"}, the same equation as \code{"USP"}). A metric that is missing from \code{tpl} or \code{sym}
 #' for every reported peak is left out of the table (\code{"Tf"} and \code{"As"} always when \code{sym} is not given).
-#' Three further per-peak metrics can be chosen by name (they are not part of \code{"all"}): the signal-to-noise ratio
+#' Five further per-peak metrics can be chosen by name (they are not part of \code{"all"}): the signal-to-noise ratio
 #' \code{"SN"} (\eqn{S/N = 2H/h}, column \code{sn_ratio} of the peak table of \code{det}; shown as \emph{S/N}), the plates per metre
 #' \code{"NM"} (\eqn{N/L = 1000/HETP} from the USP half-height plate number and the column length, i.e. column \code{HETP_USP}
-#' of \code{tpl}; shown as \emph{N}/m (USP)) and the unadjusted relative retention \code{"RRT"} (\eqn{r_G = t_{Ri}/t_{Rst}},
-#' column \code{rG} of \code{rrt}). \code{"SN"} and \code{"RRT"} are left out like the other metrics when \code{det} or
-#' \code{rrt} is not given; \code{"NM"} without a column length (\code{len} of \code{\link{chrom_tplate}}) is shown empty,
-#' with a note under the table. When \code{"SN"} is shown, a note under the table says how the noise \emph{h} was measured
-#' (on the blank injection, or on the sample outside the peaks), and with \code{"RRT"} a note names the reference peak.
+#' of \code{tpl}; shown as \emph{N}/m (USP)), the unadjusted relative retention \code{"RRT"} (\eqn{r_G = t_{Ri}/t_{Rst}},
+#' column \code{rG} of \code{rrt}), the retention factor \code{"K"} (\eqn{k = (t_R - t_0)/t_0}, column \code{k} of \code{rrt};
+#' shown as \emph{k}) and the resolution \code{"RS"} to the previous peak (the harmonized half-height resolution of USP <621>,
+#' Ph. Eur. 2.2.46 and JP, \eqn{R_s = 1.18 (t_{R2} - t_{R1})/(W_{0.5,1} + W_{0.5,2})}, column \code{res_W50_1} of \code{rs}, from the
+#' pair that ends with the peak and starts with the nearest earlier peak; shown as \emph{R}s). They are left out like the other
+#' metrics when \code{det}, \code{rrt} or \code{rs} is not given, or \code{"NM"} without a column length (\code{len} of
+#' \code{\link{chrom_tplate}}). A peak without a value (e.g. the first peak for \code{"RS"}, or the dead-time peak) shows a dash.
+#' At most 7 metrics fit in the table (\code{.rpt_max_mets}, from the page width at the default font size, with room for the
+#' peak names): more metrics with results give an error of class \code{"lcqc_report_too_many_metrics"}.
 #' When none of the chosen metrics is available, the function stops with an error of class \code{"lcqc_report_no_metrics"}.
 #' @param exmets \strong{Optional} \code{character} vector of \strong{additional} column-specific metrics to display
 #' at the bottom of the first page. \strong{Only relevant if} \code{ext} is provided.
-#' Possible values are \code{"Linear Velocity"}, \code{"Packing Porosity"}, \code{"Flow Resistance"}, and/or \code{"Permeability"}.
+#' Possible values are \code{"Linear Velocity"}, \code{"Packing Porosity"}, \code{"Flow Resistance"}, \code{"Permeability"}
+#' and/or \code{"Specific Permeability"}, or \code{"all"}. They are printed with 2 decimals (linear velocity in mm/s, packing
+#' porosity, permeability in mm\eqn{^2} s\eqn{^{-1}} bar\eqn{^{-1}}), the flow resistance as a whole number and the specific
+#' permeability in units of \eqn{10^{-8}} mm\eqn{^2} with 2 decimals; the units are written in Cyrillic in Russian.
 #' @param add_tpa A \code{logical} switch indicating whether to add the TPA plots of the reported peaks after the first page(s)
 #' of the report (defaults to \code{FALSE}). They are taken from \code{sym}; when \code{sym} holds no TPA plots for the
 #' reported peaks, a warning of class \code{"lcqc_report_no_tpa"} is given and the report is made without them.
@@ -102,10 +130,9 @@ render_defs <- function() {
 #' \code{nametag} (label of the peak name column), \code{replabel} (basename of the Quarto template file, without the .qmd
 #' extension; its ending \code{"_en"}, \code{"_ru"} or \code{"_tr"} also sets the language of the report, with either engine),
 #' \code{tpa_labs} and \code{chrom_labs} (plot and axis titles for TPA plots and the chromatogram plot, respectively) and,
-#' for the default engine, \code{extmets_labels} (translated labels of the \code{exmets}) and \code{sn_note}: the line printed
-#' under the results table when \code{"SN"} is shown (by default it is made in the report language from \code{det}: the
-#' noise measured on the blank injection over \code{sn_win} widths at half height, or on the sample outside the peaks; an
-#' empty text leaves it out). Elements that are not given
+#' for the default engine, \code{extmets_labels} (translated labels of the \code{exmets}). The y axis title of
+#' \code{chrom_labs} and \code{tpa_labs} may name the detector unit, e.g. \code{"Signal (mAU)"}. (\code{sn_note}, the note
+#' under the results table of earlier versions, is no longer printed.) Elements that are not given
 #' take their default values.
 #' @param engine How the report is made: \code{"grid"} (default) draws it directly in R on a PDF device and needs no other
 #' software; \code{"quarto"} renders the Quarto template of the package. The Quarto engine needs the Quarto CLI
@@ -116,9 +143,11 @@ render_defs <- function() {
 #' \code{"RRT"} under their keys, without the notes.
 #' @param det \strong{Optional} output of \code{\link{chrom_detect}} for the S/N ratios of the metric \code{"SN"}
 #' (\code{NA}, default: none).
-#' @param rrt \strong{Optional} output of \code{\link{chrom_retf}} with a reference peak (argument \code{ref}) for the relative
-#' retention of the metric \code{"RRT"} (\code{NA}, default: none). A reported peak without a relative retention (e.g. the
-#' dead-time peak) shows a dash.
+#' @param rrt \strong{Optional} output of \code{\link{chrom_retf}} for the retention factors of the metric \code{"K"} and, when
+#' it was calculated with a reference peak (argument \code{ref}), the relative retention of the metric \code{"RRT"}
+#' (\code{NA}, default: none). A reported peak without a value (e.g. the dead-time peak) shows a dash.
+#' @param rs \strong{Optional} output of \code{\link{chrom_res}} for the resolution of the metric \code{"RS"} (\code{NA},
+#' default: none); it needs the harmonized half-height resolution (\code{res_W50_1}, method \code{"all"} or \code{"W50_1"}).
 #'
 #' @param footer_note \strong{Optional} short text printed at the foot of every page of the report (default engine only),
 #' e.g. the database number of the analysis (\code{"A-000124"}), or \code{"Modified from A-000124 (not saved to the
@@ -190,7 +219,7 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
                         mets = c("EP", "AH", "Tf", "As"), exmets = c("Linear Velocity", "Packing Porosity", "Flow Resistance", "Permeability"),
                         add_tpa = FALSE, expath = getwd(), asprat = 0.4, asprat_tpa = 0.55, pnms = NA, pconcs = NA, add_pnums = TRUE,
                         fontsize = 10, which_pks = "all", addpars = "default", engine = c("grid", "quarto"), det = NA, rrt = NA,
-                        footer_note = NULL) {
+                        footer_note = NULL, rs = NA) {
   engine <- match.arg(engine)
 
   #Check and compile input data
@@ -202,8 +231,10 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
   given <- function(x) !(is.null(x) || (length(x) == 1 && !is.list(x) && is.na(x)))
   if(given(det) && !is.list(det)) stop("Argument 'det' must be the output of 'chrom_detect'!")
   if(given(rrt) && !(is.list(rrt) && is.data.frame(rrt[["results"]]))) stop("Argument 'rrt' must be the output of 'chrom_retf'!")
+  if(given(rs) && !(is.list(rs) && is.data.frame(rs[["results"]]))) stop("Argument 'rs' must be the output of 'chrom_res'!")
   if(!given(det)) det <- NA
   if(!given(rrt)) rrt <- NA
+  if(!given(rs)) rs <- NA
   #(peak numbers may arrive as text, e.g. from the results table of 'chrom_asym')
   pk_of <- function(x) suppressWarnings(as.numeric(as.character(x[["results"]][,"peak"])))
   which_pks <- if(any(which_pks %in% "all")) pk_of(tpl) else suppressWarnings(as.numeric(as.character(which_pks)))
@@ -220,8 +251,8 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
                 ext = if(is.list(ext)) ext[["results"]] else NA)
 
   #Check text parameters (mobile phase, serial number etc.); those not given are left blank
-  parnms <- c("sn", "pn", "desc", "bn", "dnum", "oper", "mp", "sp", "bp", "flow", "temp", "inj", "unitc", "tform")
-  defpars <- setNames(c(rep("", 13),"default"), parnms)
+  parnms <- c("sn", "pn", "desc", "bn", "dnum", "oper", "mp", "sp", "bp", "flow", "temp", "inj", "detect", "instr", "unitc", "tform")
+  defpars <- setNames(c(rep("", 15),"default"), parnms)
   if(is.null(tpars)) tpars <- list()
   misnms <- which(!parnms %in% names(tpars))
   if(length(misnms)>0) tpars[parnms[misnms]] <- defpars[parnms[misnms]]
@@ -279,7 +310,7 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
     unnamed <- noname(pnms)
     pnms <- trimws(as.character(pnms))
     ptpa <- if(add_pnums) paste0(pnms, " (", which_pks, ")") else pnms
-    if(add_pnums) pnms <- paste(which_pks, ":", pnms)
+    if(add_pnums) pnms <- paste0(which_pks, ": ", pnms)
     pnms[unnamed] <- ptpa[unnamed] <- paste(rlab[["peak"]], which_pks[unnamed])
   }
   conc_given <- !all(noname(pconcs))
@@ -288,12 +319,22 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
   }
   #Test mix: 'name (concentration unit)', or the name alone when the concentration is not given
   unitc <- if(.rpt_blank(tpars[["unitc"]])) "" else paste0(" ", trimws(tpars[["unitc"]]))
-  tmix_all <- ifelse(noname(pconcs), pnms, paste0(pnms, " (", trimws(as.character(pconcs)), unitc, ")"))
+  #(a concentration typed as a number, read in the number format of the report language (.rpt_read_num), is written in
+  #it with its decimals; numeric concentrations, as R writes them, have a decimal point)
+  conc_lang <- if(is.numeric(pconcs)) "en" else lang
+  conc_txt <- vapply(pconcs, function(x) {
+    x <- trimws(as.character(x)); v <- if(engine == "grid" && !is.na(x)) .rpt_read_num(sub("^-", "", x), conc_lang) else NULL
+    if(is.null(v) || startsWith(x, "-")) x else .rpt_num(v$value, v$digits, lang, group = FALSE)
+  }, character(1), USE.NAMES = FALSE)
+  tmix_all <- ifelse(noname(pconcs), pnms, paste0(pnms, " (", conc_txt, unitc, ")"))
   metnms <- c("USP", "TAN", "EP", "AH", "S5", "EMG", "Tf", "As")
-  exmetnms <- c("Linear Velocity", "Packing Porosity", "Flow Resistance", "Permeability")
-  if(any(mets %in% "all")) mets <- c(metnms, mets[mets %in% c("SN", "NM", "RRT")])
-  #(the signal-to-noise ratio, plates per metre and relative retention are chosen by name: they are not part of "all")
-  metnms <- c(metnms, "SN", "NM", "RRT")
+  exmetnms <- c("Linear Velocity", "Packing Porosity", "Flow Resistance", "Permeability", "Specific Permeability")
+  #("all": every plate and asymmetry metric except EP, the same equation as USP since LCQC 1.2.0)
+  if(any(mets %in% "all")) mets <- c(setdiff(metnms, "EP"), mets[mets %in% c("SN", "NM", "RRT", "K", "RS")])
+  mets <- unique(mets)
+  #(the signal-to-noise ratio, plates per metre, relative retention, retention factor and resolution are chosen by name:
+  #they are not part of "all")
+  metnms <- c(metnms, "SN", "NM", "RRT", "K", "RS")
   if(any(exmets %in% "all")) exmets <- exmetnms
   if(!all(mets %in% metnms)) stop(paste0("Argument 'mets' must be one or more of: ", paste0("'", metnms, "'", collapse = ", "), "!"))
   if(!all(exmets %in% exmetnms)) stop(paste0("Argument 'exmets' must be one or more of: ", paste0("'", exmetnms, "'", collapse = ", "), "!"))
@@ -337,7 +378,7 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
   tpa_cols <- c("one" = "green", "two" = "darkblue", "three" = "red")
   tpa_leglabs <- c("one" = addpars[["tpa_labs"]][["gauss"]], "two" = addpars[["tpa_labs"]][["peak"]],
                    "three" = addpars[["tpa_labs"]][["abs_resid"]])
-  tplt <- list()
+  tplt <- list(); tsubs <- list()
   if(isTRUE(add_tpa)) {
     allp <- if(is.list(sym)) sym[["plots"]] else NULL
     tnum <- suppressWarnings(as.numeric(gsub("\\D", "", names(allp))))
@@ -350,17 +391,21 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
       tplt <- allp[idx[!is.na(idx)]]
       ptpa_sel <- ptpa[!is.na(idx)]
       tsize <- if(engine == "grid") 9 else 20
+      #(a percentage written as in the report language: 14% in English, 14 % in Russian, %14 in Turkish)
+      pct <- function(v) if(engine != "grid") paste(v, "%") else switch(lang, tr = paste0("%", v), ru = paste0(v, "\u00a0%"), paste0(v, "%"))
+      #(a number of the original subtitle, written by R with a decimal point, in the number format of the report language,
+      #with its decimals)
+      loc <- function(v) { r <- if(engine == "grid") .rpt_read_num(v) else NULL; if(is.null(r)) v else .rpt_num(r$value, r$digits, lang) }
       for(i in seq_along(tplt)) {
         #Rebuild the subtitle with the (translated) labels and the numbers of the original subtitle
         original_subtitle <- tplt[[i]]$labels$subtitle
         resid_sum <- sub(".*Absolute Residual Sum: ([0-9.]+).*", "\\1", original_subtitle)
         fronting <- sub(".*Fronting: ([0-9.]+).*", "\\1", original_subtitle)
         tailing <- sub(".*Tailing: ([0-9.]+).*", "\\1", original_subtitle)
-        translated_subtitle <- paste0(
-          addpars[["tpa_labs"]][["resid"]], ": ", resid_sum, "; ",
-          addpars[["tpa_labs"]][["front"]], ": ", fronting, " %; ",
-          addpars[["tpa_labs"]][["tail"]], ": ", tailing, " %"
-        )
+        tsubs[[i]] <- c(paste0(addpars[["tpa_labs"]][["resid"]], ": ", loc(resid_sum)),
+                        paste0(addpars[["tpa_labs"]][["front"]], ": ", pct(loc(fronting))),
+                        paste0(addpars[["tpa_labs"]][["tail"]], ": ", pct(loc(tailing))))
+        translated_subtitle <- paste(tsubs[[i]], collapse = "; ")
         tplt[[i]] <- tplt[[i]] +
           labs(title = ptpa_sel[i],
                subtitle = translated_subtitle,
@@ -381,24 +426,34 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
   #(S/N from the peak table of 'det', plates per metre from the USP plate height of 'tpl', RRT from the results of 'rrt')
   num_of <- function(x) suppressWarnings(as.numeric(as.character(x)))
   pe <- if(is.list(det)) (if(is.list(det[["results"]])) det[["results"]][["Peak_Extents"]] else det[["Peak_Extents"]]) else NULL
-  rrt_res <- if(is.list(rrt) && is.data.frame(rrt[["results"]]) && all(c("id", "rG") %in% colnames(rrt[["results"]]))) rrt[["results"]] else NULL
+  rrt_res <- if(is.list(rrt) && is.data.frame(rrt[["results"]]) && "id" %in% colnames(rrt[["results"]])) rrt[["results"]] else NULL
+  retf_col <- function(cn) if(!is.null(rrt_res) && cn %in% colnames(rrt_res)) num_of(rrt_res[match(which_pks, num_of(rrt_res[,"id"])), cn]) else rep(NA_real_, npk)
+  #(the resolution of a peak to the previous one: the pair that ends with the peak and starts with the nearest earlier peak)
+  rs_res <- if(is.list(rs) && is.data.frame(rs[["results"]]) && all(c("id1", "id2", "res_W50_1") %in% colnames(rs[["results"]]))) rs[["results"]] else NULL
+  rs_of <- function(p) {
+    if(is.null(rs_res)) return(NA_real_)
+    id1 <- num_of(rs_res[,"id1"]); id2 <- num_of(rs_res[,"id2"])
+    k <- which(id2 == p & id1 < p)
+    if(!length(k)) return(NA_real_)
+    num_of(rs_res[k[which.max(id1[k])], "res_W50_1"])
+  }
   mainres <- c(list(pnms), lapply(mets, function(x) {
     if(x == "SN") return(if(is.data.frame(pe) && all(c("peak", "sn_ratio") %in% colnames(pe))) num_of(pe[match(which_pks, num_of(pe[,"peak"])), "sn_ratio"]) else rep(NA_real_, npk))
     if(x == "NM") return(if("HETP_USP" %in% colnames(input[["tpl"]])) 1000/num_of(input[["tpl"]][,"HETP_USP"]) else rep(NA_real_, npk))
-    if(x == "RRT") return(if(!is.null(rrt_res)) num_of(rrt_res[match(which_pks, num_of(rrt_res[,"id"])), "rG"]) else rep(NA_real_, npk))
+    if(x == "RRT") return(retf_col("rG"))
+    if(x == "K") return(retf_col("k"))
+    if(x == "RS") return(vapply(which_pks, rs_of, numeric(1)))
     cn <- if(x %in% c("USP", "TAN", "EP", "AH", "S5", "EMG")) paste0("N_", x) else x
     src <- if(x %in% c("USP", "TAN", "EP", "AH", "S5", "EMG")) input[["tpl"]] else input[["sym"]]
     if(is.data.frame(src) && cn %in% colnames(src)) suppressWarnings(as.numeric(as.character(src[,cn]))) else rep(NA_real_, npk)
   }))
   names(mainres) <- c(addpars[["nametag"]], mets)
-  new_mets <- which(names(mainres) %in% c("SN", "NM", "RRT") & seq_along(mainres) > 1)
+  new_mets <- which(names(mainres) %in% c("SN", "NM", "RRT", "K", "RS") & seq_along(mainres) > 1)
   mainres[new_mets] <- lapply(mainres[new_mets], function(x) { x[!is.finite(x)] <- NA_real_; x })
 
-  #Remove metrics which are missing for every peak; a report needs at least one. The plates per metre stay (empty, with a
-  #note) when they could not be calculated, unless no other metric is left
+  #Remove metrics which are missing for every peak; a report needs at least one
   allna <- vapply(mainres[-1], function(x) all(is.na(x)), logical(1))
-  nm_empty <- "NM" %in% mets && allna[["NM"]] && !all(allna)
-  mainres_rm <- which(allna & !(mets %in% "NM" & nm_empty)) + 1
+  mainres_rm <- which(allna) + 1
   if(length(mainres_rm)>0) {
     mainres <- mainres[-mainres_rm]
     mets <- mets[-(mainres_rm - 1)]
@@ -407,6 +462,14 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
     stop(structure(class = c("lcqc_report_no_metrics", "error", "condition"),
                    list(message = "None of the chosen metrics ('mets') were calculated for the reported peaks, so there are no results to report. Choose metrics that were calculated with 'chrom_tplate' (plate numbers) or 'chrom_asym' (As, Tf).",
                         call = NULL)))
+  }
+  #The results table holds at most .rpt_max_mets metrics besides the peak names (see report_pdf.R)
+  if(length(mets) > .rpt_max_mets) {
+    stop(structure(class = c("lcqc_report_too_many_metrics", "error", "condition"),
+                   list(message = paste0("At most ", .rpt_max_mets, " metrics fit in the results table of the report, but ", length(mets),
+                                         " of the chosen metrics ('mets') have results (", paste(mets, collapse = ", "), "). Choose at most ",
+                                         .rpt_max_mets, " metrics."),
+                        max = .rpt_max_mets, n = length(mets), call = NULL)))
   }
 
   #Optionally also compile extra column-specific parameters
@@ -421,58 +484,57 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
   #ENGINE 1 (default): the report is drawn directly in R, no other software is needed
   if(engine == "grid") {
     dash <- "\u2013"
-    fmt <- function(x, m) {
-      out <- if(m %in% c("USP", "TAN", "EP", "AH", "S5", "EMG", "NM")) format(round(x), big.mark = ",", trim = TRUE, scientific = FALSE)
-      else if(m == "SN") formatC(x, format = "f", digits = 1) else if(m == "RRT") formatC(x, format = "f", digits = 3)
-      else formatC(x, format = "f", digits = 2)
-      out[is.na(x) | !is.finite(x)] <- dash
-      out
+    #Results in the number format of the report language: plate numbers and plates per metre as whole numbers, S/N with
+    #1 decimal, RRT with 3, the others (As, Tf, k, Rs) with 2
+    digits_of <- function(m) if(m %in% .rpt_int_mets) 0L else if(m == "SN") 1L else if(m == "RRT") 3L else 2L
+    #Specifications: the limits as printed, and the values outside them. A value is judged as it is printed: a value
+    #whose limit has more decimals than the metric is printed with those of the limit (.rpt_spec_fail).
+    lim <- fail <- list(); cell_digits <- setNames(lapply(mets, function(m) rep(digits_of(m), npk)), mets)
+    for(m in intersect(mets, names(spec))) {
+      sp <- lapply(as.character(spec[[m]]), .rpt_spec, lang = lang, int = m %in% .rpt_int_mets)
+      lim[[m]] <- vapply(sp, function(z) z$text, character(1))
+      cell_digits[[m]] <- vapply(sp, function(z) if(z$type %in% c("gt", "ge", "lt", "le", "range")) max(digits_of(m), z$digits) else digits_of(m), numeric(1))
+      fail[[m]] <- vapply(seq_len(npk), function(i) isTRUE(.rpt_spec_fail(as.numeric(mainres[[m]][i]), sp[[i]], digits_of(m))), logical(1))
     }
-    obs <- setNames(lapply(mets, function(m) fmt(as.numeric(mainres[[m]]), m)), mets)
-    spec_show <- spec[intersect(mets, names(spec))]
-    spec_show <- lapply(spec_show, as.character)
-    #Column-specific metrics: their (translated) labels and units
+    obs <- setNames(lapply(mets, function(m) { o <- .rpt_num(as.numeric(mainres[[m]]), cell_digits[[m]], lang); o[is.na(o)] <- dash; o }), mets)
+    #Column-specific metrics: their (translated) labels, units (in Cyrillic in Russian) and values (2 decimals; the flow
+    #resistance as a whole number; the specific permeability in units of 1e-8 mm^2)
     ext_show <- NULL
     if(is.list(exres) && length(exres)) {
       exl <- addpars[["extmets_labels"]]
+      mm <- rlab[["u_mm"]]; sec <- rlab[["u_s"]]; bar <- rlab[["u_bar"]]
       ext_lab <- vapply(names(exres), function(nm) as.character(if(!is.null(exl) && nm %in% names(exl)) exl[[nm]] else nm), character(1), USE.NAMES = FALSE)
       ext_unit <- lapply(names(exres), function(nm) {
-        if(nm == "Linear Velocity") quote("(mm"~s^-1*")")
-        else if(nm == "Permeability") quote("(mm"^2~s^-1~bar^-1*")")
-        else if(nm == "Specific Permeability") quote("(mm"^2*")")
+        if(nm == "Linear Velocity") bquote("("*.(mm)~.(sec)^-1*")")
+        else if(nm == "Permeability") bquote("("*.(mm)^2~.(sec)^-1~.(bar)^-1*")")
+        else if(nm == "Specific Permeability") bquote("("*10^-8~.(mm)^2*")")
         else NULL
       })
-      ext_show <- list(labels = ext_lab, units = ext_unit, values = format(round(unlist(exres), 3), trim = TRUE, scientific = FALSE, drop0trailing = TRUE))
+      ext_val <- vapply(names(exres), function(nm) {
+        v <- as.numeric(exres[[nm]])
+        if(nm == "Specific Permeability") v <- v/1e-8
+        o <- .rpt_num(v, if(nm == "Flow Resistance") 0L else 2L, lang)
+        if(is.na(o)) dash else o
+      }, character(1), USE.NAMES = FALSE)
+      ext_show <- list(labels = ext_lab, units = ext_unit, values = ext_val)
     }
     #Test mix: listed only when names or concentrations were given, or when there are few peaks
     tmix <- if(named || conc_given || npk <= 8) tmix_all else NULL
     logo_path <- if(is.na(clogo)) system.file("qmd_temp", "img", "lcqc_report_logo.png", package = "lcqc") else clogo
-    #Notes under the results table: how the noise of the S/N ratios was measured (given in addpars$sn_note, or made from
-    #the information of 'det'), the reference peak of the RRT, and plates per metre that could not be calculated
-    sn_note <- NULL
-    if("SN" %in% mets) {
-      sn_note <- addpars[["sn_note"]]
-      if(is.null(sn_note) || length(sn_note) != 1 || is.na(sn_note)) {
-        dinf <- if(is.list(det[["results"]])) det[["results"]][["information"]] else det[["information"]]
-        dinf <- if(is.character(dinf)) paste(dinf, collapse = "\n") else ""
-        win <- regmatches(dinf, regexec("range of the blank injection over ([^ ]+) widths at half height", dinf))[[1]]
-        sn_note <- if(length(win) == 2) sprintf(rlab[["sn_blank"]], win[2]) else rlab[["sn_sample"]]
-      }
+    #Numbers of the method block typed with a decimal point (1.0 mL/min) are written with a decimal comma in Russian and
+    #Turkish
+    tp <- as.list(tpars)
+    if(lang %in% c("ru", "tr")) {
+      for(k in c("bp", "flow", "temp", "inj")) if(!.rpt_blank(tp[[k]])) tp[[k]] <- gsub("([0-9])\\.([0-9])", "\\1,\\2", as.character(tp[[k]]))
     }
-    notes <- NULL
-    if("RRT" %in% mets) {
-      rref <- suppressWarnings(as.numeric(rrt[["ref"]]))
-      if(length(rref) != 1 || is.na(rref)) rref <- num_of(rrt_res[which(num_of(rrt_res[,"rG"]) == 1)[1], "id"])
-      if(length(rref) == 1 && !is.na(rref)) notes <- c(notes, sprintf(rlab[["rrt_ref"]], if(rref %in% which_pks) pnms[match(rref, which_pks)] else paste(rlab[["peak"]], rref)))
-    }
-    if("NM" %in% mets && all(is.na(mainres[["NM"]]))) notes <- c(notes, rlab[["nm_nolen"]])
     out <- file.path(expath, render_fname)
-    .rpt_render(file = out, lang = lang, tpars = as.list(tpars), logo = if(logo_ok) .rpt_logo(logo_path) else NULL, cplot = qcplot, asprat = asprat,
-                res = list(names = pnms, obs = obs, spec = spec_show), ext = ext_show,
-                tpa = if(length(tplt)) list(plots = tplt, legend = unname(tpa_leglabs), cols = unname(tpa_cols), ltys = c("dashed", "solid", "dotted"),
+    .rpt_render(file = out, lang = lang, tpars = tp, logo = if(logo_ok) .rpt_logo(logo_path) else NULL,
+                cplot = .rpt_local_axes(qcplot, lang), asprat = asprat,
+                res = list(names = pnms, obs = obs, lim = lim, fail = fail), ext = ext_show,
+                tpa = if(length(tplt)) list(plots = lapply(tplt, .rpt_local_axes, lang = lang), subs = tsubs, legend = unname(tpa_leglabs),
+                                            cols = unname(tpa_cols), ltys = c("dashed", "solid", "dotted"),
                                             asp = if(is.na(asprat_tpa)) 0.55 else asprat_tpa) else NULL,
-                fontsize = fontsize, nametag = addpars[["nametag"]], tmix = tmix, sn_note = sn_note, notes = notes,
-                footer_note = footer_note)
+                fontsize = fontsize, nametag = addpars[["nametag"]], tmix = tmix, footer_note = footer_note)
     return(invisible(out))
   }
 

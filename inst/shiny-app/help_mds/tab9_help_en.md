@@ -33,17 +33,28 @@ concentration is left empty (e.g. *250,,500*) is listed in the test mix without 
 #### Theoretical Plates
 The user may select which theoretical plate metrics to include in the report in this section, and enter a **Specification** for each
 (e.g. **>5000**; the field is enabled when the metric is ticked): one value for all peaks, or one value per selected peak separated
-by commas (e.g. **>5000, >8000**); a comma inside a number, as in **>10,000**, is read as a thousands separator.
+by semicolons, or by commas between limits (e.g. **>5000, >8000**; an empty slot, as in **, >5000, >8000**, leaves that peak without
+a limit). A comma between digits belongs to the number, read in the number format of the language of the app: in English
+**>10,000** is ten thousand and **0,8-1,2** has decimal commas; in Russian and Turkish one comma is always a decimal comma
+(**<=1,250** is 1.25), and in Turkish a dot followed by three digits is a thousands separator (**>10.000**). For the plate
+numbers and plates per metre (whole numbers) **>10,000** and **>10.000** are ten thousand in every language. Limits per peak
+without signs, such as **5000,6000** or **2-10,3-12**, are still read as one limit per peak. With decimal commas and one limit per
+peak, the safest separator is a semicolon (**<=1,5; <=1,8**).
 Metrics from 5 different methods are available:
 **USP** (the half-height plate number of the harmonized USP/EP/JP), **Tangent** (the tangent-width plate number of the USP before 2022),
 **Area-Height (AH)**, **5-Sigma (S5)**, and/or **Exponentially-Modified Gaussian (EMG)**.
-Only **USP** is ticked by default: one plate number is usually enough for a column report. Any number of them can be ticked;
-all five are calculated by default in module **8. Performance Metrics**, from which the data are taken, so another one can be
-added here without going back to that module. A specification is printed only when one is entered. When the observed values and
-their specifications do not fit side by side at a readable size (many metrics with a specification), the specification is printed
-below the observed values, in the same columns: as a last row **Specification** when it is the same for every peak, otherwise as a
-table of its own. A ticked metric without results for the selected peaks is left out; if none of the ticked metrics has results,
-a message says so and no report is made.
+Only **USP** is ticked by default: one plate number is usually enough for a column report. All five are calculated by default in
+module **8. Performance Metrics**, from which the data are taken, so another one can be added here without going back to that module.
+At most **7 metrics** (of all sections together) can be ticked: that is as many columns as the results table of the report holds
+at a readable size next to the peak names. The count is shown above the metrics; a box ticked beyond seven is unticked again with
+a message. The report shows the observed values and their specification in one table: a value with a specification has its limit
+on a second line of its cell, in a smaller grey font, and a value outside its specification is printed in **dark red** (bold). The
+value is judged as it is printed: it is rounded to the decimals it is printed with (or to those of its limit when the limit
+has more, and then printed with them) before it is compared with the limit (e.g. 1.204, printed 1.20, meets **<=1.20**, and 1.60
+is below **<2**). Limits are written with a space after their sign (**> 5,000**, **<= 1.20**; **>=** and **<=** are printed as the
+signs), ranges with a dash (**0.80-1.50**). The report has no pass/fail column, overall verdict or notes under the table. A ticked
+metric without results for the selected peaks is left out; if none of the ticked metrics has results, a message says so and no
+report is made.
 <br></br>
 #### Asymmetry Metrics
 Similarly to the previous section, asymmetry metrics to be included are chosen here, together with their specifications
@@ -57,28 +68,39 @@ The report grows with the number of peaks: the results table continues on the fo
 test mix is printed as wrapped text.
 <br></br>
 #### Other Metrics
-Three more per-peak metrics can be added to the results table, each with its own **Specification**:
+Five more per-peak metrics can be added to the results table, each with its own **Specification**:
 
 - **S/N**: the signal-to-noise ratio of USP <621> and Ph. Eur. 2.2.46, $S/N = 2H/h$, with $H$ the peak height and $h$ the
   peak-to-peak noise, as shown in the peak table of module **4. Peak Detection**. When a **Blank Injection** was given there, $h$ is
   measured on the blank over the noise window (5 × $W_{0.5h}$ by default), as the pharmacopoeias define it; otherwise it is measured
-  on the sample, outside the peaks. A note under the results table of the report says which.
+  on the sample, outside the peaks.
 - **N/m**: plates per metre, $N/L = 1000/HETP$ ($L$ in mm), from the **USP** (half-height) plate number and the **Column Length** of
-  the Theoretical Plates in module **8. Performance Metrics**. Without them, the column stays empty and a note says why.
+  the Theoretical Plates in module **8. Performance Metrics**. Without them, N/m is left out of the report.
 - **RRT**: the unadjusted relative retention of USP <621> and Ph. Eur. 2.2.46, $r_G = t_{Ri}/t_{Rst}$, the retention time of each
   peak divided by that of the reference peak. Choose the **Reference Peak (Relative Retention)** in module **8. Performance Metrics**
-  (Retention Factor) and click **Calculate** there; a note under the results table names the reference peak. Without a reference
+  (Retention Factor) and click **Calculate** there; the reference peak has an RRT of 1.000. Without a reference
   peak, a message says so and the report is made without the RRT.
+- **k**: the retention factor, $k = (t_R - t_0)/t_0$, from the retention factors calculated in module **8. Performance Metrics**
+  (Retention Factor), with the dead time $t_0$ set there.
+- **Rs**: the resolution to the previous peak, the harmonized half-height resolution of USP <621>, Ph. Eur. 2.2.46 and JP,
+  $R_s = 1.18 (t_{R2} - t_{R1})/(W_{0.5h,1} + W_{0.5h,2})$, from the Resolution calculated in module **8. Performance Metrics** for
+  the pair of the peak and the nearest earlier peak. The first peak (and a peak without such a pair) shows a dash.
 <br></br>
 #### Column-Specific Metrics
 The checkbox allows optional inclusion of column-specific additional metrics from module **8. Performance Metrics**. It is available
-once any of them has been calculated there; the metrics that were calculated are included.
+once any of them has been calculated there; the metrics that were calculated are included: linear velocity (mm/s), packing porosity
+and permeability with 2 decimals, flow resistance as a whole number.
 <br></br>
 #### Report Content
 This section allows the user to select static information to display in the report, such as the column serial number, mobile phase,
 document number, name of the quality control operator etc. The boxes start empty; the grey example text in them is not printed.
 A box left empty is shown as a dash in the report, and an empty operator, shipment phase or document number is left out of the page
-header and footer. Long texts are wrapped, or printed smaller in the header and footer.
+header and footer. **Detection** (e.g. *UV 254 nm*) and **Instrument** are optional: they are listed in the method block only when
+filled in. Long texts are wrapped, or printed smaller in the header and footer. Numbers are printed in the format of the report
+language (1,234.5 in English, 1 234,5 in Russian, 1.234,5 in Turkish): the results, the limits, the column-specific metrics, the
+axes of the plots and the TPA subtitles; a decimal point typed in the flow rate, temperature, back pressure, injection volume or
+the concentrations is printed as a decimal comma in Russian and Turkish. The y axis of the chromatogram names the detector unit
+(e.g. *Signal (mAU)*) when the chromatogram file gives it.
 <br></br>
 #### Output Settings
 **Chromatogram Aspect Ratio** (height/width, 0.1-1, default 0.4) and **TPA Plot Aspect Ratio** (default 0.55; shown when

@@ -172,8 +172,8 @@
     },
     {
       "en": "Column Part Number",
-      "ru": "Номер детали колонки",
-      "tr": "Kolon Parça Numarası"
+      "ru": "Артикул колонки",
+      "tr": "Kolon Ürün Kodu"
     },
     {
       "en": "Column Description",
@@ -456,9 +456,9 @@
       "tr": "Diğer Metrikler"
     },
     {
-      "en": "S/N — signal-to-noise ratio of USP <621> and Ph. Eur. 2.2.46: S/N = 2H/h, with H the peak height and h the peak-to-peak noise. h is measured on the blank injection over the noise window (Peak Detection), or on the sample outside the peaks when no blank injection was given. A note under the results table of the report says which.",
-      "ru": "S/N — отношение сигнал/шум USP <621> и Ph. Eur. 2.2.46: S/N = 2H/h, где H — высота пика, h — размах шума. h измеряется на холостой инжекции в окне шума (Обнаружение пиков) или на образце вне пиков, если холостая инжекция не задана. Примечание под таблицей результатов отчёта указывает, как именно.",
-      "tr": "S/N — USP <621> ve Ph. Eur. 2.2.46'nın sinyal/gürültü oranı: S/N = 2H/h; H pik yüksekliği, h tepeden tepeye gürültüdür. h, kör enjeksiyonda gürültü penceresi üzerinde (Pik Algılama) ya da kör enjeksiyon verilmediyse numunede, piklerin dışında ölçülür. Raporun sonuç tablosunun altındaki not hangisi olduğunu belirtir."
+      "en": "S/N — signal-to-noise ratio of USP <621> and Ph. Eur. 2.2.46: S/N = 2H/h, with H the peak height and h the peak-to-peak noise. h is measured on the blank injection over the noise window (Peak Detection), or on the sample outside the peaks when no blank injection was given.",
+      "ru": "S/N — отношение сигнал/шум USP <621> и Ph. Eur. 2.2.46: S/N = 2H/h, где H — высота пика, h — размах шума. h измеряется на холостой инжекции в окне шума (Обнаружение пиков) или на образце вне пиков, если холостая инжекция не задана.",
+      "tr": "S/N — USP <621> ve Ph. Eur. 2.2.46'nın sinyal/gürültü oranı: S/N = 2H/h; H pik yüksekliği, h tepeden tepeye gürültüdür. h, kör enjeksiyonda gürültü penceresi üzerinde (Pik Algılama) ya da kör enjeksiyon verilmediyse numunede, piklerin dışında ölçülür."
     },
     {
       "en": "N/m (USP) — plates per metre: N/m = N / L = 1000 / HETP, from the USP half-height plate number and the column length L (in mm) of the Theoretical Plates in Performance Metrics.",
@@ -476,14 +476,39 @@
       "tr": "RRT'nin referans piki: pik %s (Performans Metrikleri'nde ayarlandı)."
     },
     {
-      "en": "S/N = 2H/h; h measured on the blank injection over %s × W½",
-      "ru": "S/N = 2H/h; h измерен на холостой инжекции в окне %s × W½",
-      "tr": "S/N = 2H/h; h, kör enjeksiyonda %s × W½ aralığında ölçüldü"
+      "en": "At most %d metrics fit in the results table of the report. Untick another metric first.",
+      "ru": "В таблицу результатов отчёта помещается не более %d метрик. Сначала снимите отметку с другой метрики.",
+      "tr": "Raporun sonuç tablosuna en fazla %d metrik sığar. Önce başka bir metriğin işaretini kaldırın."
     },
     {
-      "en": "S/N = 2H/h; h measured on the sample, outside the peaks (no blank injection)",
-      "ru": "S/N = 2H/h; h измерен на образце вне пиков (без холостой инжекции)",
-      "tr": "S/N = 2H/h; h, numunede, piklerin dışında ölçüldü (kör enjeksiyon yok)"
+      "en": "The loaded settings tick more metrics than the results table of the report holds (at most %d). Unticked: %s.",
+      "ru": "В загруженных настройках отмечено больше метрик, чем помещается в таблицу результатов отчёта (не более %d). Отметка снята с: %s.",
+      "tr": "Yüklenen ayarlar, raporun sonuç tablosunun alabileceğinden fazla metrik işaretliyor (en fazla %d). İşareti kaldırılanlar: %s."
+    },
+    {
+      "en": "%d of at most %d metrics ticked (the room of the results table of the report).",
+      "ru": "Отмечено метрик: %d из не более чем %d (столько помещается в таблицу результатов отчёта).",
+      "tr": "En fazla %2$d metrikten %1$d tanesi işaretli (raporun sonuç tablosunun alabileceği kadar)."
+    },
+    {
+      "en": "k — retention factor: k = (tR − t0) / t0, from the retention factors calculated in Performance Metrics (Retention Factor), with the dead time t0 set there.",
+      "ru": "k — фактор удерживания: k = (tR − t0) / t0, из факторов удерживания, рассчитанных в Показателях производительности (Фактор удерживания), с заданным там мёртвым временем t0.",
+      "tr": "k — alıkonma faktörü: k = (tR − t0) / t0; Performans Metrikleri'nde (Alıkonma Faktörü) hesaplanan alıkonma faktörlerinden, orada ayarlanan ölü zaman t0 ile."
+    },
+    {
+      "en": "Rs — resolution to the previous peak, harmonized USP <621>, Ph. Eur. 2.2.46 and JP: Rs = 1.18 × (tR2 − tR1) / (W½,1 + W½,2), from the resolution calculated in Performance Metrics (Resolution) with the half-height width (USP/EP/JP) for that pair of peaks. The first peak has none.",
+      "ru": "Rs — разрешение с предыдущим пиком, гармонизированное по USP <621>, Ph. Eur. 2.2.46 и JP: Rs = 1,18 × (tR2 − tR1) / (W½,1 + W½,2), из разрешения, рассчитанного для этой пары пиков в Показателях производительности (Разрешение) по ширине на полувысоте (USP/EP/JP). У первого пика его нет.",
+      "tr": "Rs — önceki pike göre çözünürlük, uyumlaştırılmış USP <621>, Ph. Eur. 2.2.46 ve JP: Rs = 1,18 × (tR2 − tR1) / (W½,1 + W½,2); Performans Metrikleri'nde (Çözünürlük) bu pik çifti için yarı yükseklik genişliğiyle (USP/EP/JP) hesaplanan çözünürlükten. İlk pikte yoktur."
+    },
+    {
+      "en": "Detection",
+      "ru": "Детектирование",
+      "tr": "Dedeksiyon"
+    },
+    {
+      "en": "Instrument",
+      "ru": "Прибор",
+      "tr": "Cihaz"
     }
   ]
 }

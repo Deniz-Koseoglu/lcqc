@@ -8,7 +8,7 @@
     {
       "en": "Absolute Residuals",
       "ru": "Абсолютные остатки",
-      "tr": "Mutlak Kalıntılar"
+      "tr": "Mutlak Artıklar"
     },
     {
       "en": "Gaussian Model",
@@ -18,17 +18,17 @@
     {
       "en": "Absolute Residual Sum",
       "ru": "Сумма абсолютных остатков",
-      "tr": "Mutlak Kalıntı Toplamı"
+      "tr": "Mutlak Artık Toplamı"
     },
     {
       "en": "Fronting",
       "ru": "Фронтирование",
-      "tr": "Fronting"
+      "tr": "Ön Kuyruklama"
     },
     {
       "en": "Tailing",
       "ru": "Хвостование",
-      "tr": "Tailing"
+      "tr": "Kuyruklama"
     },
     {
       "en": "Peak Symmetry",

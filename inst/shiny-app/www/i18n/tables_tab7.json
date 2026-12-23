@@ -52,27 +52,27 @@
     },
     {
       "en": "TPA Residual Sum (Total)",
-      "tr": "TPA Kalıntı Toplamı (Toplam)",
+      "tr": "TPA Artık Toplamı (Toplam)",
       "ru": "Сумма остатков TPA (общая)"
     },
     {
       "en": "TPA Residual Sum (Front)",
-      "tr": "TPA Kalıntı Toplamı (Ön)",
+      "tr": "TPA Artık Toplamı (Ön)",
       "ru": "Сумма остатков TPA (передняя часть)"
     },
     {
       "en": "TPA Residual Sum (Back)",
-      "tr": "TPA Kalıntı Toplamı (Arka)",
+      "tr": "TPA Artık Toplamı (Arka)",
       "ru": "Сумма остатков TPA (задняя часть)"
     },
     {
       "en": "Percent Fronting",
-      "tr": "Fronting yüzdesi",
+      "tr": "Ön kuyruklama yüzdesi",
       "ru": "Процент фронтирования"
     },
     {
       "en": "Percent Tailing",
-      "tr": "Tailing yüzdesi",
+      "tr": "Kuyruklama yüzdesi",
       "ru": "Процент хвостования"
     },
     {

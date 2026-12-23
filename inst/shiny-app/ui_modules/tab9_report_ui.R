@@ -244,6 +244,8 @@ report_ui <- function(id, config, i18n) {
           # (which sits flush at the top of its wellPanel); default h3 top margin
           # would otherwise push it ~20px lower.
           tags$h3(i18n$t("Theoretical Plates"), style = "margin-top: 0;"),
+          # (how many metrics are ticked, of the most the results table of the report has room for)
+          uiOutput(ns("metric_limit_ui")),
           div(
             id = ns("tplate_inputs_div"),
             uiOutput(ns("metric_header_row_tplate_ui")),
@@ -303,6 +305,14 @@ report_ui <- function(id, config, i18n) {
             metric_row(
               uiOutput(ns("metric_RRT_ui")),
               spec_input("spec_RRT", config$rpr$metric_RRT, config$rpr$spec_RRT %||% "", "0.9-1.1")
+            ),
+            metric_row(
+              uiOutput(ns("metric_K_ui")),
+              spec_input("spec_K", config$rpr$metric_K, config$rpr$spec_K %||% "", "2-10")
+            ),
+            metric_row(
+              uiOutput(ns("metric_RS_ui")),
+              spec_input("spec_RS", config$rpr$metric_RS, config$rpr$spec_RS %||% "", ">2.0")
             ),
             uiOutput(ns("rrt_note_ui"))
           ),
@@ -415,6 +425,21 @@ report_ui <- function(id, config, i18n) {
             fluidRow(
               column(4, tags$label(i18n$t("Injection Volume (µL)"))),
               column(8, textAreaInput(ns("tpars_inj"), NULL, rows = 1, value = config$rpr$tpars_inj, placeholder = "20"))
+            )
+          ),
+          # (optional: printed in the method block of the report only when given)
+          div(
+            id = ns("detection_div"),
+            fluidRow(
+              column(4, tags$label(i18n$t("Detection"))),
+              column(8, textAreaInput(ns("tpars_detect"), NULL, rows = 1, value = config$rpr$tpars_detect %||% "", placeholder = "UV 254 nm"))
+            )
+          ),
+          div(
+            id = ns("instrument_div"),
+            fluidRow(
+              column(4, tags$label(i18n$t("Instrument"))),
+              column(8, textAreaInput(ns("tpars_instr"), NULL, rows = 1, value = config$rpr$tpars_instr %||% "", placeholder = "HPLC-01"))
             )
           )
           )   # close report_content_section_div

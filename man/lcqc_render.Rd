@@ -30,7 +30,8 @@ lcqc_render(
   engine = c("grid", "quarto"),
   det = NA,
   rrt = NA,
-  footer_note = NULL
+  footer_note = NULL,
+  rs = NA
 )
 }
 \arguments{
@@ -54,6 +55,8 @@ Values may include (also run \code{\link{render_defs}} for examples):
 \item Flow rate \code{"flow"}
 \item Column temperature \code{"temp"}
 \item Injection volume \code{"inj"}
+\item Detection, e.g. the wavelength \code{"detect"} (optional: listed only when given)
+\item Instrument \code{"instr"} (optional: listed only when given)
 \item Analyte concentration unit \code{"unitc"}
 \item Timestamp for the report genesis \code{"tform"} (\code{"default"} uses the current date and time)
 }
@@ -63,9 +66,21 @@ Defaults to an empty \code{list()}.}
 
 \item{spec}{A \strong{named} \code{list} of QC specifications to display in the report. Names \strong{must match}
 the elements of \code{mets}. Each element holds either one value (used for every peak) or one value per reported peak.
-An empty list (default) leaves the specification out. The specification is printed next to the observed values; when
-the columns do not fit side by side at a readable size (e.g. all seven metrics with a specification), it is printed below
-them in the same columns: as a last row when every peak has the same specification, otherwise as a table of its own.}
+An empty list (default) leaves the specification out. The results are one table: a value with a specification has its
+limit on a second line of its cell, in a smaller grey font, and a value outside its specification is printed in dark red
+(bold). A limit is written \code{">5000"}, \code{">= 5000"} (or with the sign \eqn{\ge}, or \code{"NLT 5000"}),
+\code{"<"}, \code{"<="} (\code{"NMT"}), or as a range \code{"0.8-1.2"}; it is printed with a space after its sign, a
+range with an en dash, and its numbers in the number format of the report language. The numbers of a limit are read
+in the number format of the report language: one comma is a decimal comma in Russian and Turkish (\code{"0,950"}), a
+dot followed by exactly three digits is a thousands separator in Turkish (\code{"10.000"}), and a comma followed by
+exactly three digits is one in English (\code{"10,000"}); for the plate numbers and plates per metre (whole numbers)
+one comma or dot followed by exactly three digits is a thousands separator in every language. An empty limit
+(\code{""} or \code{"-"}) leaves the value of that peak without one. A value is judged as it is
+printed: it is rounded (halves away from zero) to the decimals it is printed with, or to those of its limit when the
+limit has more (the value is then printed with them), before it is compared with the limit; so a value printed equal to
+an inclusive limit passes, and 1.60 is below \code{"<2"}. A limit that cannot be read (e.g. a text) is printed as typed
+and not evaluated. The report has no pass/fail column, overall
+verdict or notes under the table.}
 
 \item{clogo}{A \code{character} filepath to a custom logo (\strong{.png} or \strong{.jpg}) to include in the report header.
 The LCQC logo is used if no logo is provided (\code{NA}, default). A large picture is scaled down to 800 pixels on its
@@ -80,21 +95,29 @@ is made without a logo.}
 Possible metrics are: the harmonized USP/EP/JP half-height \emph{N} (\code{"USP"}), the tangent-width \emph{N} of the USP before
 2022 (\code{"TAN"}), European Pharmacopoeia \emph{N} (\code{"EP"}, the same equation as \code{"USP"}), Area-Height \emph{N} (\code{"AH"}),
 sigma-5 \emph{N} (\code{"S5"}), Exponentially-Modified Gaussian \emph{N} (\code{"EMG"}), the asymmetry factor at 10\% height
-(\code{"As"}, \eqn{b/a}), and/or the USP/EP symmetry (tailing) factor at 5\% height (\code{"Tf"}), or \code{"all"}. A metric that is missing from \code{tpl} or \code{sym}
+(\code{"As"}, \eqn{b/a}), and/or the USP/EP symmetry (tailing) factor at 5\% height (\code{"Tf"}), or \code{"all"} (all of these
+except \code{"EP"}, the same equation as \code{"USP"}). A metric that is missing from \code{tpl} or \code{sym}
 for every reported peak is left out of the table (\code{"Tf"} and \code{"As"} always when \code{sym} is not given).
-Three further per-peak metrics can be chosen by name (they are not part of \code{"all"}): the signal-to-noise ratio
+Five further per-peak metrics can be chosen by name (they are not part of \code{"all"}): the signal-to-noise ratio
 \code{"SN"} (\eqn{S/N = 2H/h}, column \code{sn_ratio} of the peak table of \code{det}; shown as \emph{S/N}), the plates per metre
 \code{"NM"} (\eqn{N/L = 1000/HETP} from the USP half-height plate number and the column length, i.e. column \code{HETP_USP}
-of \code{tpl}; shown as \emph{N}/m (USP)) and the unadjusted relative retention \code{"RRT"} (\eqn{r_G = t_{Ri}/t_{Rst}},
-column \code{rG} of \code{rrt}). \code{"SN"} and \code{"RRT"} are left out like the other metrics when \code{det} or
-\code{rrt} is not given; \code{"NM"} without a column length (\code{len} of \code{\link{chrom_tplate}}) is shown empty,
-with a note under the table. When \code{"SN"} is shown, a note under the table says how the noise \emph{h} was measured
-(on the blank injection, or on the sample outside the peaks), and with \code{"RRT"} a note names the reference peak.
+of \code{tpl}; shown as \emph{N}/m (USP)), the unadjusted relative retention \code{"RRT"} (\eqn{r_G = t_{Ri}/t_{Rst}},
+column \code{rG} of \code{rrt}), the retention factor \code{"K"} (\eqn{k = (t_R - t_0)/t_0}, column \code{k} of \code{rrt};
+shown as \emph{k}) and the resolution \code{"RS"} to the previous peak (the harmonized half-height resolution of USP <621>,
+Ph. Eur. 2.2.46 and JP, \eqn{R_s = 1.18 (t_{R2} - t_{R1})/(W_{0.5,1} + W_{0.5,2})}, column \code{res_W50_1} of \code{rs}, from the
+pair that ends with the peak and starts with the nearest earlier peak; shown as \emph{R}s). They are left out like the other
+metrics when \code{det}, \code{rrt} or \code{rs} is not given, or \code{"NM"} without a column length (\code{len} of
+\code{\link{chrom_tplate}}). A peak without a value (e.g. the first peak for \code{"RS"}, or the dead-time peak) shows a dash.
+At most 7 metrics fit in the table (\code{.rpt_max_mets}, from the page width at the default font size, with room for the
+peak names): more metrics with results give an error of class \code{"lcqc_report_too_many_metrics"}.
 When none of the chosen metrics is available, the function stops with an error of class \code{"lcqc_report_no_metrics"}.}
 
 \item{exmets}{\strong{Optional} \code{character} vector of \strong{additional} column-specific metrics to display
 at the bottom of the first page. \strong{Only relevant if} \code{ext} is provided.
-Possible values are \code{"Linear Velocity"}, \code{"Packing Porosity"}, \code{"Flow Resistance"}, and/or \code{"Permeability"}.}
+Possible values are \code{"Linear Velocity"}, \code{"Packing Porosity"}, \code{"Flow Resistance"}, \code{"Permeability"}
+and/or \code{"Specific Permeability"}, or \code{"all"}. They are printed with 2 decimals (linear velocity in mm/s, packing
+porosity, permeability in mm\eqn{^2} s\eqn{^{-1}} bar\eqn{^{-1}}), the flow resistance as a whole number and the specific
+permeability in units of \eqn{10^{-8}} mm\eqn{^2} with 2 decimals; the units are written in Cyrillic in Russian.}
 
 \item{add_tpa}{A \code{logical} switch indicating whether to add the TPA plots of the reported peaks after the first page(s)
 of the report (defaults to \code{FALSE}). They are taken from \code{sym}; when \code{sym} holds no TPA plots for the
@@ -126,10 +149,9 @@ Defaults to \code{TRUE}.}
 \code{nametag} (label of the peak name column), \code{replabel} (basename of the Quarto template file, without the .qmd
 extension; its ending \code{"_en"}, \code{"_ru"} or \code{"_tr"} also sets the language of the report, with either engine),
 \code{tpa_labs} and \code{chrom_labs} (plot and axis titles for TPA plots and the chromatogram plot, respectively) and,
-for the default engine, \code{extmets_labels} (translated labels of the \code{exmets}) and \code{sn_note}: the line printed
-under the results table when \code{"SN"} is shown (by default it is made in the report language from \code{det}: the
-noise measured on the blank injection over \code{sn_win} widths at half height, or on the sample outside the peaks; an
-empty text leaves it out). Elements that are not given
+for the default engine, \code{extmets_labels} (translated labels of the \code{exmets}). The y axis title of
+\code{chrom_labs} and \code{tpa_labs} may name the detector unit, e.g. \code{"Signal (mAU)"}. (\code{sn_note}, the note
+under the results table of earlier versions, is no longer printed.) Elements that are not given
 take their default values.}
 
 \item{engine}{How the report is made: \code{"grid"} (default) draws it directly in R on a PDF device and needs no other
@@ -143,13 +165,16 @@ specifications that differ by peak, or the column-specific metrics). It shows th
 \item{det}{\strong{Optional} output of \code{\link{chrom_detect}} for the S/N ratios of the metric \code{"SN"}
 (\code{NA}, default: none).}
 
-\item{rrt}{\strong{Optional} output of \code{\link{chrom_retf}} with a reference peak (argument \code{ref}) for the relative
-retention of the metric \code{"RRT"} (\code{NA}, default: none). A reported peak without a relative retention (e.g. the
-dead-time peak) shows a dash.}
+\item{rrt}{\strong{Optional} output of \code{\link{chrom_retf}} for the retention factors of the metric \code{"K"} and, when
+it was calculated with a reference peak (argument \code{ref}), the relative retention of the metric \code{"RRT"}
+(\code{NA}, default: none). A reported peak without a value (e.g. the dead-time peak) shows a dash.}
 
 \item{footer_note}{\strong{Optional} short text printed at the foot of every page of the report (default engine only),
 e.g. the database number of the analysis (\code{"A-000124"}), or \code{"Modified from A-000124 (not saved to the
 database)"} when the results differ from the analysis saved in the LCQC database. \code{NULL} (default): none.}
+
+\item{rs}{\strong{Optional} output of \code{\link{chrom_res}} for the resolution of the metric \code{"RS"} (\code{NA},
+default: none); it needs the harmonized half-height resolution (\code{res_W50_1}, method \code{"all"} or \code{"W50_1"}).}
 }
 \value{
 The column performance report .PDF file (named \code{LC_Col_Report_}, followed by the date and time) is exported to the
@@ -160,7 +185,12 @@ Compiles key data obtained from the \pkg{lcqc} workflow into a
 modular HPLC Column Performance Report in .PDF format. By default the report is drawn
 directly in R (no other software is needed); the \strong{Quarto} template can be used instead (\code{engine = "quarto"}).
 The report grows with the number of peaks: the results table continues on the following pages with its
-header repeated, a long test mix is printed as wrapped text, and the TPA plots fill as many pages as they need.
+header repeated, a long test mix is printed as wrapped text, and the TPA plots fill as many pages as they need (a page
+that continues them starts with the section heading, marked as continued, and the legend).
+Numbers are printed in the number format of the report language: 1,234.5 in English, 1 234,5 in Russian and
+1.234,5 in Turkish (the results, the limits, the column-specific metrics, the axes of the plots and the TPA subtitles;
+decimal points typed in the back pressure, flow rate, temperature and injection volume, and in the concentrations, are
+written as decimal commas in Russian and Turkish).
 A small note "Generated with LCQC", followed by the version of \pkg{lcqc}, is printed below the footer of each page.
 }
 \examples{
