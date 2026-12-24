@@ -257,9 +257,17 @@ test_that("labels: every code of every code list, every metric, flag help and un
   #(WP3: the batch words, design/phase3_certificates_spec.md 4.1-4.3)
   groups <- c(names(codes), "metric", "unit", "flag_help", "batch_summary", "batch_reason", "batch_refusal",
               "batch_run_status", "batch_report", "batch_save")
+  #(WP4: the certificate words, design/phase3_certificates_spec.md 5.10, 8)
+  cert_groups <- c("cert_term", "cert_section", "cert_field", "cert_col", "cert_release", "cert_rule", "cert_verify",
+                   "template_problem")
+  groups <- c(groups, cert_groups)
   for (lang in c("en", "ru", "tr")) {
     lab <- lcqc_labels(lang)
     expect_setequal(names(lab), groups)
+    for (g in cert_groups) {
+      expect_identical(names(lab[[g]]), names(lcqc_labels("en", g)))
+      expect_false(anyDuplicated(lab[[g]]) > 0, label = paste(lang, g, "labels distinct"))
+    }
     for (g in names(codes)) {
       expect_setequal(names(lab[[g]]), codes[[g]])
       expect_false(anyDuplicated(lab[[g]]) > 0, label = paste(lang, g, "labels distinct"))

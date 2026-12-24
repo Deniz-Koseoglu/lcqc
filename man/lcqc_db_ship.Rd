@@ -46,7 +46,10 @@ returned column again.}
 \code{problem} (\code{NA} or a code: \code{"not_found"}, \code{"duplicate_input"}, \code{"already_shipped"},
 \code{"not_passed"} (status not passed/returned, or the latest current verdict is not pass), \code{"lot_blocked"}
 (the lot or its parent lot is blocked), \code{"attention"} (an attention flag is open) or \code{"reason_needed"}
-(a returned column is shipped again without a reason)). The others return the column id invisibly.
+(a returned column is shipped again without a reason), and from LCQC 1.4.0 the ship gate: \code{"no_certificate"}
+(the column has no issued column certificate), \code{"certificate_review"} (its certificate no longer matches the
+record: reissue or void it) or \code{"no_template"} (no approved certificate template at all: set one up)). The
+others return the column id invisibly.
 }
 \description{
 \code{lcqc_db_ship()} records that columns were shipped against an order or delivery reference.
@@ -59,6 +62,12 @@ Every shipment is a row of its own (table \code{shipment}), never overwritten: r
 column adds a row, a return fills the return date, RMA reference and reason of the open shipment, and an undo marks
 it (the row stays). The column's \code{order_ref} and \code{shipped_on} mirror the open shipment. The trace report
 and the recall list therefore find every order a column was ever shipped against.
+
+A column always ships with a certificate (design/phase3_certificates_spec.md 5.9, decision Q4): on every product
+line, a column without an issued certificate (\code{\link{lcqc_db_certificate_request}},
+\code{\link{lcqc_db_certificate_approve}}), or whose certificate's basis changed after issue, is refused; there is
+no policy and no way to ship anyway. Columns shipped before LCQC 1.4.0 keep their state; shipping a returned one
+again needs a certificate.
 
 Shipping records the deciding analysis (the release basis). When that basis later changes (a verdict change,
 invalidation, re-link or relation change), the column gets the attention flag \code{"release_basis_changed"}; it

@@ -950,10 +950,11 @@ lcqc_db_batch_save <- function(db, batch, instrument = NULL, test_mix = NULL, an
   }, logical(1)))
 }
 
-#Certificate requests after a save (4.4 step 4; WP4 builds lcqc_db_certificate_request()): every column whose
+#Certificate requests after a save (4.4 step 4, lcqc_db_certificate_request() of WP4): every column whose
 #automatic verdict and verdict are pass and whose blocking flags are all acknowledged is a candidate; the others are
-#listed with the reason. Returns data.frame(serial, column_id, analysis_id, group_id, eligible, problem, request_id,
-#number).
+#listed with the reason. A candidate refused by the certificate rules (R/db_cert_payload.R) keeps the rule's code as
+#its problem (e.g. no_template). Returns data.frame(serial, column_id, analysis_id, group_id, eligible, problem,
+#request_id, number).
 .lcqc_batch_request <- function(db, saved, blocking, langs) {
   it <- saved$items[saved$items$state == "saved", , drop = FALSE]
   unit <- ifelse(is.na(it$group_id), paste0("a", it$analysis_id), paste0("g", it$group_id))

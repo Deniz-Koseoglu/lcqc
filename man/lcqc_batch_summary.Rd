@@ -26,7 +26,7 @@ heading of each column in \code{lang} (a specification: its metric, peaks and li
 \description{
 One row per column tested in a batch (a replicate group or a single injection): serial, product, lot,
 injections, earlier tests and their result, each release specification as its value and pass or fail (the mean of
-a group, with the \\%RSD specifications), the automatic verdict and the flags (design/phase3_certificates_spec.md
+a group, with the \%RSD specifications), the automatic verdict and the flags (design/phase3_certificates_spec.md
 4.3).
 }
 \seealso{

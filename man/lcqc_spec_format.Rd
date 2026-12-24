@@ -16,7 +16,7 @@ rule, the computed limit is taken from \code{limit_upper} (the evaluation's effe
 \item{lang}{\code{"en"} (default), \code{"ru"} or \code{"tr"}; a bilingual code such as \code{"en+ru"} uses its
 first language (5.10).}
 
-\item{basis}{\code{TRUE} adds the basis of a computed \\%RSD limit: \code{"(Harmonised \%RSDmax, n = 6, B = 2.0)"}
+\item{basis}{\code{TRUE} adds the basis of a computed \%RSD limit: \code{"(Harmonised \%RSDmax, n = 6, B = 2.0)"}
 (the template's \code{print_rule_basis}, off by default).}
 }
 \value{
@@ -25,7 +25,7 @@ A \code{character} vector, one string per specification (\code{NA} for one witho
 \description{
 Writes the limits of specifications in the form the method editor, the review and the certificate
 show: \eqn{\ge} 12 000, 0.90-1.30 (0,90-1,30 in Russian and Turkish; with an en dash), \eqn{\le} 180 bar,
-\\%RSD area \eqn{\le} 0.85.
+\%RSD area \eqn{\le} 0.85.
 }
 \details{
 Limits are rounded half away from zero to \code{decimals} (\code{\link{lcqc_round_half_up}}), as the
@@ -35,7 +35,7 @@ is written with an en dash (0.90-1.30, spaced when a limit is negative), otherwi
 their signs (> 0.90 and \eqn{\le} 1.30). The unit (the specification's \code{unit}, else the
 metric's, see \code{\link{lcqc_spec_metrics}}) follows with its label from \code{\link{lcqc_labels}}; a replicate
 specification starts with \code{"\%RSD"} and the quantity instead. A computed limit whose group size is not known
-is written \eqn{\le} \\%RSDmax (\code{rsdmax}) or as the limit for six injections with \code{"(n = 6)"}
+is written \eqn{\le} \%RSDmax (\code{rsdmax}) or as the limit for six injections with \code{"(n = 6)"}
 (\code{jp_reduced}).
 }
 \examples{

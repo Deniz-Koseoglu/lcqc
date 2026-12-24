@@ -197,6 +197,7 @@ test_that("plan: run values by serial, by row count, typed, from the file's pres
 })
 
 test_that("plan with the register: serial_unknown, serial_other_lot, status_shipped, retest, duplicate, method_not_linked, instrument_mismatch (only when an instrument is chosen)", {
+  local_ship_gate_off()  # (Phase 3, Q4: these Phase 2 shipping steps have no certificates)
   db <- local_test_db()
   r <- db_registry_fixture(db)
   d <- withr::local_tempdir()
@@ -758,9 +759,10 @@ test_that("save: a STOP file stops it between columns; abandon needs a reason an
   expect_error(lcqc_db_batch_abandon(db, "B-000009", "x"), class = "lcqc_db_not_found")
 })
 
-test_that("save: review decisions: a group rejected with a reason, a one-off specification stays one-off, a pass set by hand refused; certificate requests only listed until WP4", {
+test_that("save: review decisions: a group rejected with a reason, a one-off specification stays one-off, a pass set by hand refused; certificate requests after the save", {
   db <- local_test_db()
   m <- bt_db(db)
+  lcqc_db_cert_settings(db, list(default_template = m$fm$template), reason = "certificate template")
   d <- withr::local_tempdir()
   for (i in 1:4) bt_mix(d, sprintf("v%d.csv", i), shift = i / 1000)
   bt_mix(d, "v5.csv", shift = 0.10)
@@ -792,11 +794,13 @@ test_that("save: review decisions: a group rejected with a reason, a one-off spe
   # (the method version is unchanged: one approved version of the method; the one-off set is with the evaluation)
   expect_identical(bt_q(db, "SELECT COUNT(*) AS n FROM method_version WHERE method_id = ? AND status = 'approved'",
                         m$fm$method)$n, 1L)
-  # requests: only C18-0003 passes with its blocking flag acknowledged; certificates are WP4
+  # requests (WP4): only C18-0003 passes with its blocking flag acknowledged, and its certificate is requested
   rq <- s$requests
   expect_identical(rq$serial, c("C18-0001", "C18-0002", "C18-0003", "C18-0004"))
-  expect_identical(rq$problem, c("not_passed", "not_passed", "not_available", "not_passed"))
+  expect_identical(rq$problem, c("not_passed", "not_passed", NA, "not_passed"))
   expect_identical(rq$eligible, c(FALSE, FALSE, TRUE, FALSE))
+  expect_match(rq$number[3], "^CC-[0-9]{4}-00001$")
+  expect_identical(lcqc_db_certificate_requests(db, batch = s$batch_id)$serial, "C18-0003")
   bt_hashes_ok(db)
 })
 

@@ -40,7 +40,9 @@
 #' shipped against: \code{order_ref}, \code{n_columns}, \code{serials}, \code{first_shipped}, \code{last_shipped},
 #' \code{n_returned}), \code{attention} (columns whose release basis changed), \code{batches} (the batches that tested
 #' these columns, and in a forward trace those made for these lots: \code{number}, status, start, counts and
-#' \code{not_saved}, the test files of the batch that were not saved with their state and reason) and \code{meta}
+#' \code{not_saved}, the test files of the batch that were not saved with their state and reason), \code{certificates}
+#' and \code{requests} (LCQC 1.4.0: the certificates of these columns with number, revision, status, approver,
+#' verification code and languages, and their certificate requests) and \code{meta}
 #' (database uid and name,
 #' last event id and hash at the time of the trace, who and when).
 #'
@@ -178,9 +180,26 @@ lcqc_db_trace <- function(db, lot = NULL, serial = NULL, order_ref = NULL, retur
       if (!nrow(x)) return(NA_character_)
       paste0(x$seq, " ", x$file_name, " (", x$state, ifelse(is.na(x$reason), "", paste0(": ", x$reason)), ")", collapse = "; ")
     }, character(1))
+    #the certificates of these columns and their requests (Phase 3, 5.6; schema 2)
+    certs <- reqs <- NULL
+    if (isTRUE(.lcqc_con_schema(con) >= 2L)) {
+      certs <- DBI::dbGetQuery(con, paste0("
+        SELECT d.document_id, d.number, d.revision, d.status, c.serial, d.column_id, d.issued_at, d.issued_by,
+               ce.approved_name, ce.verify_code, ce.test_date, d.void_reason,
+               (SELECT group_concat(f.lang, ',') FROM certificate_file f WHERE f.document_id = d.document_id) AS langs
+          FROM document d JOIN certificate ce ON ce.document_id = d.document_id
+          LEFT JOIN lc_column c ON c.column_id = d.column_id
+         WHERE d.column_id IN (", cl, ") ORDER BY c.serial_key, d.issued_at, d.document_id"))
+      reqs <- DBI::dbGetQuery(con, paste0("
+        SELECT r.request_id, r.number, r.revision, r.status, c.serial, r.column_id, r.requested_at, r.requested_by,
+               r.reason, r.deviation_ref, r.decided_at, r.decided_by, r.decision_reason
+          FROM cert_request r LEFT JOIN lc_column c ON c.column_id = r.column_id
+         WHERE r.column_id IN (", cl, ") ORDER BY c.serial_key, r.requested_at, r.request_id"))
+    }
     last <- .lcqc_q(con, "SELECT event_id, hash FROM event ORDER BY event_id DESC LIMIT 1")
     list(columns = columns, lots = lots, lot_properties = props, products = products, shipments = shipments,
-         analyses = an, raw_files = raw, documents = docs, events = events, batches = batches, last = last)
+         analyses = an, raw_files = raw, documents = docs, events = events, batches = batches, certificates = certs,
+         requests = reqs, last = last)
   })
   sh <- out$shipments[!out$shipments$undone, , drop = FALSE]
   recall <- if (nrow(sh)) {
@@ -204,6 +223,7 @@ lcqc_db_trace <- function(db, lot = NULL, serial = NULL, order_ref = NULL, retur
        lots = out$lots, lot_properties = out$lot_properties, products = out$products, columns = out$columns,
        shipments = out$shipments, analyses = out$analyses, raw_files = out$raw_files, documents = out$documents,
        events = out$events, recall = recall, attention = attention, batches = out$batches,
+       certificates = out$certificates, requests = out$requests,
        meta = list(db_uid = db$uid, db_name = db$name, last_event_id = if (nrow(out$last)) out$last$event_id else NA,
                    last_event_hash = if (nrow(out$last)) out$last$hash else NA_character_, generated_at = lcqc_now_utc(),
                    generated_by = .lcqc_chr(actor$name) %|na|% .lcqc_chr(actor$login),
@@ -271,9 +291,16 @@ lcqc_db_trace <- function(db, lot = NULL, serial = NULL, order_ref = NULL, retur
            ifelse(is.na(bt$n_pass), "", paste(num(bt$n_pass), "/", num(bt$n_fail))), bt$not_saved),
       c(L("batch"), L("when"), L("status"), L("lot"), L("n_columns"), L("pass_fail"), L("not_saved"))))
   }
+  ce <- trace$certificates
+  if (!is.null(ce) && !is.null(lab[["certificates"]])) {
+    put("certificates", L("certificates"), stats::setNames(
+      list(ce$number, ce$revision, ce$serial, ce$status, tm(ce$issued_at), ce$approved_name, ce$verify_code, ce$langs),
+      c(L("cert_number"), L("cert_revision"), L("serial"), L("status"), L("issued"), L("cert_approved"),
+        L("cert_verify"), L("cert_langs"))))
+  }
   if (trace$direction == "forward") sec$events <- NULL
-  order <- if (trace$direction == "forward") c("lots", "columns", "shipments", "analyses", "batches", "documents", "recall", "attention")
-           else c("columns", "lots", "analyses", "batches", "documents", "shipments", "recall", "attention", "events")
+  order <- if (trace$direction == "forward") c("lots", "columns", "shipments", "analyses", "batches", "certificates", "documents", "recall", "attention")
+           else c("columns", "lots", "analyses", "batches", "certificates", "documents", "shipments", "recall", "attention", "events")
   sec[intersect(order, names(sec))]
 }
 
@@ -288,7 +315,8 @@ lcqc_db_trace <- function(db, lot = NULL, serial = NULL, order_ref = NULL, retur
                       lcqc_version = trace$meta$lcqc_version, stringsAsFactors = FALSE),
     lots = trace$lots, lot_properties = trace$lot_properties, products = trace$products, columns = trace$columns,
     shipments = trace$shipments, analyses = trace$analyses, raw_files = trace$raw_files, documents = trace$documents,
-    recall = trace$recall, attention = trace$attention, events = trace$events, batches = trace$batches)
+    recall = trace$recall, attention = trace$attention, events = trace$events, batches = trace$batches,
+    certificates = trace$certificates, requests = trace$requests)
   parts <- Filter(function(d) is.data.frame(d) && nrow(d) > 0, parts)
   cols <- unique(unlist(lapply(parts, names)))
   all <- do.call(rbind, lapply(names(parts), function(s) {
@@ -647,5 +675,6 @@ lcqc_trace_report <- function(trace, file, format = c("pdf", "csv"), lang = c("e
       page = "Sayfa %d / %d")
   )
   if (!lang %in% names(L)) lang <- "en"
-  L[[lang]]
+  #(Phase 3: the words of the certificates section come from lcqc_labels())
+  c(L[[lang]], .lcqc_trace_cert_labels(lang))
 }

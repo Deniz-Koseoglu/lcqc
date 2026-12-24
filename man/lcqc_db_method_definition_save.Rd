@@ -26,7 +26,7 @@ of named lists) with one row per named peak and the columns \code{uid} (an exist
 in place; \code{NA} for a new peak), \code{name} (required, unique ignoring letter case), \code{name_ru},
 \code{name_tr}, \code{seq} (default: row order), \code{role} (\code{"void"}, \code{"reference"} or
 \code{"analyte"}, the default), \code{id_by} (\code{"rt"}, the default, or \code{"rrt"}), \code{target}, \code{lo},
-\code{hi} (the window; when only \code{target} is given, target \eqn{\pm} 3 \\%), \code{anchor} (for \code{"rrt"}:
+\code{hi} (the window; when only \code{target} is given, target \eqn{\pm} 3 \%), \code{anchor} (for \code{"rrt"}:
 the uid or name of another peak of the table), \code{pick} (\code{"flag"}, the default, \code{"largest"} or
 \code{"nearest"}), \code{required} (1/0, default 1), \code{on_certificate} (1/0, default 1), \code{conc_text} and,
 for a new peak, \code{lineage_uid} (the same peak in another version; default a new lineage). Peaks of the
@@ -37,7 +37,7 @@ them), or the whole table of specifications: one row per specification with \cod
 in place, or \code{NA}), \code{seq}, \code{metric} (a code of \code{\link{lcqc_spec_metrics}}), \code{scope}
 (default: the metric's), \code{peak} and \code{peak2} (a peak's uid or name in the new peak table), \code{lower},
 \code{upper}, \code{lower_incl}, \code{upper_incl} (1: \eqn{\ge}/\eqn{\le}, the default; 0: >/<),
-\code{decimals} (0-6; default: the decimals of the limits, 2 for the \\%RSD rules), \code{limit_rule}
+\code{decimals} (0-6; default: the decimals of the limits, 2 for the \%RSD rules), \code{limit_rule}
 (\code{"fixed"}, \code{"rsdmax"}, \code{"jp_reduced"}), \code{rule_b}, \code{label}, \code{label_ru},
 \code{label_tr}, \code{unit}, \code{severity} (\code{"release"}, the default, or \code{"info"}) and
 \code{on_certificate}.}

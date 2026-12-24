@@ -170,6 +170,7 @@ test_that("blocked lots need a reason, closed lots refuse new columns", {
 })
 
 test_that("ship: passed only, lot and parent not blocked, a returned column needs a reason", {
+  local_ship_gate_off()  # (Phase 3, Q4: these Phase 2 shipping steps have no certificates)
   db <- local_test_db()
   ids <- reg_seed(db)
   reg_analysis(db, ids$columns[1], "pass")
@@ -203,6 +204,7 @@ test_that("ship: passed only, lot and parent not blocked, a returned column need
 })
 
 test_that("ship O1, return with RMA R1, re-ship O2: both shipments kept and searchable; undo keeps the row", {
+  local_ship_gate_off()  # (Phase 3, Q4: these Phase 2 shipping steps have no certificates)
   db <- local_test_db()
   ids <- reg_seed(db)
   reg_analysis(db, ids$columns[1], "pass")
@@ -246,6 +248,7 @@ test_that("ship O1, return with RMA R1, re-ship O2: both shipments kept and sear
 })
 
 test_that("attention: set when the release basis of a shipped column changes; resolve needs a reason", {
+  local_ship_gate_off()  # (Phase 3, Q4: these Phase 2 shipping steps have no certificates)
   db <- local_test_db()
   ids <- reg_seed(db)
   a0 <- reg_analysis(db, ids$columns[1], "pass")
@@ -314,8 +317,9 @@ test_that("editing a product with columns or a column with analyses needs a reas
   lcqc_db_column_save(db, list(packed_by = "AK", serial = "C18-0012"), id = "C18-0002", row_version = rv,
                       reason = "typo in serial")
   card <- lcqc_db_column(db, "c18-0012")
+  #(certificates and requests: LCQC 1.4.0, design/phase3_certificates_spec.md 7.1)
   expect_named(card, c("column", "product", "line", "lot", "shipments", "analyses", "documents", "events",
-                       "allowed_status"))
+                       "allowed_status", "certificates", "requests"))
   expect_identical(card$column$notes, "first\nsecond")
   expect_identical(card$column$latest_verdict, "pass")
   expect_true(card$analyses$deciding)

@@ -177,6 +177,7 @@ test_that("4.1 'Retest / re-processing': the relation is preselected (0 clicks)"
 })
 
 test_that("4.1 'Complaint about serial X': trace report, open the original analysis, overlay with the lot", {
+  local_ship_gate_off()  # (Phase 3, Q4: these Phase 2 shipping steps have no certificates)
   skip_if_no_db()
   e <- rec_env()
   db_test_local()
@@ -795,6 +796,7 @@ test_that("overlay: traces from the PC's cache and the plotly figure are fast (3
 # ---- the Trace page (4.8) ------------------------------------------------------------------------------------------------
 
 test_that("4.1 'Recall of lot L' (and of a hardware lot, a test-mix lot, an instrument period): forward trace -> recall list, CSV/PDF", {
+  local_ship_gate_off()  # (Phase 3, Q4: these Phase 2 shipping steps have no certificates)
   skip_if_no_db()
   e <- rec_env()
   db_test_local()

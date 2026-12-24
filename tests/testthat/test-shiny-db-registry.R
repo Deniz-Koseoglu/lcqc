@@ -231,6 +231,7 @@ test_that("4.1 untested or failed columns: one lot's tile board coloured by stat
 # ---- 4.1: ship against an order -------------------------------------------------------------------------------------------
 
 test_that("4.1 ship: order reference, scanned serials each with why not, all passed columns of a lot, Ship n columns", {
+  local_ship_gate_off()  # (Phase 3, Q4: these Phase 2 shipping steps have no certificates)
   skip_if_no_db()
   e <- db_app_test_env()
   db_test_local()
@@ -269,6 +270,7 @@ test_that("4.1 ship: order reference, scanned serials each with why not, all pas
 # ---- 4.1: a column comes back; undo shipping ------------------------------------------------------------------------------
 
 test_that("4.1 return: scan serial -> card -> Return with date, RMA reference and reason; undo shipping keeps the row", {
+  local_ship_gate_off()  # (Phase 3, Q4: these Phase 2 shipping steps have no certificates)
   skip_if_no_db()
   e <- db_app_test_env()
   db_test_local()
@@ -317,6 +319,7 @@ test_that("4.1 return: scan serial -> card -> Return with date, RMA reference an
 # ---- 4.1: a shipped column's test is failed or invalidated later --------------------------------------------------------------
 
 test_that("4.1 attention: the Attention chip lists the column; its card shows the banner; Resolve needs a reason", {
+  local_ship_gate_off()  # (Phase 3, Q4: these Phase 2 shipping steps have no certificates)
   skip_if_no_db()
   e <- db_app_test_env()
   db_test_local()

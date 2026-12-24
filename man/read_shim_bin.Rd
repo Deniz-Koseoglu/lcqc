@@ -104,7 +104,7 @@ for the data: for current PDA methods (LC-2050/2060 and SPD-M40 data; PDA method
 of the linearly interpolated spectrum, for older method layouts (e.g. SPD-M10Avp and SPD-M30A data) the plain
 mean of the diodes in the band. Both rules reproduce the multi-chromatograms of LabSolutions ASCII exports
 (LC-2050 data and Shimadzu's PDA sample files) to within 1 uAU: the exports hold whole numbers, and at about
-0.6\\% of the points (values within 0.005 uAU of a rounding boundary) the exported value differs by 1 uAU from
+0.6\% of the points (values within 0.005 uAU of a rounding boundary) the exported value differs by 1 uAU from
 the rounded value computed here. LCsolution files store no PDA method; the
 interpolated rule is used for them, which has not been checked against LCsolution. A band reaching past the recorded range is averaged over the recorded part. PDA intensities are in
 micro-absorbance units (uAU). If no channel table is found at all, 254 nm is extracted with a warning.

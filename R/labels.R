@@ -1888,7 +1888,8 @@
 #The label table, built once per session.
 .lcqc_labels_cache <- new.env(parent = emptyenv())
 .lcqc_label_table <- function() {
-  if (is.null(.lcqc_labels_cache$rows)) .lcqc_labels_cache$rows <- .lcqc_label_rows()
+  #(the certificate words of WP4 are in R/cert_labels.R)
+  if (is.null(.lcqc_labels_cache$rows)) .lcqc_labels_cache$rows <- rbind(.lcqc_label_rows(), .lcqc_cert_label_rows())
   .lcqc_labels_cache$rows
 }
 
@@ -1908,7 +1909,11 @@
 #' \code{"batch_refusal"} (the codes of the classed refusals \code{lcqc_batch_plan} and \code{lcqc_batch_resume}; their
 #' parameters, fields of the condition, are written in braces), \code{"batch_run_status"}, \code{"batch_report"} (the
 #' words of \code{\link{lcqc_batch_report}}) and \code{"batch_save"} (the codes of the refusals and problems of
-#' \code{\link{lcqc_db_batch_save}}, class \code{lcqc_batch_save}).
+#' \code{\link{lcqc_db_batch_save}}, class \code{lcqc_batch_save}), and the words of certificates (LCQC 1.4.0):
+#' \code{"cert_term"} (fixed words and statements; a template may override them), \code{"cert_section"},
+#' \code{"cert_field"}, \code{"cert_col"}, \code{"cert_release"}, \code{"cert_rule"} (the codes of the certificate
+#' rules, refusals and the ship gate, with their parameters in braces), \code{"cert_verify"} and
+#' \code{"template_problem"} (the codes of \code{\link{lcqc_template_validate}}).
 #'
 #' @return With one group in \code{what}: a named \code{character} vector, code -> label. Otherwise a named
 #' \code{list} of such vectors, one per group.

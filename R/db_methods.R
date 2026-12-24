@@ -698,6 +698,19 @@ lcqc_db_method_for <- function(db, product) {
     if (!(out$severity[i] %in% codes$spec_severity)) p <- c(p, paste0(lab, ": unknown severity ", out$severity[i]))
     dec <- out$decimals[i]
     if (is.na(dec) || dec != round(dec) || dec < 0 || dec > 6) p <- c(p, paste0(lab, ": decimals must be 0 to 6"))
+    #an exclusive limit with more decimals than are printed would print as another limit (< 150.4 printed '< 150'
+    #beside a pass of 150): refused, so that a certificate never prints a pass outside its printed limit (Q4; review 1
+    #of WP4, finding 3). An inclusive one rounds safely (a value at or inside it prints at or inside its rounding).
+    if (!is.na(dec) && dec == round(dec) && dec >= 0 && dec <= 6 && out$limit_rule[i] == "fixed") {
+      for (side in c("lower", "upper")) {
+        lim <- out[[side]][i]
+        if (!is.na(lim) && out[[paste0(side, "_incl")]][i] == 0L &&
+            abs(lcqc_round_half_up(lim, dec) - lim) > 1e-9 * max(1, abs(lim))) {
+          p <- c(p, paste0(lab, ": the exclusive ", side, " limit ", format(lim, digits = 15), " has more decimals than the ",
+                           dec, " printed"))
+        }
+      }
+    }
     if (out$limit_rule[i] == "fixed" && is.na(out$lower[i]) && is.na(out$upper[i])) {
       p <- c(p, paste0(lab, ": needs a lower or an upper limit"))
     }
@@ -792,7 +805,7 @@ lcqc_db_method_for <- function(db, product) {
 #' in place; \code{NA} for a new peak), \code{name} (required, unique ignoring letter case), \code{name_ru},
 #' \code{name_tr}, \code{seq} (default: row order), \code{role} (\code{"void"}, \code{"reference"} or
 #' \code{"analyte"}, the default), \code{id_by} (\code{"rt"}, the default, or \code{"rrt"}), \code{target}, \code{lo},
-#' \code{hi} (the window; when only \code{target} is given, target \eqn{\pm} 3 \%), \code{anchor} (for \code{"rrt"}:
+#' \code{hi} (the window; when only \code{target} is given, target \eqn{\pm} 3 %), \code{anchor} (for \code{"rrt"}:
 #' the uid or name of another peak of the table), \code{pick} (\code{"flag"}, the default, \code{"largest"} or
 #' \code{"nearest"}), \code{required} (1/0, default 1), \code{on_certificate} (1/0, default 1), \code{conc_text} and,
 #' for a new peak, \code{lineage_uid} (the same peak in another version; default a new lineage). Peaks of the
@@ -802,7 +815,7 @@ lcqc_db_method_for <- function(db, product) {
 #' in place, or \code{NA}), \code{seq}, \code{metric} (a code of \code{\link{lcqc_spec_metrics}}), \code{scope}
 #' (default: the metric's), \code{peak} and \code{peak2} (a peak's uid or name in the new peak table), \code{lower},
 #' \code{upper}, \code{lower_incl}, \code{upper_incl} (1: \eqn{\ge}/\eqn{\le}, the default; 0: >/<),
-#' \code{decimals} (0-6; default: the decimals of the limits, 2 for the \%RSD rules), \code{limit_rule}
+#' \code{decimals} (0-6; default: the decimals of the limits, 2 for the %RSD rules), \code{limit_rule}
 #' (\code{"fixed"}, \code{"rsdmax"}, \code{"jp_reduced"}), \code{rule_b}, \code{label}, \code{label_ru},
 #' \code{label_tr}, \code{unit}, \code{severity} (\code{"release"}, the default, or \code{"info"}) and
 #' \code{on_certificate}.

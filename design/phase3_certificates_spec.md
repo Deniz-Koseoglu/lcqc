@@ -2410,6 +2410,125 @@ statements are stored for every language, and numbers as values plus printed str
 * Files are drawn to a temporary path and copied (the existing workaround for '%' in paths). Default name
   `CC-2027-00012_r0_C18-2026000123_en.pdf`.
 
+*Implementation note (WP4, certificate records; `R/db_cert.R` settings, numbering, signatories and templates,
+`R/db_cert_payload.R` basis, rules, payload and the call of the drawing code, `R/db_cert_issue.R` request to check,
+`R/cert_template.R` the layout model without a database, `R/cert_labels.R` the certificate words; tests
+`tests/testthat/test-db-cert.R`):*
+* **Payload.** As 5.6 with these differences: `tests[[1]].evaluation` is `{uid, no, results_sha256}` without the cause
+  and reason (a one-off specification is a mark inside LCQC only, Q4; `evaluation_print` of the layout is accepted and
+  dropped); the lookup is stored as `lookup = {url_template, qr, print_url, values}`, because the verification code is
+  derived from the payload's hash and `{verify}` cannot be inside it; peak values are `{value, printed}` objects (also
+  `area`, `area_pct`, `height`, and `rsd_rt`, `rsd_area` for a group), each specification row carries the applied
+  set's `lower`/`upper` and the effective `limit_lower`/`limit_upper` (and `n`, `rule_b` for computed %RSD limits);
+  `fields` maps each Field block's source to its value; `labels` holds the groups `cert_*`, `metric`, `unit` and the
+  code lists used, with the template's `terms` overrides applied; `tests[[1]].metrics` names the plate, asymmetry and
+  resolution metrics and `t0_marker` the void peak. The payload is built only from database rows, so the peak editor's
+  edit log (in the analysis file) never reaches it.
+* **The drawing code receives** the parsed payload plus `verify_code`, `payload_sha256` and `lookup$url` (filled in,
+  URL-encoded), through `.lcqc_cert_render()`, which calls `lcqc_certificate_pdf(payload, file, lang, chrom,
+  ref_chrom = NULL, logo, preview, images)` by name (`chrom` = `data.frame(time, signal)` of the analysis file's
+  corrected signal, else the stored trace, or `NULL`; `logo` a verified local PNG/JPEG or `NULL`; `images` a list named
+  by SHA-256). Without it the approval is refused (`lcqc_cert_render`, code `renderer_missing`) and the request stays
+  pending. A verification-code clash found while writing draws the renditions again with the 12-digit code.
+* **Rules** return rows `(rule, code, state, params)`, one `ok` row per rule that passed (rule names `basis`,
+  `verdict`, `flags`, `column`, `method`, `materials`, `template`, `unique`, `specs`). Added codes: `basis_changed`
+  (at approval the basis identity, which includes the evaluation uid, differs from the request's: an acknowledgement
+  or an amended run value after the request means requesting again), `no_evaluation`, `template_invalid`, `no_langs`,
+  `deviation_forbidden` (new switch `meta.cert_forbid_deviation`, a Phase 4 compliance mode), `conform_mismatch` (the
+  firm rule: a row with a pass whose printed value is outside its printed limits, judged as printed),
+  `lot_certificate` (1.4.1), `not_pending`, `lang_exists`, `render_failed`, and for numbers (class `lcqc_cert_number`)
+  `number_format`, `number_used`, `number_lapse`, `number_closed`. R10's "a deviation needs another approver" is not
+  built (Q2). Requests without `langs` get the template's default language.
+* **Templates.** `lcqc_db_template_save(id = )` takes a template *version*; saving on an approved or retired version
+  makes the new draft (one draft per template, else `draft_exists`). Approval refuses errors (`lcqc_template_invalid`)
+  and the placeholder company data unless `confirm = "placeholder"`, and stores the layout as validated. Added:
+  `lcqc_db_templates()`, `lcqc_db_template_assign()` (product line), `lcqc_db_template_export()` /
+  `lcqc_db_template_import()`, `lcqc_template_layout()` (the starting layouts compact, detailed, bilingual, as
+  functions; `lcqc_template_write()` writes any of them as a file), `lcqc_template_read()`. `lcqc_db_cert_settings()`
+  reads and changes the meta settings (with a reason, logged). Signatory events have no `entity_id` (the login is the
+  key; it is in the detail).
+* **Ship gate.** `lcqc_db_ship()` problems `no_certificate`, `certificate_review`, `no_template` (9's "ship gate
+  none/warn/require" is obsolete under Q4). The Phase 2 shipping tests switch the gate off with
+  `local_ship_gate_off()` (helper-db.R, a mock of `.lcqc_ship_gate`); they were updated, not deleted.
+* **Verification by file** recognises a certificate number in the file name or in uncompressed PDF text (no pdftools
+  in package code); the deep check re-draws a sample only when `.cert_draw()` exists.
+* **Queries added:** `lcqc_db_certificate(db, id)` (one certificate with payload, files, tests, links, basis, events);
+  `lcqc_db_certificate_check()` also takes `acks` and `reason`; `lcqc_db_column()` returns `certificates` and
+  `requests`; `lcqc_db_trace()` returns `certificates` and `requests` (and prints the certificates); `lcqc_db_search()`
+  kinds `certificate` and `verify_code`; `lcqc_db_add_document()` refuses the certificate kinds (code
+  `certificate_kind`).
+
+*Implementation note (WP4, drawing; `R/cert_pdf.R`, tests `tests/testthat/test-cert-pdf.R`):*
+* **Engine.** Each block becomes items measured on the open device: atomic items (drawn whole) and table items (rows
+  split between pages, heading and column header repeated with "(continued)", at least two rows with the heading, no
+  last row left alone). Two consecutive half blocks form one row (a row taller than a page is drawn as two full-width
+  blocks). `keep_with_next`, `page_break` and `page.header_repeat` as in 5.3. Footnotes (the asymmetry formula, †)
+  move with their table. The `.rpt_*` helpers of `R/report_pdf.R` are reused for text widths, wrapping, rules and
+  logos; the drawing is grid on `cairo_pdf` (without cairo the rendition is refused, `render_failed`: the `pdf`
+  device's fonts lose Cyrillic and Turkish letters) or `png`, not ggplot (the chromatogram is drawn with grid: no edit
+  marks can reach it).
+* **API.** `lcqc_certificate_pdf(payload, file, lang, chrom, ref_chrom, logo, preview, images)` (exported; the
+  interface of the records); `lcqc_cert_preview(template, payload = NULL, lang, page, file, dpi, chrom, logo, images,
+  as = "png" | "raster")` (exported; for the editor of WP5: the PNG with attributes `pages`, `page`, `boxes` (block
+  ids with x/y/w/h in mm from the top left, for click-to-select) and `page_mm`; `template` may be a layout or a
+  `lcqc_template_read()` result, whose logo and images are used); `lcqc_cert_sample_payload(layout, verdict, group)`
+  (exported; the built-in synthetic payload: made-up four-peak test, placeholder names, no company);
+  `.cert_draw(payload, lang, ..., device = "pdf" | "png", page, dpi, dump)` (internal; `dump = TRUE` returns
+  `data.frame(page, block, text)`, used by the deep check).
+* **Differences from 5.10.** The chromatogram is drawn with grid, not ggplot (`.cert_chrom_plot()` does not exist);
+  peak labels too wide for the figure are replaced by the peak's number. Labels of the drawing are `cert_*` groups of
+  `lcqc_labels()`; a payload's stored labels win, then the current table (so a payload from before a label was added
+  still draws). Conditions text (mobile phase, flow, ...) is printed as stored in the method, not localised. The
+  compact layout uses 8 pt, 10/12 mm margins and a 40 mm chromatogram so that a four-peak test prints on one page in
+  every language (Russian the longest); detailed and bilingual layouts may take two or three pages.
+* **Seams for 1.4.1.** `ref_chrom` is accepted and not drawn (5.8); `.cert_page_sizes` holds A4 only (Letter is
+  refused by `.cert_page_mm()` and by the validation); a payload of kind `lot_certificate` is refused with code
+  `lot_certificate`, and the `lot`, `lot_stats` and `lot_columns` blocks draw nothing yet.
+
+*Implementation note (WP4, after the three reviews of 2026-12-24):*
+* **Method version.** The method a certificate names is the evaluation's version (5.9: an older test may be
+  evaluated against the current version). Rule 5 compares each basis analysis with *that* version: its own match when
+  it was recorded with it; else a match when it matched its own version and both versions have the same settings
+  hash, or when its settings hash is the version's (a test saved by 1.3.0); else `method_mismatch` (a deviation is
+  needed). `no_method_version` only when no version is named at all. The payload's `method.match` is this match.
+* **A pass set before 1.4.0** (verdict source `override`) becomes `auto` once an evaluation confirms it (an automatic
+  pass), so that an old test completed with its run values can be certified (`.lcqc_verdict_follow()`).
+* **Template version.** A request is approved only under the template version it was made under; another version
+  approved since refuses (`template_changed`: withdraw and request again). `certificate.tversion_id` is the version
+  in the payload.
+* **The firm rule has one judge**, `.lcqc_cert_inside_printed()` (value and limits rounded half up to the printed
+  decimals), used by the request and approval rules and by the drawing code. Saving an exclusive fixed limit with
+  more decimals than are printed is refused (method editor and one-off specifications), so a pass can no longer print
+  beside a limit that prints differently.
+* **Approval in the write.** The approval rules run again inside the transaction that issues the certificate; a
+  signatory retired, four-eyes switched on, or the signatory's printed name or title changed while the renditions were
+  drawn refuses (`not_signatory`, `four_eyes`, `approval_changed`). Self-approval (`certificate.self_approved`) is
+  the approver having requested the certificate *or saved a test it rests on* (the persons four-eyes excludes).
+* **Reject and withdraw.** A signatory rejects (`not_signatory` otherwise); the requester or a signatory withdraws
+  (`not_own_request`), as 6.2 gives the screens.
+* **5.9 review.** `v_certificate_basis` has `n_evaluations_changed` (the certificate's evaluation is no longer the
+  analysis's or group's current one: run values amended, a one-off specification or a re-evaluation after issue);
+  `needs_review`, the ship gate and the check add it (migration 0002, not yet released, changed in place).
+* **Verification** returns `superseded` or `void` (not `genuine`) for a certificate that is no longer valid, by
+  number, code or file (labels `cert_verify`).
+* **Numbers.** Column and lot certificates may not use the same number format (`number_formats_same`), and a number
+  of either kind is never reserved again (`number_used`).
+* **QR code.** A request whose lookup URL, filled in with its values and a 12-digit code, is over 213 bytes is refused
+  (`lookup_too_long`); the drawing refuses a symbol over version 10 (a preview draws it). The symbol grows from the
+  block's size to keep its modules at least 0.33 mm, within the block's width. The template check estimates the
+  URL's length with typical values (warning `url_long` over 180 bytes). The encoder refuses an empty text, a
+  fraction for the version, mask or quiet zone, and a bad level, with `lcqc_qr_invalid`; a level in lower case is
+  accepted. `test-qr.R` compares two whole symbols made by zxing-cpp 2.4.6 and the ABCDE123 1-H codewords.
+* **Drawing.** Peak labels are placed above the trace under their whole width and above any label they would touch,
+  at most three deep (deeper: the peak's number, else left out), inside the frame; the y range rises for them while
+  the trace keeps half the height. The footer puts the form number and template version on the first line, before
+  "page x of y", so the verification line keeps 7 pt (wrapping if it must). A peak-table column without a value for
+  any peak is left out. A note kept with its table takes the table's last two rows to the next page (when four or
+  more rows are on the page) rather than the whole table. The sample payload's peak table uses the specification's
+  decimals and names every peak's neighbour.
+* **Deep check.** Each sampled rendition is drawn again from its stored payload (it must show the number and
+  verification code) and its archived copy is read back (hash verified) as a PDF of as many pages.
+
 ---
 
 ## 6. App UX

@@ -265,3 +265,11 @@ db_status <- function(db, serial) {
   lcqc_db_read(db, function(con) DBI::dbGetQuery(con, "SELECT status, attention FROM lc_column WHERE serial = ?",
                                                  params = list(serial)))
 }
+
+#Phase 3 (design/phase3_certificates_spec.md 5.9, Q4): a column ships only with an issued certificate. The Phase 2
+#tests of the shipping mechanics (status, shipments, returns, attention, trace) make no certificates, so they switch
+#the gate off for the calling test (or fixture); the gate itself is tested in test-db-cert.R.
+local_ship_gate_off <- function(env = parent.frame()) {
+  testthat::local_mocked_bindings(.lcqc_ship_gate = function(con, column_id) NA_character_, .package = "lcqc",
+                                  .env = env)
+}

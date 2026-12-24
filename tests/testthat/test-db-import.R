@@ -170,6 +170,7 @@ test_that("serial numbers are unique across the company: a serial of another pro
 })
 
 test_that("legacy columns: statuses passed, failed, shipped (with shipment), scrapped; no lot", {
+  local_ship_gate_off()  # (Phase 3, Q4: these Phase 2 shipping steps have no certificates)
   db <- import_db()
   d <- data.frame(serial = c("C18-0101", "C18-0102", "C18-0103", "C18-0104", "C18-0105", "C18-0106"),
                   product = "50015-150", lot = c("L-001", NA, "L-001", "L-001", "L-001", "L-001"),

@@ -1084,6 +1084,11 @@ lcqc_db_add_document <- function(db, file, kind, analysis = NULL, column = NULL,
   .lcqc_need_db()
   codes <- lcqc_db_codes()
   kind <- match.arg(kind, codes$document_kind)
+  #(Phase 3: certificates are issued only by approval, lcqc_db_certificate_approve())
+  if (kind %in% codes$cert_kind) {
+    .lcqc_abort("lcqc_db_rule", paste0("A ", gsub("_", " ", kind), " is issued by approving a certificate request, not ",
+                                       "added as a document."), code = "certificate_kind", kind = kind)
+  }
   if (is.null(analysis) && is.null(column) && is.null(lot) && is.null(product)) {
     stop("A document needs at least one subject (analysis, column, lot or product).", call. = FALSE)
   }

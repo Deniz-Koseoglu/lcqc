@@ -38,15 +38,15 @@ rows of \code{replicate_spec_result}. Attributes: \code{flags} (the flags of the
 }
 \description{
 Evaluates the specifications of a method version on a group of replicate injections of one column:
-the replicate specifications (\\%RSD of retention time, area or height of a named peak, with a fixed limit,
-\\%RSDmax or the JP rule) on the group's statistics, and the other specifications on the mean of the injections
+the replicate specifications (\%RSD of retention time, area or height of a named peak, with a fixed limit,
+\%RSDmax or the JP rule) on the group's statistics, and the other specifications on the mean of the injections
 (\code{stat = "mean"}) or on every injection (\code{stat = "each"}).
 }
 \details{
 \itemize{
-\item Replicate specifications: the value is the \\%RSD of the peak's quantity over the injections (\code{rsd_rt},
+\item Replicate specifications: the value is the \%RSD of the peak's quantity over the injections (\code{rsd_rt},
 \code{rsd_area}, \code{rsd_height}); the limit comes from \code{\link{lcqc_rsd_limit}} (\code{limit_upper}, with
-its detail), and the \\%RSD rounded to the specification's decimals is compared with it (\eqn{\le}, or < when
+its detail), and the \%RSD rounded to the specification's decimals is compared with it (\eqn{\le}, or < when
 \code{upper_incl} is 0). A group too small for the rule gives \code{"rsd_n"}.
 \item \code{"mean"}: each injection is evaluated with \code{\link{lcqc_spec_eval}}; the value is the mean of
 their unrounded values, rounded and compared as for one analysis (detail \code{{"stat":"mean","n":n}}).

@@ -54,8 +54,10 @@ with part number, lot number, deciding analysis, latest verdict and counts), \co
 \code{lot}, \code{shipments}, \code{analyses} (with \code{current} and \code{deciding} flags), \code{documents},
 \code{events} and \code{allowed_status}. \code{lcqc_db_search()}: a \code{data.frame} with \code{kind}
 (\code{"serial"}, \code{"lot"}, \code{"order_ref"}, \code{"return_ref"}, \code{"part_number"},
-\code{"hardware_lot"}, \code{"test_mix_lot"}), \code{id} (the column, lot, product or test mix id; \code{NA} for
-references) and \code{label}. \code{lcqc_db_history()}: the events of the record, oldest first.
+\code{"hardware_lot"}, \code{"test_mix_lot"}, and from LCQC 1.4.0 \code{"certificate"} (a certificate number) and
+\code{"verify_code"} (a verification code as printed, exact match only)), \code{id} (the column, lot, product, test
+mix or certificate document id; \code{NA} for references) and \code{label}. The card of
+\code{lcqc_db_column()} also has \code{certificates} and \code{requests} (from LCQC 1.4.0). \code{lcqc_db_history()}: the events of the record, oldest first.
 }
 \description{
 \code{lcqc_db_get()} returns one record; \code{lcqc_db_list()} lists records with filters;

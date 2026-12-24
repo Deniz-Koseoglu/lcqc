@@ -271,7 +271,7 @@ lcqc_spec_parse <- function(text) {
 #'
 #' @description Writes the limits of specifications in the form the method editor, the review and the certificate
 #' show: \eqn{\ge} 12 000, 0.90-1.30 (0,90-1,30 in Russian and Turkish; with an en dash), \eqn{\le} 180 bar,
-#' \%RSD area \eqn{\le} 0.85.
+#' %RSD area \eqn{\le} 0.85.
 #'
 #' @param spec The specifications: a \code{data.frame} (rows of \code{method_spec}) or a \code{list} for one of them,
 #' with \code{lower}, \code{upper}, \code{lower_incl}, \code{upper_incl}, \code{decimals}, and as far as known
@@ -280,7 +280,7 @@ lcqc_spec_parse <- function(text) {
 #' \code{n} injections when \code{n} is given.
 #' @param lang \code{"en"} (default), \code{"ru"} or \code{"tr"}; a bilingual code such as \code{"en+ru"} uses its
 #' first language (5.10).
-#' @param basis \code{TRUE} adds the basis of a computed \%RSD limit: \code{"(Harmonised \%RSDmax, n = 6, B = 2.0)"}
+#' @param basis \code{TRUE} adds the basis of a computed %RSD limit: \code{"(Harmonised \%RSDmax, n = 6, B = 2.0)"}
 #' (the template's \code{print_rule_basis}, off by default).
 #'
 #' @return A \code{character} vector, one string per specification (\code{NA} for one without a limit).
@@ -292,7 +292,7 @@ lcqc_spec_parse <- function(text) {
 #' their signs (> 0.90 and \eqn{\le} 1.30). The unit (the specification's \code{unit}, else the
 #' metric's, see \code{\link{lcqc_spec_metrics}}) follows with its label from \code{\link{lcqc_labels}}; a replicate
 #' specification starts with \code{"\%RSD"} and the quantity instead. A computed limit whose group size is not known
-#' is written \eqn{\le} \%RSDmax (\code{rsdmax}) or as the limit for six injections with \code{"(n = 6)"}
+#' is written \eqn{\le} %RSDmax (\code{rsdmax}) or as the limit for six injections with \code{"(n = 6)"}
 #' (\code{jp_reduced}).
 #'
 #' @seealso \code{\link{lcqc_spec_parse}}, \code{\link{lcqc_rsd_limit}}, \code{\link{lcqc_labels}}

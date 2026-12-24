@@ -417,6 +417,11 @@
   if (grouped) return(list(verdict = a$verdict, source = a$verdict_source))
   autov <- if (isTRUE(auto %in% c("pass", "fail"))) auto else NA_character_
   src <- a$verdict_source
+  #(an override pass, which only LCQC before 1.4.0 could set, becomes automatic once an evaluation confirms it, so that
+  #a test saved before 1.4.0 can be certified after its run values are completed; review 1 of WP4, finding 6)
+  if (identical(src, "override") && identical(a$verdict, "pass") && identical(autov, "pass")) {
+    return(list(verdict = "pass", source = "auto"))
+  }
   if (identical(src, "override")) return(list(verdict = a$verdict, source = "override"))
   if (identical(src, "auto") || is.na(a$verdict)) return(list(verdict = autov, source = "auto"))
   if (identical(src, "manual") && identical(a$verdict, "pass") && !identical(autov, "pass")) {

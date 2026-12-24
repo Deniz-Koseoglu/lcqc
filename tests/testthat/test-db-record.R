@@ -203,6 +203,7 @@ test_that("relink and relation corrections need reasons, recompute both columns 
 })
 
 test_that("shipped, scrapped and void columns are refused; a blocked lot and an expired test mix need a reason", {
+  local_ship_gate_off()  # (Phase 3, Q4: these Phase 2 shipping steps have no certificates)
   db <- local_test_db()
   r <- db_registry_fixture(db)
   a1 <- db_rec(db, "C18-0001", verdict = "pass", saved_at = t0)
@@ -303,6 +304,7 @@ test_that("older analysis files are imported: linked by their serial, unlinked w
 })
 
 test_that("a relation to an analysis of another column recomputes that column; a shipped one is refused", {
+  local_ship_gate_off()  # (Phase 3, Q4: these Phase 2 shipping steps have no certificates)
   db <- local_test_db()
   r <- db_registry_fixture(db)
   dec <- function(s) cnt(db, "SELECT analysis_id FROM v_column_latest WHERE column_id = ?", r$columns[[s]])

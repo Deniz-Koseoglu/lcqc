@@ -28,6 +28,7 @@ add_impurity <- function(sm, before = 5) {
 }
 
 build_query_fixture <- function() {
+  local_ship_gate_off()  # (Phase 3, Q4: these Phase 2 shipping steps have no certificates)
   dir <- tempfile("lcqcq")
   withr::defer(unlink(dir, recursive = TRUE), envir = testthat::teardown_env())
   db <- lcqc_db_create(file.path(dir, "LCQC Database", "lcqc.sqlite"), actor = test_db_actor())

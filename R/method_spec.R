@@ -164,7 +164,7 @@ lcqc_flags <- function() {
 #' \code{source}: \code{"peak_table"} (retention time, area, height, area percent of the named peak),
 #' \code{"result"} (the stored results, see \code{\link{lcqc_metric_map}}), \code{"run_value"} (the back pressure,
 #' given per run), \code{"reference"} (\code{rt_dev_ref}: the deviation of the retention time from the same peak in the
-#' method version's reference analysis, in percent) or \code{"replicate"} (\%RSD of a replicate group).
+#' method version's reference analysis, in percent) or \code{"replicate"} (%RSD of a replicate group).
 #'
 #' @details The codes are those of \code{\link{lcqc_metric_map}} (so that specifications and trends share one
 #' vocabulary) plus \code{rt}, \code{area}, \code{height}, \code{area_pct}, \code{rt_dev_ref} and the replicate codes
@@ -667,7 +667,7 @@ lcqc_identify_peaks <- function(peaks, method_peaks, choice = NULL, unassigned_m
 #'
 #' @details A required peak that was not found fails its specifications (\code{pass = 0}, \code{missing_peak}); an
 #' optional one that was not found (\code{optional_absent}), an undecided (\code{ambiguous}) peak, a missing anchor or
-#' a missing value leave the specification unevaluated (\code{pass = NA}). A \code{replicate} specification (\%RSD)
+#' a missing value leave the specification unevaluated (\code{pass = NA}). A \code{replicate} specification (%RSD)
 #' cannot be evaluated on a single injection (\code{rsd_n}); a replicate group evaluates it. The comparison is the
 #' simple acceptance rule (no guard band) on the rounded value: \code{value_printed} \eqn{\ge} \code{lower} (or >)
 #' and \eqn{\le} \code{upper} (or <).

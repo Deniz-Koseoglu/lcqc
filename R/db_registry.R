@@ -901,12 +901,21 @@ lcqc_db_set_status <- function(db, entity, id, to, reason = NULL, row_version = 
 #' \code{problem} (\code{NA} or a code: \code{"not_found"}, \code{"duplicate_input"}, \code{"already_shipped"},
 #' \code{"not_passed"} (status not passed/returned, or the latest current verdict is not pass), \code{"lot_blocked"}
 #' (the lot or its parent lot is blocked), \code{"attention"} (an attention flag is open) or \code{"reason_needed"}
-#' (a returned column is shipped again without a reason)). The others return the column id invisibly.
+#' (a returned column is shipped again without a reason), and from LCQC 1.4.0 the ship gate: \code{"no_certificate"}
+#' (the column has no issued column certificate), \code{"certificate_review"} (its certificate no longer matches the
+#' record: reissue or void it) or \code{"no_template"} (no approved certificate template at all: set one up)). The
+#' others return the column id invisibly.
 #'
 #' @details Every shipment is a row of its own (table \code{shipment}), never overwritten: re-shipping a returned
 #' column adds a row, a return fills the return date, RMA reference and reason of the open shipment, and an undo marks
 #' it (the row stays). The column's \code{order_ref} and \code{shipped_on} mirror the open shipment. The trace report
 #' and the recall list therefore find every order a column was ever shipped against.
+#'
+#' A column always ships with a certificate (design/phase3_certificates_spec.md 5.9, decision Q4): on every product
+#' line, a column without an issued certificate (\code{\link{lcqc_db_certificate_request}},
+#' \code{\link{lcqc_db_certificate_approve}}), or whose certificate's basis changed after issue, is refused; there is
+#' no policy and no way to ship anyway. Columns shipped before LCQC 1.4.0 keep their state; shipping a returned one
+#' again needs a certificate.
 #'
 #' Shipping records the deciding analysis (the release basis). When that basis later changes (a verdict change,
 #' invalidation, re-link or relation change), the column gets the attention flag \code{"release_basis_changed"}; it
@@ -954,7 +963,9 @@ lcqc_db_ship <- function(db, serials, order_ref, shipped_on = Sys.Date(), reason
         else if (!is.na(c0$attention)) "attention"
         else if (identical(c0$lot_status, "blocked") || identical(c0$parent_status, "blocked")) "lot_blocked"
         else if (c0$status == "returned" && is.null(reason)) "reason_needed"
-        else NA_character_
+        #(Phase 3, Q4: a column ships only with an issued certificate that still matches its record)
+        else .lcqc_ship_gate(con, cid)
+      problem <- as.character(problem)
       if (!is.na(problem)) {
         out$problem[i] <- problem
         next
@@ -1133,8 +1144,10 @@ lcqc_db_repack <- function(db, serial, reason, lot = NULL, packed_on = Sys.Date(
 #' \code{lot}, \code{shipments}, \code{analyses} (with \code{current} and \code{deciding} flags), \code{documents},
 #' \code{events} and \code{allowed_status}. \code{lcqc_db_search()}: a \code{data.frame} with \code{kind}
 #' (\code{"serial"}, \code{"lot"}, \code{"order_ref"}, \code{"return_ref"}, \code{"part_number"},
-#' \code{"hardware_lot"}, \code{"test_mix_lot"}), \code{id} (the column, lot, product or test mix id; \code{NA} for
-#' references) and \code{label}. \code{lcqc_db_history()}: the events of the record, oldest first.
+#' \code{"hardware_lot"}, \code{"test_mix_lot"}, and from LCQC 1.4.0 \code{"certificate"} (a certificate number) and
+#' \code{"verify_code"} (a verification code as printed, exact match only)), \code{id} (the column, lot, product, test
+#' mix or certificate document id; \code{NA} for references) and \code{label}. The card of
+#' \code{lcqc_db_column()} also has \code{certificates} and \code{requests} (from LCQC 1.4.0). \code{lcqc_db_history()}: the events of the record, oldest first.
 #'
 #' @details Column filters: \code{product} and \code{lot} (ids or numbers; a lot includes its child lots),
 #' \code{status} (one or more), \code{attention} (\code{TRUE}), \code{packed_from} and \code{packed_to} (dates),
@@ -1315,8 +1328,28 @@ lcqc_db_column <- function(db, serial) {
     if (col$status %in% c("packed", "in_test", "passed", "failed", "returned") && nrow(analyses) > 0) {
       allowed <- allowed[allowed$to_status != "void", , drop = FALSE]
     }
+    #(Phase 3: the column's certificates, with needs_review when the basis changed after issue, and its requests)
+    certificates <- requests <- NULL
+    if (isTRUE(.lcqc_con_schema(con) >= 2L)) {
+      certificates <- DBI::dbGetQuery(con, "
+        SELECT d.document_id, d.number, d.revision, d.status, d.issued_at, d.issued_by, d.void_reason, d.supersedes_id,
+               c.approved_name, c.verify_code, c.test_date, c.self_approved, c.deviation_ref,
+               (SELECT group_concat(f.lang, ',') FROM certificate_file f WHERE f.document_id = d.document_id) AS langs,
+               (SELECT b.n_analyses_changed + b.n_deciders_moved + b.n_properties_changed + b.n_evaluations_changed
+                  FROM v_certificate_basis b
+                 WHERE b.document_id = d.document_id) AS review
+          FROM document d JOIN certificate c ON c.document_id = d.document_id
+         WHERE d.column_id = ? ORDER BY d.issued_at, d.document_id", params = list(id))
+      certificates$needs_review <- !is.na(certificates$review) & certificates$review > 0
+      certificates$review <- NULL
+      requests <- DBI::dbGetQuery(con, "SELECT request_id, number, revision, status, langs, requested_at, requested_by,
+                                               reason, deviation_ref, decided_at, decided_by, decision_reason, document_id
+                                          FROM cert_request WHERE column_id = ? ORDER BY requested_at, request_id",
+                                  params = list(id))
+    }
     list(column = col, product = product, line = line, lot = lot, shipments = shipments, analyses = analyses,
-         documents = documents, events = events, allowed_status = allowed)
+         documents = documents, events = events, allowed_status = allowed, certificates = certificates,
+         requests = requests)
   })
 }
 
@@ -1327,7 +1360,10 @@ lcqc_db_search <- function(db, text) {
   key <- lcqc_key(text)[1]
   if (is.na(key)) return(empty)
   clean <- .lcqc_clean_text(text)[1]
+  hex <- toupper(gsub("[^0-9A-Fa-f]", "", clean))
+  vcode <- if (grepl("^[0-9A-Fa-f -]+$", clean) && nchar(hex) %in% c(10L, 12L)) .lcqc_cert_verify_code(tolower(hex), nchar(hex)) else NA_character_
   lcqc_db_read(db, function(con) {
+    v2 <- isTRUE(.lcqc_con_schema(con) >= 2L)
     run <- function(exact) {
       pred <- function(col, nocase = FALSE) {
         if (exact) paste(col, if (nocase) "= ? COLLATE NOCASE" else "= ?") else paste(col, "LIKE ? ESCAPE '\\'")
@@ -1346,8 +1382,21 @@ lcqc_db_search <- function(db, text) {
                            WHERE ", pred("hardware_key")),
         test_mix_lot = c("SELECT 'test_mix_lot' AS kind, test_mix_id AS id, name || ' ' || lot_number AS label
                             FROM test_mix WHERE ", pred("lot_number", nocase = TRUE)))
+      #(Phase 3: certificate numbers, and verification codes as printed, exact only)
+      if (v2) {
+        q$certificate <- c("SELECT 'certificate' AS kind, d.document_id AS id,
+                                   d.number || ' rev. ' || d.revision || ' (' || d.status || ')' AS label
+                              FROM document d WHERE d.kind IN ('column_certificate', 'lot_certificate') AND ",
+                           pred("lower(d.number)"))
+        if (exact && !is.na(vcode)) {
+          q$verify_code <- c("SELECT 'verify_code' AS kind, d.document_id AS id,
+                                     d.number || ' rev. ' || d.revision || ' (' || d.status || ')' AS label
+                                FROM certificate c JOIN document d ON d.document_id = c.document_id WHERE ",
+                             "c.verify_code = ?")
+        }
+      }
       out <- lapply(names(q), function(k) {
-        arg <- if (k == "test_mix_lot") clean else key
+        arg <- if (k == "test_mix_lot") clean else if (k == "verify_code") vcode else key
         if (!exact) arg <- paste0(.lcqc_like_escape(arg), "%")
         r <- DBI::dbGetQuery(con, paste0(q[[k]][1], q[[k]][2], " LIMIT 50"), params = list(arg))
         r$id <- as.numeric(r$id)

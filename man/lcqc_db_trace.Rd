@@ -51,7 +51,9 @@ history of the columns, their analyses and lots), \code{recall} (every order ref
 shipped against: \code{order_ref}, \code{n_columns}, \code{serials}, \code{first_shipped}, \code{last_shipped},
 \code{n_returned}), \code{attention} (columns whose release basis changed), \code{batches} (the batches that tested
 these columns, and in a forward trace those made for these lots: \code{number}, status, start, counts and
-\code{not_saved}, the test files of the batch that were not saved with their state and reason) and \code{meta}
+\code{not_saved}, the test files of the batch that were not saved with their state and reason), \code{certificates}
+and \code{requests} (LCQC 1.4.0: the certificates of these columns with number, revision, status, approver,
+verification code and languages, and their certificate requests) and \code{meta}
 (database uid and name,
 last event id and hash at the time of the trace, who and when).
 }

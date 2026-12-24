@@ -20,7 +20,7 @@
 #Registered checks, run in this order.
 .lcqc_db_checks <- list(sqlite = ".lcqc_db_check_sqlite", chain = ".lcqc_db_check_chain",
                         records = ".lcqc_db_check_records", groups = ".lcqc_db_check_groups",
-                        archive = ".lcqc_db_check_archive",
+                        certificates = ".lcqc_db_check_certificates", archive = ".lcqc_db_check_archive",
                         summaries = ".lcqc_db_check_summaries", backups = ".lcqc_db_check_backups")
 
 #The problem table of a check (vectorised; zero rows when called without arguments).
@@ -72,7 +72,11 @@
 #' 100 events in a quick check, all of them from \code{"full"} on), \code{records} (from \code{"full"} on: every
 #' analysis record hash, the results SHA-256 of every evaluation recomputed from its rows, and the shipping records
 #' of every column), \code{groups} (from \code{"full"} on: the record hash of every replicate group and the results
-#' SHA-256 of its evaluations), \code{archive} (archived files: present, unchanged,
+#' SHA-256 of its evaluations), \code{certificates} (LCQC 1.4.0: pending requests older than 30 days as a reminder,
+#' every certificate payload against its hash and verification code (the 50 newest in a quick check), reserved
+#' numbers neither issued, pending nor lapsed, renditions missing from the archive records, certificates whose basis
+#' changed after issue; \code{"deep"}: a sample of renditions drawn again from the stored payload),
+#' \code{archive} (archived files: present, unchanged,
 #' orphans) and \code{summaries} (\code{"deep"}: the stored results are extracted again from every archived analysis),
 #' and \code{backups} (age of the last snapshot, second backup target). A check that cannot run is reported as a
 #' problem of that check; the others still run. On a database made by a newer LCQC (schema above this LCQC's) the

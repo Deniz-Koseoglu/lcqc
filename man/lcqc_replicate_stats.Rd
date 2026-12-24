@@ -24,13 +24,13 @@ individual values (rows as the data frame, one column per injection; \code{NA} w
 }
 \description{
 For each named peak of a replicate group (identified by its \code{lineage_uid}) and each quantity
-(retention time, area, height): the number of values, the mean, the standard deviation, the \\%RSD, the minimum and
+(retention time, area, height): the number of values, the mean, the standard deviation, the \%RSD, the minimum and
 the maximum over the injections.
 }
 \details{
-SD is the sample standard deviation (divisor n - 1) and \\%RSD = 100 SD / mean (USP <621>, Ph. Eur.
-2.2.46, JP 2.00: System repeatability). Values are not rounded here; a specification rounds the \\%RSD to its
-decimals. With fewer than two values SD and \\%RSD are \code{NA}, as is the \\%RSD of a mean of 0. The peaks are those
+SD is the sample standard deviation (divisor n - 1) and \%RSD = 100 SD / mean (USP <621>, Ph. Eur.
+2.2.46, JP 2.00: System repeatability). Values are not rounded here; a specification rounds the \%RSD to its
+decimals. With fewer than two values SD and \%RSD are \code{NA}, as is the \%RSD of a mean of 0. The peaks are those
 of the first identification; a peak is matched in the others by \code{lineage_uid}, so the statistics never mix up
 peaks whose numbers moved (an impurity in one injection).
 }

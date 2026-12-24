@@ -43,7 +43,7 @@ and compares the rounded value with the limits.
 \details{
 A required peak that was not found fails its specifications (\code{pass = 0}, \code{missing_peak}); an
 optional one that was not found (\code{optional_absent}), an undecided (\code{ambiguous}) peak, a missing anchor or
-a missing value leave the specification unevaluated (\code{pass = NA}). A \code{replicate} specification (\\%RSD)
+a missing value leave the specification unevaluated (\code{pass = NA}). A \code{replicate} specification (\%RSD)
 cannot be evaluated on a single injection (\code{rsd_n}); a replicate group evaluates it. The comparison is the
 simple acceptance rule (no guard band) on the rounded value: \code{value_printed} \eqn{\ge} \code{lower} (or >)
 and \eqn{\le} \code{upper} (or <).

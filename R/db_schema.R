@@ -977,7 +977,13 @@ SELECT d.document_id, d.kind, d.number, d.revision, d.column_id, d.lot_id, d.iss
        END AS n_deciders_moved,
        CASE WHEN d.kind = 'lot_certificate' THEN
          (SELECT COUNT(*) FROM lot_property_history h WHERE h.lot_id = d.lot_id AND h.changed_at > d.issued_at)
-       ELSE 0 END AS n_properties_changed
+       ELSE 0 END AS n_properties_changed,
+       (SELECT COUNT(*) FROM certificate_test t
+          LEFT JOIN analysis a ON a.analysis_id = t.analysis_id
+          LEFT JOIN replicate_group g ON g.group_id = t.group_id
+         WHERE t.document_id = d.document_id
+           AND t.eval_id IS NOT (CASE WHEN t.group_id IS NOT NULL THEN g.eval_id ELSE a.eval_id END))
+         AS n_evaluations_changed
   FROM document d
  WHERE d.kind IN ('column_certificate', 'lot_certificate') AND d.status = 'issued';)---",
   r"---(DROP TRIGGER method_version_frozen;)---",

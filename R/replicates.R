@@ -125,7 +125,7 @@ lcqc_rsd_limit <- function(rule = c("fixed", "rsdmax", "jp_reduced"), n, b = NUL
 #' @title Statistics of replicate injections
 #'
 #' @description For each named peak of a replicate group (identified by its \code{lineage_uid}) and each quantity
-#' (retention time, area, height): the number of values, the mean, the standard deviation, the \%RSD, the minimum and
+#' (retention time, area, height): the number of values, the mean, the standard deviation, the %RSD, the minimum and
 #' the maximum over the injections.
 #'
 #' @param summaries The results of the injections, a \code{list} with one element per injection in injection order:
@@ -140,9 +140,9 @@ lcqc_rsd_limit <- function(rule = c("fixed", "rsdmax", "jp_reduced"), n, b = NUL
 #' the group), \code{mean}, \code{sd}, \code{rsd}, \code{min} and \code{max}. Attribute \code{values}: a matrix of the
 #' individual values (rows as the data frame, one column per injection; \code{NA} where the peak was not found).
 #'
-#' @details SD is the sample standard deviation (divisor n - 1) and \%RSD = 100 SD / mean (USP <621>, Ph. Eur.
-#' 2.2.46, JP 2.00: System repeatability). Values are not rounded here; a specification rounds the \%RSD to its
-#' decimals. With fewer than two values SD and \%RSD are \code{NA}, as is the \%RSD of a mean of 0. The peaks are those
+#' @details SD is the sample standard deviation (divisor n - 1) and %RSD = 100 SD / mean (USP <621>, Ph. Eur.
+#' 2.2.46, JP 2.00: System repeatability). Values are not rounded here; a specification rounds the %RSD to its
+#' decimals. With fewer than two values SD and %RSD are \code{NA}, as is the %RSD of a mean of 0. The peaks are those
 #' of the first identification; a peak is matched in the others by \code{lineage_uid}, so the statistics never mix up
 #' peaks whose numbers moved (an impurity in one injection).
 #'
@@ -218,8 +218,8 @@ lcqc_replicate_stats <- function(summaries, idents, quantities = c("rt", "area",
 #' @title Evaluate the specifications of a replicate group
 #'
 #' @description Evaluates the specifications of a method version on a group of replicate injections of one column:
-#' the replicate specifications (\%RSD of retention time, area or height of a named peak, with a fixed limit,
-#' \%RSDmax or the JP rule) on the group's statistics, and the other specifications on the mean of the injections
+#' the replicate specifications (%RSD of retention time, area or height of a named peak, with a fixed limit,
+#' %RSDmax or the JP rule) on the group's statistics, and the other specifications on the mean of the injections
 #' (\code{stat = "mean"}) or on every injection (\code{stat = "each"}).
 #'
 #' @param summaries,idents The injections, in injection order: their results and identifications, as for
@@ -241,9 +241,9 @@ lcqc_replicate_stats <- function(summaries, idents, quantities = c("rt", "area",
 #'
 #' @details
 #' \itemize{
-#'   \item Replicate specifications: the value is the \%RSD of the peak's quantity over the injections (\code{rsd_rt},
+#'   \item Replicate specifications: the value is the %RSD of the peak's quantity over the injections (\code{rsd_rt},
 #'   \code{rsd_area}, \code{rsd_height}); the limit comes from \code{\link{lcqc_rsd_limit}} (\code{limit_upper}, with
-#'   its detail), and the \%RSD rounded to the specification's decimals is compared with it (\eqn{\le}, or < when
+#'   its detail), and the %RSD rounded to the specification's decimals is compared with it (\eqn{\le}, or < when
 #'   \code{upper_incl} is 0). A group too small for the rule gives \code{"rsd_n"}.
 #'   \item \code{"mean"}: each injection is evaluated with \code{\link{lcqc_spec_eval}}; the value is the mean of
 #'   their unrounded values, rounded and compared as for one analysis (detail \code{{"stat":"mean","n":n}}).

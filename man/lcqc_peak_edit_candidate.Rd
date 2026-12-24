@@ -19,10 +19,10 @@ lcqc_peak_edit_candidate(
 \item{rt_lo, rt_hi}{The drawn start and end (in either order); used when \code{rt_click} is \code{NA}.}
 
 \item{rt_click}{The time of a click near the top of the peak. Of the points of the smoothed signal within the click tolerance
-(the larger of 5 sampling intervals and 1.5 \\% of \code{span}) that lie outside every peak, the highest is the top (one at the
+(the larger of 5 sampling intervals and 1.5 \% of \code{span}) that lie outside every peak, the highest is the top (one at the
 edge of that window is a slope, not a top). The limits do not depend on \code{span}: on either side, the smoothed signal is
 followed from the top outward (stopping where it rises above the top, or one point before a neighbouring peak, so the new peak
-is a group of its own) to the first valley that lies within the larger of 3 times the baseline wander (\code{h_block}) and 5 \\%
+is a group of its own) to the first valley that lies within the larger of 3 times the baseline wander (\code{h_block}) and 5 \%
 of the top's height of the lowest point on that side, and below half the top's height above it (the foot of the peak); the
 search covers about five widths at half height
 of the detected peaks, or three widths at half height of this peak when that is more. A click inside a peak is refused (use a

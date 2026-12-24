@@ -18,7 +18,11 @@ of batches (\code{\link{lcqc_batch_plan}}): \code{"batch_summary"} (the headings
 \code{"batch_refusal"} (the codes of the classed refusals \code{lcqc_batch_plan} and \code{lcqc_batch_resume}; their
 parameters, fields of the condition, are written in braces), \code{"batch_run_status"}, \code{"batch_report"} (the
 words of \code{\link{lcqc_batch_report}}) and \code{"batch_save"} (the codes of the refusals and problems of
-\code{\link{lcqc_db_batch_save}}, class \code{lcqc_batch_save}).}
+\code{\link{lcqc_db_batch_save}}, class \code{lcqc_batch_save}), and the words of certificates (LCQC 1.4.0):
+\code{"cert_term"} (fixed words and statements; a template may override them), \code{"cert_section"},
+\code{"cert_field"}, \code{"cert_col"}, \code{"cert_release"}, \code{"cert_rule"} (the codes of the certificate
+rules, refusals and the ship gate, with their parameters in braces), \code{"cert_verify"} and
+\code{"template_problem"} (the codes of \code{\link{lcqc_template_validate}}).}
 }
 \value{
 With one group in \code{what}: a named \code{character} vector, code -> label. Otherwise a named

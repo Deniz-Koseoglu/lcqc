@@ -12,7 +12,7 @@ A \code{data.frame} with the columns \code{metric} (the code), \code{scope} (\co
 \code{source}: \code{"peak_table"} (retention time, area, height, area percent of the named peak),
 \code{"result"} (the stored results, see \code{\link{lcqc_metric_map}}), \code{"run_value"} (the back pressure,
 given per run), \code{"reference"} (\code{rt_dev_ref}: the deviation of the retention time from the same peak in the
-method version's reference analysis, in percent) or \code{"replicate"} (\\%RSD of a replicate group).
+method version's reference analysis, in percent) or \code{"replicate"} (\%RSD of a replicate group).
 }
 \description{
 Lists the metric codes a specification of a method version can name, with their scope, unit and where
