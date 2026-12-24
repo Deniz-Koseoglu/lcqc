@@ -41,7 +41,9 @@ When set to \code{"default"}, the set of parameters are \code{c(w = 10, h = 12, 
 \value{
 A timestamped folder is created inside \code{expath} containing the compiled results in a
 tab-separated text file \strong{LCQC_Results.tab} (open it in a spreadsheet program as tab-delimited text), and .png/.pdf
-visualizations contained in a separate \strong{Plots} directory.
+visualizations contained in a separate \strong{Plots} directory. When the peak detection result \code{pks} was edited by hand
+(\code{\link{lcqc_peak_edit}}), a section \strong{MANUAL PEAK EDITS} follows its peak table: the edits in words
+(\code{\link{lcqc_peak_edit_text}}) and the edit log.
 }
 \description{
 Compiles all key data and visualizations obtainable via various \pkg{lcqc} functions and exports to disk.

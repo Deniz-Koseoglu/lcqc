@@ -326,14 +326,16 @@ integration_server <- function(id, sync, config, i18n) {
         # The textual "auto" check is no longer needed — manual_width_int
         # is now a numericInput so the auto_crit_width_int checkbox is
         # the sole source of "auto" mode.
-        crit_w_val <- if (isTRUE(input$auto_crit_width_int)) "auto" else as.numeric(input$manual_width_int)
+        # (the settings through lcqc_integ_args(), utils/helper.R: the peak editor of tab 4 previews with the same; an edited
+        # detection result is integrated like any other)
+        ia <- lcqc_integ_args(input, config)
         incProgress(0.4, detail = incProgress_styling(i18n_r()$t("Performing integration")))
         result <- process_integration(
           data = detected_peaks,
-          method = input$integration_method,
-          skim = input$integration_skim,
-          dyson = input$integration_dyson,
-          crit_w = crit_w_val
+          method = ia$method,
+          skim = ia$skim,
+          dyson = ia$dyson,
+          crit_w = ia$crit_w
         )
         incProgress(0.8, detail = incProgress_styling(i18n_r()$t("Generating outputs")))
         Sys.sleep(1)

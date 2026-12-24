@@ -2,6 +2,7 @@
 library(shinyjs)
 source(system.file("shiny-app", "utils", "helper.R", package = "lcqc"))
 source(system.file("shiny-app", "intro", "tab4_intro.R", package = "lcqc"))
+source(system.file("shiny-app", "utils", "peak_editor.R", package = "lcqc"))
 
 # Ranges (c(min, max)) of the quantities the four peak filters test, over the
 # peaks of a chrom_detect() result 'outs': S/N ratio, height, inflection-point
@@ -175,7 +176,88 @@ target_candidates_display <- function(cand, tr = function(x) x) {
   for (cn in intersect(c("cand", "ptype", "rank", "merged_into"), cols)) d[[cn]] <- word(d[[cn]], character(0))
   if ("status" %in% cols) d$status <- word(d$status, target_status_words)
   if ("reason" %in% cols) d$reason <- word(d$reason, setNames(target_reason_words, target_reason_words))
+  # (after manual peak edits, design/peak_editor_spec.md 5.6: what the analyst did to a kept candidate, column "Edited" after
+  # "Status"; a result without edits has no such column)
+  if ("edit" %in% colnames(cand)) {
+    ed <- word(as.data.frame(cand, stringsAsFactors = FALSE)$edit, target_candidate_edit_words)
+    at <- match("status", colnames(d), nomatch = ncol(d))
+    d <- cbind(d[, seq_len(at), drop = FALSE], edit = ed, d[, setdiff(seq_len(ncol(d)), seq_len(at)), drop = FALSE], stringsAsFactors = FALSE)
+  }
   d
+}
+# (the header of that column and its words: translation keys)
+target_candidate_edit_header <- c(edit = "Edited")
+target_candidate_edit_words <- c(deleted = "deleted", merged = "merged", split = "split")
+# The header of a column of the candidate table (translation key)
+target_candidate_header <- function(cn) c(target_candidate_headers, target_candidate_edit_header)[[cn]]
+
+# ---- manual peak edits (design/peak_editor_spec.md 3.3, 3.4, 5.1, 5.5, 5.7, 5.8) ----
+# The edits live in the published detection result (results$Peak_Edits, made by lcqc_peak_edit() from the unedited result);
+# the peak editor itself is utils/peak_editor.R.
+
+# The applied edit log of a detection result 'out' (without the columns lcqc_peak_edit() adds to it), or a log with no rows
+pe_t4_log <- function(out) {
+  lg <- if (is.list(out) && is.list(out$results) && is.list(out$results$Peak_Edits)) out$results$Peak_Edits$log else NULL
+  lcqc_peak_edits(lg)
+}
+pe_t4_n <- function(lg) if (is.data.frame(lg)) nrow(lg) else 0L
+
+# The 'edit' column of an edited peak table in words for the "Edited" column of the peak table (5.6): each tag ("moved,joined")
+# translated by 'tr' and joined with ", "; empty for a peak no edit touched
+pe_t4_edit_words <- function(ed, tr = function(x) x) {
+  vapply(as.character(ed), function(v) {
+    if (is.na(v) || !nzchar(v)) return("")
+    paste(vapply(strsplit(v, ",", fixed = TRUE)[[1]], function(w) as.character(tr(trimws(w))), ""), collapse = ", ")
+  }, "", USE.NAMES = FALSE)
+}
+
+# The line of the Target Peaks table after manual edits (5.6, 5.8): "Number of peaks after manual edits: n (target N)" when the
+# edits changed the number of peaks (the edited result 'outs' holds another number than the detection kept, summary$n_kept) and it
+# is not the target; NULL otherwise, also when the detection itself kept fewer peaks than the target and the edits did not change
+# their number ('tr' translates)
+pe_t4_target_note <- function(outs, tr = function(x) x) {
+  r <- if (is.list(outs) && is.list(outs$results)) outs$results else outs
+  if (!is.list(r) || !is.list(r$Peak_Edits)) return(NULL)
+  tgt <- suppressWarnings(as.integer(r$Target_Peaks$summary$npeaks))
+  kept <- suppressWarnings(as.integer(r$Target_Peaks$summary$n_kept))
+  n <- NROW(r$Peak_Extents)
+  if (length(tgt) != 1 || is.na(tgt) || n == tgt) return(NULL)
+  if (length(kept) == 1 && !is.na(kept) && n == kept) return(NULL)
+  sprintf(as.character(tr("Number of peaks after manual edits: %s (target %s)")), n, tgt)
+}
+
+# The part of a result the restore check compares: $results without the record-only columns of the edit log
+pe_t4_core <- function(res) {
+  r <- if (is.list(res) && is.list(res$results)) res$results else res
+  lg <- r$Peak_Edits$log
+  if (is.data.frame(lg)) r$Peak_Edits$log <- lg[, setdiff(names(lg), lcqc:::.PE_RECORD_COLS), drop = FALSE]
+  r
+}
+
+# The restore check (3.4 step 2): the saved edits, replayed on the saved unedited result 'base' by this LCQC version, give the
+# saved (published) result 'published'. FALSE also when they are refused.
+pe_t4_replays <- function(base, published) {
+  r <- tryCatch(lcqc_peak_edit(base, pe_t4_log(published), plot = FALSE), error = function(e) e)
+  !inherits(r, "condition") && identical(pe_t4_core(r), pe_t4_core(published))
+}
+
+# The rows of an edit log that were not applied to a new detection (Peak_Edits$skipped, or the attribute peak_edit_skipped when
+# none applied) in the app language: each refusal's values are read back from its English message with its key's template
+pe_t4_skip_text <- function(skipped, tr = function(x) x, lang = "en") {
+  if (!is.data.frame(skipped) || !nrow(skipped)) return(character(0))
+  dec <- if (isTRUE(lang %in% c("ru", "tr"))) "," else "."
+  vapply(seq_len(nrow(skipped)), function(k) {
+    key <- as.character(skipped$key[k]); msg <- as.character(skipped$message[k])
+    if (is.na(key) || !nzchar(key)) return(msg)
+    rx <- paste0("^", gsub("%s", "(.+?)", gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", key), fixed = TRUE), "$")
+    m <- regmatches(msg, regexec(rx, msg, perl = TRUE))[[1]]
+    if (!length(m)) return(msg)
+    vals <- m[-1]
+    if (dec == ",") vals <- gsub("(?<=[0-9])\\.(?=[0-9])", ",", vals, perl = TRUE)
+    tk <- as.character(tr(key))
+    if (length(tk) != 1 || is.na(tk) || lengths(regmatches(tk, gregexpr("%s", tk, fixed = TRUE))) != length(vals)) tk <- key
+    if (!length(vals)) tk else do.call(sprintf, c(list(gsub("%(?!s)", "%%", tk, perl = TRUE)), as.list(vals)))
+  }, character(1))
 }
 
 peak_detect_server <- function(id, sync, main_input, config, i18n) {
@@ -1314,14 +1396,106 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             }) # End of withProgress
         })
 
-        # Store the results in sync. Peak detection counts as done only while
-        # it has a result: a run that stopped with an error leaves none, so
-        # the later tabs are not offered with an earlier run's state.
-        observe({
-            out <- peak_detection_outputs()
-            sync$peak_detection$outputs <- out
-            if (is.null(out)) sync$peak_detection$completed <- FALSE
-        })
+        # Store the results in sync (publishing, design/peak_editor_spec.md 5.5). The published result is the
+        # unedited detection (a new detection, an analysis opened) or, after Apply in the peak editor,
+        # lcqc_peak_edit() of it; tabs 5-9 use the published result. publish() is the only writer of
+        # sync$peak_detection$outputs in this tab. Peak detection counts as done only while it has a result:
+        # a run that stopped with an error leaves none, so the later tabs are not offered with an earlier
+        # run's state. A result cleared from outside (tabs 1-3: NULL) is never published again here.
+        current_base <- reactiveVal(NULL)    # the unedited result behind the published one (NULL: none, or not available)
+        pending_edits <- reactiveVal(NULL)   # an edit log set aside (5.7), offered again at the next detection; NULL when none
+        pe_flags <- reactiveValues(mismatch = FALSE)  # the restore check (3.4 step 2) found other peaks: Apply again
+        # (not reactive: pub_log/chrom = the edit log of the published result and the chromatogram it was made from;
+        # pend_chrom = the chromatogram of the pending edits; review = the log to re-apply to the next detection, decided =
+        # the re-detection dialog was answered (5.7); unedited = the base of an analysis being opened; self_null = this tab
+        # published NULL itself; renum = the count of the peak-number maps of Apply; review_open = the editor is open on the edits
+        # re-applied to a new detection, whose Apply completes that detection: see pe_on_apply())
+        pe_mem <- new.env(parent = emptyenv())
+        pe_mem$renum <- 0L
+        pe_tr <- function(x) as.character(i18n_r()$t(x))
+        pe_note <- function(text, type = "message", duration = if (identical(type, "message")) 5 else 10)
+          showNotification(text, type = type, duration = duration)
+        # (renumber, after Apply: element k = the new number of the published peak k, NA when it is gone; excluded = the
+        # exclusions that Apply sets, in the new numbers, so that tabs 8 and 9 can tell them from a change made in Manual Peak
+        # Filtering; excluded_before = the exclusions before Apply, in the old numbers: the peaks a report selection "all" named)
+        publish <- function(out, renumber = NULL, excluded = NULL, excluded_before = NULL) {
+          pe_mem$review_open <- FALSE
+          if (!is.null(renumber)) {
+            pe_mem$renum <- pe_mem$renum + 1L
+            session$userData$lcqc_pe_renumber <- list(seq = pe_mem$renum, map = renumber,
+                                                      excluded = sort(unique(as.integer(excluded))),
+                                                      excluded_before = sort(unique(as.integer(excluded_before))))
+          } else session$userData$lcqc_pe_renumber <- NULL
+          pe_mem$pub_log <- pe_t4_log(out)
+          pe_mem$pub_text <- if (pe_t4_n(pe_mem$pub_log)) tryCatch(lcqc_peak_edit_text(out), error = function(e) character(0)) else character(0)
+          pe_mem$chrom <- isolate(sync$infile$chromatogram)
+          pe_mem$self_null <- is.null(out)
+          sync$peak_detection$outputs <- out
+          if (is.null(out)) sync$peak_detection$completed <- FALSE
+        }
+        set_pending <- function(lg) {
+          pending_edits(if (pe_t4_n(lg)) lcqc_peak_edits(lg) else NULL)
+          pe_mem$pend_chrom <- isolate(sync$infile$chromatogram)
+        }
+        # (for the saved state: reads and sets like a reactiveVal; a restored log belongs to the restored chromatogram)
+        pending_state <- function(x) if (missing(x)) pending_edits() else set_pending(x)
+        # The edits kept for the next detection, with a notice: 'lines' NULL (the detection stopped, or was started
+        # elsewhere) or the edits in words (the result was cleared by tabs 2-3: the notice names them)
+        keep_pending <- function(lg, lines = NULL) {
+          set_pending(lg)
+          n <- pe_t4_n(lg)
+          if (!n) return(invisible())
+          txt <- if (is.null(lines)) {
+            sprintf(pe_tr("The manual peak edits (%s) are kept and offered again at the next detection."), n)
+          } else {
+            paste(c(sprintf(pe_tr("The peak detection result was cleared; its manual peak edits (%s) are kept and offered again at the next detection:"), n),
+                    paste(pe_info_lines(lines), collapse = " ")), collapse = " ")
+          }
+          pe_note(txt, "warning")
+        }
+        # The edit lines (English, R/peak_edit.R) in the app language, by the information translator when it is there
+        pe_info_lines <- function(lines) {
+          if (!length(lines) || !exists("translate_info_line", mode = "function")) return(as.character(lines))
+          vapply(as.character(lines), function(l) tryCatch(as.character(translate_info_line(l, i18n_r()))[1], error = function(e) l), "", USE.NAMES = FALSE)
+        }
+
+        observeEvent(peak_detection_outputs(), {
+            new <- peak_detection_outputs()
+            if (lcqc_restoring()) {
+                # An analysis being opened (3.4 step 1): the saved (published) result as it is; its base is the saved
+                # unedited result when the published one holds edits (NULL: "edited, base not available"), else itself
+                unedited <- pe_mem$unedited
+                pe_mem$unedited <- NULL
+                current_base(if (!is.null(new$results$Peak_Edits)) unedited else if (!is.null(unedited)) unedited else new)
+                pe_flags$mismatch <- FALSE
+                publish(new)
+                return()
+            }
+            # A new detection (or one that failed): the unedited result is published first; edits of the result before it
+            # are re-applied for review (the answer of the re-detection dialog), or kept for the next detection when no
+            # answer was given (a detection started elsewhere)
+            review <- pe_mem$review
+            decided <- isTRUE(pe_mem$decided)
+            pe_mem$review <- NULL
+            pe_mem$decided <- FALSE
+            old <- pe_t4_log(isolate(sync$peak_detection$outputs))
+            held <- if (pe_t4_n(review)) review else if (!decided) { if (pe_t4_n(old)) old else isolate(pending_edits()) } else NULL
+            pe_flags$mismatch <- FALSE
+            if (is.null(new)) {
+                current_base(NULL)
+                publish(NULL)
+                if (pe_t4_n(held)) keep_pending(held) else if (decided) set_pending(NULL)
+                return()
+            }
+            current_base(new)
+            publish(new)
+            if (pe_t4_n(review)) {
+                set_pending(NULL)
+                pe_review(new, review)
+            } else if (pe_t4_n(held)) {
+                keep_pending(held)
+            } else set_pending(NULL)
+        }, ignoreNULL = FALSE)
 
         # =====================================================================
         # Manual Peak Filtering - allows users to exclude peaks post-detection
@@ -1329,9 +1503,14 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
 
         # Reactive value to store excluded peak indices (by peak ID)
         excluded_peaks <- reactiveVal(integer(0))
-        peak_detect_rst$register(peak_detection_outputs)
+        # (an analysis keeps the PUBLISHED result, the one tabs 5-9 used, under peak_detect.outputs; the unedited result
+        # behind it under peak_detect.unedited, only when the published result holds edits: 3.4)
+        peak_detect_rst$register(function() sync$peak_detection$outputs)
+        lcqc_state_register("peak_detect.unedited",
+                            get = function() if (!is.null(isolate(sync$peak_detection$outputs)$results$Peak_Edits)) isolate(current_base()) else NULL,
+                            set = function(v) pe_mem$unedited <- v)
         lcqc_state_vals("peak_detect.state", list(excluded_peaks = excluded_peaks, unfiltered_ranges = unfiltered_ranges,
-                                                  last_detect_key = last_detect_key))
+                                                  last_detect_key = last_detect_key, pending_edits = pending_state))
 
         # Reset excluded peaks when new peak detection is run
         observeEvent(peak_detect_trigger(), {
@@ -1341,6 +1520,237 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
         observeEvent(sync$peak_detection$outputs, {
           if (is.null(sync$peak_detection$outputs) && length(excluded_peaks())) excluded_peaks(integer(0))
         }, ignoreNULL = FALSE, ignoreInit = TRUE)
+
+        # =====================================================================
+        # Manual peak edits (design/peak_editor_spec.md 3.4, 5.1, 5.5, 5.7, 5.8)
+        # =====================================================================
+
+        # The result cleared from outside (tab 1: another chromatogram; tabs 2-3: a new baseline or smoothing): it is
+        # never published again. Its edits are kept for the next detection of the same chromatogram (with a notice
+        # naming them), and dropped with it for another chromatogram.
+        observeEvent(sync$peak_detection$outputs, {
+          if (!is.null(sync$peak_detection$outputs) || lcqc_restoring() || isTRUE(pe_mem$self_null)) return()
+          lg <- pe_mem$pub_log
+          lines <- pe_mem$pub_text
+          pe_mem$pub_log <- NULL
+          pe_mem$pub_text <- NULL
+          same <- !is.null(pe_mem$chrom) && identical(isolate(sync$infile$chromatogram), pe_mem$chrom)
+          current_base(NULL)
+          pe_flags$mismatch <- FALSE
+          if (!same) { set_pending(NULL); return() }
+          if (pe_t4_n(lg)) keep_pending(lg, if (length(lines)) lines else character(0))
+        }, ignoreNULL = FALSE, ignoreInit = TRUE)
+        # Edits set aside go with their chromatogram: another one in tab 1 clears them (as the exclusions)
+        observeEvent(sync$infile$chromatogram, {
+          if (lcqc_restoring() || is.null(isolate(pending_edits()))) return()
+          if (!identical(sync$infile$chromatogram, pe_mem$pend_chrom)) set_pending(NULL)
+        }, ignoreNULL = FALSE, ignoreInit = TRUE)
+
+        # The number of edits a new detection would replace: those of the published result, else those set aside
+        pe_held_log <- function() {
+          lg <- pe_t4_log(isolate(sync$peak_detection$outputs))
+          if (pe_t4_n(lg)) lg else isolate(pending_edits())
+        }
+        # Detect (also "Detect again" in the editor): with edits, the re-detection dialog first (5.7)
+        pe_request_detection <- function() {
+          n <- pe_t4_n(pe_held_log())
+          if (!n) {
+            pe_mem$review <- NULL
+            pe_mem$decided <- TRUE
+            peak_detect_trigger(isolate(peak_detect_trigger()) + 1)
+            return(invisible())
+          }
+          showModal(modalDialog(
+            title = pe_tr("Detect peaks again"),
+            tags$p(sprintf(pe_tr("This chromatogram has manual peak edits (%s). A new detection replaces the peaks they were made on."), n)),
+            tags$p(class = "text-muted", pe_tr("Detect and review the edits: the edits are applied to the new peaks where they still fit, and the peak editor opens so that you can check them; nothing changes until you press Apply.")),
+            footer = tagList(
+              actionButton(ns("pe_redetect_review"), pe_tr("Detect and review the edits"), class = "btn-primary"),
+              actionButton(ns("pe_redetect_discard"), pe_tr("Detect and discard the edits")),
+              modalButton(pe_tr("Cancel"))),
+            easyClose = FALSE))
+        }
+        observeEvent(input$pe_redetect_review, {
+          removeModal()
+          pe_mem$review <- pe_held_log()
+          pe_mem$decided <- TRUE
+          peak_detect_trigger(isolate(peak_detect_trigger()) + 1)
+        })
+        observeEvent(input$pe_redetect_discard, {
+          removeModal()
+          pe_mem$review <- NULL
+          pe_mem$decided <- TRUE
+          set_pending(NULL)
+          peak_detect_trigger(isolate(peak_detect_trigger()) + 1)
+        })
+
+        # The peak editor (utils/peak_editor.R; created once; absent where that file is not loaded)
+        pe_mod <- NULL
+        pe_db_connected <- function() {
+          db <- session$userData$lcqc_db
+          is.function(db) && !is.null(db())
+        }
+        # Apply in the editor (5.5): lcqc_peak_edit() of the unedited result is published (a log with no rows: the
+        # unedited result itself); the exclusions follow their peaks (an excluded peak deleted or merged away drops out,
+        # with a notice) and the peaks the editor chose to exclude are added. A refusal stops here: the editor stays open
+        # with its message and nothing is published.
+        # The Apply of a review (5.7: the edits re-applied to a new detection) completes that detection: tabs 8 and 9 had the
+        # unedited new detection as a new detection (their fields refilled or kept by number, as after any detection), so the
+        # edited result is published as the same new detection, without a peak-number map. (A map from the unedited detection
+        # would move their numbers, which still name the peaks of the result before the detection, onto other peaks.)
+        pe_on_apply <- function(log, exclude = integer(0)) {
+          base <- isolate(current_base())
+          if (is.null(base)) { pe_note(pe_tr("There is no peak detection result to edit."), "warning"); return(FALSE) }
+          old <- isolate(sync$peak_detection$outputs)
+          res <- if (pe_t4_n(log)) lcqc_peak_edit(base, log) else base
+          n_new <- NROW(res$results$Peak_Extents)
+          n_old <- NROW(old$results$Peak_Extents)
+          ren <- if (n_old) lcqc_peak_renumber(seq_len(n_old), old, to = res) else integer(0)
+          ex_old <- as.integer(isolate(excluded_peaks()))
+          ex_old <- ex_old[!is.na(ex_old) & ex_old >= 1 & ex_old <= length(ren)]
+          ex_map <- ren[ex_old]
+          gone <- sum(is.na(ex_map))
+          ex_new <- sort(unique(as.integer(c(ex_map[!is.na(ex_map)], exclude))))
+          ex_new <- ex_new[!is.na(ex_new) & ex_new >= 1 & ex_new <= n_new]
+          if (n_new > 0 && length(ex_new) >= n_new) {
+            pe_note(pe_tr("Cannot exclude all peaks. At least one peak must remain for downstream analysis."), "error")
+            return(FALSE)
+          }
+          review <- isTRUE(pe_mem$review_open)
+          if (review) publish(res) else publish(res, ren, excluded = ex_new, excluded_before = ex_old)
+          excluded_peaks(ex_new)
+          set_pending(NULL)
+          pe_flags$mismatch <- FALSE
+          if (gone > 0) pe_note(sprintf(pe_tr("Excluded peaks that the edits deleted or merged (no longer excluded): %s."), gone), "warning")
+          # (Target Peaks, 5.8: a deletion below the target is allowed, and said; only when this Apply lowered the number of peaks,
+          # not when the detection itself kept fewer than the target)
+          tgt <- suppressWarnings(as.integer(base$results$Target_Peaks$summary$npeaks))
+          if (length(tgt) == 1 && !is.na(tgt) && n_new < tgt && n_new < n_old)
+            pe_note(sprintf(pe_tr("Number of peaks now: %s; the target was %s."), n_new, tgt), "warning")
+          TRUE
+        }
+        if (exists(".pe_server", mode = "function")) {
+          pe_mod <- .pe_server("lcqc_pe", base = current_base,
+                               applied_log = reactive(pe_t4_log(sync$peak_detection$outputs)),
+                               integ_args = reactive(lcqc_integ_args(main_input, config, ns = "integration-")),
+                               excluded = excluded_peaks,
+                               published = reactive(sync$peak_detection$outputs),
+                               i18n = i18n,
+                               lang = reactive({ l <- tryCatch(main_input$selected_language, error = function(e) NULL); if (is.null(l)) "en" else l }),
+                               on_apply = pe_on_apply,
+                               # (a review left without applying: the new detection stays unedited, as published)
+                               on_cancel = function() pe_mem$review_open <- FALSE,
+                               on_redetect = function() {
+                                 if (isTRUE(isolate(peak_detect_inputs_valid()))) pe_request_detection()
+                                 else pe_note(pe_tr("Cannot apply peak detection: one or more parameters are out of range."), "error")
+                               },
+                               read_only = reactive(is.null(current_base())),
+                               reason_required = reactive(pe_db_connected()),
+                               # (PE4: the windows of a linked Phase 3 method, set by the database link)
+                               method_windows = function(det) {
+                                 f <- session$userData$lcqc_pe_method_windows
+                                 if (is.function(f)) f(det) else NULL
+                               },
+                               tr_info = pe_info_lines,
+                               notify = pe_note,
+                               file_name = reactive({
+                                 fn <- sync$status_bar$file_name
+                                 if (is.null(fn) || identical(fn, "-") || identical(fn, pe_tr("-"))) NULL else fn
+                               }))
+        }
+        # Re-detection with "review" (5.7): the edits re-applied to the new detection where they still fit (matched by
+        # their extent); the editor opens with them as unapplied changes (nothing counts until Apply). The rows that do not
+        # fit any more are listed in a notice.
+        pe_review <- function(new, log) {
+          r <- tryCatch(lcqc_peak_edit(new, log, match = "extent", on_fail = "skip", plot = FALSE), error = function(e) e)
+          if (inherits(r, "condition")) {
+            pe_note(paste(pe_tr("The manual peak edits could not be applied to the new detection:"), conditionMessage(r)), "warning")
+            return(invisible(FALSE))
+          }
+          rr <- r$results
+          ap <- if (is.list(rr$Peak_Edits)) rr$Peak_Edits$log else NULL
+          sk <- if (is.list(rr$Peak_Edits)) rr$Peak_Edits$skipped else attr(r, "peak_edit_skipped")
+          lang <- tryCatch(main_input$selected_language, error = function(e) NULL)
+          if (NROW(sk)) {
+            pe_note(tags$div(tags$p(sprintf(pe_tr("Manual peak edits that do not fit the new detection and were left out: %s of %s."), NROW(sk), pe_t4_n(log))),
+                             tags$ul(lapply(pe_t4_skip_text(sk, pe_tr, if (is.null(lang)) "en" else lang), tags$li))), "warning", duration = NULL)
+          }
+          if (!NROW(ap)) {
+            pe_note(sprintf(pe_tr("None of the manual peak edits (%s) fit the new detection: it is used without them."), pe_t4_n(log)), "warning")
+            return(invisible(FALSE))
+          }
+          if (is.null(pe_mod)) return(invisible(FALSE))
+          pe_mod$open(log = ap, unapplied = TRUE)
+          pe_mem$review_open <- TRUE
+          invisible(TRUE)
+        }
+        pe_open <- function() {
+          outs <- isolate(sync$peak_detection$outputs)
+          if (is.null(pe_mod)) return(invisible())
+          if (is.null(outs) || !NROW(outs$results$Peak_Extents)) {
+            pe_note(pe_tr("No peaks detected. Please run peak detection first."), "warning")
+            return(invisible())
+          }
+          pe_mem$review_open <- FALSE
+          # (after a restore check that found other peaks: the saved edits are offered as changes, and the published result counts
+          # as one to update ('stale'), so that Apply, also after Reset, replaces it)
+          if (isTRUE(isolate(pe_flags$mismatch)) && !is.null(isolate(current_base()))) pe_mod$open(log = pe_t4_log(outs), unapplied = TRUE, stale = TRUE)
+          else pe_mod$open()
+        }
+        observeEvent(input$open_peak_editor, pe_open())
+        observeEvent(input[["lcqc_pe-open"]], pe_open())   # (the badge)
+        observe({
+          shinyjs::toggleState("open_peak_editor", condition = !is.null(pe_mod) && NROW(sync$peak_detection$outputs$results$Peak_Extents) > 0)
+        })
+        # The badge beside the exclusions: "Edited by hand: N peaks" (opens the editor), or the edits kept for the next
+        # detection
+        output$edited_peaks_badge <- renderUI({
+          outs <- sync$peak_detection$outputs
+          style <- "font-size: 13px; padding: 5px 10px; white-space: nowrap; vertical-align: middle; line-height: 1.4;"
+          if (!is.null(outs$results$Peak_Edits)) {
+            n <- lcqc_peak_edit_summary(outs)$n_peaks
+            js <- sprintf("Shiny.setInputValue('%s', Date.now(), {priority: 'event'})", ns("lcqc_pe-open"))
+            bad <- isTRUE(pe_flags$mismatch)
+            return(tags$span(class = paste("badge lcqc-pe-badge", if (bad) "badge-danger" else "badge-info"), style = paste(style, "cursor: pointer;"),
+                             role = "button", tabindex = "0", onclick = js, onkeydown = paste0("if (event.key === 'Enter') ", js),
+                             title = pe_tr(if (bad) "The manual edits give slightly different peaks in this LCQC version. Open the editor and press Apply to update the analysis." else "Edit peaks…"),
+                             icon(if (bad) "triangle-exclamation" else "pen"), " ",
+                             sprintf(pe_tr("Peaks edited by hand: %s"), n)))
+          }
+          p <- pending_edits()
+          if (pe_t4_n(p)) return(tags$span(class = "badge badge-secondary lcqc-pe-badge", style = style,
+                                            sprintf(pe_tr("Manual peak edits kept for the next detection: %s"), pe_t4_n(p))))
+          NULL
+        })
+
+        # The restore check (3.4 step 2), once the analysis is open: the saved edits replayed on the saved unedited result
+        # by this LCQC version. When they give other peaks, the saved result stays, a notice says so and the database Save
+        # is refused until the edits are applied again, the peaks detected again or the edits reset.
+        pe_restore_check <- function() {
+          pub <- isolate(sync$peak_detection$outputs)
+          if (is.null(pub$results$Peak_Edits)) return(NULL)
+          base <- isolate(current_base())
+          if (is.null(base)) return(pe_tr("This analysis holds manual peak edits without the unedited detection result (it was saved again by an earlier LCQC version): the peak editor shows them read-only; detect the peaks again to edit them."))
+          if (pe_t4_replays(base, pub)) return(NULL)
+          pe_flags$mismatch <- TRUE
+          pe_tr("The manual edits give slightly different peaks in this LCQC version. Open the editor and press Apply to update the analysis.")
+        }
+        if (exists("lcqc_after_restore", mode = "function")) lcqc_after_restore("peak_detect.edits", pe_restore_check)
+
+        # For the other parts of the app (the database Save dialog, Phase 3 "Run all steps", the peak-number fields of
+        # tabs 8 and 9): the applied edits, those kept for the next detection, the unedited result, the restore check
+        # and the actions. (session$userData$lcqc_pe_renumber: the old -> new peak numbers of the last Apply.)
+        session$userData$lcqc_pe <- list(
+          log = reactive(pe_t4_log(sync$peak_detection$outputs)),
+          pending = reactive(pending_edits()),
+          base = reactive(current_base()),
+          mismatch = reactive(isTRUE(pe_flags$mismatch)),
+          # (the reason the database Save is refused, NULL when it is not)
+          save_block = reactive(if (isTRUE(pe_flags$mismatch)) "The manual edits give slightly different peaks in this LCQC version. Open the editor and press Apply to update the analysis." else NULL),
+          request_detection = pe_request_detection,
+          open = pe_open,
+          review = function(new, log) pe_review(new, log),
+          apply = pe_on_apply)
 
         # Badge showing number of excluded peaks (compact, inline display)
         output$excluded_peaks_badge <- renderUI({
@@ -1638,6 +2048,9 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             title = i18n_r()$t("Manual Peak Filtering"),
             size = "l",
             modal_styles,
+            # (the difference from deleting a peak in the peak editor, design/peak_editor_spec.md 5.1)
+            tags$p(class = "pf-pe-note", style = "font-size: 12px; color: #555; margin-bottom: 8px;",
+                   i18n_r()$t("Exclude keeps the integration and leaves a peak out of the results; Delete (Edit peaks…) removes the peak, and its range becomes baseline or part of a neighbour.")),
             modal_body,
             tags$script(js_bridge),
             footer = tagList(
@@ -2020,7 +2433,8 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                 showNotification(msg, type = "error", duration = 4)
                 return()
             }
-            peak_detect_trigger(peak_detect_trigger() + 1)
+            # (with manual peak edits, the re-detection dialog first: design/peak_editor_spec.md 5.7)
+            pe_request_detection()
         })
 
         # Update slider input range based on original data
@@ -2320,8 +2734,12 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             # Add excluded status column
             pe$excluded <- ifelse(pe$peak %in% excl, i18n_r()$t("Yes"), i18n_r()$t("No"))
 
+            # (a result edited by hand: its 'edit' column, in words, as "Edited" after the exclusions; design/peak_editor_spec.md 5.6)
+            edited <- "edit" %in% colnames(pe)
+            if (edited) pe$edit <- pe_t4_edit_words(pe$edit, function(x) as.character(i18n_r()$t(x)))
+
             # Reorder columns to put excluded near the beginning
-            col_order <- c("peak", "excluded", setdiff(colnames(pe), c("peak", "excluded")))
+            col_order <- c("peak", "excluded", if (edited) "edit", setdiff(colnames(pe), c("peak", "excluded", "edit")))
             pe <- pe[, col_order]
 
             # Get row indices of excluded peaks (0-based for JS)
@@ -2333,6 +2751,7 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             hdr <- ifelse(colnames(pe) %in% names(pn), pn[colnames(pe)], colnames(pe))
             hdr[colnames(pe) == "peak"] <- i18n_r()$t("Peak")
             hdr[colnames(pe) == "excluded"] <- i18n_r()$t("Excluded")
+            hdr[colnames(pe) == "edit"] <- i18n_r()$t("Edited")
             meas <- which(colnames(pe) %in% c("inf_wd", "top_pa", "pk_ht", "sn_ratio")) - 1
             pe <- peak_extents_display(pe)
 
@@ -2365,6 +2784,8 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                   color = styleEqual(i18n_r()$t("Yes"), "#888888")
                 )
             }
+            # (the edits in the colour of the editor's edited peaks)
+            if (edited) dt <- dt %>% formatStyle("edit", color = "#8a4b00", fontWeight = "bold")
 
             dt %>%
                 formatRound(columns = intersect(c("rt_dermax", "rt_sigmax", "rt_finmax", "rt_starts", "rt_ends",
@@ -2412,9 +2833,13 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
             req(is.data.frame(cand), nrow(cand) > 0)
             tr <- function(x) as.character(i18n_r()$t(x))
             d <- target_candidates_display(cand, tr)
-            hdr <- vapply(colnames(d), function(cn) tr(target_candidate_headers[[cn]]), character(1), USE.NAMES = FALSE)
+            hdr <- vapply(colnames(d), function(cn) tr(target_candidate_header(cn)), character(1), USE.NAMES = FALSE)
             num <- which(colnames(d) %in% names(target_candidate_digits)) - 1
+            # (after manual edits that changed the number of peaks: said above the table; design/peak_editor_spec.md 5.6)
+            note <- pe_t4_target_note(sync$peak_detection$outputs, tr)
             dt <- datatable(d, rownames = FALSE, colnames = hdr, selection = "none",
+                            caption = if (!is.null(note)) htmltools::tags$caption(class = "lcqc-pe-target-note",
+                                                                                  style = "caption-side: top; color: #8a4b00; font-weight: bold;", note),
                             class = "display compact table table-bordered",
                             options = list(dom = "t", paging = FALSE, ordering = TRUE, language = tablang(),
                                            columnDefs = list(list(className = "dt-right", targets = num))))
@@ -2428,6 +2853,8 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                                   backgroundColor = styleEqual(vapply(st, function(s) tr(target_status_words[[s]]), character(1), USE.NAMES = FALSE),
                                                                unname(target_status_colours[st])))
             }
+            # (the edits in the colour of the editor's edited peaks)
+            if ("edit" %in% colnames(d)) dt <- formatStyle(dt, "edit", color = "#8a4b00", fontWeight = "bold")
             dt
         })
 

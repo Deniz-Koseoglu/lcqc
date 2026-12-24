@@ -34,6 +34,9 @@
 #' @param plot_title The main title of the plot (\code{character}).
 #' @param draw Should the generated plot be shown in the graphics window? \code{TRUE} by default.
 #' @param asprat Aspect ratio of the plot (defaults to 0.71).
+#' @param lab The labels of the peak apices: \code{NULL} (default) labels them with the peak IDs of \code{id}; otherwise a vector
+#' with one label for each row of \code{ptab} (e.g. \code{"4*"} for a peak edited by hand in the LCQC app). The peaks are still
+#' selected (\code{which_peaks}) and highlighted (\code{hlt}) by their IDs.
 #'
 #' @return A \code{ggplot}-class object containing the plot.
 #' @export
@@ -57,7 +60,7 @@
 #' @importFrom stats setNames
 chrom_plot <- function(chrom_df, ptab = NA, chrom_vars="auto", id = "auto", apex = NA, inf = NA, ups = NA, bound = NA, hlt = NA, norm_chrom = TRUE,
                        cols = "default", ptab_mode = "index", zoom = "auto", which_peaks = NA, lablim = NA, amp_line = NA,
-                       xlab = chrom_vars[1], ylab = chrom_vars[2], plot_title = "Chromatogram", draw = TRUE, asprat = 0.71) {
+                       xlab = chrom_vars[1], ylab = chrom_vars[2], plot_title = "Chromatogram", draw = TRUE, asprat = 0.71, lab = NULL) {
 
   #Preliminary checks
   if(any(chrom_vars=="auto")) {
@@ -118,6 +121,12 @@ chrom_plot <- function(chrom_df, ptab = NA, chrom_vars="auto", id = "auto", apex
   #Work with peak table
   if(is.data.frame(ptab)) {
 
+    #(labels other than the peak IDs: one per row of the peak table, kept with their peaks)
+    if(!is.null(lab)) {
+      if(length(lab) != nrow(ptab)) stop("When provided, 'lab' must hold one label for each row of the peak table ('ptab')!")
+      ptab[,".lab"] <- as.character(lab)
+    }
+
     #Remove peaks not in 'which_peaks'
     if(is.numeric(which_peaks)) ptab <- ptab[as.numeric(ptab[,id]) %in% which_peaks,]
 
@@ -127,10 +136,11 @@ chrom_plot <- function(chrom_df, ptab = NA, chrom_vars="auto", id = "auto", apex
     colvec <- colvec[!is.na(colvec)]
     peak_data <- setNames(as.data.frame(matrix(nrow = 0, ncol = 3)), c("Index", "Group", "Label"))
     for(i in seq_along(colvec)) {
-      app_data <- do.call(cbind.data.frame, list(Index = ptab[,colvec[i]], Group = names(colvec)[i], Label = if(names(colvec)[i]=="apex") ptab[,id] else ""))
+      app_data <- do.call(cbind.data.frame, list(Index = ptab[,colvec[i]], Group = names(colvec)[i],
+                                                 Label = if(names(colvec)[i]=="apex") (if(is.null(lab)) ptab[,id] else ptab[,".lab"]) else ""))
 
       #Optionally highlight peaks
-      if(names(colvec)[i]=="apex" & !any(is.na(hlt))) app_data[which(app_data[,"Label"] %in% hlt),"Group"] <- "hlt"
+      if(names(colvec)[i]=="apex" & !any(is.na(hlt))) app_data[which((if(is.null(lab)) app_data[,"Label"] else ptab[,id]) %in% hlt),"Group"] <- "hlt"
 
       peak_data <- rbind.data.frame(peak_data, app_data)
     }

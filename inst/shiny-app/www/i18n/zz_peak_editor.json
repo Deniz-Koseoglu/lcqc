@@ -68,7 +68,7 @@
     {
       "en": "Show automatic integration",
       "ru": "Показать автоматическое интегрирование",
-      "tr": "Otomatik integrasyonu göster"
+      "tr": "Otomatik entegrasyonu göster"
     },
     {
       "en": "Split",
@@ -133,7 +133,7 @@
     {
       "en": "Baseline ends follow the trace; move them sideways. Delete removes a peak; Exclude (Manual Peak Filtering) keeps the integration and leaves a peak out of the results.",
       "ru": "Концы базовой линии лежат на сигнале; сдвигайте их вбок. «Удалить» убирает пик; «Исключить» (ручная фильтрация пиков) сохраняет интегрирование и не включает пик в результаты.",
-      "tr": "Taban çizgisinin uçları sinyal eğrisini izler; onları yana taşıyın. Sil bir piki kaldırır; Hariç tut (Manuel Pik Filtreleme) integrasyonu korur ve piki sonuçların dışında bırakır."
+      "tr": "Taban çizgisinin uçları sinyal eğrisini izler; onları yana taşıyın. Sil bir piki kaldırır; Hariç Tut (Manuel Pik Filtreleme) entegrasyonu korur ve piki sonuçların dışında bırakır."
     },
     {
       "en": "These edits were made on a detection result that is not available any more. The editor shows them read-only; run the detection again to edit the peaks.",
@@ -158,15 +158,15 @@
     {
       "en": "The integration preview failed:",
       "ru": "Не удалось построить предварительный просмотр интегрирования:",
-      "tr": "İntegrasyon önizlemesi oluşturulamadı:"
+      "tr": "Entegrasyon önizlemesi oluşturulamadı:"
     },
     {
       "en": "The integration of this chromatogram takes %s s: the baselines are drawn as straight lines between the group limits until you press Refresh.",
       "ru": "Интегрирование этой хроматограммы занимает %s с: до нажатия «Обновить» базовые линии рисуются прямыми между границами групп.",
-      "tr": "Bu kromatogramın integrasyonu %s sn sürüyor: Yenile'ye basana kadar taban çizgileri grup sınırları arasında düz çizgiler olarak çizilir."
+      "tr": "Bu kromatogramın entegrasyonu %s sn sürüyor: Yenile'ye basana kadar taban çizgileri grup sınırları arasında düz çizgiler olarak çizilir."
     },
     {
-      "en": "Apply (%s changes)",
+      "en": "Apply (changes: %s)",
       "ru": "Применить (изменений: %s)",
       "tr": "Uygula (%s değişiklik)"
     },
@@ -433,7 +433,7 @@
     {
       "en": "Values from straight group baselines (the integration of tab 5 is slow on this chromatogram).",
       "ru": "Значения по прямым базовым линиям групп (интегрирование вкладки 5 на этой хроматограмме идёт медленно).",
-      "tr": "Düz grup taban çizgilerinden değerler (5. sekmenin integrasyonu bu kromatogramda yavaş)."
+      "tr": "Düz grup taban çizgilerinden değerler (5. sekmenin entegrasyonu bu kromatogramda yavaş)."
     },
     {
       "en": "Refresh",
@@ -453,12 +453,12 @@
     {
       "en": "Integration: %s, critical width %s (tab 5 settings).",
       "ru": "Интегрирование: %s, критическая ширина %s (настройки вкладки 5).",
-      "tr": "İntegrasyon: %s, kritik genişlik %s (5. sekme ayarları)."
+      "tr": "Entegrasyon: %s, kritik genişlik %s (5. sekme ayarları)."
     },
     {
       "en": "Integration preview: straight baselines between the group limits; press Refresh for the integration of tab 5.",
       "ru": "Предварительный просмотр: прямые базовые линии между границами групп; нажмите «Обновить» для интегрирования вкладки 5.",
-      "tr": "İntegrasyon önizlemesi: grup sınırları arasında düz taban çizgileri; 5. sekmenin integrasyonu için Yenile'ye basın."
+      "tr": "Entegrasyon önizlemesi: grup sınırları arasında düz taban çizgileri; 5. sekmenin entegrasyonu için Yenile'ye basın."
     },
     {
       "en": "Click inside a peak where it should be split. Esc: back to selecting.",
@@ -708,7 +708,127 @@
     {
       "en": "Updating the integration…",
       "ru": "Интегрирование обновляется…",
-      "tr": "İntegrasyon güncelleniyor…"
+      "tr": "Entegrasyon güncelleniyor…"
+    },
+    {
+      "en": "Edit peaks…",
+      "ru": "Редактировать пики…",
+      "tr": "Pikleri düzenle…"
+    },
+    {
+      "en": "Peaks edited by hand: %s",
+      "ru": "Изменено вручную пиков: %s",
+      "tr": "Elle düzenlenen pik sayısı: %s"
+    },
+    {
+      "en": "Manual peak edits kept for the next detection: %s",
+      "ru": "Ручные правки пиков, сохранённые для следующего обнаружения: %s",
+      "tr": "Bir sonraki tespit için saklanan elle pik düzenlemesi: %s"
+    },
+    {
+      "en": "Exclude keeps the integration and leaves a peak out of the results; Delete (Edit peaks…) removes the peak, and its range becomes baseline or part of a neighbour.",
+      "ru": "«Исключить» сохраняет интегрирование и лишь убирает пик из результатов; «Удалить» (Редактировать пики…) удаляет пик, и его область становится базовой линией или частью соседнего пика.",
+      "tr": "Hariç Tut, entegrasyonu korur ve piki yalnızca sonuçların dışında bırakır; Sil (Pikleri düzenle…) piki kaldırır ve aralığı taban çizgisi ya da komşu pikin bir parçası olur."
+    },
+    {
+      "en": "The manual peak edits (%s) are kept and offered again at the next detection.",
+      "ru": "Ручные правки пиков (%s) сохранены и будут предложены снова при следующем обнаружении.",
+      "tr": "%s elle pik düzenlemesi saklandı ve bir sonraki tespitte yeniden önerilecek."
+    },
+    {
+      "en": "The peak detection result was cleared; its manual peak edits (%s) are kept and offered again at the next detection:",
+      "ru": "Результат обнаружения пиков удалён; его ручные правки пиков (%s) сохранены и будут предложены снова при следующем обнаружении:",
+      "tr": "Pik tespiti sonucu silindi; sonucun %s elle pik düzenlemesi saklandı ve bir sonraki tespitte yeniden önerilecek:"
+    },
+    {
+      "en": "Detect peaks again",
+      "ru": "Повторное обнаружение пиков",
+      "tr": "Pikleri yeniden tespit et"
+    },
+    {
+      "en": "This chromatogram has manual peak edits (%s). A new detection replaces the peaks they were made on.",
+      "ru": "Для этой хроматограммы есть ручные правки пиков: %s. Новое обнаружение заменит пики, на которых они были сделаны.",
+      "tr": "Bu kromatogramda %s elle pik düzenlemesi var. Yeni bir tespit, düzenlemelerin yapıldığı piklerin yerini alır."
+    },
+    {
+      "en": "Detect and review the edits: the edits are applied to the new peaks where they still fit, and the peak editor opens so that you can check them; nothing changes until you press Apply.",
+      "ru": "«Обнаружить и проверить правки»: правки применяются к новым пикам там, где они ещё подходят, и открывается редактор пиков, чтобы вы могли их проверить; ничего не меняется, пока вы не нажмёте «Применить».",
+      "tr": "Tespit et ve düzenlemeleri gözden geçir: düzenlemeler hâlâ uydukları yerlerde yeni piklere uygulanır ve kontrol edebilmeniz için pik düzenleyici açılır; Uygula'ya basana kadar hiçbir şey değişmez."
+    },
+    {
+      "en": "Detect and review the edits",
+      "ru": "Обнаружить и проверить правки",
+      "tr": "Tespit et ve düzenlemeleri gözden geçir"
+    },
+    {
+      "en": "Detect and discard the edits",
+      "ru": "Обнаружить и отменить правки",
+      "tr": "Tespit et ve düzenlemeleri at"
+    },
+    {
+      "en": "Excluded peaks that the edits deleted or merged (no longer excluded): %s.",
+      "ru": "Исключённые пики, удалённые или объединённые правками (больше не исключаются): %s.",
+      "tr": "Düzenlemelerle silinen veya birleştirilen hariç tutulmuş pikler (artık hariç tutulmuyor): %s."
+    },
+    {
+      "en": "Number of peaks now: %s; the target was %s.",
+      "ru": "Теперь пиков: %s; целевое число пиков было %s.",
+      "tr": "Şimdi %s pik var; hedef pik sayısı %s idi."
+    },
+    {
+      "en": "The manual peak edits could not be applied to the new detection:",
+      "ru": "Не удалось применить ручные правки пиков к новому обнаружению:",
+      "tr": "Elle pik düzenlemeleri yeni tespite uygulanamadı:"
+    },
+    {
+      "en": "Manual peak edits that do not fit the new detection and were left out: %s of %s.",
+      "ru": "Ручные правки пиков, которые не подходят к новому обнаружению и не применены: %s из %s.",
+      "tr": "Yeni tespite uymayan ve dışarıda bırakılan elle pik düzenlemeleri: %s (toplam %s)."
+    },
+    {
+      "en": "None of the manual peak edits (%s) fit the new detection: it is used without them.",
+      "ru": "Ни одна из ручных правок пиков (%s) не подходит к новому обнаружению: оно используется без них.",
+      "tr": "Elle pik düzenlemelerinin hiçbiri (%s) yeni tespite uymuyor: tespit onlar olmadan kullanılıyor."
+    },
+    {
+      "en": "The manual edits give slightly different peaks in this LCQC version. Open the editor and press Apply to update the analysis.",
+      "ru": "В этой версии LCQC ручные правки дают немного другие пики. Откройте редактор и нажмите «Применить», чтобы обновить анализ.",
+      "tr": "Bu LCQC sürümünde elle düzenlemeler biraz farklı pikler veriyor. Analizi güncellemek için düzenleyiciyi açıp Uygula'ya basın."
+    },
+    {
+      "en": "This analysis holds manual peak edits without the unedited detection result (it was saved again by an earlier LCQC version): the peak editor shows them read-only; detect the peaks again to edit them.",
+      "ru": "Этот анализ содержит ручные правки пиков без исходного результата обнаружения (он был повторно сохранён более ранней версией LCQC): редактор пиков показывает их только для чтения; чтобы их редактировать, выполните обнаружение пиков заново.",
+      "tr": "Bu analiz, düzenlenmemiş tespit sonucu olmadan elle pik düzenlemeleri içeriyor (daha eski bir LCQC sürümüyle yeniden kaydedilmiş): pik düzenleyici bunları salt okunur gösterir; düzenlemek için pikleri yeniden tespit edin."
+    },
+    {
+      "en": "Number of peaks after manual edits: %s (target %s)",
+      "ru": "Число пиков после ручных правок: %s (целевое число: %s)",
+      "tr": "Elle düzenlemelerden sonra pik sayısı: %s (hedef: %s)"
+    },
+    {
+      "en": "Peak %s was deleted or merged by the manual peak edits, so the field %s was cleared: choose another peak.",
+      "ru": "Пик %s удалён или объединён ручными правками, поэтому поле «%s» очищено: выберите другой пик.",
+      "tr": "%s numaralı pik elle düzenlemelerle silindi veya birleştirildi; bu nedenle %s alanı temizlendi: başka bir pik seçin."
+    },
+    {
+      "en": "Peaks deleted or merged by the manual peak edits were taken out of the peak lists: %s.",
+      "ru": "Пики, удалённые или объединённые ручными правками, убраны из списков пиков: %s.",
+      "tr": "Elle düzenlemelerle silinen veya birleştirilen pikler pik listelerinden çıkarıldı: %s."
+    },
+    {
+      "en": "Peaks deleted or merged by the manual peak edits were taken out of the report selection, with their names and concentrations: %s.",
+      "ru": "Пики, удалённые или объединённые ручными правками, убраны из выбора для отчёта вместе с их названиями и концентрациями: %s.",
+      "tr": "Elle düzenlemelerle silinen veya birleştirilen pikler, adları ve konsantrasyonlarıyla birlikte rapor seçiminden çıkarıldı: %s."
+    },
+    {
+      "en": "New peaks made by the manual peak edits (added or split off) have no name or concentration in the report yet: %s.",
+      "ru": "У новых пиков, полученных ручными правками (добавленных или отделённых при разделении), пока нет названия и концентрации для отчёта: %s.",
+      "tr": "Elle düzenlemelerle oluşan yeni piklerin (eklenen veya bölünerek ayrılan) raporda henüz adı ve konsantrasyonu yok: %s."
+    },
+    {
+      "en": "deleted",
+      "ru": "удалён",
+      "tr": "silindi"
     }
   ]
 }

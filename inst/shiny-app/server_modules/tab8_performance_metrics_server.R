@@ -1464,6 +1464,10 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       if (identical(new_set, .last_excl_set)) return()
       .last_excl_set <<- new_set
       if (lcqc_restoring()) return()  # an analysis being opened brings its own results
+      # (the exclusions renumbered by Apply in the peak editor: the peak lists were carried over with them, see t8_pe_remap())
+      pe_excl <- pe_renum$excl
+      pe_renum$excl <- NULL
+      if (!is.null(pe_excl) && identical(new_set, pe_excl)) return()
       clear_peak_metrics()
       req(sync$peak_detection$outputs)
 
@@ -1714,9 +1718,78 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       for (nm in c("tplate_outputs", "res_outputs", "pv_outputs", "retf_outputs", "sepf_outputs")) sync$metrics[[nm]] <- NULL
       # (the report flags is_<method> follow the results: see the flag observers below)
     }
+    # After Apply in the peak editor of tab 4 (design/peak_editor_spec.md 5.5) the peaks are not detected again but renumbered
+    # (session$userData$lcqc_pe_renumber: list(seq, map, excluded)). The results are cleared as after a detection, but instead of
+    # refilling the peak lists, every peak-number field keeps its peaks under their new numbers: a pair with a peak that is gone (or
+    # now excluded) is dropped, a single field whose peak is gone is cleared, with a notice naming it. High priority: the fields are
+    # set before the inputs that depend on the peaks are drawn again. (Not reactive: pe_renum$seq = the last Apply carried over,
+    # pe_renum$refill = FALSE to skip the refill below once, pe_renum$excl = the exclusions of that Apply, which the observer of the
+    # excluded peaks then leaves alone once.)
+    pe_renum <- new.env(parent = emptyenv())
+    pe_renum$refill <- TRUE
+    observeEvent(sync$peak_detection$outputs, {
+      if (lcqc_restoring() || is.null(sync$peak_detection$outputs)) return()
+      rn <- session$userData$lcqc_pe_renumber
+      if (!is.list(rn) || is.null(rn$map) || identical(rn$seq, pe_renum$seq)) return()
+      pe_renum$seq <- rn$seq
+      pe_renum$refill <- FALSE
+      pe_renum$excl <- sort(unique(as.integer(rn$excluded)))
+      t8_pe_remap(as.integer(rn$map), pe_renum$excl)
+    }, ignoreNULL = FALSE, ignoreInit = TRUE, priority = 100)
+    t8_pe_remap <- function(map, excl) {
+      tr <- function(x) as.character(i18n_r()$t(x))
+      cleared <- character(0); dropped <- character(0)
+      # (single peak numbers: the dead-time peaks of the four metrics)
+      singles <- list(tplate_t0_peak_index = "Theoretical Plates", retf_t0_peak_index = "Retention Factors",
+                      res_ks_peak_index = "Resolution", sepf_ks_peak_index = "Separation Factors")
+      for (id in names(singles)) {
+        v <- isolate(input[[id]])
+        nv <- lcqc_pe_remap_one(v, map)
+        if (is.null(nv)) next
+        lab <- paste0(tr("Dead Time Peak"), " (", tr(singles[[id]]), ")")
+        if (is.na(nv)) {
+          updateNumericInput(session, id, value = NA)
+          cleared <- c(cleared, sprintf(tr("Peak %s was deleted or merged by the manual peak edits, so the field %s was cleared: choose another peak."), v, lab))
+        } else if (nv != v) updateNumericInput(session, id, value = nv)
+      }
+      # (the reference peak of the relative retention: the peak wanted, which the select shows when it is drawn again)
+      ref <- isolate(retf_ref_wanted())
+      nv <- lcqc_pe_remap_one(ref, map)
+      if (!is.null(nv)) {
+        if (is.na(nv)) {
+          retf_ref_wanted("none")
+          updateSelectInput(session, "retf_ref", selected = "none")
+          cleared <- c(cleared, sprintf(tr("Peak %s was deleted or merged by the manual peak edits, so the field %s was cleared: choose another peak."),
+                                        ref, tr("Reference Peak (Relative Retention)")))
+        } else if (!identical(as.character(nv), ref)) {
+          retf_ref_wanted(as.character(nv))
+          updateSelectInput(session, "retf_ref", selected = as.character(nv))
+        }
+      }
+      # (peak lists: the retention factors, and the pairs of resolution, peak-to-valley ratio and separation factor)
+      r <- lcqc_pe_remap_list(isolate(input$retf_peaks_manual), map, excl)
+      if (!is.null(r)) {
+        updateTextInput(session, "retf_peaks_manual", value = r$text)
+        if (length(r$gone)) dropped <- c(dropped, sprintf("%s (%s)", tr("Retention Factors"), paste(r$gone, collapse = ", ")))
+      }
+      for (m in list(c("res", "Resolution"), c("pv", "Peak-to-Valley Ratio"), c("sepf", "Separation Factors"))) {
+        ids2 <- paste0(m[1], c("_peaks1_manual", "_peaks2_manual"))
+        pr <- lcqc_pe_remap_pairs(isolate(input[[ids2[1]]]), isolate(input[[ids2[2]]]), map, excl)
+        if (!is.null(pr$a)) updateTextInput(session, ids2[1], value = pr$a$text)
+        if (!is.null(pr$b)) updateTextInput(session, ids2[2], value = pr$b$text)
+        g <- sort(unique(c(pr$a$gone, pr$b$gone)))
+        if (length(g)) dropped <- c(dropped, sprintf("%s (%s)", tr(m[2]), paste(g, collapse = ", ")))
+      }
+      if (length(dropped)) cleared <- c(cleared, sprintf(tr("Peaks deleted or merged by the manual peak edits were taken out of the peak lists: %s."),
+                                                       paste(dropped, collapse = "; ")))
+      if (length(cleared)) showNotification(paste(cleared, collapse = " "), type = "warning", duration = 15)
+      invisible(cleared)
+    }
     observeEvent(sync$peak_detection$outputs, {
       if (lcqc_restoring()) return()  # an analysis being opened brings its own results
       clear_peak_metrics()
+      # (after Apply in the peak editor the fields were carried over to the new peak numbers above: no refill)
+      if (!isTRUE(pe_renum$refill)) { pe_renum$refill <- TRUE; return() }
       ids <- .all_peak_ids()
       updateTextInput(session, "retf_peaks_manual", value = paste(ids, collapse = ","))
       p1 <- if (length(ids) >= 2) paste(ids[-length(ids)], collapse = ",") else ""

@@ -356,6 +356,40 @@ the peak lists of tabs 7 and 8 are filled again with the peaks that are left. Ta
 integration is applied again in tab **5. Integration**; column-specific metrics and the viscosity are kept. Manual Peak Filtering also works on top of the
 **Target number of peaks** mode, e.g. to leave out a kept solvent front or system peak.
 
+#### Editing peaks by hand (Edit peaks…)
+In the rare cases where the automatic detection is not right, **Edit peaks…** (beside **Manual Peak Filtering**) opens
+the peak editor on the detected peaks. In it you can:
+
+- drag the start or end of a peak group, or the drop line between two fused peaks, sideways (the baseline ends follow
+  the trace; with **Snap drop lines to the valley**, a drop line goes to the lowest point nearby);
+- **Delete** a peak (its range becomes baseline; for a peak fused with its neighbours you choose: merge it into the
+  taller neighbour, leave its range as baseline, or keep the integration and only leave the peak out of the results);
+- **Merge** a peak with its left or right neighbour (the taller top survives), give two fused peaks **separate
+  baselines** (valley to valley), or **join** two groups under one baseline;
+- **Split** a peak by placing a drop line inside it, and **Add a peak** by clicking near its top or by drawing its
+  baseline.
+
+A split or added peak must rise clearly above the noise (S/N of at least 3, and a height of at least three times the
+noise measured at the scale of the peak) and have a peak shape of its own; the markers of a new peak are computed by the
+detection's own code. The table beside the plot shows the areas with the integration settings of tab **5. Integration**.
+Undo (Ctrl+Z), Redo (Ctrl+Y) and the return to the automatic detection step back and forth; nothing changes until
+**Apply**. When a database is connected, a reason for the edits is required.
+
+After Apply, the edited peaks are used by every later tab: the results of tabs 5-8 are cleared as after a new detection,
+and the excluded peaks and the peak numbers of tabs 8 and 9 follow their peaks (a peak that is gone is taken out of the
+fields, with a notice). Edited peaks are marked inside LCQC only: the badge **Peaks edited by hand: N**, the **Edited**
+column of the peak table, "4*" on the chromatogram of this tab, the lines of the **Information** tab and a section
+**MANUAL PEAK EDITS** in the export. The PDF report (tab 9) and a certificate show the values of the analysis as
+recorded, without any mark. The edits are saved in the analysis file together with the unedited detection result.
+Detecting the peaks again when there are edits asks first: **Detect and review the edits** applies them to the new peaks
+where they still fit and opens the editor (nothing counts until Apply); **Detect and discard the edits** drops them. A
+new baseline correction (tab 2) or smoothing (tab 3) keeps the edits for the next detection; another chromatogram (tab 1)
+discards them.
+
+Deleting or merging the narrowest peak can change the automatic critical width of the integration, and so the baselines
+of other groups. **Exclude** (Manual Peak Filtering) keeps the integration and only leaves a peak out of the results;
+**Delete** removes the peak itself.
+
 ---
 
 #### References

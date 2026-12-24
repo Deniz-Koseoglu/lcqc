@@ -104,17 +104,41 @@ lcqc_restoring <- function(session = shiny::getDefaultReactiveDomain()) {
   !is.null(session) && isTRUE(session$userData$lcqc_restoring)
 }
 
+# A check of the restored results that runs once the restore has finished
+# (lcqc_restoring() is FALSE again) and the results of every step were put
+# back: fun() returns a notice to add to the message of the restore, or NULL.
+# Used by tab 4 for the manual peak edits (design/peak_editor_spec.md 3.4).
+lcqc_after_restore <- function(key, fun, session = shiny::getDefaultReactiveDomain()) {
+  ud <- session$userData
+  if (is.null(ud$lcqc_after_restore)) ud$lcqc_after_restore <- new.env(parent = emptyenv())
+  assign(key, fun, envir = ud$lcqc_after_restore)
+  invisible(NULL)
+}
+
+# Runs the checks of lcqc_after_restore(); returns their notices.
+lcqc_after_restore_run <- function(session = shiny::getDefaultReactiveDomain()) {
+  reg <- session$userData$lcqc_after_restore
+  if (!is.environment(reg)) return(character(0))
+  out <- character(0)
+  for (key in sort(ls(reg))) {
+    r <- tryCatch(reg[[key]](), error = function(e) { message("LCQC: the check '", key, "' of the restored analysis failed: ", conditionMessage(e)); NULL })
+    if (is.character(r) && length(r)) out <- c(out, r[nzchar(r)])
+  }
+  out
+}
+
 # ---- inputs ------------------------------------------------------------------
 
 # Inputs that are not saved: buttons (click counters), file uploads, the
 # language, the dialogs (settings, export, peak picker), the Database tab and
 # the other database controls (ids starting with 'db-' or 'db_': they belong to
-# the database, not to an analysis) and the inputs that tables and plots report
-# about themselves.
+# the database, not to an analysis), the peak editor of tab 4 (module 'lcqc_pe':
+# its edits are kept in the detection result, never as inputs) and the inputs
+# that tables and plots report about themselves.
 lcqc_input_saved <- function(id, v) {
   if (is.null(v) || !is.atomic(v) || is.data.frame(v)) return(FALSE)
   if (inherits(v, "shinyActionButtonValue")) return(FALSE)
-  !grepl(paste0("^\\.|^selected_language$|^settings-|^export-|^lcqc_|^db[-_]|picker|plotly_|",
+  !grepl(paste0("^\\.|^selected_language$|^settings-|^export-|^lcqc_|(^|-)lcqc_pe-|^db[-_]|picker|plotly_|",
                 "_rows_(selected|current|all)$|_columns_selected$|_cells?_(clicked|selected|info)$|",
                 "_search(_columns)?$|_state$"), id)
 }
@@ -297,10 +321,13 @@ lcqc_analysis_server <- function(input, session, sync, i18n) {
     session$sendCustomMessage("lcqc_restore_ping", list(stage = stage))
   }
 
-  finish <- function(ok, msg) {
+  # 'checks': run the checks of the restored results (lcqc_after_restore()); a notice of theirs is added to the message
+  finish <- function(ok, msg, checks = FALSE) {
     session$userData$lcqc_restoring <- FALSE
     job$analysis <- NULL
     job$stage <- NULL
+    notes <- if (checks) lcqc_after_restore_run(session) else character(0)
+    if (length(notes)) { msg <- paste(c(msg, notes), collapse = " "); ok <- FALSE }
     shiny::removeModal()
     session$sendCustomMessage("lcqc_restore_done", list())
     shinyalert::shinyalert(if (ok) tr("Success!") else tr("Warning"), msg, type = if (ok) "success" else "warning")
@@ -429,7 +456,7 @@ lcqc_analysis_server <- function(input, session, sync, i18n) {
       from_db <- if (!is.null(o)) paste0(" ", sprintf(tr("Opened from the database: %s (%s, %s). Saving it again creates a new analysis linked as a re-processing."),
                                                       o$a_number %||% "", o$serial %||% "-", substr(o$saved_at %||% "", 1, 10))) else ""
       if (isTRUE(job$data_ok)) {
-        finish(TRUE, paste0(tr("The analysis was opened as it was saved."), " ", when, ".", from_db))
+        finish(TRUE, paste0(tr("The analysis was opened as it was saved."), " ", when, ".", from_db), checks = TRUE)
       } else if (isTRUE(job$outdated)) {
         finish(FALSE, paste0(tr("This analysis was saved with an LCQC version before 1.2.0, where the plate numbers had other names, so the results of the steps were not restored. The chromatogram and all settings were: run the steps again."), " ", when, ".", from_db))
       } else {

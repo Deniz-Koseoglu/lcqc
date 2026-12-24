@@ -314,6 +314,11 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
         }
         if (!is.null(r$method_version) && isFALSE(r$method_match)) add("info", tr("The settings differ from the product's approved method."))
       }
+      # manual peak edits that this LCQC version replays differently (tab 4; design/peak_editor_spec.md 3.4): refused until
+      # they are applied again, the peaks detected again or the edits reset
+      pe <- session$userData$lcqc_pe
+      pe_block <- if (is.list(pe) && is.function(pe$save_block)) pe$save_block() else NULL
+      if (!is.null(pe_block)) add("red", tr(pe_block), refuse = TRUE, key = "peak_edits")
       # expired test mix
       tm <- input$test_mix %||% job$x$test_mix %||% ""
       if (nzchar(tm) && grepl(paste0("(", trs("expired"), ")"), names(job$x$test_mixes)[match(tm, job$x$test_mixes)] %||% "", fixed = TRUE))

@@ -1498,9 +1498,98 @@ report_server <- function(id, sync, config, i18n) {
       }
     })
 
+    # After Apply in the peak editor of tab 4 (design/peak_editor_spec.md 5.5) the peaks are renumbered
+    # (session$userData$lcqc_pe_renumber: list(seq, map, excluded)): the selected peaks keep their names and concentrations under
+    # their new numbers, position by position; a peak that is gone (or now excluded) is taken out with its name and concentration,
+    # with a notice. High priority: before the boxes are drawn again. (Not reactive: pe_renum$seq = the last Apply carried over,
+    # pe_renum$excl = the exclusions of that Apply, which the observer of the excluded peaks below then leaves alone once.)
+    pe_renum <- new.env(parent = emptyenv())
+    observeEvent(sync$peak_detection$outputs, {
+      if (lcqc_restoring() || is.null(sync$peak_detection$outputs)) return()
+      rn <- session$userData$lcqc_pe_renumber
+      if (!is.list(rn) || is.null(rn$map) || identical(rn$seq, pe_renum$seq)) return()
+      pe_renum$seq <- rn$seq
+      pe_renum$excl <- sort(unique(as.integer(rn$excluded)))
+      ex0 <- if (is.null(rn$excluded_before)) isolate(excluded_peaks()) else rn$excluded_before
+      t9_pe_remap(as.integer(rn$map), pe_renum$excl, sort(unique(as.integer(ex0))))
+    }, ignoreNULL = FALSE, ignoreInit = TRUE, priority = 100)
+    t9_pe_remap <- function(map, excl, excl_before = integer(0)) {
+      tr <- function(x) as.character(i18n_r()$t(x))
+      sel <- isolate(input$peak_indices)
+      if (is.null(sel) || !nzchar(trimws(sel)) || identical(tolower(trimws(sel)), "all")) return(invisible(t9_pe_remap_all(map, excl, excl_before)))
+      r <- lcqc_pe_remap_list(sel, map, excl, keep_order = FALSE)
+      if (is.null(r)) return(invisible(NULL))
+      n_old <- length(r$keep)
+      updateTextInput(session, "peak_indices", value = r$text)
+      if (all(r$keep)) return(invisible(r))
+      # (names and concentrations by position, as Visual Select writes them; a list of another length is left as it is)
+      nms <- split_peak_names(isolate(input$pnms), n_old)
+      if (length(nms) == n_old) {
+        updateTextInput(session, "pnms", value = if (any(nzchar(nms[r$keep]))) paste(nms[r$keep], collapse = "; ") else "")
+      }
+      pc <- isolate(input$pconcs)
+      if (isTRUE(nzchar(pc))) {
+        cc <- tryCatch(scan(text = pc, what = character(), sep = ",", quiet = TRUE, strip.white = TRUE), error = function(e) NULL)
+        if (length(cc) == n_old) updateTextInput(session, "pconcs", value = if (any(nzchar(cc[r$keep]))) paste(cc[r$keep], collapse = ",") else "")
+      }
+      if (length(r$gone)) {
+        showNotification(sprintf(tr("Peaks deleted or merged by the manual peak edits were taken out of the report selection, with their names and concentrations: %s."),
+                                 paste(r$gone, collapse = ", ")), type = "warning", duration = 15)
+      }
+      invisible(r)
+    }
+    # The selection "all" (or empty: all the same) stays as it is, but its names and concentrations name the peaks left after the
+    # exclusions in their order, so they are carried over peak by peak: each peak keeps its name and concentration under its new
+    # number, a peak that is gone loses them (notice), a peak the edits added gets empty ones (notice). Names or concentrations of
+    # another number than the peaks are left as they are (the report says so). 'excl_before': the exclusions before Apply.
+    t9_pe_remap_all <- function(map, excl, excl_before = integer(0)) {
+      tr <- function(x) as.character(i18n_r()$t(x))
+      nm_txt <- isolate(input$pnms); pc <- isolate(input$pconcs)
+      has_nm <- isTRUE(nzchar(trimws(nm_txt %||% ""))); has_pc <- isTRUE(nzchar(trimws(pc %||% "")))
+      if (!has_nm && !has_pc) return(NULL)
+      n_new <- NROW(isolate(sync$peak_detection$outputs)$results$Peak_Extents)
+      old <- setdiff(seq_along(map), excl_before)          # the peaks the names were for, in order
+      new <- setdiff(seq_len(n_new), excl)                  # the peaks "all" stands for now
+      pos <- match(new, map[old])                           # the old position of each of them (NA: added by the edits)
+      if (identical(pos, seq_along(old))) return(NULL)      # the same peaks in the same order
+      done <- FALSE
+      if (has_nm) {
+        nms <- split_peak_names(nm_txt, length(old))
+        if (length(nms) == length(old)) {
+          nn <- ifelse(is.na(pos), "", nms[pos])
+          updateTextInput(session, "pnms", value = if (any(nzchar(nn))) paste(nn, collapse = "; ") else "")
+          done <- TRUE
+        }
+      }
+      if (has_pc) {
+        cc <- tryCatch(scan(text = pc, what = character(), sep = ",", quiet = TRUE, strip.white = TRUE), error = function(e) NULL)
+        if (length(cc) == length(old)) {
+          nc <- ifelse(is.na(pos), "", cc[pos])
+          updateTextInput(session, "pconcs", value = if (any(nzchar(nc))) paste(nc, collapse = ",") else "")
+          done <- TRUE
+        }
+      }
+      if (!done) return(NULL)
+      gone <- old[is.na(map[old])]
+      added <- new[is.na(pos)]
+      if (length(gone)) {
+        showNotification(sprintf(tr("Peaks deleted or merged by the manual peak edits were taken out of the report selection, with their names and concentrations: %s."),
+                                 paste(gone, collapse = ", ")), type = "warning", duration = 15)
+      }
+      if (length(added)) {
+        showNotification(sprintf(tr("New peaks made by the manual peak edits (added or split off) have no name or concentration in the report yet: %s."),
+                                 paste(added, collapse = ", ")), type = "warning", duration = 15)
+      }
+      invisible(list(pos = pos, gone = gone, added = added))
+    }
+
     # Update the selection when excluded peaks change, removing any now-excluded peaks
     observeEvent(sync$peak_detection$excluded_peaks, {
       if (lcqc_restoring()) return()  # an analysis being opened brings its own results
+      # (the exclusions renumbered by Apply in the peak editor: the selection was carried over with them, see t9_pe_remap())
+      pe_excl <- pe_renum$excl
+      pe_renum$excl <- NULL
+      if (!is.null(pe_excl) && identical(sort(unique(as.integer(sync$peak_detection$excluded_peaks))), pe_excl)) return()
       req(sync$peak_detection$outputs)
       cur <- input$peak_indices
       if (is.null(cur) || !nzchar(cur)) return()

@@ -831,3 +831,23 @@ test_that("i18n: every text of the editor and every refusal key has EN/RU/TR wit
   strs <- unlist(regmatches(js, gregexpr("'[^'\n]*'", js)))
   expect_false(any(grepl("[A-Za-z]+ [A-Za-z]+ [A-Za-z]+", strs)), info = paste(strs[grepl("[A-Za-z]+ [A-Za-z]+ [A-Za-z]+", strs)], collapse = " | "))
 })
+
+test_that("PE5: deleting a fused peak taller than its neighbours offers no merge (the merge would keep it and remove the neighbour)", {
+  pe2_skip(); e <- pe2_env(); rec <- new.env()
+  det <- pe2_det("pair"); pe <- pe2_pk(det)
+  shiny::testServer(e$.pe_server, args = pe2_args(det, rec = rec), {
+    session$returned$open(); st <- session$returned$state
+    #peak 2 (height 100) is fused only with peak 3 (height 60)
+    pe2_ev(session, type = "select", x = 2.0)
+    pe2_ev(session, type = "cmd", name = "delete")
+    d <- shiny::isolate(st$dlg)
+    expect_identical(d$kind, "fused")
+    expect_identical(vapply(d$buttons, function(b) b$choice, ""), c("baseline", "exclude", "cancel"))
+    expect_identical(d$buttons[[1]]$cls, "btn-primary")
+    expect_null(shiny::isolate(st$pend)$merge)
+    pe2_ev(session, type = "dlg", choice = "baseline")
+    lg <- shiny::isolate(st$log)
+    expect_identical(lg$action, "delete"); expect_identical(lg$rt_apex, pe$rt_finmax[2])
+    #(the lower peak 3 still offers the merge into peak 2, as before: see "delete: a peak on its own becomes baseline ...")
+  })
+})

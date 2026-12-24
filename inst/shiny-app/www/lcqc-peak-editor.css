@@ -1,4 +1,8 @@
 /* LCQC peak editor (utils/peak_editor.R, www/js/lcqc-peak-editor.js) */
+/* the editor's modal is size "xl", which Bootstrap 3 (the app's) does not define: without this it is 600 px wide */
+@media (min-width: 768px) { .modal-dialog.modal-xl { width: 94vw; max-width: 1500px; } }
+/* its footer in one line (the reason box, then the buttons), as in Bootstrap 4 */
+.modal-xl .modal-footer { display: flex; align-items: center; justify-content: flex-end; }
 .pe-card { outline: none; }
 .pe-card:focus-visible { box-shadow: 0 0 0 2px #1f77b4; }
 .pe-hint-line { font-size: 0.85em; color: #555; margin-bottom: 6px; }
@@ -32,7 +36,11 @@
 .pe-dialog-choice .btn { text-align: left; }
 .pe-dialog-detail { font-size: 0.8em; color: #6c757d; padding-left: 4px; }
 .pe-menu { z-index: 30; min-width: 220px; font-size: 0.9em; }
-.pe-menu .dropdown-item:disabled { color: #adb5bd; }
+/* (Bootstrap 3 has no .dropdown-item: one item per line, as a menu) */
+.pe-menu .dropdown-item { display: block; width: 100%; padding: 3px 16px; clear: both; font-weight: normal; color: #333; text-align: left;
+                          white-space: nowrap; background: transparent; border: 0; }
+.pe-menu .dropdown-item:hover:not(:disabled), .pe-menu .dropdown-item:focus:not(:disabled) { background-color: #f5f5f5; color: #262626; }
+.pe-menu .dropdown-item:disabled { color: #adb5bd; cursor: default; }
 /* the dragged bar and the dashed lines of a gesture (www/js/lcqc-peak-editor.js), over the plot area, under the dialog */
 .pe-overlay { position: absolute; z-index: 15; pointer-events: none; overflow: hidden; }
 .pe-float-hint { position: absolute; z-index: 25; display: none; background: #16a085; color: #fff; padding: 2px 8px; border-radius: 4px;

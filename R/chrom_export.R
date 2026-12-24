@@ -28,7 +28,9 @@
 #'
 #' @return A timestamped folder is created inside \code{expath} containing the compiled results in a
 #' tab-separated text file \strong{LCQC_Results.tab} (open it in a spreadsheet program as tab-delimited text), and .png/.pdf
-#' visualizations contained in a separate \strong{Plots} directory.
+#' visualizations contained in a separate \strong{Plots} directory. When the peak detection result \code{pks} was edited by hand
+#' (\code{\link{lcqc_peak_edit}}), a section \strong{MANUAL PEAK EDITS} follows its peak table: the edits in words
+#' (\code{\link{lcqc_peak_edit_text}}) and the edit log.
 #'
 #' @export
 #'
@@ -184,6 +186,8 @@ chrom_export <- function(input_list, expath = getwd(), plotpars = "default", plo
     if(i=="pks") {
       fwrite(input_list[[i]][["results"]][["Peak_Extents"]], file = fpath, sep = fwsep, row.names = FALSE, col.names = TRUE, append = TRUE)
       replicate(2, cat("\n", file = fpath, append = TRUE))
+      #(a result edited by hand: the edits in words and the edit log, after the peak table; nothing for a result without edits)
+      .export_peak_edits(input_list[[i]], fpath, fwsep)
     } else if(i=="acctops") {
       fwrite(input_list[[i]][["acc_tops"]], file = fpath, sep = fwsep, row.names = FALSE, col.names = TRUE, append = TRUE)
       replicate(2, cat("\n", file = fpath, append = TRUE))
@@ -230,4 +234,21 @@ chrom_export <- function(input_list, expath = getwd(), plotpars = "default", plo
     cat("\nCHROMATOGRAM (PROCESSED FOR INTEGRATION)\n", file = fpath, append = TRUE)
     fwrite(input_list[["int"]][["orig_data"]], file = fpath, sep = fwsep, row.names = FALSE, col.names = TRUE, append = TRUE)
   }
+}
+
+#INTERNAL: the section of the export file 'fpath' (separator 'fwsep') on the manual peak edits of a detection result 'pks'
+#(lcqc_peak_edit; design/peak_editor_spec.md 5.6): a heading, one line per edit (lcqc_peak_edit_text) and the edit log (the row in words
+#left out: the lines above give it). Writes nothing for a result without edits, so the export of an unedited analysis is unchanged.
+.export_peak_edits <- function(pks, fpath, fwsep = "\t") {
+  r <- tryCatch(.pe_results(pks), error = function(e) NULL)
+  pe <- if(is.list(r)) r[["Peak_Edits"]] else NULL
+  lg <- if(is.list(pe)) pe[["log"]] else NULL
+  if(!is.data.frame(lg) || !nrow(lg)) return(invisible(FALSE))
+  cat("MANUAL PEAK EDITS (FUNCTION 'lcqc_peak_edit')\n", file = fpath, append = TRUE)
+  lines <- tryCatch(lcqc_peak_edit_text(pks), error = function(e) character(0))
+  if(length(lines)) cat(paste0(lines, "\n", collapse = ""), file = fpath, append = TRUE)
+  cat("\nEdit log\n", file = fpath, append = TRUE)
+  fwrite(lg[, setdiff(names(lg), "text"), drop = FALSE], file = fpath, sep = fwsep, row.names = FALSE, col.names = TRUE, append = TRUE)
+  replicate(2, cat("\n", file = fpath, append = TRUE))
+  invisible(TRUE)
 }

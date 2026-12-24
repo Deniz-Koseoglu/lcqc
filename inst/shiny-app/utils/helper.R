@@ -144,6 +144,39 @@ parse_peak_indices <- function(text, max_peaks, keep_order = FALSE, tr = functio
   indices
 }
 
+# ---- peak numbers after manual peak edits (design/peak_editor_spec.md 5.5) ----
+# After Apply in the peak editor of tab 4 the peaks are renumbered (session$userData$lcqc_pe_renumber$map: element k = the new
+# number of peak k, NA when the edits deleted it or merged it into a neighbour). The peak list 'text' of a peak-number field in the
+# new numbers; peaks in 'drop' (the exclusions after Apply) are left out too. NULL when the text holds no peak numbers that can be
+# read (empty, "all", a typing error or a number that is not a peak: left as it is); else list(text = the new list ("," separated),
+# new = the new number of each peak of the old list, keep = which of them stay, gone = the old numbers whose peak is gone).
+lcqc_pe_remap_list <- function(text, map, drop = integer(0), keep_order = TRUE) {
+  idx <- tryCatch(parse_peak_indices(text, length(map), keep_order = keep_order), error = function(e) NULL)
+  if (is.null(idx) || identical(idx, "all") || !length(idx)) return(NULL)
+  new <- as.integer(map[idx])
+  keep <- !is.na(new) & !(new %in% drop)
+  list(text = paste(new[keep], collapse = ","), new = new, keep = keep, gone = as.integer(idx[is.na(new)]))
+}
+# The same for the two boxes of peak pairs (Peaks 1 / Peaks 2): the n-th peaks of the two boxes form a pair, so a pair is dropped
+# when either of its peaks is gone (or excluded). Boxes of different lengths are renumbered each on its own. list(a, b), as above.
+lcqc_pe_remap_pairs <- function(text1, text2, map, drop = integer(0)) {
+  a <- lcqc_pe_remap_list(text1, map, drop)
+  b <- lcqc_pe_remap_list(text2, map, drop)
+  if (!is.null(a) && !is.null(b) && length(a$keep) == length(b$keep)) {
+    k <- a$keep & b$keep
+    a$keep <- k; b$keep <- k
+    a$text <- paste(a$new[k], collapse = ","); b$text <- paste(b$new[k], collapse = ",")
+  }
+  list(a = a, b = b)
+}
+# One peak number 'v' (a dead-time peak, a reference peak) in the new numbers: NULL when 'v' is not a peak number of the old result
+# (left as it is), else the new number (NA: the peak is gone)
+lcqc_pe_remap_one <- function(v, map) {
+  v <- suppressWarnings(as.numeric(v))
+  if (length(v) != 1 || is.na(v) || v != round(v) || v < 1 || v > length(map)) return(NULL)
+  as.integer(map[v])
+}
+
 merge_translation_jsons <- function(
     dir_path = "./www/i18n/",
     output_filename = "translation.json",
@@ -570,4 +603,19 @@ lcqc_get_volumes <- function() {
   res <- stats::setNames(drives, sub("/$", "", drives))
   .lcqc_vol_cache$v <- res
   res
+}
+
+# The integration settings of tab 5 as chrom_skim() arguments: list(method, skim, dyson, crit_w) (design/peak_editor_spec.md
+# 5.2). Tab 5 integrates with them and the peak editor of tab 4 previews with them, so the two cannot drift. 'input' is tab 5's
+# input (ns = "") or the app's root input (ns = "integration-"); an input that is not there yet (tab 5 not rendered) takes the
+# default of 'config' (integ.*), as tab 5 renders it.
+lcqc_integ_args <- function(input, config = NULL, ns = "") {
+  get <- function(k) tryCatch(input[[paste0(ns, k)]], error = function(e) NULL)
+  ci <- if (is.list(config)) config$integ else NULL
+  or <- function(a, b) if (is.null(a)) b else a
+  auto <- or(get("auto_crit_width_int"), ci$manual_crit$value)
+  list(method = or(get("integration_method"), ci$method$selected),
+       skim = or(get("integration_skim"), ci$skim$value),
+       dyson = or(get("integration_dyson"), ci$dyson$value),
+       crit_w = if (isTRUE(auto)) "auto" else as.numeric(or(get("manual_width_int"), ci$crit_w$value)))
 }

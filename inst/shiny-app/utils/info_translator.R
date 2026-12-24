@@ -46,6 +46,12 @@ translate_info_line <- function(line, i18n, methods = NULL) {
     tl <- translate_target_line(line, i18n)
     if (!is.null(tl)) return(tl)
   }
+
+  # The lines of manual peak edits (lcqc_peak_edit; design/peak_editor_spec.md 4.7)
+  if (grepl(peak_edit_info_start, line)) {
+    el <- translate_peak_edit_line(line, i18n)
+    if (!is.null(el)) return(el)
+  }
   
   # "N data points with a missing or infinite time or signal value were removed."
   if (grepl("^[0-9]+ data points with a missing or infinite time or signal value were removed\\.$", line)) {
@@ -806,6 +812,61 @@ translate_target_line <- function(line, i18n) {
   for (p in target_info_patterns) {
     m <- regmatches(line, regexec(p$rx, line))[[1]]
     if (length(m)) return(do.call(sprintf, c(list(as.character(i18n$t(p$key))), as.list(m[-1]))))
+  }
+  NULL
+}
+
+# ============================================================
+# Manual peak edits (lcqc_peak_edit(), R/peak_edit.R; design/peak_editor_spec.md 4.7)
+# ============================================================
+
+# The sentences lcqc_peak_edit() adds to the information of an edited result (and lcqc_peak_edit_text() returns, one per edit): a
+# pattern for each (its groups are the values: times in minutes, counts, a peak type, an S/N ratio) and the translation key (the
+# English sentence with %s for the values, in the same order). The values are kept as they are written.
+peak_edit_info_start <- "^(Manual peak edits: |After manual edits: |Peak at |Peaks at |Peak added by hand at |Boundary between the peaks at |Groups joined: |The S/N ratio of |Deleting or merging peaks )"
+peak_edit_info_patterns <- list(
+  list(rx = "^Manual peak edits: ([^ ]+)\\. They were applied after the detection; the peak filters and the target number of peaks were not applied again\\.$",
+       key = "Manual peak edits: %s. They were applied after the detection; the peak filters and the target number of peaks were not applied again."),
+  list(rx = "^After manual edits: ([^ ]+) peaks \\(B: ([^ ,]+), F: ([^ ,]+), S: ([^ ,]+), R: ([^ )]+)\\)\\.$",
+       key = "After manual edits: %s peaks (B: %s, F: %s, S: %s, R: %s)."),
+  list(rx = "^Peak at ([^ ]+) min: start moved from ([^ ]+) to ([^ ]+) min\\.$",
+       key = "Peak at %s min: start moved from %s to %s min."),
+  list(rx = "^Peak at ([^ ]+) min: end moved from ([^ ]+) to ([^ ]+) min\\.$",
+       key = "Peak at %s min: end moved from %s to %s min."),
+  list(rx = "^Boundary between the peaks at ([^ ]+) and ([^ ]+) min moved from ([^ ]+) to ([^ ]+) min\\.$",
+       key = "Boundary between the peaks at %s and %s min moved from %s to %s min."),
+  list(rx = "^Peaks at ([^ ]+) and ([^ ]+) min given separate baselines at ([^ ]+) min\\.$",
+       key = "Peaks at %s and %s min given separate baselines at %s min."),
+  list(rx = "^Groups joined: the peaks at ([^ ]+) and ([^ ]+) min now share a baseline from ([^ ]+) min\\.$",
+       key = "Groups joined: the peaks at %s and %s min now share a baseline from %s min."),
+  list(rx = "^Peak at ([^ ]+) min merged into the peak at ([^ ]+) min\\.$",
+       key = "Peak at %s min merged into the peak at %s min."),
+  list(rx = "^Peak at ([^ ]+) min deleted; its range is now baseline\\.$",
+       key = "Peak at %s min deleted; its range is now baseline."),
+  list(rx = "^Peak at ([^ ]+) min split at ([^ ]+) min; the new peak has its top at ([^ ]+) min \\(type ([^ )]+)\\)\\.$",
+       key = "Peak at %s min split at %s min; the new peak has its top at %s min (type %s)."),
+  list(rx = "^Peak added by hand at ([^ ]+) min \\(from ([^ ]+) to ([^ ]+) min, type ([^ ,]+), S/N ([^ )]+)\\)\\.$",
+       key = "Peak added by hand at %s min (from %s to %s min, type %s, S/N %s)."),
+  list(rx = "^The S/N ratio of ([^ ]+) edited peaks could not be measured \\(the noise of the detection is not known\\)\\.$",
+       key = "The S/N ratio of %s edited peaks could not be measured (the noise of the detection is not known)."),
+  list(rx = "^Deleting or merging peaks can change the automatic critical width of the integration \\(the smallest inflection-point width\\)\\.$",
+       key = "Deleting or merging peaks can change the automatic critical width of the integration (the smallest inflection-point width).")
+)
+
+# Translates a sentence about manual peak edits (the sentences of lcqc_peak_edit(): the information of an edited result, one per
+# edit, and the counts) with its values. 'line': one line of text; 'i18n': the translator. Returns the translated line, or NULL
+# when the line is not one of them.
+translate_peak_edit_line <- function(line, i18n) {
+  n_s <- function(s) sum(gregexpr("%s", s, fixed = TRUE)[[1]] > 0)
+  for (p in peak_edit_info_patterns) {
+    m <- regmatches(line, regexec(p$rx, line))[[1]]
+    if (length(m)) {
+      key <- as.character(i18n$t(p$key))
+      # (a translation that lost a value falls back to the English sentence)
+      if (length(key) != 1 || is.na(key) || n_s(key) != length(m) - 1L) key <- p$key
+      if (length(m) == 1L) return(key)
+      return(do.call(sprintf, c(list(gsub("%(?!s)", "%%", key, perl = TRUE)), as.list(m[-1]))))
+    }
   }
   NULL
 }

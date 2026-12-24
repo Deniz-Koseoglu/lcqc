@@ -919,6 +919,71 @@
       "en": "The following peak pair(s) are in separate peak groups whose baselines meet at the valley between them, so they count as baseline-separated and the peak-to-valley ratio does not apply (NA): %s.",
       "ru": "Следующие пары пиков находятся в разных группах пиков, базовые линии которых сходятся во впадине между ними, поэтому они считаются разделёнными до базовой линии и отношение пик/впадина неприменимо (NA): %s.",
       "tr": "Aşağıdaki pik çiftleri, taban çizgileri aralarındaki vadide birleşen ayrı pik gruplarındadır; bu nedenle taban çizgisine kadar ayrılmış sayılır ve pik/vadi oranı uygulanmaz (NA): %s."
+    },
+    {
+      "en": "Manual peak edits: %s. They were applied after the detection; the peak filters and the target number of peaks were not applied again.",
+      "ru": "Ручные правки пиков: %s. Они применены после обнаружения пиков; фильтры пиков и целевое число пиков повторно не применялись.",
+      "tr": "Elle pik düzenlemeleri: %s. Pik tespitinden sonra uygulandılar; pik filtreleri ve hedef pik sayısı yeniden uygulanmadı."
+    },
+    {
+      "en": "After manual edits: %s peaks (B: %s, F: %s, S: %s, R: %s).",
+      "ru": "Число пиков после ручных правок: %s (B: %s, F: %s, S: %s, R: %s).",
+      "tr": "Elle düzenlemelerden sonra pik sayısı: %s (B: %s, F: %s, S: %s, R: %s)."
+    },
+    {
+      "en": "Peak at %s min: start moved from %s to %s min.",
+      "ru": "Пик при %s мин: начало сдвинуто с %s на %s мин.",
+      "tr": "%s dk'daki pik: başlangıç %s dk'dan %s dk'ya taşındı."
+    },
+    {
+      "en": "Peak at %s min: end moved from %s to %s min.",
+      "ru": "Пик при %s мин: конец сдвинут с %s на %s мин.",
+      "tr": "%s dk'daki pik: bitiş %s dk'dan %s dk'ya taşındı."
+    },
+    {
+      "en": "Boundary between the peaks at %s and %s min moved from %s to %s min.",
+      "ru": "Граница между пиками при %s и %s мин сдвинута с %s на %s мин.",
+      "tr": "%s ve %s dk'daki pikler arasındaki sınır %s dk'dan %s dk'ya taşındı."
+    },
+    {
+      "en": "Peaks at %s and %s min given separate baselines at %s min.",
+      "ru": "Пикам при %s и %s мин заданы раздельные базовые линии при %s мин.",
+      "tr": "%s ve %s dk'daki piklere %s dk'da ayrı taban çizgileri verildi."
+    },
+    {
+      "en": "Groups joined: the peaks at %s and %s min now share a baseline from %s min.",
+      "ru": "Группы соединены: пики при %s и %s мин теперь имеют общую базовую линию, начиная с %s мин.",
+      "tr": "Gruplar birleştirildi: %s ve %s dk'daki pikler artık %s dk'dan başlayan ortak bir taban çizgisini paylaşıyor."
+    },
+    {
+      "en": "Peak at %s min merged into the peak at %s min.",
+      "ru": "Пик при %s мин объединён с пиком при %s мин.",
+      "tr": "%s dk'daki pik, %s dk'daki pikle birleştirildi."
+    },
+    {
+      "en": "Peak at %s min deleted; its range is now baseline.",
+      "ru": "Пик при %s мин удалён; его область теперь относится к базовой линии.",
+      "tr": "%s dk'daki pik silindi; aralığı artık taban çizgisidir."
+    },
+    {
+      "en": "Peak at %s min split at %s min; the new peak has its top at %s min (type %s).",
+      "ru": "Пик при %s мин разделён при %s мин; вершина нового пика — при %s мин (тип %s).",
+      "tr": "%s dk'daki pik %s dk'da bölündü; yeni pikin tepesi %s dk'da (tip %s)."
+    },
+    {
+      "en": "Peak added by hand at %s min (from %s to %s min, type %s, S/N %s).",
+      "ru": "Пик добавлен вручную при %s мин (от %s до %s мин, тип %s, S/N %s).",
+      "tr": "%s dk'da elle pik eklendi (%s ile %s dk arası, tip %s, S/N %s)."
+    },
+    {
+      "en": "The S/N ratio of %s edited peaks could not be measured (the noise of the detection is not known).",
+      "ru": "Отношение сигнал/шум изменённых пиков не удалось измерить (шум обнаружения неизвестен); таких пиков: %s.",
+      "tr": "Düzenlenen %s pikin S/N oranı ölçülemedi (tespitin gürültüsü bilinmiyor)."
+    },
+    {
+      "en": "Deleting or merging peaks can change the automatic critical width of the integration (the smallest inflection-point width).",
+      "ru": "Удаление или объединение пиков может изменить автоматическую критическую ширину интегрирования (наименьшую ширину между точками перегиба).",
+      "tr": "Piklerin silinmesi veya birleştirilmesi, entegrasyonun otomatik kritik genişliğini (en küçük bükülme noktası genişliğini) değiştirebilir."
     }
   ]
 }

@@ -354,6 +354,42 @@ oldukları için silinir ve 7. ve 8. sekmelerdeki pik listeleri kalan piklerle y
 korunur. Manuel Pik Filtreleme, **Hedef pik sayısı** modunun üzerinde de çalışır; ör. tutulan bir çözücü cephesini veya
 sistem pikini çıkarmak için.
 
+#### Pikleri elle düzenleme (Pikleri düzenle…)
+Otomatik tespitin doğru olmadığı nadir durumlarda **Pikleri düzenle…** düğmesi (**Manuel Pik Filtreleme**'nin yanında),
+tespit edilen pikler üzerinde pik düzenleyiciyi açar. Düzenleyicide şunlar yapılabilir:
+
+- bir pik grubunun başlangıcını veya bitişini ya da iki kaynaşık pik arasındaki ayırma çizgisini yana sürüklemek (taban
+  çizgisinin uçları sinyal eğrisini izler; **Ayırma çizgilerini vadiye oturt** açıkken ayırma çizgisi yakındaki en alçak
+  noktaya gider);
+- bir piki **silmek** (aralığı taban çizgisi olur; komşularıyla kaynaşık bir pik için seçim sunulur: piki daha yüksek
+  komşusuyla birleştirmek, aralığını taban çizgisi olarak bırakmak veya entegrasyonu koruyup piki yalnızca sonuçların
+  dışında bırakmak);
+- bir piki soldaki veya sağdaki komşusuyla **birleştirmek** (daha yüksek tepe kalır), iki kaynaşık pike **ayrı taban
+  çizgileri** vermek (vadiden vadiye) veya iki grubu ortak bir taban çizgisiyle **bağlamak**;
+- bir piki içine bir ayırma çizgisi koyarak **bölmek** ve tepesinin yakınına tıklayarak ya da taban çizgisini çizerek
+  **pik eklemek**.
+
+Bölünen veya eklenen bir pik gürültünün belirgin biçimde üzerine çıkmalı (S/N en az 3 ve yüksekliği, pik ölçeğinde ölçülen
+gürültünün en az 3 katı) ve kendine ait bir pik şekline sahip olmalıdır; yeni bir pikin işaretçileri tespitin kendi koduyla
+hesaplanır. Grafiğin yanındaki tablo, alanları **5. Entegrasyon** sekmesinin entegrasyon ayarlarıyla gösterir. Geri al
+(Ctrl+Z), Yinele (Ctrl+Y) ve otomatik tespite dönüş, adımlar arasında ileri geri gitmeyi sağlar; **Uygula**'ya basılana
+kadar hiçbir şey değişmez. Bir veritabanı bağlıyken düzenlemelerin nedeni girilmelidir.
+
+Uygula'dan sonra düzenlenen pikler sonraki tüm sekmelerde kullanılır: 5-8. sekmelerin sonuçları yeni bir tespitten sonra
+olduğu gibi silinir; hariç tutulan pikler ve 8. ve 9. sekmelerdeki pik numaraları kendi piklerini izler (artık var olmayan
+bir pik, bir bildirimle alanlardan çıkarılır). Düzenlenen pikler yalnızca LCQC içinde işaretlenir: **Elle düzenlenen pik
+sayısı: N** rozeti, pik tablosundaki **Düzenleme** sütunu, bu sekmenin kromatogramındaki "4*", **Bilgi** sekmesinin
+satırları ve dışa aktarmadaki **MANUAL PEAK EDITS** bölümü. PDF raporu (9. sekme) ve sertifika, analizin değerlerini
+kaydedildiği şekliyle, hiçbir işaret olmadan gösterir. Düzenlemeler, düzenlenmemiş tespit sonucuyla birlikte analiz
+dosyasına kaydedilir. Düzenlemeler varken pikler yeniden tespit edilirse önce sorulur: **Tespit et ve düzenlemeleri gözden
+geçir**, düzenlemeleri hâlâ uydukları yerlerde yeni piklere uygular ve düzenleyiciyi açar (Uygula'ya basılana kadar hiçbir
+şey geçerli olmaz); **Tespit et ve düzenlemeleri at** onları atar. Yeni bir taban çizgisi düzeltmesi (2. sekme) veya
+yumuşatma (3. sekme) düzenlemeleri bir sonraki tespit için saklar; başka bir kromatogram (1. sekme) onları siler.
+
+En dar pikin silinmesi veya birleştirilmesi, entegrasyonun otomatik kritik genişliğini ve dolayısıyla diğer grupların taban
+çizgilerini değiştirebilir. **Hariç Tut** (Manuel Pik Filtreleme) entegrasyonu korur ve piki yalnızca sonuçların dışında
+bırakır; **Sil** pikin kendisini kaldırır.
+
 ---
 
 #### Kaynakça

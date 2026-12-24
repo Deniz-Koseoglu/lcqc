@@ -1278,6 +1278,132 @@ Edits act on the kept peaks like any other (warning first, 5.3). Deleting below 
 * `info_lines.json` and `info_translator.R` patterns for 4.7 (including "After manual edits").
 * The JS has no words of its own (simdisR rule). Numbers in notices use the language's decimal mark.
 
+### 5.10 PE3 build 1 implementation notes (2026-12-24)
+
+Built in `server_modules/tab4_peak_detect_server.R` (top-level helpers `pe_t4_log()`, `pe_t4_n()`, `pe_t4_core()`,
+`pe_t4_replays()`, `pe_t4_skip_text()`; in the server: `current_base`, `pending_edits`, `pe_flags$mismatch`, `publish()`,
+`pe_request_detection()`, `pe_on_apply()`, `pe_review()`, `pe_open()`, `pe_restore_check()`), `ui_modules/tab4_peak_detect_ui.R`
+(button *Edit peaks…*, output `edited_peaks_badge`), `utils/helper.R` (`lcqc_integ_args(input, config, ns)`), tab 5 (integrates
+with it), `utils/session_state.R` (pattern `(^|-)lcqc_pe-`; `lcqc_after_restore()` / `lcqc_after_restore_run()`: checks run by
+`finish()` after a restore whose results were put back, their notices added to its message), `server_modules/db_save_server.R`
+(a refusing red warning while `session$userData$lcqc_pe$save_block()` is not NULL) and `zz_peak_editor.json`; tested in
+`tests/testthat/test-peak-editor-tab4.R`. Where the build differs from 3.4, 5.1, 5.5, 5.7 and 5.8, this section holds.
+
+* The publish observer is `observeEvent(peak_detection_outputs(), ignoreNULL = FALSE)` (it replaces the `observe()`); the
+  module `.pe_server()` is created only when `utils/peak_editor.R` is loaded (the T4 file sources it; the test environments of
+  the other tab-4 tests and the app harness do not, and then tab 4 behaves as before, without the editor).
+* A detection started without the dialog (e.g. PE4's *Run all steps*) keeps the edits of the result before it as pending (with
+  the notice of a failed detection) instead of dropping them; the dialog's answer is passed in `pe_mem$review` / `pe_mem$decided`.
+* Review (5.7): the rows left out are shown in one notice (each refusal in the app language, its values read back from the
+  English message with its key's template, `pe_t4_skip_text()`); the applied rows are the editor's edit list. When no row fits,
+  a notice says so and the editor does not open. Cancel in the editor (after "Discard your changes?") leaves the new detection
+  unedited; the pending log was already cleared.
+* Restore: `peak_detect.unedited` is set before the restored detection is published (keys are restored in sorted order, then the
+  observers run), kept in `pe_mem$unedited` and used once. The check (3.4 step 2) compares `$results` without the record columns
+  of the log (`pe_t4_core()`). A failed check: notice in the restore message, red badge, `save_block`; *Edit peaks…* then opens
+  the saved log as unapplied changes (Apply enabled), and Apply, a new detection or a cleared result lifts it. "Edited, base not
+  available" also adds a notice to the restore message (the editor is read-only and offers *Detect again*, which goes through
+  the dialog).
+* Seams for PE4 and build 2: `session$userData$lcqc_pe` = `list(log, pending, base, mismatch, save_block` (reactives)`,
+  request_detection, open, review(new, log), apply(log, exclude))`; `session$userData$lcqc_pe_method_windows(det)` (method
+  windows for the editor's warnings, NULL until PE4 sets it); `session$userData$lcqc_pe_renumber` = `list(seq, map)` after an
+  Apply (map: old published number → new, NA when gone), NULL after any other publish.
+* A pending log is kept with the chromatogram it belongs to: another chromatogram in tab 1 clears it (also while the result is
+  already NULL); the badge shows "N manual peak edits kept for the next detection".
+
+### 5.11 PE3 build 2 implementation notes (2026-12-24)
+
+Built in `R/chrom_plot.R` (argument `lab = NULL`), `R/chrom_detect.R` (`.detect_plot()` passes `lab = .detect_plot_lab()`),
+`R/chrom_export.R` (`.export_peak_edits()`), `utils/info_translator.R` (`peak_edit_info_patterns`, `translate_peak_edit_line()`),
+`www/i18n/info_lines.json` (the 13 lines of 4.7 in EN/RU/TR) and `translation.json`, `utils/helper.R` (`lcqc_pe_remap_list()`,
+`lcqc_pe_remap_pairs()`, `lcqc_pe_remap_one()`), tabs 4, 8 and 9, `zz_peak_editor.json` and the tab 4 help (EN/RU/TR); tested in
+`tests/testthat/test-peak-editor-displays.R`. Where the build differs from 5.5, 5.6 and 5.9, this section holds.
+
+* **"4*"**: `chrom_plot()` labels from a character column only with warnings (`which_peaks` is checked with `as.numeric()` of the
+  IDs), so it gained `lab = NULL` (one label per row of `ptab`; `which_peaks` and `hlt` still go by the IDs; NULL changes nothing).
+  `.detect_plot_lab()` returns NULL for a result without edits (the plot of a detection is unchanged) and "k*" for peaks whose `edit`
+  is set and not only `"recomputed"` (as the editor's labels). Only the plot of the peak markers (tab 4, and the export's
+  *Peak_Detection_Overview* image) carries it; the integration plot that the PDF report prints is drawn by `chrom_skim()` with plain
+  numbers. `man/chrom_plot.Rd` and `man/chrom_export.Rd` were edited by hand to match roxygen; `devtools::document()` should be run
+  once NAMESPACE is free (no export changed).
+* **Peak table**: the `edit` column becomes *Edited* (after *Excluded*), its tags translated one by one and joined with ", "
+  (`pe_t4_edit_words()`), in the orange of the editor. **Target Peaks**: the line "After manual edits: n peaks (target N)" is the
+  table's caption (`pe_t4_target_note()`). The information lines (4.7) are translated by `translate_peak_edit_line()`, values kept as
+  written (as the other information lines).
+* **Export**: `chrom_export()` writes, after the peak table of an edited `pks`, a section `MANUAL PEAK EDITS (FUNCTION
+  'lcqc_peak_edit')` with the lines of `lcqc_peak_edit_text()` and the log (without its `text` column); nothing for a result without
+  edits. (The export is one tab-separated file, so it is a section, not a sheet.)
+* **Tabs 8 and 9 (5.5)**: `session$userData$lcqc_pe_renumber` also holds `excluded` (the exclusions Apply sets, new numbers). An
+  observer of priority 100 in each tab carries the fields over (before the inputs that depend on the peaks are drawn again); tab 8's
+  refill observer then clears the results but skips its refill once, and the observers of the excluded peaks of both tabs leave a
+  change equal to `excluded` alone once (it is the renumbering, not a new exclusion). Tab 8: the four dead-time peaks
+  (`*_t0_peak_index`, `*_ks_peak_index`; cleared with a notice when gone), the reference peak (`retf_ref_wanted()`), the retention
+  factor list and the three pair lists (a pair with a gone or now excluded peak is dropped; one notice lists them). Tab 9:
+  `peak_indices` with `pnms` and `pconcs` position by position; "all" stays "all". A value that is not a peak number of the old result
+  is left as it is.
+* **Not done, deliberately**: T9 resetting `peak_indices` to "all" on a new detection (5.5, "the existing gap closed") would change an
+  analysis without edits, which this build must not; the database chip and the Save dialog line belong to PE4 (10). No certificate
+  exists yet (Phase 3 WP4): the test of 8 covers the PDF report (an edited analysis with a moved limit, a split and an added peak gives
+  the same text as the same peaks never edited, and none of the editor's words); the certificate test is WP4's.
+
+### 5.12 PE3 review fixes (2026-12-24)
+
+Two reviews of PE3 found eight defects; fixed in tab 4, tab 9, `utils/peak_editor.R` and `zz_peak_editor.json`, tested in
+`test-peak-editor-tab4.R` and `test-peak-editor-displays.R` (tests "review 1, defect …" / "review 2, defect …"). Where this section
+differs from 5.4, 5.5, 5.6, 5.7, 5.8, 5.10 and 5.11, it holds.
+
+* **Review then Apply is one new detection** (5.5, 5.7). The review publishes the unedited new detection (tabs 8 and 9 take it as
+  any detection: tab 8 refills its lists, the typed peak numbers stay); its Apply (`pe_mem$review_open`, set when the review opens
+  the editor, cleared by any publish, by Cancel through `on_cancel` and by opening the editor afresh) is published **without** a
+  peak-number map, as the same detection. A map from the unedited detection would have moved numbers that still name the peaks of
+  the edited result before it. Every other Apply keeps its map.
+* **Reasons**: Apply fills `reason` only where a row has none (as `at` and `by`); a re-applied or re-offered edit keeps its reason.
+* **Restore check failed** (3.4 step 2): the editor opens the saved log as unapplied changes with `open(stale = TRUE)`: the round
+  counts at least one change, so Apply after Reset publishes the unedited result and lifts the Save block.
+* **Report selection "all"** (or empty) with names or concentrations: `lcqc_pe_renumber$excluded_before` (the exclusions before
+  Apply) tells which peaks the names were for; they are carried over peak by peak (`t9_pe_remap_all()`); a peak that is gone loses
+  them, a new peak (added or split off) gets empty ones, each with a notice; the same peaks in the same order leave the text as typed.
+* **Target** (5.8): the Apply notice ("Number of peaks now: n; the target was N.") only when this Apply lowered the number of
+  peaks below the target; the table's line ("Number of peaks after manual edits: n (target N)") only when the edited number differs
+  from the detection's (`summary$n_kept`) and from the target. The candidate table gains the column *Edited* after *Status* for an
+  edited result (deleted, merged, split; `target_candidate_edit_words`), the status stays the detection's.
+* **Words**: no count before a plural noun in English ("Peaks edited by hand: N", "Manual peak edits kept for the next detection:
+  N", "Apply (changes: N)", "… (N) …"); Russian "%s из %s" without a plural verb; Turkish "entegrasyon" and "Hariç Tut" as in the
+  rest of the app. PE2's "Left out of the results on Apply: %s peaks." stays (its module test holds the words).
+* **Left as they are**: tabs 6 and 7 refill their peak lists after Apply (they refill on every change of the peaks or exclusions
+  already); a restore that puts back no results drops the saved edit log with all the results; notices name a gone peak by its
+  number before the edits (it has no other number).
+
+### 5.13 PE5 browser check (2026-12-24)
+
+The app from the working tree (`pkgload::load_all()`, `inst/shiny-app`) in headless Chrome, driven by real mouse and key events,
+on `exlc1.csv` (31 peaks, fused groups; manual mode) and `exlc3.csv` (Target Peaks, 6 of 25 candidates). Done in the browser:
+drag of a group end, delete of a fused peak (the choice panel, *Leave as baseline*), merge (with the split-peak warning), split of
+the merged peak at its old drop line (and a refused split with no top of its own), delete, add by a click, add by drawing (and a
+refused drawing across a peak), add on noise (refused, in EN, RU and TR), Ctrl+Z / Ctrl+Y, Apply with a reason; the badge, the
+*Edited* columns of the peak table and of the Target candidates, the "k*" labels of the tab 4 plot, the information lines, tab 5
+on the edited peaks, the Target notice and caption, save and reopen of the `.lcqc` file (restore check passed, the applied edits
+shown, Apply disabled), the editor's words, menu and dialog in RU and TR, and the tab 9 PDF report (no edit mark, plain numbers).
+
+Fixed (`www/lcqc-peak-editor.css`, `utils/peak_editor.R`; test "PE5: …" in `test-peak-editor-displays.R`):
+* The app runs Bootstrap 3, which has no `.modal-xl`: the editor's modal was 600 px wide (the figure cramped, the live table cut
+  off). It is now 94 % of the window (at most 1500 px) from 768 px up; its footer is one flex line (reason box, *Cancel*, *Apply*).
+* Bootstrap 3 has no `.dropdown-item`: the right-click menu's items stood in a row as plain buttons. They are now one per line.
+* The dependency's version follows the later modification time of the script **and** the style, so a changed style reaches a
+  browser that still holds the old one.
+* *Delete* on a fused peak taller than its fused neighbours offered *Merge with peak k (the taller top survives)*, which kept the
+  peak to delete and removed the neighbour (`exlc1.csv`, peak 19 with peak 18). The merge is now offered only when the peak to
+  delete is the lower one (the rule of `.peak_edit_merge_row()`); otherwise *Leave as baseline* is the first, default choice
+  (test "PE5: …" in `test-peak-editor-module.R`).
+
+Seen and left (for the user to decide; none changes a result):
+* *Add a peak* by a click: the walk of 4.11 stops only where the signal rises above the clicked top, so a click on the larger of
+  two or three unclaimed neighbouring tops (`exlc3.csv`, 15,53 / 15,64 / 15,75 min) makes one peak over all of them, while the
+  suggested tops show them as separate. *Draw a baseline* gives the intended peak. A stop at a valley between two suggested tops
+  would change PE1's `.pe_click_limits()` and its tests.
+* In a Target result the delete warning names an added peak "one of the peaks kept by the target number of peaks" (5.4a: every
+  peak of a Target result counts as kept).
+
 ## 6. Database and Phase 3
 
 ### 6.1 Flags

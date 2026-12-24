@@ -25,7 +25,8 @@ chrom_plot(
   ylab = chrom_vars[2],
   plot_title = "Chromatogram",
   draw = TRUE,
-  asprat = 0.71
+  asprat = 0.71,
+  lab = NULL
 )
 }
 \arguments{
@@ -76,6 +77,10 @@ Either a \code{character} vector of length 2 with column names (present in \code
 \item{draw}{Should the generated plot be shown in the graphics window? \code{TRUE} by default.}
 
 \item{asprat}{Aspect ratio of the plot (defaults to 0.71).}
+
+\item{lab}{The labels of the peak apices: \code{NULL} (default) labels them with the peak IDs of \code{id}; otherwise a vector
+with one label for each row of \code{ptab} (e.g. \code{"4*"} for a peak edited by hand in the LCQC app). The peaks are still
+selected (\code{which_peaks}) and highlighted (\code{hlt}) by their IDs.}
 }
 \value{
 A \code{ggplot}-class object containing the plot.

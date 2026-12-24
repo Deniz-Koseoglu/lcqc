@@ -448,10 +448,11 @@
 # ---- the user interface ---------------------------------------------------------------------------------------------------------
 
 # The editor's script and style (www/js/lcqc-peak-editor.js, www/lcqc-peak-editor.css), carried by the modal; the version includes
-# the script's modification time, so that a browser never keeps an old copy (simdisR pitfall 12)
+# the later modification time of the script and the style, so that a browser never keeps an old copy (simdisR pitfall 12)
 .pe_dep <- function() {
   www <- system.file("shiny-app", "www", package = "lcqc")
-  mt <- suppressWarnings(as.integer(file.mtime(file.path(www, "js", "lcqc-peak-editor.js"))))
+  mt <- suppressWarnings(max(as.integer(file.mtime(file.path(www, c("js/lcqc-peak-editor.js", "lcqc-peak-editor.css")))), na.rm = TRUE))
+  if (!is.finite(mt)) mt <- NA_integer_
   htmltools::htmlDependency("lcqc-peak-editor", paste0(as.character(utils::packageVersion("lcqc")), ".", if (is.na(mt)) 0L else mt),
                             src = c(file = www), script = "js/lcqc-peak-editor.js", stylesheet = "lcqc-peak-editor.css",
                             all_files = FALSE)
@@ -539,7 +540,9 @@
 #                 reactive: the database login can change during a session)
 #   file_name     the chromatogram's file name for the title "Edit peaks — <file name>" (a reactive or a value: tab 4 creates the
 #                 module once, the file changes)
-# Returns list(open(log = NULL, unapplied = FALSE), close(), is_open, log, result, selected, mode, seq, dialog, state).
+# Returns list(open(log = NULL, unapplied = FALSE, stale = FALSE), close(), is_open, log, result, selected, mode, seq, dialog, state)
+# (unapplied: the rows of 'log' count as changes; stale: the published result is to be replaced, so Apply is on even with no
+# edits left, spec 3.4 step 2).
 .pe_server <- function(id = "lcqc_pe", base, applied_log = NULL, integ_args = NULL, excluded = NULL, published = NULL,
                        i18n = NULL, lang = "en", on_apply = NULL, on_cancel = NULL, on_redetect = NULL, read_only = FALSE,
                        reason_required = FALSE, method_windows = NULL, tr_info = identity, blank = "auto", notify = NULL,
@@ -676,7 +679,8 @@
       ex[ex %in% v$t[v$a] & !ex %in% I(st$excl0)]
     }
     # the changes since the applied log: the compacted working log against the applied one (rows that differ, counted from the
-    # first row that differs), and whether there is anything to apply
+    # first row that differs), and whether there is anything to apply. A round opened 'stale' (the published result is to be
+    # replaced, spec 3.4 step 2) has at least one change, also with no edits left (Reset: Apply publishes the unedited result).
     changes <- function() {
       if (I(st$ro)) return(0L)
       lg <- I(st$log); ap <- I(st$applied)
@@ -684,11 +688,12 @@
       a <- core(cl); b <- core(ap)
       m <- min(nrow(a), nrow(b)); k <- 0L
       while (k < m && isTRUE(all.equal(a[k + 1, , drop = FALSE], b[k + 1, , drop = FALSE], check.attributes = FALSE))) k <- k + 1L
-      as.integer(max(nrow(a), nrow(b)) - k + length(excl_live()))
+      n <- as.integer(max(nrow(a), nrow(b)) - k + length(excl_live()))
+      if (isTRUE(I(st$stale))) max(n, 1L) else n
     }
     ui_state <- function() {
       n <- changes()
-      list(apply = if (n > 0) .pe_say("Apply (%s changes)", list(n), tr, lng()) else tr("Apply"), apply_on = n > 0, can = can())
+      list(apply = if (n > 0) .pe_say("Apply (changes: %s)", list(n), tr, lng()) else tr("Apply"), apply_on = n > 0, can = can())
     }
     # the update of the browser: the payload of the current view, with the preview that matches it
     push <- function() {
@@ -782,13 +787,13 @@
       if (!is.na(nm)) out <- c(out, .pe_say("Peak %s is claimed by the method window of %s.", list(i, nm), tr, lng()))
       out
     }
-    open_round <- function(log = NULL, unapplied = FALSE) {
+    open_round <- function(log = NULL, unapplied = FALSE, stale = FALSE) {
       b <- I(.pe_val(base)); ro <- isTRUE(I(.pe_val(read_only))) || is.null(b)
       pub <- I(.pe_val(published))
       ap <- lcqc_peak_edits(.pe_or(I(.pe_val(applied_log)), NULL))
       if (ro && is.null(pub)) { say(tr("There is no peak detection result to edit."), "warning"); return(invisible(FALSE)) }
       lg <- if (!is.null(log)) lcqc_peak_edits(log) else ap
-      st$base <- b; st$ro <- ro; st$applied <- if (unapplied) lg_empty() else ap
+      st$base <- b; st$ro <- ro; st$applied <- if (unapplied) lg_empty() else ap; st$stale <- isTRUE(stale) && !ro
       st$undo <- list(); st$redo <- list(); st$sel <- NA_integer_; st$act <- NULL; st$mode <- "select"; st$dlg <- NULL; st$pend <- NULL
       st$excl_new <- numeric(0); st$prev <- NULL; st$prev_key <- NULL; st$auto_prev <- NULL; st$fast <- FALSE; st$tops <- NULL; st$nudge <- NULL
       st$view <- NULL; st$log <- NULL; st$skim_secs <- NA_real_
@@ -1052,7 +1057,11 @@
       # a fused peak: the choice
       nb <- c(if (!v$first[s]) s - 1L, if (!v$last[s]) s + 1L)
       taller <- nb[which.max(v$ys[v$a[nb]])]
-      mrow <- tryCatch(lcqc:::.peak_edit_merge_row(I(st$cur), rt, if (taller < s) "left" else "right"), lcqc_peak_edit_error = function(e) NULL)
+      # (merging keeps the taller top: offered only when the peak to delete is the lower one, so that it is the one that goes, as
+      # .peak_edit_merge_row() decides; a peak taller than its neighbours would survive its own deletion, PE5)
+      hs <- v$ys[v$a[s]]; ht <- v$ys[v$a[taller]]
+      goes <- hs < ht || (hs == ht && s > taller)
+      mrow <- if (goes) tryCatch(lcqc:::.peak_edit_merge_row(I(st$cur), rt, if (taller < s) "left" else "right"), lcqc_peak_edit_error = function(e) NULL)
       if (!is.null(mrow)) { mrow$at <- stamp(); mrow$by <- who() }
       lg <- I(st$log)
       rm <- if (!is.null(mrow)) replay(rbind(lg, mrow)) else NULL
@@ -1082,7 +1091,7 @@
                                           cls = "btn-primary", detail = area_line(rm))
       if (!is.null(I(st$pend)$baseline))
         btns[[length(btns) + 1L]] <- list(choice = "baseline", label = tr("Leave as baseline (the neighbours' baselines change)"),
-                                          cls = "btn-default", detail = area_line(rd))
+                                          cls = if (length(btns)) "btn-default" else "btn-primary", detail = area_line(rd))
       btns[[length(btns) + 1L]] <- list(choice = "exclude", label = tr("Keep the baseline, leave it out of the results"), cls = "btn-default",
                                         detail = tr("No other peak changes (Manual Peak Filtering)."))
       btns[[length(btns) + 1L]] <- list(choice = "cancel", label = tr("Cancel"), cls = "btn-default")
@@ -1246,7 +1255,10 @@
       while (k < m && isTRUE(all.equal(cc[k + 1, , drop = FALSE], ap[k + 1, , drop = FALSE], check.attributes = FALSE))) k <- k + 1L
       if (nrow(cl) > k) {
         new <- (k + 1L):nrow(cl)
-        cl$reason[new] <- if (nzchar(reason)) reason else NA_character_
+        # (as 'at' and 'by': a row that already has a reason keeps it, e.g. an edit re-applied to a new detection or offered again
+        # after the restore check; the reason typed now goes to the rows without one)
+        r0 <- as.character(cl$reason[new])
+        cl$reason[new] <- ifelse(is.na(r0) | !nzchar(trimws(r0)), if (nzchar(reason)) reason else NA_character_, r0)
         cl$at[new][is.na(cl$at[new])] <- stamp(); cl$by[new][is.na(cl$by[new])] <- who()
       }
       r <- replay(cl)
@@ -1353,7 +1365,7 @@
                           if (length(ex)) shiny::tags$p(.pe_say("Left out of the results on Apply: %s peaks.", list(length(ex)), tr, lng())))
     })
 
-    list(open = function(log = NULL, unapplied = FALSE) open_round(log, unapplied),
+    list(open = function(log = NULL, unapplied = FALSE, stale = FALSE) open_round(log, unapplied, stale),
          close = function() close_round(),
          is_open = shiny::reactive(st$open),
          log = shiny::reactive(st$log),

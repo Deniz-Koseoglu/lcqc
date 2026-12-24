@@ -166,7 +166,15 @@ peak_detect_ui <- function(id, config,i18n) {
               icon = icon("filter"),
               class = "btn-primary"
             ),
-            uiOutput(ns("excluded_peaks_badge"), inline = TRUE)
+            uiOutput(ns("excluded_peaks_badge"), inline = TRUE),
+            # The peak editor (design/peak_editor_spec.md 5.1): enabled while a detection result is published
+            actionButton(
+              ns("open_peak_editor"),
+              i18n$t("Edit peaks…"),
+              icon = icon("pen"),
+              class = "btn-default"
+            ),
+            uiOutput(ns("edited_peaks_badge"), inline = TRUE)
           ),
 
           div(

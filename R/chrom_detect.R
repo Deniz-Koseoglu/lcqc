@@ -148,7 +148,19 @@ addnms <- function(x, nms, whichpks = NA) {
   chrom_plot(chrom_df = chr, ptab = res[["Peak_Extents"]], chrom_vars = plot_vars, norm_chrom = FALSE, asprat = asprat,
              id = "peak", apex = "ind_finmax", inf = c("ind_linf", "ind_rinf"),
              ups = c("ind_lups", "ind_rups"), bound = c("ind_starts","ind_ends"),
-             amp_line = res[["Amplitude_Limit"]], lablim = NA, plot_title = "Chromatogram with Peak Markers", draw = FALSE)
+             amp_line = res[["Amplitude_Limit"]], lablim = NA, plot_title = "Chromatogram with Peak Markers", draw = FALSE,
+             lab = .detect_plot_lab(res[["Peak_Extents"]]))
+}
+
+#INTERNAL: the apex labels of the plot of the peak markers: NULL (the peak numbers) for a detection result, or, for a result edited
+#by hand (lcqc_peak_edit, its 'edit' column), the peak numbers with "*" on the peaks an edit changed ("4*"; not on peaks that were
+#only re-measured). Inside LCQC only: this plot is not part of the PDF report or a certificate (design/peak_editor_spec.md 5.6).
+.detect_plot_lab <- function(pt) {
+  ed <- if(is.data.frame(pt)) pt[["edit"]] else NULL
+  if(!is.character(ed)) return(NULL)
+  mark <- !is.na(ed) & ed != "recomputed"
+  if(!any(mark)) return(NULL)
+  paste0(pt[["peak"]], ifelse(mark, "*", ""))
 }
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #FUNCTION: Detect, filter, and classify peaks automatically
