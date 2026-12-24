@@ -19,7 +19,11 @@ or reviews a batch: missing or ambiguous peaks, unassigned peaks, serial conflic
 }
 \details{
 \code{serial_unknown} blocks the next step of a batch plan (the row must be registered, chosen or
-excluded); \code{error} items are not saved. The labels and help texts are in \code{\link{lcqc_labels}}.
+excluded); \code{error} items are not saved. \code{peak_edit} is raised for an analysis whose peaks were edited by
+hand (\code{\link{lcqc_peak_edit}}); \code{peaks_excluded} (information) for one with peaks excluded by hand, and
+\code{peaks_excluded_unclaimed} (blocking) when an excluded peak has an area share of at least the method version's
+\code{unassigned_max_pct} and no window of the method claims it. The labels and help texts are in
+\code{\link{lcqc_labels}}.
 }
 \examples{
 lcqc_flags()[lcqc_flags()$blocking, "flag"]

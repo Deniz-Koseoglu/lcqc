@@ -23,7 +23,9 @@ replays it: the raw file is processed again with the saved settings, per-run val
 \details{
 Opening an analysis is lazy (spec 3.4): reading it (\code{lcqc_analysis_file_read()}) gives the stored
 results without recomputing anything; this function is the replay. The raw files are written to a temporary folder
-under their own names, so that the run reads them as it did. An app analysis file (format 1) has no engine content
+under their own names, so that the run reads them as it did. Manual peak edits saved in the file's results bundle
+(\code{bundle$peak_edits}) are applied again (\code{peak_edits} of \code{\link{lcqc_process}}). An app analysis
+file (format 1) has no engine content
 and is refused (class \code{lcqc_run_not_engine}).
 }
 \seealso{

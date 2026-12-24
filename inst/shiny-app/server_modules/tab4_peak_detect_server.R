@@ -1537,7 +1537,8 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
           same <- !is.null(pe_mem$chrom) && identical(isolate(sync$infile$chromatogram), pe_mem$chrom)
           current_base(NULL)
           pe_flags$mismatch <- FALSE
-          if (!same) { set_pending(NULL); return() }
+          # (inside Run all steps the edits were taken at its start: pe_run_start())
+          if (!same || isTRUE(pe_mem$chain)) { set_pending(NULL); return() }
           if (pe_t4_n(lg)) keep_pending(lg, if (length(lines)) lines else character(0))
         }, ignoreNULL = FALSE, ignoreInit = TRUE)
         # Edits set aside go with their chromatogram: another one in tab 1 clears them (as the exclusions)
@@ -1553,7 +1554,8 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
         }
         # Detect (also "Detect again" in the editor): with edits, the re-detection dialog first (5.7)
         pe_request_detection <- function() {
-          n <- pe_t4_n(pe_held_log())
+          # (inside Run all steps the dialog never opens: its confirmation asked keep or discard, 5.7)
+          n <- if (isTRUE(pe_mem$chain)) 0L else pe_t4_n(pe_held_log())
           if (!n) {
             pe_mem$review <- NULL
             pe_mem$decided <- TRUE
@@ -1627,7 +1629,45 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
           tgt <- suppressWarnings(as.integer(base$results$Target_Peaks$summary$npeaks))
           if (length(tgt) == 1 && !is.na(tgt) && n_new < tgt && n_new < n_old)
             pe_note(sprintf(pe_tr("Number of peaks now: %s; the target was %s."), n_new, tgt), "warning")
+          # (5.5 "After Apply": the later steps were cleared; Phase 3's Run all steps redoes them from tab 5)
+          if (is.function(session$userData$lcqc_run_all_steps))
+            pe_note(tags$div(tags$p(pe_tr("Integration and the later steps were cleared: they use the edited peaks once they are run again.")),
+                             actionButton(ns("lcqc_pe-recompute"), pe_tr("Recompute integration and the later steps now"),
+                                          icon = icon("forward"), class = "btn-sm btn-primary")), "message", duration = 15)
           TRUE
+        }
+        observeEvent(input[["lcqc_pe-recompute"]], {
+          f <- session$userData$lcqc_run_all_steps
+          if (is.function(f)) f(from = "integ")
+        }, ignoreInit = TRUE)
+
+        # Phase 3 Run all steps (5.7; utils/db_engine_run.R). run_start(): the edits of the published result (else those set
+        # aside) are taken by the chain, which then detects without the re-detection dialog; replay(log): after the chain's
+        # detection, the log applied exactly (as Apply does) and published as the new detection, TRUE; when a row does not
+        # fit, the editor opens for review (as "Detect and review the edits") and FALSE; run_end(log): the chain is over, a
+        # log it did not use is kept for the next detection.
+        pe_run_start <- function() {
+          lg <- pe_held_log()
+          pe_mem$chain <- TRUE
+          set_pending(NULL)
+          if (pe_t4_n(lg)) lcqc_peak_edits(lg) else NULL
+        }
+        pe_run_replay <- function(log) {
+          base <- isolate(current_base())
+          if (!pe_t4_n(log) || is.null(base)) return(TRUE)
+          res <- tryCatch(lcqc_peak_edit(base, log), error = function(e) e)
+          if (!inherits(res, "condition")) {
+            publish(res)
+            set_pending(NULL)
+            return(TRUE)
+          }
+          pe_review(base, log)
+          FALSE
+        }
+        pe_run_end <- function(log = NULL) {
+          pe_mem$chain <- FALSE
+          if (pe_t4_n(log)) keep_pending(log)
+          invisible()
         }
         if (exists(".pe_server", mode = "function")) {
           pe_mod <- .pe_server("lcqc_pe", base = current_base,
@@ -1653,6 +1693,8 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
                                },
                                tr_info = pe_info_lines,
                                notify = pe_note,
+                               # (the database login, DOMAIN\user, written into the rows: the four-eyes rule compares it)
+                               login = function() tryCatch(lcqc::lcqc_db_actor()$login, error = function(e) NULL),
                                file_name = reactive({
                                  fn <- sync$status_bar$file_name
                                  if (is.null(fn) || identical(fn, "-") || identical(fn, pe_tr("-"))) NULL else fn
@@ -1750,7 +1792,12 @@ peak_detect_server <- function(id, sync, main_input, config, i18n) {
           request_detection = pe_request_detection,
           open = pe_open,
           review = function(new, log) pe_review(new, log),
-          apply = pe_on_apply)
+          apply = pe_on_apply,
+          # (Phase 3 Run all steps; whether the editor is open on edits re-applied to a new detection)
+          run_start = pe_run_start,
+          replay = pe_run_replay,
+          run_end = pe_run_end,
+          review_open = function() isTRUE(pe_mem$review_open))
 
         # Badge showing number of excluded peaks (compact, inline display)
         output$excluded_peaks_badge <- renderUI({

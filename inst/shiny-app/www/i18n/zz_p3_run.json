@@ -1,0 +1,104 @@
+{
+  "translation": [
+    {
+      "en": "Run all steps",
+      "ru": "Выполнить все шаги",
+      "tr": "Tüm adımları çalıştır"
+    },
+    {
+      "en": "Runs the steps of tabs 2-8 again, in order, with the current settings",
+      "ru": "Заново выполняет шаги вкладок 2-8 по порядку с текущими настройками",
+      "tr": "2-8. sekmelerin adımlarını geçerli ayarlarla sırayla yeniden çalıştırır"
+    },
+    {
+      "en": "Running: %s (%s of %s)",
+      "ru": "Выполняется: %s (%s из %s)",
+      "tr": "Çalışıyor: %s (%s / %s)"
+    },
+    {
+      "en": "Stop",
+      "ru": "Остановить",
+      "tr": "Durdur"
+    },
+    {
+      "en": "These steps are run again, in order: %s.",
+      "ru": "Следующие шаги будут выполнены заново по порядку: %s.",
+      "tr": "Şu adımlar sırayla yeniden çalıştırılır: %s."
+    },
+    {
+      "en": "Running the steps again loses:",
+      "ru": "При повторном выполнении шагов будут потеряны:",
+      "tr": "Adımların yeniden çalıştırılmasıyla şunlar kaybolur:"
+    },
+    {
+      "en": "Peaks excluded by hand (Manual Peak Filtering): %s",
+      "ru": "Пики, исключённые вручную (ручная фильтрация пиков): %s",
+      "tr": "Elle hariç tutulan pikler (Manuel Pik Filtreleme): %s"
+    },
+    {
+      "en": "Peak pairs or peak lists chosen by hand in tab 8: %s",
+      "ru": "Пары или списки пиков, выбранные вручную на вкладке 8: %s",
+      "tr": "8. sekmede elle seçilen pik çiftleri veya pik listeleri: %s"
+    },
+    {
+      "en": "Manual peak edits: %s",
+      "ru": "Ручные правки пиков: %s",
+      "tr": "Elle pik düzenlemeleri: %s"
+    },
+    {
+      "en": "Keep the edits: apply them again to the new peaks",
+      "ru": "Сохранить правки: применить их заново к новым пикам",
+      "tr": "Düzenlemeleri sakla: yeni piklere yeniden uygula"
+    },
+    {
+      "en": "Discard the edits",
+      "ru": "Отменить правки",
+      "tr": "Düzenlemeleri at"
+    },
+    {
+      "en": "Deconvolution is one of the steps; it can take several minutes.",
+      "ru": "Среди шагов есть деконволюция; она может занять несколько минут.",
+      "tr": "Adımlardan biri dekonvolüsyondur; birkaç dakika sürebilir."
+    },
+    {
+      "en": "Run all steps is already running.",
+      "ru": "Выполнение всех шагов уже идёт.",
+      "tr": "Tüm adımlar zaten çalıştırılıyor."
+    },
+    {
+      "en": "Run all steps stopped at %s: the step did not start (its button is not available yet).",
+      "ru": "Выполнение всех шагов остановлено на шаге «%s»: шаг не запустился (его кнопка пока недоступна).",
+      "tr": "Tüm adımların çalıştırılması %s adımında durdu: adım başlamadı (düğmesi henüz kullanılamıyor)."
+    },
+    {
+      "en": "Run all steps stopped at %s: the step did not complete. Check its settings and messages, then run it again.",
+      "ru": "Выполнение всех шагов остановлено на шаге «%s»: шаг не был завершён. Проверьте его настройки и сообщения и выполните его снова.",
+      "tr": "Tüm adımların çalıştırılması %s adımında durdu: adım tamamlanmadı. Ayarlarını ve mesajlarını kontrol edip yeniden çalıştırın."
+    },
+    {
+      "en": "Run all steps stopped after peak detection: the manual peak edits do not all fit the new peaks. Check them in the peak editor and press Apply, then run the later steps again.",
+      "ru": "Выполнение всех шагов остановлено после обнаружения пиков: не все ручные правки подходят к новым пикам. Проверьте их в редакторе пиков и нажмите «Применить», затем выполните последующие шаги снова.",
+      "tr": "Tüm adımların çalıştırılması pik algılamadan sonra durdu: elle yapılan pik düzenlemelerinin hepsi yeni piklere uymuyor. Bunları pik düzenleyicide kontrol edip Uygula'ya basın, ardından sonraki adımları yeniden çalıştırın."
+    },
+    {
+      "en": "Run all steps was stopped.",
+      "ru": "Выполнение всех шагов остановлено.",
+      "tr": "Tüm adımların çalıştırılması durduruldu."
+    },
+    {
+      "en": "Run all steps finished. Steps run: %s.",
+      "ru": "Выполнение всех шагов завершено. Выполнено шагов: %s.",
+      "tr": "Tüm adımlar tamamlandı. Çalıştırılan adım sayısı: %s."
+    },
+    {
+      "en": "Integration and the later steps were cleared: they use the edited peaks once they are run again.",
+      "ru": "Результаты интеграции и последующих шагов удалены: при повторном выполнении они будут использовать отредактированные пики.",
+      "tr": "Entegrasyon ve sonraki adımların sonuçları silindi: yeniden çalıştırıldıklarında düzenlenen pikleri kullanırlar."
+    },
+    {
+      "en": "Recompute integration and the later steps now",
+      "ru": "Пересчитать интеграцию и последующие шаги сейчас",
+      "tr": "Entegrasyonu ve sonraki adımları şimdi yeniden hesapla"
+    }
+  ]
+}

@@ -26,7 +26,8 @@ test_that("no database preferences: the Database tab shows only the setup card, 
     #the contract of the session is in place
     for (k in c("lcqc_db", "lcqc_db_state", "lcqc_db_rev", "lcqc_db_nav", "lcqc_db_outbox_rev"))
       expect_true(is.function(session$userData[[k]]), info = k)
-    expect_setequal(names(session$userData$lcqc_db_actions), c("open", "overlay", "apply_method", "link", "save_outbox"))
+    #(Phase 2 actions; the Phase 3 stubs are tested in test-shiny-p3-foundation.R)
+    expect_true(all(c("open", "overlay", "apply_method", "link", "save_outbox") %in% names(session$userData$lcqc_db_actions)))
     expect_length(alerts(), 0)
   })
   expect_false(file.exists(file.path(data, "preferences.json")))
@@ -312,8 +313,8 @@ test_that("condition classes are translated by class; unknown codes are shown ra
   expect_match(m$text, "<Rule:> lot_closed", fixed = TRUE)
   expect_identical(e$db_state_text(list(state = "released"), tr)$title, "released")
   expect_identical(e$db_state_text(list(state = "ok", reason = "single_pc"), tr)$state, "single_pc")
-  #every condition class and state text has its translation (zz_db*.json)
-  keys <- unlist(lapply(list.files(file.path(shiny_app_dir, "www", "i18n"), "^zz_db.*[.]json$", full.names = TRUE),
+  #every condition class and state text has its translation (zz_db*.json; Phase 3 classes: zz_p3*.json)
+  keys <- unlist(lapply(list.files(file.path(shiny_app_dir, "www", "i18n"), "^zz_(db|p3).*[.]json$", full.names = TRUE),
                         function(f) vapply(jsonlite::read_json(f)$translation, function(x) x$en, "")))
   expect_true(all(e$.db_cnd_texts %in% keys), info = paste(setdiff(e$.db_cnd_texts, keys), collapse = " | "))
   for (s in names(e$.db_state_known)) {
@@ -324,11 +325,11 @@ test_that("condition classes are translated by class; unknown codes are shown ra
 
 # ---- the Database tab's pages -----------------------------------------------------------------------------------------
 
-test_that("the Database tab has its seven pages; a page module is used when its functions exist", {
+test_that("the Database tab has its nine pages; a page module is used when its functions exist", {
   e <- db_app_test_env()
   db_test_local()
   html <- as.character(e$db_ui("db", db_test_tr))
-  for (p in c("columns", "analyses", "lots", "products", "registers", "trace", "settings"))
+  for (p in c("columns", "batches", "analyses", "approvals", "lots", "products", "registers", "trace", "settings"))
     expect_match(html, sprintf('data-value="%s"', p), fixed = TRUE)
   #a page whose functions do not exist shows a placeholder
   e$db_trace_ui <- NULL

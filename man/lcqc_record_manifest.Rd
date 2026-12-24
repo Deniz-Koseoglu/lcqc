@@ -20,7 +20,8 @@ A \code{character} string of JSON with the keys (sorted) \code{analysis_uid}, \c
 An analysis with \code{manifest_version = 2} (LCQC 1.4.0 and later) also has \code{auto_verdict},
 \code{verdict_source}, \code{retest_reason}, \code{batch_uid}, \code{group_uid}, \code{injection_no},
 \code{eval_uid} and \code{eval_results_sha256} (the current evaluation and the hash of its identification and
-specification results). Missing values are \code{null}.
+specification results), \code{n_peaks_edited}, \code{n_peaks_excluded} and \code{peak_edits_sha256} (the manual
+peak edits: counts, and the SHA-256 of the computing columns of the edit log). Missing values are \code{null}.
 }
 \description{
 Returns the canonical JSON of what a saved analysis record means: its file, identity, column, purpose,

@@ -386,6 +386,12 @@ where they still fit and opens the editor (nothing counts until Apply); **Detect
 new baseline correction (tab 2) or smoothing (tab 3) keeps the edits for the next detection; another chromatogram (tab 1)
 discards them.
 
+After **Apply** in the editor, integration and the later steps are cleared; the notice offers **Recompute integration
+and the later steps now**, which runs them again from tab 5. **Run all steps** (status bar) runs the steps of tabs 2-8
+again in order; when there are edits, its confirmation asks **keep** (default: the edits are applied again to the new
+peaks; when one of them no longer fits exactly, the run stops after this tab and the editor opens for review) or
+**discard**.
+
 Deleting or merging the narrowest peak can change the automatic critical width of the integration, and so the baselines
 of other groups. **Exclude** (Manual Peak Filtering) keeps the integration and only leaves a peak out of the results;
 **Delete** removes the peak itself.

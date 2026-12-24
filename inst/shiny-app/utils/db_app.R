@@ -22,7 +22,11 @@
 #   lcqc_db_actions list of functions open(analysis_id), overlay(ids), apply_method(version_id), link(column_id),
 #                   save_outbox(entry_id): stubs here; WP4 replaces open, overlay, link and save_outbox, e.g.
 #                   session$userData$lcqc_db_actions$open <- function(analysis_id, ...) {...}
-#                   apply_method is implemented (utils/db_method.R).
+#                   apply_method is implemented (utils/db_method.R). Phase 3 (WP5) adds the stubs batch_wizard,
+#                   batch_show, job_show, cert_request, cert_bulk_request, cert_reissue, cert_void, cert_add_language,
+#                   cert_download, cert_preview, cert_approve, cert_reject, cert_withdraw, cert_verify_file,
+#                   open_stored, open_in_workbench and arm_version (db_actions_stubs()), replaced by their units.
+#   lcqc_jobs, lcqc_jobs_rev   the background jobs of the session (utils/db_jobs.R)
 #   lcqc_i18n, lcqc_sync  the app's translator and shared 'sync' values (for helpers called without them).
 #   lcqc_db_alert_hook    optional function(title, text, type) used instead of shinyalert (tests).
 #
@@ -179,12 +183,74 @@ db_alert <- function(session, title, text, type = "error") {
   lcqc_analysis_empty = "The analysis file is empty.",
   lcqc_trace_invalid = "The trace file is not valid.",
   lcqc_io_timeout = "The database folder did not answer in time. Nothing was saved.",
-  lcqc_db_none = "No database is open."
+  lcqc_db_none = "No database is open.",
+  # Phase 3 (WP5): their $code, $rules and $problems are shown through lcqc_labels() (db_cnd_detail())
+  lcqc_cert_rules = "The certificate rules do not allow this.",
+  lcqc_cert_approval = "The request cannot be approved.",
+  lcqc_cert_number = "The certificate number could not be given.",
+  lcqc_cert_render = "The certificate could not be drawn.",
+  lcqc_cert_error = "The certificate action failed.",
+  lcqc_template_invalid = "The certificate template is not valid.",
+  lcqc_template_file = "The template file cannot be read.",
+  lcqc_batch_plan = "The batch plan cannot be used.",
+  lcqc_batch_save = "The batch cannot be saved.",
+  lcqc_batch_resume = "The batch cannot be continued.",
+  lcqc_process_args = "The processing settings are not valid.",
+  lcqc_method_incomplete = "The method version is not complete yet.",
+  lcqc_spec_parse = "The specification limit cannot be read.",
+  lcqc_run_failed = "The run has no results: it cannot be saved."
 )
+
+# The label group of the $code of a Phase 3 condition class (lcqc_labels(); a group this LCQC does not have yet, or a
+# code without a label, shows the raw code).
+.db_cnd_code_groups <- c(lcqc_cert_number = "cert_rule", lcqc_cert_render = "cert_rule", lcqc_cert_error = "cert_rule",
+                         lcqc_template_invalid = "template_problem", lcqc_template_file = "template_problem",
+                         lcqc_batch_plan = "batch_refusal", lcqc_batch_resume = "batch_refusal",
+                         lcqc_batch_save = "batch_save", lcqc_method_incomplete = "db_rule", lcqc_db_rule = "db_rule",
+                         lcqc_db_transition = "db_rule")
+.db_cnd_warning <- c("lcqc_cert_rules", "lcqc_cert_approval", "lcqc_batch_plan", "lcqc_batch_save",
+                     "lcqc_method_incomplete", "lcqc_spec_parse", "lcqc_template_invalid")
+
+# The detail lines of a Phase 3 condition in a language: the refusing rules ($rules), the problems ($problems: the
+# label of each code, else its message) or the code ($code, its {parameters} filled from the condition's fields).
+db_cnd_detail <- function(cnd, cls, lang = "en", tr = function(x) x) {
+  fill <- function(txt) {
+    for (k in setdiff(names(cnd), c("message", "call", "rules", "problems"))) {
+      v <- cnd[[k]]
+      if (is.atomic(v) && length(v) >= 1L && length(v) <= 20L) {
+        txt <- gsub(paste0("{", k, "}"), paste(as.character(v), collapse = ", "), txt, fixed = TRUE)
+      }
+    }
+    txt
+  }
+  if (cls %in% c("lcqc_cert_rules", "lcqc_cert_approval") && is.data.frame(cnd$rules) && nrow(cnd$rules)) {
+    r <- cnd$rules[cnd$rules$state == "refuse", , drop = FALSE]
+    pr <- if (!is.null(r$params)) r$params else rep(list(list()), nrow(r))
+    return(vapply(seq_len(nrow(r)), function(i) paste0("\u2022 ", .db_rule_text(r$code[i], pr[[i]], lang)), ""))
+  }
+  grp <- .db_cnd_code_groups[cls]
+  if (is.data.frame(cnd$problems) && nrow(cnd$problems)) {
+    p <- cnd$problems
+    if (!is.null(p$severity)) p <- p[is.na(p$severity) | p$severity == "error", , drop = FALSE]
+    msg <- if (!is.null(p$message)) as.character(p$message) else if (!is.null(p$detail)) as.character(p$detail) else
+      rep(NA_character_, nrow(p))
+    lab <- if (!is.na(grp) && !is.null(p$code)) db_lbl(lang, grp, p$code) else rep(NA_character_, nrow(p))
+    use_lab <- !is.na(lab) & lab != as.character(p$code %||% "") & !grepl("{", lab, fixed = TRUE)
+    txt <- ifelse(use_lab, lab, ifelse(is.na(msg), as.character(p$code %||% ""), msg))
+    return(paste0("\u2022 ", unique(txt[nzchar(txt)])))
+  }
+  if (identical(cls, "lcqc_process_args") && length(cnd$arg)) return(paste(tr("Setting:"), as.character(cnd$arg[1])))
+  if (identical(cls, "lcqc_spec_parse")) return(conditionMessage(cnd))
+  code <- cnd$code
+  if (is.null(code) || !length(code) || is.na(code[1]) || !nzchar(code[1])) return(character(0))
+  lab <- if (!is.na(grp)) db_lbl(lang, grp, code[1]) else code[1]
+  if (identical(lab, code[1])) return(paste(tr("Rule:"), code[1]))
+  fill(lab)
+}
 
 # Title, text and alert type of a condition, translated by its CLASS (never by its message). Data fields of the
 # condition (path, moved_to, code, existing, install) are added as details.
-db_condition_text <- function(cnd, tr = function(x) x) {
+db_condition_text <- function(cnd, tr = function(x) x, lang = "en") {
   cls <- intersect(class(cnd), names(.db_cnd_texts))
   known <- length(cls) > 0
   text <- if (known) tr(.db_cnd_texts[[cls[1]]]) else
@@ -196,8 +262,13 @@ db_condition_text <- function(cnd, tr = function(x) x) {
   else if (!is.null(one(cnd$path)) && known && cls[1] %in% c("lcqc_db_missing", "lcqc_db_unreachable", "lcqc_db_exists",
                                                              "lcqc_db_cloud_path", "lcqc_db_path_too_long", "lcqc_db_not_lcqc"))
     det <- c(det, paste(tr("Path:"), one(cnd$path)))
-  if (!is.null(one(cnd$code)) && known && cls[1] %in% c("lcqc_db_rule", "lcqc_db_transition"))
-    det <- c(det, paste(tr("Rule:"), one(cnd$code)))
+  if (!is.null(one(cnd$code)) && known && cls[1] %in% c("lcqc_db_rule", "lcqc_db_transition")) {
+    lab <- db_lbl(lang, "db_rule", one(cnd$code))
+    det <- c(det, if (identical(lab, one(cnd$code))) paste(tr("Rule:"), one(cnd$code)) else lab)
+  }
+  p3 <- c(setdiff(names(.db_cnd_code_groups), c("lcqc_db_rule", "lcqc_db_transition")),
+          "lcqc_cert_rules", "lcqc_cert_approval", "lcqc_process_args", "lcqc_spec_parse")
+  if (known && cls[1] %in% p3) det <- c(det, db_cnd_detail(cnd, cls[1], db_lang(lang), tr))
   ex <- cnd$existing
   if (is.data.frame(ex) && nrow(ex)) {
     who <- one(ex$created_by)
@@ -205,7 +276,8 @@ db_condition_text <- function(cnd, tr = function(x) x) {
     if (!is.null(who)) det <- c(det, paste(tr("Created by:"), who, if (!is.null(when)) paste0("(", when, ")")))
   }
   type <- if (known && cls[1] %in% c("lcqc_db_busy", "lcqc_db_conflict", "lcqc_db_reason_needed", "lcqc_db_duplicate",
-                                     "lcqc_db_raw_duplicate", "lcqc_db_pattern", "lcqc_db_readonly")) "warning" else "error"
+                                     "lcqc_db_raw_duplicate", "lcqc_db_pattern", "lcqc_db_readonly",
+                                     .db_cnd_warning)) "warning" else "error"
   list(title = tr("Database"), text = paste(c(text, det), collapse = "\n"), type = type,
        class = if (known) cls[1] else NA_character_)
 }
@@ -294,7 +366,7 @@ db_handle_condition <- function(cnd, session = shiny::getDefaultReactiveDomain()
     }
   }
   if (alert) {
-    m <- db_condition_text(cnd, db_tr(session))
+    m <- db_condition_text(cnd, db_tr(session), lang = db_lang(session))
     db_alert(session, m$title, m$text, m$type)
   }
   invisible(cnd)
@@ -784,6 +856,25 @@ db_actions_stubs <- function(session) {
     overlay = function(ids, ...) later_note(),
     apply_method = function(version_id, ...) db_apply_method_version(version_id, session = session, ...),
     link = function(column_id, ...) later_note(),
-    save_outbox = function(entry_id = NULL, ...) later_note()
+    save_outbox = function(entry_id = NULL, ...) later_note(),
+    # Phase 3 (WP5, contract C1 of the build plan): each owning unit replaces its own
+    batch_wizard = function(lot = NULL, product = NULL, version = NULL, dry_run = FALSE, files = NULL, workdir = NULL,
+                            ...) later_note(),
+    batch_show = function(id, ...) later_note(),
+    job_show = function(kind, ...) later_note(),
+    cert_request = function(column_id, basis = NULL, acks = list(), langs = NULL, ...) later_note(),
+    cert_bulk_request = function(column_ids, ...) later_note(),
+    cert_reissue = function(document_id, ...) later_note(),
+    cert_void = function(document_id, ...) later_note(),
+    cert_add_language = function(document_id, ...) later_note(),
+    cert_download = function(document_id, lang = NULL, ...) later_note(),
+    cert_preview = function(request = NULL, column = NULL, basis = NULL, lang = NULL, ...) later_note(),
+    cert_approve = function(request_ids, ...) later_note(),
+    cert_reject = function(request_id, ...) later_note(),
+    cert_withdraw = function(request_id, ...) later_note(),
+    cert_verify_file = function(...) later_note(),
+    open_stored = function(analysis_id = NULL, file = NULL, ...) later_note(),
+    open_in_workbench = function(analysis_id = NULL, file = NULL, batch = NULL, ...) later_note(),
+    arm_version = function(version_id, ...) later_note()
   )
 }

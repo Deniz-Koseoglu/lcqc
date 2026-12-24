@@ -287,10 +287,13 @@ lcqc_sha256 <- function(path = NULL, text = NULL) {
 
 #Version 2 (Phase 3, spec 1.5) = version 1 + what decides the verdict from LCQC 1.4.0 on: the automatic verdict and
 #where the verdict came from, the retest reason, the batch, the replicate group and the injection number, and the
-#current evaluation (its uid and its results_sha256: identification + specification rows). analysis.manifest_version
-#selects the list; an analysis moves to version 2 when a 1.4.0 write changes one of these fields, never back.
+#current evaluation (its uid and its results_sha256: identification + specification rows), and the manual peak edits
+#(PE4: the counts of peaks edited and excluded by hand, the hash of the edit log's computing columns).
+#analysis.manifest_version selects the list; an analysis moves to version 2 when a 1.4.0 write changes one of these
+#fields, never back.
 .lcqc_manifest_fields_v2 <- sort(c(.lcqc_manifest_fields, "auto_verdict", "verdict_source", "retest_reason",
-                                   "batch_uid", "group_uid", "injection_no", "eval_uid", "eval_results_sha256"),
+                                   "batch_uid", "group_uid", "injection_no", "eval_uid", "eval_results_sha256",
+                                   "n_peaks_edited", "n_peaks_excluded", "peak_edits_sha256"),
                                  method = "radix")
 
 #The field list of a manifest version. An unknown version (a newer one, or a value written outside LCQC) cannot be
@@ -306,7 +309,7 @@ lcqc_sha256 <- function(path = NULL, text = NULL) {
 #that does not exist is caught as well), as .lcqc_manifest_rows() returns them. LCQC moves an analysis to
 #version 2 whenever it writes one of them (spec 1.5), so a version-1 row with any of them set was changed outside LCQC.
 .lcqc_manifest_v2_only <- c("auto_verdict", "verdict_source", "retest_reason", "batch_id", "group_id", "injection_no",
-                            "eval_id")
+                            "eval_id", "n_peaks_edited", "n_peaks_excluded", "peak_edits_sha256")
 
 #' @title Record manifest of an archived analysis
 #'
@@ -325,7 +328,8 @@ lcqc_sha256 <- function(path = NULL, text = NULL) {
 #' An analysis with \code{manifest_version = 2} (LCQC 1.4.0 and later) also has \code{auto_verdict},
 #' \code{verdict_source}, \code{retest_reason}, \code{batch_uid}, \code{group_uid}, \code{injection_no},
 #' \code{eval_uid} and \code{eval_results_sha256} (the current evaluation and the hash of its identification and
-#' specification results). Missing values are \code{null}.
+#' specification results), \code{n_peaks_edited}, \code{n_peaks_excluded} and \code{peak_edits_sha256} (the manual
+#' peak edits: counts, and the SHA-256 of the computing columns of the edit log). Missing values are \code{null}.
 #'
 #' @details The JSON is canonical: keys sorted, single values unboxed, numbers with all digits
 #' (\code{jsonlite::toJSON(auto_unbox = TRUE, digits = NA)}). Linked records (column, method version, instrument, test
@@ -358,7 +362,7 @@ lcqc_record_manifest <- function(con, analysis_id) {
            a.invalid_reason, ",
     if (v2) "a.manifest_version, a.auto_verdict, a.verdict_source, a.retest_reason, b.uid AS batch_uid,
              g.uid AS group_uid, a.injection_no, e.uid AS eval_uid, e.results_sha256 AS eval_results_sha256,
-             a.batch_id, a.group_id, a.eval_id"
+             a.batch_id, a.group_id, a.eval_id, a.n_peaks_edited, a.n_peaks_excluded, a.peak_edits_sha256"
     else "1 AS manifest_version", "
       FROM analysis a
       LEFT JOIN lc_column c       ON c.column_id = a.column_id
@@ -451,8 +455,9 @@ lcqc_record_manifest <- function(con, analysis_id) {
 #applied: the one-off specification set of the evaluation (evaluation.spec_json, Q11), or NULL / NA for the
 #version's own specifications; when given, its text is hashed after the rows, so that the record and group hashes
 #(which cover results_sha256) also cover the limits, decimals and inclusive flags that were applied. Without it the
-#hash is the one of WP1 (no evaluation written before changes its hash).
-.lcqc_eval_results_sha256 <- function(ident, specs, applied = NULL) {
+#hash is the one of WP1 (no evaluation written before changes its hash). detail: evaluation.flag_detail (PE4), hashed
+#after it as the stored text when not NULL / NA (so the automatic verdict of an edited analysis is covered too).
+.lcqc_eval_results_sha256 <- function(ident, specs, applied = NULL, detail = NULL) {
   col <- function(d, k) if (k %in% names(d)) d[[k]] else rep(NA, nrow(d))
   num <- function(x) { x <- suppressWarnings(as.numeric(x)); x[!is.finite(x)] <- NA_real_; x }
   txt <- function(x) { x <- as.character(x); x[!is.na(x) & !nzchar(x)] <- NA_character_; x }
@@ -477,6 +482,10 @@ lcqc_record_manifest <- function(con, analysis_id) {
   #any stored text, '' included (evaluation.spec_json NULL is the version's own set; review of the WP1 follow-up)
   if (!is.null(applied) && length(applied) && !is.na(applied[1])) {
     f <- c(f, list("applied", enc2utf8(as.character(applied[1]))))
+  }
+  #the flag detail (PE4: the automatic verdict of an edited analysis), as the JSON text stored, when there is one
+  if (!is.null(detail) && length(detail) && !is.na(detail[1])) {
+    f <- c(f, list("flag_detail", enc2utf8(as.character(detail[1]))))
   }
   lcqc_sha256(text = do.call(.lcqc_hash_fields, f))
 }

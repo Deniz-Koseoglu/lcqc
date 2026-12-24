@@ -989,8 +989,11 @@ test_that("the whole app with a database: the chip links by serial, the Save dia
   expect_match(res$chip0, "No column", fixed = TRUE)
   expect_identical(res$serial, "C18-0002")
   expect_match(res$chip1, "C18-0002", fixed = TRUE)
-  #the actions of the pages are the real ones now (no stub left)
-  expect_false(any(grepl("later_note", res$actions)))
+  #the actions of the pages are the real ones now (no stub left; the Phase 3 actions of the WP5 plan's C1 stay stubs
+  #until their units replace them)
+  p2 <- c("open", "overlay", "apply_method", "link", "save_outbox")
+  expect_true(all(p2 %in% names(res$actions)))
+  expect_false(any(grepl("later_note", res$actions[p2])))
   expect_match(res$facts, "P-150", fixed = TRUE)
   expect_false("try-error" %in% res$hist)
   expect_match(res$trace, "Forward trace", fixed = TRUE)

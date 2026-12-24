@@ -386,6 +386,12 @@ geçir**, düzenlemeleri hâlâ uydukları yerlerde yeni piklere uygular ve düz
 şey geçerli olmaz); **Tespit et ve düzenlemeleri at** onları atar. Yeni bir taban çizgisi düzeltmesi (2. sekme) veya
 yumuşatma (3. sekme) düzenlemeleri bir sonraki tespit için saklar; başka bir kromatogram (1. sekme) onları siler.
 
+Düzenleyicide **Uygula**'dan sonra entegrasyon ve sonraki adımların sonuçları silinir; bildirimdeki **Entegrasyonu ve
+sonraki adımları şimdi yeniden hesapla** düğmesi bunları 5. sekmeden başlayarak yeniden çalıştırır. **Tüm adımları
+çalıştır** (durum çubuğu) 2-8. sekmelerin adımlarını sırayla yeniden çalıştırır; düzenlemeler varsa onay penceresinde
+**sakla** (varsayılan: düzenlemeler yeni piklere yeniden uygulanır; biri artık tam olarak uymuyorsa çalıştırma bu
+sekmeden sonra durur ve düzenleyici gözden geçirme için açılır) veya **at** seçilir.
+
 En dar pikin silinmesi veya birleştirilmesi, entegrasyonun otomatik kritik genişliğini ve dolayısıyla diğer grupların taban
 çizgilerini değiştirebilir. **Hariç Tut** (Manuel Pik Filtreleme) entegrasyonu korur ve piki yalnızca sonuçların dışında
 bırakır; **Sil** pikin kendisini kaldırır.

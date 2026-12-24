@@ -55,9 +55,14 @@ with part number, lot number, deciding analysis, latest verdict and counts), \co
 \code{events} and \code{allowed_status}. \code{lcqc_db_search()}: a \code{data.frame} with \code{kind}
 (\code{"serial"}, \code{"lot"}, \code{"order_ref"}, \code{"return_ref"}, \code{"part_number"},
 \code{"hardware_lot"}, \code{"test_mix_lot"}, and from LCQC 1.4.0 \code{"certificate"} (a certificate number) and
-\code{"verify_code"} (a verification code as printed, exact match only)), \code{id} (the column, lot, product, test
-mix or certificate document id; \code{NA} for references) and \code{label}. The card of
-\code{lcqc_db_column()} also has \code{certificates} and \code{requests} (from LCQC 1.4.0). \code{lcqc_db_history()}: the events of the record, oldest first.
+\code{"verify_code"} (a verification code as printed, exact match only), \code{"batch"} and \code{"group"} (a batch
+or replicate group number as shown, \code{"B-000012"}, \code{"G-000034"}, exact match only)), \code{id} (the column,
+lot, product, test mix, certificate document, batch or group id; \code{NA} for references) and \code{label}. The card
+of \code{lcqc_db_column()} also has \code{certificates} and \code{requests} (from LCQC 1.4.0), and its
+\code{analyses} have \code{verdict_source}, \code{auto_verdict}, \code{group_id}, \code{g_number},
+\code{batch_id}, \code{b_number}, \code{injection_no}, \code{eval_id}, \code{n_peaks_edited},
+\code{n_peaks_excluded} (\code{NA} before LCQC 1.4.0) and \code{cert_numbers} (the issued certificates the analysis
+is a basis of, "CC-2027-00012 rev. 0"). \code{lcqc_db_history()}: the events of the record, oldest first.
 }
 \description{
 \code{lcqc_db_get()} returns one record; \code{lcqc_db_list()} lists records with filters;
@@ -73,7 +78,13 @@ Column filters: \code{product} and \code{lot} (ids or numbers; a lot includes it
 specification or the version's own, \code{\link{lcqc_db_spec_one_off}}; another value is an error). The column
 list has \code{spec_source}
 of the deciding analysis (\code{"one_off"}: the One-off spec mark; \code{NA} without an evaluation), and so do the
-\code{analyses} of \code{lcqc_db_column()}. For the other entities, a
+\code{analyses} of \code{lcqc_db_column()}. The column list also has \code{cert_state} (schema 2; \code{NA} on a
+1.3.0 database): \code{"issued"} (an issued column certificate whose basis still matches the record),
+\code{"review"} (issued, but its basis changed since), \code{"pending"} (a pending request, also a reissue of a
+certificate to review) or \code{"none"}, and \code{cert_number} (the issued certificate's number, else the pending
+request's). The filter \code{cert_state} selects one or more of those states, and \code{"passed_none"}: the
+deciding verdict is a pass and there is no issued or pending certificate (the chip "Passed, no certificate").
+For the other entities, a
 filter named like a column of the table (for example \code{status}, \code{line_id}, \code{method_id}) selects rows
 with that value (several values allowed).
 

@@ -272,6 +272,77 @@ lcqc_db_cert_lapse <- function(db, kind, number, reason) {
   invisible(TRUE)
 }
 
+#' @title The next certificate number and the numbers handed out
+#'
+#' @description \code{lcqc_db_cert_next_number()} gives the number the next request would reserve under the current
+#' (or a proposed) number format, at a given time, as the Settings card shows it beside the format; nothing is
+#' reserved. \code{lcqc_db_cert_numbers()} lists the numbers handed out with their state: used (on a certificate),
+#' reserved (on a pending request, or left open) or lapsed (with the reason).
+#'
+#' @param db An open database.
+#' @param kind \code{"column_certificate"} (default) or \code{"lot_certificate"}; for \code{lcqc_db_cert_numbers()}
+#' \code{NULL} lists both.
+#' @param format A number format to try (as \code{format_column} of \code{\link{lcqc_db_cert_settings}}), or
+#' \code{NULL} for the database's.
+#' @param at The time of the request (the year of a yearly format is that of the company time zone).
+#' @param status \code{NULL} (all) or one or more of \code{"used"}, \code{"reserved"} and \code{"lapsed"}.
+#'
+#' @return \code{lcqc_db_cert_next_number()}: a \code{list} with \code{number}, \code{period} (the year when the
+#' format restarts yearly, else \code{""}), \code{seq} (the counter value), \code{format}, \code{tz} and \code{used}
+#' (\code{TRUE} when that number is already handed out, so that a request under this format would be refused with
+#' code \code{"number_used"}: change the format). An invalid format is refused (\code{lcqc_cert_number}, code
+#' \code{"number_format"}). \code{lcqc_db_cert_numbers()}: a \code{data.frame} with \code{kind}, \code{number},
+#' \code{period}, \code{seq}, \code{status}, \code{reserved_at}, \code{reserved_by}, \code{lapsed_at},
+#' \code{lapsed_reason}, \code{request_id}, \code{request_status}, \code{document_id} and \code{document_status},
+#' newest first.
+#'
+#' @seealso \code{\link{lcqc_db_cert_settings}}, \code{\link{lcqc_db_cert_lapse}}
+#' @export
+lcqc_db_cert_next_number <- function(db, kind = c("column_certificate", "lot_certificate"), format = NULL, at = Sys.time()) {
+  .lcqc_need_db()
+  kind <- match.arg(kind)
+  if (!is.null(format)) .lcqc_cert_format_parse(format, error = TRUE)
+  lcqc_db_read(db, function(con) {
+    m <- .lcqc_cert_meta(con)
+    fmt <- .lcqc_txt1(format %||% (if (kind == "lot_certificate") m$format_lot else m$format_column))
+    p <- .lcqc_cert_number_format(fmt, 1L, at, m$company_tz)
+    n <- .lcqc_q(con, "SELECT COALESCE(MAX(seq), 0) + 1 AS n FROM cert_number WHERE kind = ? AND period = ?", kind, p$period)$n
+    num <- .lcqc_cert_number_format(fmt, n, at, m$company_tz)
+    used <- nrow(.lcqc_q(con, "SELECT 1 FROM cert_number WHERE number = ? COLLATE NOCASE", num$number)) > 0
+    list(number = num$number, period = num$period, seq = as.integer(n), format = fmt, tz = m$company_tz, used = used)
+  })
+}
+
+#' @rdname lcqc_db_cert_next_number
+#' @export
+lcqc_db_cert_numbers <- function(db, kind = NULL, status = NULL) {
+  .lcqc_need_db()
+  if (!is.null(status)) {
+    bad <- setdiff(status, c("used", "reserved", "lapsed"))
+    if (length(bad)) stop("Unknown number status: ", paste(bad, collapse = ", "), call. = FALSE)
+  }
+  lcqc_db_read(db, function(con) {
+    w <- character()
+    p <- list()
+    if (!is.null(kind)) { w <- c(w, paste("n.kind IN", .lcqc_in(length(kind)))); p <- c(p, as.list(kind)) }
+    d <- DBI::dbGetQuery(con, paste("SELECT n.kind, n.number, n.period, n.seq,
+                                            CASE WHEN n.document_id IS NOT NULL THEN 'used'
+                                                 WHEN n.lapsed_at IS NOT NULL THEN 'lapsed' ELSE 'reserved' END AS status,
+                                            n.reserved_at, n.reserved_by, n.lapsed_at, n.lapsed_reason,
+                                            (SELECT r.request_id FROM cert_request r WHERE r.kind = n.kind AND r.number = n.number
+                                              ORDER BY r.request_id DESC LIMIT 1) AS request_id,
+                                            (SELECT r.status FROM cert_request r WHERE r.kind = n.kind AND r.number = n.number
+                                              ORDER BY r.request_id DESC LIMIT 1) AS request_status,
+                                            n.document_id, d.status AS document_status
+                                       FROM cert_number n LEFT JOIN document d ON d.document_id = n.document_id",
+                                    if (length(w)) paste("WHERE", paste(w, collapse = " AND ")),
+                                    "ORDER BY n.reserved_at DESC, n.number DESC"), params = if (length(p)) p)
+    if (!is.null(status)) d <- d[d$status %in% status, , drop = FALSE]
+    rownames(d) <- NULL
+    d
+  })
+}
+
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # Signatories
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

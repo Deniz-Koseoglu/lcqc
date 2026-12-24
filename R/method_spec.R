@@ -107,6 +107,11 @@ lcqc_method_match <- function(settings, version_settings, named = FALSE) {
     f(c("ambiguous", "contested", "anchor_missing"), TRUE, "peak", "identification"),
     f(c("unassigned_peak", "ident_mismatch"), TRUE, "", "identification"),
     f("target_short", TRUE, "", "processing"),
+    #manual peak edits and exclusions (PE4, peak editor spec 6.1): peaks_excluded informs; an excluded peak at or
+    #above the version's unassigned_max_pct that no method window claims blocks (peaks_excluded_unclaimed)
+    f("peak_edit", TRUE, "", "processing"),
+    f("peaks_excluded", FALSE, "", "processing"),
+    f("peaks_excluded_unclaimed", TRUE, "", "processing"),
     f(c("replicates_n", "injection_gap", "same_injection", "duplicate"), TRUE, "", "plan"),
     f(c("serial_conflict", "serial_other_lot", "status_shipped", "retest"), TRUE, "", "plan"),
     f(c("instrument_mismatch", "method_not_linked"), TRUE, "", "plan"),
@@ -137,7 +142,11 @@ lcqc_method_match <- function(settings, version_settings, named = FALSE) {
 #' \code{help_key} (the name of the flag's help text in \code{lcqc_labels(lang, "flag_help")}).
 #'
 #' @details \code{serial_unknown} blocks the next step of a batch plan (the row must be registered, chosen or
-#' excluded); \code{error} items are not saved. The labels and help texts are in \code{\link{lcqc_labels}}.
+#' excluded); \code{error} items are not saved. \code{peak_edit} is raised for an analysis whose peaks were edited by
+#' hand (\code{\link{lcqc_peak_edit}}); \code{peaks_excluded} (information) for one with peaks excluded by hand, and
+#' \code{peaks_excluded_unclaimed} (blocking) when an excluded peak has an area share of at least the method version's
+#' \code{unassigned_max_pct} and no window of the method claims it. The labels and help texts are in
+#' \code{\link{lcqc_labels}}.
 #'
 #' @seealso \code{\link{lcqc_identify_peaks}}, \code{\link{lcqc_spec_eval}}, \code{\link{lcqc_labels}}
 #' @export

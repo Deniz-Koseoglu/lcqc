@@ -8,13 +8,20 @@
 # click and the Save dialog are WP4's db_save_server()).
 
 # Page and label of a search hit kind (lcqc::lcqc_db_search()).
+# Phase 3: a certificate number or verification code opens the card of the certificate's column (id = the
+# document id; the Columns page maps it), a batch number the Batches page, a replicate group the Analyses page (id =
+# batch_id / group_id). 6.10 names them certificate_number, batch_number and group_number: both spellings route.
 db_search_page <- function(kind) {
   switch(kind, serial = "columns", lot = "lots", order_ref = "columns", return_ref = "columns",
-         part_number = "products", hardware_lot = "columns", test_mix_lot = "registers", "columns")
+         part_number = "products", hardware_lot = "columns", test_mix_lot = "registers",
+         certificate = , certificate_number = , verify_code = "columns",
+         batch = , batch_number = "batches", group = , group_number = "analyses", "columns")
 }
 db_kind_label <- function(kind) {
   switch(kind, serial = "Serial number", lot = "Lot", order_ref = "Order reference", return_ref = "Return reference",
-         part_number = "Part number", hardware_lot = "Hardware lot", test_mix_lot = "Test-mix lot", kind)
+         part_number = "Part number", hardware_lot = "Hardware lot", test_mix_lot = "Test-mix lot",
+         certificate = , certificate_number = "Certificate number", verify_code = "Verification code",
+         batch = , batch_number = "Batch number", group = , group_number = "Replicate group", kind)
 }
 
 # The form to open (or create) a database at a path: used in the setup card and in the "Choose another" dialog.
@@ -328,13 +335,27 @@ db_server <- function(id, sync, config, main_input, main_session = NULL, i18n) {
     db_poll_server(session, main_input)
 
     # ---- the pages ----
+    # (a page server may return list(badge = reactive(<integer or NULL>)): the count in the title of a badge page)
     for (p in LCQC_DB_PAGES) local({
       page <- p$value
       srv <- db_page_fun(page, "server")
       if (is.function(srv)) {
-        srv(page, i18n = i18n, sync = sync, config = config, main_input = main_input, main_session = root,
-            active = reactive(identical(main_input$main_tabs, "db") && identical(input$page, page)))
+        res <- srv(page, i18n = i18n, sync = sync, config = config, main_input = main_input, main_session = root,
+                   active = reactive(identical(main_input$main_tabs, "db") && identical(input$page, page)))
+        if (is.list(res) && is.function(res$badge)) {
+          output[[paste0(page, "_badge")]] <- renderUI({
+            n <- suppressWarnings(as.integer(res$badge()))
+            if (!length(n) || is.na(n[1]) || n[1] <= 0L) return(NULL)
+            tags$span(class = "badge lcqc-db-pill-badge", `data-count` = n[1], n[1])
+          })
+        }
       }
+    })
+
+    # ---- shared modules (LCQC_DB_SHARED, db_ui.R): called when defined ----
+    for (s in LCQC_DB_SHARED) local({
+      srv <- db_page_fun(s, "server")
+      if (is.function(srv)) srv(s, i18n = i18n, sync = sync, config = config, main_input = main_input, main_session = root)
     })
 
     invisible(NULL)

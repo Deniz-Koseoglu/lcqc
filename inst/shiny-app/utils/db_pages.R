@@ -36,7 +36,8 @@ DB_CODE_LABELS <- list(
   attention = c(release_basis_changed = "Release basis changed"),
   document_kind = c(test_report = "Test report document", lot_coa = "Lot certificate (CoA)",
                     media_coa = "Media certificate (CoA)", trace_report = "Trace report document",
-                    other = "Other document"),
+                    other = "Other document", column_certificate = "Column test certificate",
+                    lot_certificate = "Lot certificate of analysis", batch_report = "Batch report"),
   purpose = c(column_test = "Purpose: column test", reference = "Purpose: reference",
               system_check = "Purpose: system check", other = "Purpose: other"),
   instrument_source = c(metadata = "Instrument from the file", remembered = "Instrument not confirmed",
@@ -52,7 +53,9 @@ DB_CODE_LABELS <- list(
   ship_problem = c(not_found = "Serial not in the database", duplicate_input = "Scanned twice",
                    already_shipped = "Already shipped", not_passed = "Not passed",
                    lot_blocked = "Lot or parent lot blocked", attention = "Attention not resolved",
-                   reason_needed = "Returned column: a reason is needed"),
+                   reason_needed = "Returned column: a reason is needed",
+                   no_certificate = "No issued certificate", certificate_review = "Certificate to review",
+                   no_template = "No certificate template"),
   add_problem = c(empty = "Empty serial", duplicate_input = "Listed twice", exists = "Exists already",
                   pattern = "Does not match the serial pattern", pattern_refused = "Refused by the serial pattern"),
   snapshot_kind = c(daily = "Daily snapshot", before_schema = "Snapshot before an upgrade",
@@ -76,11 +79,19 @@ db_known_code <- function(kind, code) {
     code %in% names(DB_CODE_LABELS[[kind]])
 }
 
+# Kinds whose codes without an app label take the package's label (lcqc_labels(), Phase 3: e.g. the event actions
+# evaluate, request, approve, issue, void, ...).
+DB_CODE_GROUPS <- c(action = "event_action", document_kind = "document_kind")
+
 # The translated label of a code; a code this LCQC has no label for is returned as it is (shown raw, 3.4).
-db_code_text <- function(kind, code, tr = function(x) x) {
+db_code_text <- function(kind, code, tr = function(x) x, lang = NULL) {
   if (is.null(code) || !length(code) || is.na(code[1]) || !nzchar(code[1])) return("\u2014")
   code <- as.character(code[1])
-  if (db_known_code(kind, code)) tr(DB_CODE_LABELS[[kind]][[code]]) else code
+  if (db_known_code(kind, code)) return(tr(DB_CODE_LABELS[[kind]][[code]]))
+  if (kind %in% names(DB_CODE_GROUPS)) {
+    return(db_lbl(lang %||% db_lang(shiny::getDefaultReactiveDomain()), DB_CODE_GROUPS[[kind]], code))
+  }
+  code
 }
 
 db_badge <- function(kind, code, tr = function(x) x) {
@@ -210,8 +221,9 @@ db_reason_modal <- function(session, ns, name, title, text, ok_id, ok_label, tr 
 
 # ---- tile board and lot summary --------------------------------------------------------------------------------------
 
-# One tile per column of 'cols' (lcqc_db_list(db, "column") rows): colour = status; a retest mark (n_retests) and an
-# attention mark. A click sets the input 'input_id' to the column id.
+# One tile per column of 'cols' (lcqc_db_list(db, "column") rows): colour = status; a retest mark (n_retests), an
+# attention mark, the certificate mark (cert_state: issued, pending, review; db_cert_mark()) and the One-off spec mark
+# (spec_source "one_off"), each when the column is there. A click sets the input 'input_id' to the column id.
 db_tile_board <- function(cols, input_id, tr = function(x) x) {
   if (is.null(cols) || !nrow(cols)) return(tags$p(class = "lcqc-db-muted", tr("No columns.")))
   tiles <- lapply(seq_len(nrow(cols)), function(i) {
@@ -220,9 +232,14 @@ db_tile_board <- function(cols, input_id, tr = function(x) x) {
     if (is.na(col)) col <- "#bdbdbd"
     att <- !is.null(cols$attention) && !is.na(cols$attention[i])
     nre <- suppressWarnings(as.numeric(cols$n_retests[i] %||% 0))
+    cs <- if (!is.null(cols$cert_state)) as.character(cols$cert_state[i]) else NA_character_
+    cmark <- db_cert_mark(cs, tr)
+    oneoff <- !is.null(cols$spec_source) && identical(as.character(cols$spec_source[i]), "one_off")
     tip <- paste0(cols$serial[i], " \u00b7 ", db_code_text("column", st, tr),
                   if (!is.null(cols$latest_verdict)) paste0(" \u00b7 ", db_code_text("verdict", cols$latest_verdict[i], tr)),
-                  if (att) paste0(" \u00b7 ", tr("Attention")))
+                  if (att) paste0(" \u00b7 ", tr("Attention")),
+                  if (!is.null(cmark)) paste0(" \u00b7 ", tr(DB_CERT_MARKS[[cs]]$label)),
+                  if (oneoff) paste0(" \u00b7 ", tr("One-off spec")))
     tags$button(
       type = "button", class = paste("lcqc-db-tile", if (att) "lcqc-db-tile-att"), title = tip,
       style = paste0("background:", col, ";"), `data-status` = st, `data-serial` = cols$serial[i],
@@ -230,7 +247,9 @@ db_tile_board <- function(cols, input_id, tr = function(x) x) {
                         format(cols$column_id[i], scientific = FALSE)),
       cols$serial[i],
       if (!is.na(nre) && nre > 0) tags$span(class = "lcqc-db-tile-mark", title = tr("Retested"), paste0("\u21bb", nre)),
-      if (att) tags$span(class = "lcqc-db-tile-mark", icon("triangle-exclamation"))
+      if (att) tags$span(class = "lcqc-db-tile-mark", icon("triangle-exclamation")),
+      cmark,
+      if (oneoff) tags$span(class = "lcqc-db-tile-mark lcqc-db-oneoff-mark", title = tr("One-off spec"), "1\u00d7")
     )
   })
   div(class = "lcqc-db-board", tiles)
@@ -397,6 +416,8 @@ db_pages_css <- function() {
     ".lcqc-db-kv { display: grid; grid-template-columns: max-content auto; gap: 2px 14px; font-size: 13px; }",
     ".lcqc-db-kv > :nth-child(odd) { color: #666; }",
     ".lcqc-db-att-banner { background: #fff8e1; border: 1px solid #ffe08a; border-radius: 6px; padding: 8px 12px; margin-bottom: 8px; }",
-    ".lcqc-db-locked { cursor: not-allowed; }"
+    ".lcqc-db-locked { cursor: not-allowed; }",
+    ".lcqc-db-cert-mark { display: inline-block; min-width: 14px; text-align: center; border-radius: 7px; background: rgba(255,255,255,0.25); }",
+    ".lcqc-db-cert-review { background: #f0a500; color: #000; }"
   )))
 }

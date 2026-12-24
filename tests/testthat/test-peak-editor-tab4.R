@@ -772,3 +772,66 @@ test_that("review 2, defect 2: the Target Peaks table says which kept candidates
     expect_match(tt, "{\"name\":\"edit\",\"targets\":9}", fixed = TRUE)   # (the rows are sent by the server: their words are tested above)
   })
 })
+
+# ---- Phase 3 Run all steps: the tab 4 seams (5.7; utils/db_engine_run.R) ----------------------------------------------------------
+
+test_that("Run all steps seams: run_start takes the edits (no dialog at the detection), replay applies them exactly or opens the review, run_end keeps an unused log", {
+  pe3_skip()
+  base <- pe3_det("base")
+  skip_if(nrow(base$results$Peak_Extents) != 4, "unexpected peaks")
+  pe3_run(function(env, session, sync, e, input, output) {
+    pe <- session$userData$lcqc_pe
+    for (f in c("run_start", "replay", "run_end", "review_open")) expect_true(is.function(pe[[f]]), info = f)
+    session$setInputs(apply_peak_detection = 1)
+    lg <- pe3_del(base, 2)
+    expect_true(env$pe_on_apply(lg, integer(0)))
+    session$flushReact()
+    #(the notice after Apply offers Recompute now only where Run all steps exists)
+    expect_false(any(grepl("Recompute integration and the later steps now", e$notes, fixed = TRUE)))
+    #run_start: the applied log is taken; the detection that follows opens no dialog and keeps nothing for later
+    held <- pe$run_start()
+    expect_identical(nrow(held), 1L)
+    m0 <- length(e$modals); n0 <- e$calls
+    session$setInputs(apply_peak_detection = 2)
+    expect_identical(length(e$modals), m0)
+    expect_identical(e$calls, n0 + 1L)
+    expect_identical(sync$peak_detection$outputs, base)
+    expect_null(env$pending_edits())
+    #replay: applied exactly, published as the detection (as Apply does)
+    expect_true(pe$replay(held))
+    session$flushReact()
+    expect_identical(sync$peak_detection$outputs, lcqc_peak_edit(base, held))
+    expect_null(session$userData$lcqc_pe_renumber)
+    pe$run_end(NULL)
+    expect_false(isTRUE(env$pe_mem$chain))
+    #a log that does not replay exactly (another detection): the editor opens for review, FALSE
+    other <- pe3_det("other")
+    held <- pe$run_start()
+    env$current_base(other)
+    bad <- lcqc_peak_edits(data.frame(action = "delete", rt_apex = 0.5))
+    expect_false(pe$replay(bad))
+    pe$run_end(NULL)
+    #run_end with a log the chain did not use: kept for the next detection, with the notice
+    e$notes <- character(0)
+    pe$run_end(held)
+    expect_identical(nrow(env$pending_edits()), 1L)
+    expect_true(any(grepl("are kept and offered again at the next detection", e$notes, fixed = TRUE)))
+  })
+})
+
+test_that("the editor's rows carry the database login (DOMAIN\\user) for the four-eyes rule; Recompute now calls Run all steps from tab 5", {
+  pe3_skip()
+  src <- paste(readLines(file.path(shiny_app_dir, "server_modules", "tab4_peak_detect_server.R"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  expect_match(src, "login = function() tryCatch(lcqc::lcqc_db_actor()$login", fixed = TRUE)
+  base <- pe3_det("base")
+  pe3_run(function(env, session, sync, e, input, output) {
+    calls <- list()
+    session$userData$lcqc_run_all_steps <- function(...) calls[[length(calls) + 1]] <<- list(...)
+    session$setInputs(apply_peak_detection = 1)
+    e$notes <- character(0)
+    expect_true(env$pe_on_apply(pe3_del(base, 2), integer(0)))
+    expect_true(any(grepl("Recompute integration and the later steps now", e$notes, fixed = TRUE)))
+    session$setInputs(`lcqc_pe-recompute` = 1)
+    expect_identical(calls, list(list(from = "integ")))
+  })
+})

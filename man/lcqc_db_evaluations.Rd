@@ -24,8 +24,10 @@ evaluation.}
 \code{lcqc_db_evaluations()}: a \code{data.frame}, one row per evaluation with \code{eval_id}, \code{uid},
 \code{analysis_id}, \code{group_id}, \code{eval_no}, \code{cause}, \code{reason}, \code{version_id},
 \code{method_name}, \code{version_no}, \code{auto_verdict}, \code{flags}, \code{acks}, \code{run_values},
-\code{ident_choice}, \code{spec_json} (the stored JSON texts; \code{spec_json} is the specification set of a
-one-off specification, else \code{NA}), \code{results_sha256}, \code{evaluated_at}, \code{evaluated_by},
+\code{ident_choice}, \code{spec_json}, \code{flag_detail} (the stored JSON texts; \code{spec_json} is the
+specification set of a one-off specification, else \code{NA}; \code{flag_detail} what a flag needs shown, keyed by
+flag: \code{peak_edit} with the automatic verdict of the unedited analysis, \code{peaks_excluded}; else
+\code{NA}), \code{results_sha256}, \code{evaluated_at}, \code{evaluated_by},
 \code{lcqc_version}, \code{current} and \code{spec_source} (\code{"version"} or \code{"one_off"}).
 \code{lcqc_db_spec_results()}: a \code{data.frame}, one row per analysis, evaluation and specification: \code{analysis_id}, \code{a_number}, \code{eval_id}, \code{eval_no}, \code{cause},
 \code{auto_verdict}, \code{current}, \code{spec_id}, \code{spec_uid}, \code{seq}, \code{metric}, \code{scope},

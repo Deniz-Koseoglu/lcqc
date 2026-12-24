@@ -77,6 +77,10 @@ specifications. Another value is an error.}
 A \code{data.frame}, newest first (by the time saved), with \code{analysis_id}, \code{a_number}
 (\code{"A-000124"}), the analysis fields, the column, product and lot, method version, instrument, test mix,
 \code{spec_source} (\code{"one_off"}: the One-off spec mark; \code{"version"}; \code{NA} without an evaluation),
+\code{format_version}, \code{auto_verdict}, \code{verdict_source}, \code{group_id} and \code{g_number}
+(\code{"G-000034"}), \code{batch_id} and \code{b_number} (\code{"B-000012"}), \code{injection_no}, \code{eval_id},
+\code{n_peaks_edited} and \code{n_peaks_excluded} (peaks edited and excluded by hand: the "edited" mark; \code{NA}
+for analyses recorded before LCQC 1.4.0; all \code{NA} on a database of schema 1),
 \code{is_current} and \code{retested}. Each key metric adds a column named \code{"<metric> [<selector>]"} with the
 value and a column with the suffix \code{" flag"}: \code{NA} when one peak matched, else \code{"no peak"} or
 \code{"<n> peaks"} (the value is then \code{NA}, never taken from the wrong peak).

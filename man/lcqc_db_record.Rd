@@ -134,7 +134,8 @@ linked to it and evaluated against it.}
 A \code{list} with \code{analysis_id}, \code{uid}, \code{sha256} (of the file), \code{column_status} (the
 column's status afterwards, or \code{NA}), \code{attention} (\code{TRUE} when the column's release basis
 changed), and (LCQC 1.4.0) \code{eval_id}, \code{auto_verdict}, \code{verdict}, \code{verdict_source} and
-\code{flags} (\code{NA} / empty without an evaluation), and \code{group_invalidated} (the replicate group
+\code{flags} (\code{NA} / empty without an evaluation), \code{flag_detail} (the evaluation's flag detail as JSON
+text, or \code{NA}), and \code{group_invalidated} (the replicate group
 invalidated because this analysis re-processes one of its members, or \code{NA}), \code{spec_source}
 (\code{"version"}, \code{"one_off"}, or \code{NA} without an evaluation), \code{version_id} (the method version
 linked) and \code{version_no} (of the version saved with \code{spec_save = "version"}, else \code{NA}).
@@ -164,7 +165,14 @@ hash-chained history, and the record hash (\code{record_sha256}, record manifest
 (\code{\link{lcqc_identify_peaks}}), the specifications evaluated (\code{\link{lcqc_spec_eval}}, with
 \code{run_values} and the method's \code{bp_unit}) and the evaluation stored in the same transaction (cause
 \code{"record"}), with its flags (\code{ident_mismatch} when the run's identification in the results bundle
-differs) and \code{acks}. The verdict is then the automatic one: \code{verdict = NA} takes it (pass or fail; an
+differs; \code{peak_edit}, \code{peaks_excluded} and \code{peaks_excluded_unclaimed} for manual peak edits and
+exclusions, see \code{\link{lcqc_flags}}) and \code{acks}. An analysis with manual peak edits is also processed
+again without them (\code{\link{lcqc_process}}) and evaluated against the same specifications: the evaluation's
+\code{flag_detail} keeps that automatic verdict (or why it is not available, e.g. \code{"deconvolution"}) next to
+the edited one. With "always a second person" on (\code{cert_four_eyes}), an acknowledgement of \code{peak_edit}
+when the edits turned a fail into a pass is refused from a login that made them (\code{lcqc_db_rule}, code
+\code{"four_eyes_edit"}). The analysis keeps \code{n_peaks_edited}, \code{n_peaks_excluded} and
+\code{peak_edits_sha256} (record manifest version 2). The verdict is then the automatic one: \code{verdict = NA} takes it (pass or fail; an
 \code{"incomplete"} evaluation leaves the verdict undecided), the same verdict is \code{"auto"}, a \code{"fail"}
 against it is an override and needs \code{verdict_reason} (\code{lcqc_db_reason_needed}, code
 \code{"verdict_override"}), and a \code{"pass"} against it is refused (\code{lcqc_db_rule}, code

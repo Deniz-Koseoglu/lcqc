@@ -19,7 +19,10 @@ the exclusions of the peak detection tab), the results tables of the steps \code
 \code{dp_um}, \code{flow} of tab 8), \code{conditions} (\code{mp}, \code{flow}, \code{temp}, \code{inj}, \code{sp},
 \code{bp} of tab 9), \code{metadata} (\code{sample_name}, \code{sample_id}, \code{acquired_raw},
 \code{acquired_source}, \code{instrument_name}), \code{raw_files} (\code{data.frame(seq, role, file_name,
-size_bytes, md5, sha256)}) and \code{settings}.
+size_bytes, md5, sha256)}) and \code{settings}. Only when there are any: \code{peak_edits} (manual peak edits of
+the peak detection tab: \code{list(log, map, counts)}, the log and map of \code{results$Peak_Edits} and
+\code{\link{lcqc_peak_edit_summary}}), \code{peaks_excluded} (the number of peaks excluded by hand) and
+\code{peaks_excluded_peaks} (\code{data.frame(peak_no, rt, area_pct)}: their area share among all detected peaks).
 }
 \description{
 Builds the neutral \emph{results bundle} of an analysis from the content of a \code{.lcqc} file, reading

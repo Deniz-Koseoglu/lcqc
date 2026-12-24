@@ -32,7 +32,9 @@ Evaluations are never changed, so the acknowledgements are recorded as a new eva
 evaluation (the record hash follows) and an \code{acknowledge} event is written. Only raised flags can be
 acknowledged (\code{lcqc_db_rule}, code \code{"ack_flag"}); an evaluation that is no longer current is refused
 (code \code{"not_current"}), and so is one of an invalidated analysis or group (code \code{"invalidated"}). An
-acknowledgement made earlier for the same flag is replaced.
+acknowledgement made earlier for the same flag is replaced. With "always a second person" on
+(\code{cert_four_eyes}), \code{peak_edit} of manual peak edits that turned a fail into a pass (its
+\code{flag_detail}) cannot be acknowledged by a login that made the edits (code \code{"four_eyes_edit"}).
 }
 \seealso{
 \code{\link{lcqc_flags}}, \code{\link{lcqc_db_evaluations}}

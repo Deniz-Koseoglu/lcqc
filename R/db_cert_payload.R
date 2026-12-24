@@ -256,13 +256,14 @@
 # A request as the rules read it: list(kind, column_id, basis (as given), langs, deviation (list(ref, reason) or
 # NULL), acks (named list), reason, supersedes_id, request_id (a pending request being approved: not counted as
 # "already requested"), tversion_id (its template version: another approved since refuses, template_changed),
-# number and revision (its number, for the length of the lookup URL)).
+# number and revision (its number, for the length of the lookup URL)), requested_by (the login of the requester, for the
+# four-eyes rule of manual peak edits; NULL: not known).
 .lcqc_cert_request_in <- function(kind = "column_certificate", column_id, basis = NULL, langs = NULL, deviation = NULL,
                                   acks = list(), reason = NULL, supersedes_id = NULL, request_id = NULL, tversion_id = NULL,
-                                  number = NA_character_, revision = 0L) {
+                                  number = NA_character_, revision = 0L, requested_by = NULL) {
   list(kind = kind, column_id = column_id, basis = basis, langs = langs, deviation = deviation, acks = acks %||% list(),
        reason = .lcqc_db_reason(reason), supersedes_id = supersedes_id, request_id = request_id, tversion_id = tversion_id,
-       number = number, revision = revision)
+       number = number, revision = revision, requested_by = requested_by)
 }
 
 # The deviation of a request: NULL, or list(ref, reason) cleaned (either part may be NA: refused by the rules).
@@ -335,6 +336,13 @@
     blocking <- lcqc_flags()$flag[lcqc_flags()$blocking]
     open <- flags[sub(":.*$", "", flags) %in% blocking & !(flags %in% acked)]
     if (length(open)) put("flags", "unacknowledged", params = list(flags = as.list(open)))
+    # (PE Q5: with cert_four_eyes, manual peak edits that turned a fail into a pass need an acknowledgement by a login
+    # other than the editors: of an evaluation (its evaluated_by) or of the request (its requester))
+    if (!length(open) && "peak_edit" %in% flags) {
+      fe <- .lcqc_cert_four_eyes_edit(con, rbind(if (!is.null(b$eval)) b$eval, if (!is.null(b$member_evals)) b$member_evals),
+                                      request)
+      if (!is.null(fe)) put("flags", "four_eyes_edit", params = list(login = fe))
+    }
   }
   if (!any(rows$rule == "flags")) put("flags", "flags", "ok")
 
@@ -446,6 +454,40 @@
   attr(rows, "langs") <- langs
   attr(rows, "specs") <- sp
   rows
+}
+
+# Four-eyes of manual peak edits in rule 3 (PE Q5): evs the basis evaluations (rows of evaluation), request as the
+# rules read it (requested_by, when known, is the requester of its acks; unknown counts as an editor). Returns the
+# editor's login when every acknowledgement of peak_edit of an evaluation whose edits turned a fail into a pass comes
+# from an editor; NULL otherwise (also with cert_four_eyes off). The acknowledgements counted for an analysis are its
+# own, the replicate group's (an evaluation with a group_id among evs) and the request's.
+.lcqc_cert_four_eyes_edit <- function(con, evs, request) {
+  if (!is.data.frame(evs) || !nrow(evs) || !"flag_detail" %in% names(evs)) return(NULL)
+  if (!isTRUE(.lcqc_cert_meta(con)$four_eyes)) return(NULL)
+  acked <- function(i) {
+    ak <- .lcqc_json_read(evs$acks[i], simplify = FALSE)
+    is.list(ak) && "peak_edit" %in% names(ak)
+  }
+  gi <- if ("group_id" %in% names(evs)) which(!is.na(evs$group_id)) else integer()
+  group_ackers <- as.list(evs$evaluated_by[gi[vapply(gi, acked, logical(1))]])
+  for (i in seq_len(nrow(evs))) {
+    d <- .lcqc_json_read(evs$flag_detail[i], simplify = FALSE)
+    pe <- if (is.list(d)) d$peak_edit else NULL
+    if (!is.list(pe) || !isTRUE(pe$fail_to_pass)) next
+    by <- as.character(unlist(pe$by))
+    editor <- function(login) {
+      if (is.null(login) || !length(login) || is.na(login[1])) return(if (length(by)) by[1] else "?")
+      hit <- by[vapply(by, function(x) .lcqc_login_same(x, login), logical(1))]
+      if (length(hit)) hit[1] else NULL
+    }
+    ackers <- if (i %in% gi) list() else group_ackers
+    if (acked(i)) ackers <- c(ackers, list(evs$evaluated_by[i]))
+    if ("peak_edit" %in% names(request$acks)) ackers <- c(ackers, list(request$requested_by %||% NA_character_))
+    if (!length(ackers)) next
+    hits <- lapply(ackers, editor)
+    if (all(!vapply(hits, is.null, logical(1)))) return(hits[[1]])
+  }
+  NULL
 }
 
 # The approval rules (5.5): the approving login is an active signatory; with cert_four_eyes it differs from the
@@ -682,6 +724,8 @@
     for (f in names(ak)) fa[[f]] <- list(flag = f, reason = as.character(unlist(ak[[f]]))[1], by = evs$evaluated_by[i])
   }
   for (f in names(acks)) fa[[f]] <- list(flag = f, reason = as.character(unlist(acks[[f]]))[1], by = .lcqc_txt1(request_by))
+  # (manual peak edits and exclusions stay on the record, never in the certificate: PE Q2, 6.4)
+  fa <- fa[!(sub(":.*$", "", names(fa)) %in% .lcqc_edit_flags)]
   run <- lapply(an$eval_id, function(e) {
     rv <- .lcqc_q(con, "SELECT run_values FROM evaluation WHERE eval_id = ?", e)$run_values
     .lcqc_json_read(rv, simplify = FALSE)

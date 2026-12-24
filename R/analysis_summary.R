@@ -239,7 +239,10 @@ lcqc_settings_hash <- function(settings) {
 #' \code{dp_um}, \code{flow} of tab 8), \code{conditions} (\code{mp}, \code{flow}, \code{temp}, \code{inj}, \code{sp},
 #' \code{bp} of tab 9), \code{metadata} (\code{sample_name}, \code{sample_id}, \code{acquired_raw},
 #' \code{acquired_source}, \code{instrument_name}), \code{raw_files} (\code{data.frame(seq, role, file_name,
-#' size_bytes, md5, sha256)}) and \code{settings}.
+#' size_bytes, md5, sha256)}) and \code{settings}. Only when there are any: \code{peak_edits} (manual peak edits of
+#' the peak detection tab: \code{list(log, map, counts)}, the log and map of \code{results$Peak_Edits} and
+#' \code{\link{lcqc_peak_edit_summary}}), \code{peaks_excluded} (the number of peaks excluded by hand) and
+#' \code{peaks_excluded_peaks} (\code{data.frame(peak_no, rt, area_pct)}: their area share among all detected peaks).
 #'
 #' @details This reader is frozen: the layout of files already written never changes, so the database can read old
 #' files without the app. Missing pieces give \code{NULL} or \code{NA}, never an error. The final peak table comes from
@@ -388,7 +391,7 @@ lcqc_results_bundle_legacy <- function(content) {
   unit <- .lcqc_txt1(md$signal_unit %||% md[["Intensity Units"]])
   if (is.na(unit)) unit <- fm$signal_unit
 
-  list(bundle_version = 1L,
+  out <- list(bundle_version = 1L,
        chromatogram = chromatogram,
        signal_unit = unit,
        peaks = peaks,
@@ -405,6 +408,61 @@ lcqc_results_bundle_legacy <- function(content) {
        metadata = metadata,
        raw_files = raw,
        settings = settings)
+  #manual peak edits and the peaks excluded by hand (PE4, peak editor spec 6.2): each only when there are any
+  pe <- .lcqc_bundle_peak_edits(det)
+  if (!is.null(pe)) out$peak_edits <- pe
+  if (length(excluded)) {
+    out$peaks_excluded <- length(unique(excluded))
+    xp <- .lcqc_bundle_excluded_peaks(det, excluded)
+    if (!is.null(xp)) out$peaks_excluded_peaks <- xp
+  }
+  out
+}
+
+#The manual peak edits of a detection result for the results bundle (PE4): list(log, map, counts) from
+#results$Peak_Edits (the log as lcqc_peak_edit() returned it, with status, peak and text; the map with area_share,
+#ht_ratio, valley_ratio and sn_own; counts = lcqc_peak_edit_summary()), or NULL when the result holds no edits.
+.lcqc_bundle_peak_edits <- function(det) {
+  r <- if (is.list(det) && is.list(det$results)) det$results else NULL
+  pe <- if (is.list(r)) r$Peak_Edits else NULL
+  if (!is.list(pe) || !is.data.frame(pe$log) || !nrow(pe$log)) return(NULL)
+  counts <- tryCatch(lcqc_peak_edit_summary(det), error = function(e) NULL)
+  log <- pe$log
+  rownames(log) <- NULL
+  map <- if (is.data.frame(pe$map)) { m <- pe$map; rownames(m) <- NULL; m } else NULL
+  list(log = log, map = map, counts = counts)
+}
+
+#The peaks excluded by hand with their area share among all detected peaks (PE4; the integration of tab 5 drops
+#excluded peaks, so the shares come from the detection's own areas, top_pa): data.frame(peak_no, rt, area_pct), or NULL.
+.lcqc_bundle_excluded_peaks <- function(det, excluded) {
+  pe <- if (is.list(det) && is.list(det$results)) det$results$Peak_Extents else NULL
+  if (!is.data.frame(pe) || !nrow(pe) || !all(c("peak", "top_pa") %in% names(pe))) return(NULL)
+  no <- suppressWarnings(as.numeric(pe$peak))
+  a <- suppressWarnings(as.numeric(pe$top_pa))
+  tot <- sum(a, na.rm = TRUE)
+  k <- which(no %in% excluded)
+  if (!length(k)) return(NULL)
+  rt <- if ("rt_finmax" %in% names(pe)) suppressWarnings(as.numeric(pe$rt_finmax[k])) else rep(NA_real_, length(k))
+  data.frame(peak_no = as.integer(no[k]), rt = rt, area_pct = if (is.finite(tot) && tot > 0) 100 * a[k] / tot else NA_real_)
+}
+
+#The SHA-256 of the canonical JSON of the computing columns of an edit log (PE4, manifest v2 peak_edits_sha256): the
+#record-only columns (rt_from, rt_apex_was, at, by, reason) and the columns lcqc_peak_edit() adds (status, peak, text)
+#change nothing. NA for no log or an empty one.
+.lcqc_peak_edits_cols <- c("action", "rt_apex", "limit", "rt_to", "how", "rt_lo", "rt_hi", "rt_new")
+.lcqc_peak_edits_sha256 <- function(log) {
+  if (is.list(log) && !is.data.frame(log)) log <- log$log
+  if (!is.data.frame(log) || !nrow(log)) return(NA_character_)
+  rows <- lapply(seq_len(nrow(log)), function(i) {
+    v <- lapply(.lcqc_peak_edits_cols, function(k) {
+      x <- if (k %in% names(log)) log[[k]][i] else NA
+      if (is.null(x) || is.na(x)) NULL else if (is.numeric(x)) as.numeric(x) else enc2utf8(as.character(x))
+    })
+    names(v) <- .lcqc_peak_edits_cols
+    v
+  })
+  lcqc_sha256(text = .lcqc_canonical_json(rows))
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -748,8 +806,13 @@ lcqc_trace_read <- function(file) {
 #'   \code{"none"} when no metric of tab 8 was calculated), \code{report_fields} (JSON of the tab-9 report fields),
 #'   \code{method_name}, \code{settings_sha256} (\code{\link{lcqc_settings_hash}}), \code{sample_name},
 #'   \code{sample_id}, \code{injected_at}, \code{injected_tz_known}, \code{injected_at_raw}
-#'   (\code{\link{lcqc_acquired_utc}}), \code{instrument_name} and \code{registry} (the header's registry list or
-#'   \code{NULL}).}
+#'   (\code{\link{lcqc_acquired_utc}}), \code{instrument_name}, \code{registry} (the header's registry list or
+#'   \code{NULL}), \code{n_peaks_edited} and \code{n_peaks_excluded} (peaks edited by hand,
+#'   \code{\link{lcqc_peak_edit_summary}}, and peaks excluded by hand; 0 for none) and \code{peak_edits_sha256} (the
+#'   SHA-256 of the canonical JSON of the computing columns of the edit log, or \code{NA}).}
+#'   \item{peak_edits}{only for an analysis with manual peak edits: the bundle's \code{list(log, map, counts)}.}
+#'   \item{peaks_excluded}{only for an analysis with peaks excluded by hand: \code{data.frame(peak_no, rt, area_pct)}
+#'   (the area share among all detected peaks).}
 #'   \item{peaks}{\code{data.frame(peak_no, peak_name, rt, rt_start, rt_end, height, area, area_pct)}.}
 #'   \item{results}{\code{data.frame(metric, peak_no, peak2_no, value, value_text)}, see \code{\link{lcqc_metric_map}};
 #'   column-level values have \code{peak_no = 0}, single-peak values \code{peak2_no = 0}.}
@@ -909,7 +972,17 @@ lcqc_analysis_summary <- function(bundle, header, trace_points = getOption("lcqc
     injected_at_raw = inj$raw,
     instrument_name = .lcqc_txt1(md$instrument_name),
     registry = reg)
-  list(meta = meta, peaks = peaks, results = results, raw_files = raw_files, trace = trace)
+  #manual peak edits and exclusions (PE4): counts (0 = none) and the hash of the log's computing columns
+  pe <- if (is.list(bundle$peak_edits)) bundle$peak_edits else NULL
+  n_ed <- if (is.list(pe$counts)) .lcqc_num1(pe$counts$n_peaks) else NA_real_
+  if (!is.null(pe) && is.na(n_ed)) n_ed <- if (is.data.frame(pe$log)) nrow(pe$log) else 0
+  meta$n_peaks_edited <- as.integer(if (is.null(pe)) 0L else n_ed)
+  meta$n_peaks_excluded <- as.integer(.lcqc_num1(bundle$peaks_excluded) %|na|% 0L)
+  meta$peak_edits_sha256 <- .lcqc_peak_edits_sha256(pe)
+  out <- list(meta = meta, peaks = peaks, results = results, raw_files = raw_files, trace = trace)
+  if (!is.null(pe)) out$peak_edits <- pe
+  if (is.data.frame(bundle$peaks_excluded_peaks)) out$peaks_excluded <- bundle$peaks_excluded_peaks
+  out
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

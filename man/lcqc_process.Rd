@@ -13,7 +13,8 @@ lcqc_process(
   blank = NULL,
   steps = NULL,
   format = "auto",
-  progress = NULL
+  progress = NULL,
+  peak_edits = NULL
 )
 }
 \arguments{
@@ -50,6 +51,12 @@ details), or a character vector (or one comma-separated text) of \code{baseline}
 \code{"shimadzu_ascii"}, \code{"shimadzu_bin"} or \code{"andi"} (another format stops the run at \code{read}).}
 
 \item{progress}{\code{NULL}, or a function called before each step with \code{(step, i, n)}.}
+
+\item{peak_edits}{\code{NULL} (default), or the manual peak edits of this run: an edit log
+(\code{\link{lcqc_peak_edits}}), or the \code{peak_edits} of a results bundle (\code{list(log, ...)}). Right after
+the peak detection the log is applied with \code{\link{lcqc_peak_edit}(match = "exact", on_fail = "error")} and the
+blank of the run, as tab 4 publishes an edited result; the later steps use the edited peaks. A per-run input: it is
+not part of the settings or of \code{settings_sha256}. Batches never edit peaks.}
 }
 \value{
 An object of class \code{lcqc_run}, a \code{list}:
@@ -69,7 +76,8 @@ detected peaks no window took; \code{NULL} without named peaks.}
 \item{spec, auto_verdict}{\code{\link{lcqc_spec_eval}} of the specifications and \code{\link{lcqc_spec_verdict}};
 \code{NULL} and \code{NA} without specifications.}
 \item{flags}{the review flags (\code{\link{lcqc_flags}}): those of the identification and evaluation,
-\code{target_short}, and \code{error:<step>} for each step that failed.}
+\code{target_short} (from the detection before any edit), \code{peak_edit} (with \code{peak_edits}), and
+\code{error:<step>} for each step that failed.}
 \item{log}{\code{data.frame(step, fun, seconds, notes, warning)}, one row per step run: the function called
 (\code{NA} for none), its time, the notes of \code{\link{lcqc_step_args}} (\code{"refused:<step> (...)"}, the dead
 time from the void marker, ...) and messages, the warnings (\code{NA} when none); the message of an error is in
@@ -107,8 +115,11 @@ Nothing is printed and no warning is raised: the text output of the \code{chrom_
 captured and their warnings are in \code{log$warning}. Plots are made as the app makes them (detection, integration,
 symmetry). The caller's random-number state is left as it was (deconvolution may draw random numbers).
 
-An argument that cannot be used (no such file, settings that are not a list, an unknown step, a wrong blank) stops
-with an error of class \code{lcqc_process_args} (field \code{arg}, the argument's name) before anything is run.
+An argument that cannot be used (no such file, settings that are not a list, an unknown step, a wrong blank, a
+table that is not an edit log) stops with an error of class \code{lcqc_process_args} (field \code{arg}, the
+argument's name) before anything is run. An edit log whose rows do not all apply to the detection stops the run
+with the same class (\code{arg = "peak_edits"}); the run log holds one line per applied edit in the notes of
+\code{detect}.
 }
 \examples{
 \donttest{

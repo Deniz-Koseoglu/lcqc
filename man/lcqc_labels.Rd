@@ -22,7 +22,9 @@ words of \code{\link{lcqc_batch_report}}) and \code{"batch_save"} (the codes of 
 \code{"cert_term"} (fixed words and statements; a template may override them), \code{"cert_section"},
 \code{"cert_field"}, \code{"cert_col"}, \code{"cert_release"}, \code{"cert_rule"} (the codes of the certificate
 rules, refusals and the ship gate, with their parameters in braces), \code{"cert_verify"} and
-\code{"template_problem"} (the codes of \code{\link{lcqc_template_validate}}).}
+\code{"template_problem"} (the codes of \code{\link{lcqc_template_validate}}), and \code{"db_rule"} (codes of the
+refusals of class \code{lcqc_db_rule}: a changed specification, a pass set by hand, drafts, and
+\code{four_eyes_edit}; parameters in braces).}
 }
 \value{
 With one group in \code{what}: a named \code{character} vector, code -> label. Otherwise a named

@@ -7,9 +7,10 @@
 lcqc_db_certificate_export(
   db,
   ids,
-  dir,
+  dir = NULL,
   lang = NULL,
-  name = "{part_number}_{serial}_{number}_r{revision}_{lang}.pdf"
+  name = "{part_number}_{serial}_{number}_r{revision}_{lang}.pdf",
+  zip = NULL
 )
 }
 \arguments{
@@ -23,10 +24,15 @@ lcqc_db_certificate_export(
 
 \item{name}{The file name pattern with the tokens \code{\{part_number\}}, \code{\{serial\}}, \code{\{number\}},
 \code{\{revision\}} and \code{\{lang\}} (characters not allowed in file names become \code{-}).}
+
+\item{zip}{\code{NULL}, or the path of a zip file to write the renditions and \code{index.csv} into (the
+"Download" of the Approvals page; entries stored, readable by any zip program). With \code{zip}, \code{dir} may be
+left out: the files are then gathered in a temporary folder that is removed afterwards.}
 }
 \value{
 The \code{index.csv} table (a \code{data.frame}: serial, part number, lot, number, revision, language,
-status, issued at, verification code, file), invisibly. Pending requests are never exported.
+status, issued at, verification code, file), invisibly; with \code{zip}, its path is attribute \code{zip}. Pending
+requests are never exported.
 }
 \description{
 Copies the renditions of issued certificates out of the archive into a folder, with an

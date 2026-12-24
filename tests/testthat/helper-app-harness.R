@@ -23,7 +23,7 @@ app_harness_dir <- function() {
   system.file("shiny-app", package = "lcqc")
 }
 
-#The app files the tabs 1-8 need (no app.R, no database pages)
+#The app files the tabs 1-8 need (no app.R, no database pages), with the status bar and its Run all steps (Phase 3 3.3)
 app_harness_files <- c(
   paste0("server_modules/tab", 1:8, c("_infile_read", "_baseline_correction", "_smoothing", "_peak_detect", "_integration",
                                       "_deconvolution", "_peak_symmetry", "_performance_metrics"), "_server.R"),
@@ -31,20 +31,22 @@ app_harness_files <- c(
   "utils/lcqc_adapter.R", "utils/messages.R", "utils/helper.R", "utils/session_state.R", "utils/info_translator.R",
   "utils/tag_utils.R", "utils/range_badges.R", "utils/peak_picker_modal.R", "utils/peak_indices_badge.R",
   "utils/empty_state.R", "utils/input_help.R", "utils/help_buttons.R", "utils/data_loading.R", "utils/decon_time.R",
-  "utils/db_method.R")
+  "utils/db_method.R", "utils/db_engine_run.R", "server_modules/status_bar_server.R")
 
 #The steps the harness can press, in their order (read, baseline and smooth are always done)
 app_harness_steps <- c("detect", "integ", "dconv", "psym", "tplate", "res", "pv", "retf", "sepf", "addmets", "visc")
 
 #The app's code evaluated into one environment (without its source() lines), with the stand-ins of a session without
 #a browser: notifications recorded, no sleeping, update*Input() messages queued for the echo loop, the deconvolution
-#job run here
-app_harness_env <- function(app_dir = app_harness_dir()) {
+#job run here. 'extra_files': more app files (e.g. "utils/peak_editor.R", "server_modules/tab9_report_server.R").
+#Buttons pressed by the app itself (Run all steps: shinyjs::click) are queued in e$clicks for the echo loop; modal dialogs
+#are recorded in e$modals.
+app_harness_env <- function(app_dir = app_harness_dir(), extra_files = character()) {
   for (p in c("shiny", "shinyjs", "shinyhelper", "plotly", "DT", "ggplot2")) {
     suppressWarnings(suppressPackageStartupMessages(library(p, character.only = TRUE)))
   }
   e <- new.env(parent = globalenv())
-  for (f in app_harness_files) {
+  for (f in unique(c(app_harness_files, extra_files))) {
     code <- readLines(file.path(app_dir, f), warn = FALSE, encoding = "UTF-8")
     code <- gsub("job$proc <- start_icf_job(args, excl_peaks)", "job$proc <- harness_icf_job(args, excl_peaks)", code, fixed = TRUE)
     suppressPackageStartupMessages(eval(parse(text = code[!grepl("^\\s*source\\(", code)], encoding = "UTF-8"), envir = e))
@@ -58,6 +60,11 @@ app_harness_env <- function(app_dir = app_harness_dir()) {
     invisible("id")
   }
   e$shinyalert <- function(...) invisible()
+  e$clicks <- list()
+  e$harness_click <- function(id) e$clicks[[length(e$clicks) + 1]] <- id
+  e$modals <- list()
+  e$showModal <- function(ui, ...) { e$modals <- c(e$modals, list(ui)); invisible() }
+  e$removeModal <- function(...) invisible()
   e$Sys.sleep <- function(...) invisible()
   #(module sessions namespace their ids; the root session of testServer() would add its own prefix)
   full_id <- function(session, id) {
@@ -111,13 +118,22 @@ app_harness_env <- function(app_dir = app_harness_dir()) {
 }
 
 #Runs the app on one file: returns list(digest, summary, bundle, content, chrom, outputs = <the 'sync' results by
-#step name>, notes = <the notifications shown>, seconds). 'settings': a method (list) or the path of a method file;
-#'blank': the path of a blank injection; 'steps': the steps whose buttons are pressed (app_harness_steps).
+#step name>, notes = <the notifications shown>, seconds, run_all = <the state of Run all steps>, run_all_done = <what
+#its on_done got>, review_open, pending = <edits kept for the next detection>, db). 'settings': a method (list) or the
+#path of a method file; 'blank': the path of a blank injection; 'steps': the steps whose buttons are pressed
+#(app_harness_steps).
+#'peak_edits': an edit log applied after the detection through tab 4's Apply (session$userData$lcqc_pe$apply).
+#'run_all': TRUE presses Run all steps (session$userData$lcqc_run_all_steps(steps = c("baseline", "smooth", steps),
+#confirm = FALSE, keep_edits =, from = run_all_from)) instead of the buttons; with 'peak_edits' the buttons up to the
+#detection are pressed and the edits applied first. 'before_run_all': function(session, input, sync, e) called just
+#before. 'extra_files' / 'extra_server': more app files, and function(input, output, session, sync, e) called in the
+#server after the tabs.
 app_harness_run <- function(file, settings, blank = NULL, steps = setdiff(app_harness_steps, "dconv"),
-                            app_dir = app_harness_dir()) {
+                            app_dir = app_harness_dir(), run_all = FALSE, run_all_from = NULL, keep_edits = NULL,
+                            peak_edits = NULL, before_run_all = NULL, extra_files = character(), extra_server = NULL) {
   t0 <- proc.time()[["elapsed"]]
   if (is.character(settings)) settings <- jsonlite::read_json(settings)
-  e <- app_harness_env(app_dir)
+  e <- app_harness_env(app_dir, extra_files)
   defaults <- jsonlite::read_json(file.path(app_dir, "config", "default_settings.json"))
   csv <- identical(lcqc:::.lcqc_args_read(lcqc:::.lcqc_engine_settings(settings), list(file = file))$format, "csv")
   upload_id <- if (csv) "infile-csvFile" else "infile-file1"
@@ -144,12 +160,21 @@ app_harness_run <- function(file, settings, blank = NULL, steps = setdiff(app_ha
     e$deconvolution_server("deconvolution", sync, defaults, i18n = i18n)
     e$peak_symmetry_server("symmetry", sync, defaults, i18n = i18n)
     e$performance_metrics_server("performance", sync, defaults, i18n = i18n)
+    e$status_bar_server("status_bar", input, output, session, sync, i18n = i18n, click = e$harness_click)
+    if (is.function(extra_server)) extra_server(input, output, session, sync, e)
   }
-  #The browser's part: every queued update applied to its input, until nothing changes
-  echo <- function(session, input) {
-    for (k in 1:30) {
+  #The browser's part: every queued update applied to its input, then each button the app pressed (one at a time, by
+  #'clicker'), until nothing changes
+  echo <- function(session, input, clicker = NULL) {
+    for (k in 1:400) {
       session$flushReact()
-      if (!length(e$queue)) break
+      if (!length(e$queue)) {
+        if (!length(e$clicks) || !is.function(clicker)) break
+        id <- e$clicks[[1]]
+        e$clicks <- e$clicks[-1]
+        clicker(id)
+        next
+      }
       its <- e$queue
       e$queue <- list()
       vals <- list()
@@ -177,7 +202,34 @@ app_harness_run <- function(file, settings, blank = NULL, steps = setdiff(app_ha
   mods <- setdiff(names(e$get_module_names()), "rpr")
   suppressWarnings(suppressMessages(invisible(utils::capture.output(shiny::testServer(server, {
     sync <- session$userData$harness_sync
-    press <- function(id) { do.call(session$setInputs, stats::setNames(list(1), id)); echo(session, input) }
+    #(the browser's parts of some steps: the reference-peak select is rendered with the wanted peak selected once it is
+    #offered, and the browser sends it; the viscosity fractions are typed in)
+    pick_retf_ref <- function() {
+      ref_ui <- tryCatch(paste(as.character(output[["performance-retf_ref_ui"]]$html), collapse = ""), error = function(err) "")
+      ref_sel <- regmatches(ref_ui, regexpr("<option value=\"[^\"]*\" selected>", ref_ui))
+      if (length(ref_sel)) {
+        session$setInputs(`performance-retf_ref` = sub("^<option value=\"([^\"]*)\".*$", "\\1", ref_sel))
+        echo(session, input)
+      }
+    }
+    set_visc_fracs <- function() {
+      n <- length(input[["performance-visc_which_solv"]])
+      if (n) {
+        do.call(session$setInputs, stats::setNames(as.list(rep(round(1 / n, 5), n)), paste0("performance-frac_", seq_len(n))))
+        echo(session, input)
+      }
+    }
+    #(a button press: its value goes up by one)
+    bump <- function(id) {
+      v <- input[[id]]
+      do.call(session$setInputs, stats::setNames(list(if (is.null(v)) 1 else as.numeric(v) + 1), id))
+    }
+    clicker <- function(id) {
+      if (identical(id, "performance-apply_retention_factor")) pick_retf_ref()
+      if (identical(id, "performance-visc_calc")) set_visc_fracs()
+      bump(id)
+    }
+    press <- function(id) { bump(id); echo(session, input, clicker) }
     echo(session, input)
     #a fresh session (the defaults), then the method as the Save/load dialog loads a method file
     e$update_selected_inputs(session, defaults, mods, i18n)
@@ -191,35 +243,45 @@ app_harness_run <- function(file, settings, blank = NULL, steps = setdiff(app_ha
       session$setInputs(`peak_detect-blank_file` = upload(blank))
       echo(session, input)
     }
-    press("baseline-calculate_baseline")
-    press("smoothing-apply_smoothing")
-    if ("detect" %in% steps) press("peak_detect-apply_peak_detection")
-    if ("integ" %in% steps) press("integration-apply_integration")
-    if ("dconv" %in% steps) {
-      press("deconvolution-apply_deconvolution")
-      if (!e$icf_runs) press("deconvolution-decon_run_anyway")
-    }
-    if ("psym" %in% steps) press("symmetry-apply_symmetry")
-    if ("retf" %in% steps) {
-      #(the reference-peak select is rendered with the wanted peak selected once it is offered: the browser sends it)
-      ref_ui <- tryCatch(paste(as.character(output[["performance-retf_ref_ui"]]$html), collapse = ""), error = function(err) "")
-      ref_sel <- regmatches(ref_ui, regexpr("<option value=\"[^\"]*\" selected>", ref_ui))
-      if (length(ref_sel)) {
-        session$setInputs(`performance-retf_ref` = sub("^<option value=\"([^\"]*)\".*$", "\\1", ref_sel))
-        echo(session, input)
+    ud <- session$userData
+    if (!isFALSE(run_all) && is.null(peak_edits)) {
+      #Run all steps instead of the buttons
+    } else {
+      press("baseline-calculate_baseline")
+      press("smoothing-apply_smoothing")
+      if ("detect" %in% steps) press("peak_detect-apply_peak_detection")
+      if (!is.null(peak_edits)) {
+        e$applied <- ud$lcqc_pe$apply(peak_edits, integer(0))
+        echo(session, input, clicker)
       }
     }
-    buttons <- c(tplate = "apply_tplate", res = "apply_resolution", pv = "apply_pv", retf = "apply_retention_factor",
-                 sepf = "apply_separation_factor", addmets = "apply_addmets")
-    for (b in intersect(names(buttons), steps)) press(paste0("performance-", buttons[[b]]))
-    if ("visc" %in% steps) {
-      n <- length(input[["performance-visc_which_solv"]])
-      if (n) {
-        do.call(session$setInputs, stats::setNames(as.list(rep(round(1 / n, 5), n)), paste0("performance-frac_", seq_len(n))))
-        echo(session, input)
+    if (!isFALSE(run_all)) {
+      if (is.function(before_run_all)) { before_run_all(session, input, sync, e); echo(session, input, clicker) }
+      e$run_all_done <- NULL
+      ud$lcqc_run_all_steps(from = run_all_from, keep_edits = keep_edits, confirm = FALSE, steps = c("baseline", "smooth", steps),
+                            on_done = function(r) e$run_all_done <- r)
+      echo(session, input, clicker)
+    } else {
+      if ("integ" %in% steps) press("integration-apply_integration")
+      if ("dconv" %in% steps) {
+        press("deconvolution-apply_deconvolution")
+        if (!e$icf_runs) press("deconvolution-decon_run_anyway")
       }
-      press("performance-visc_calc")
+      if ("psym" %in% steps) press("symmetry-apply_symmetry")
+      if ("retf" %in% steps) pick_retf_ref()
+      buttons <- c(tplate = "apply_tplate", res = "apply_resolution", pv = "apply_pv", retf = "apply_retention_factor",
+                   sepf = "apply_separation_factor", addmets = "apply_addmets")
+      for (b in intersect(names(buttons), steps)) press(paste0("performance-", buttons[[b]]))
+      if ("visc" %in% steps) {
+        set_visc_fracs()
+        press("performance-visc_calc")
+      }
     }
+    pe <- ud$lcqc_pe
+    e$harness_state <- list(run_all = shiny::isolate(ud$lcqc_run_all_state()), run_all_done = e$run_all_done,
+                            review_open = is.list(pe) && isTRUE(pe$review_open()),
+                            pending = if (is.list(pe)) shiny::isolate(pe$pending()) else NULL,
+                            log = if (is.list(pe)) shiny::isolate(pe$log()) else NULL, db = !is.null(ud$lcqc_db))
     current <- tryCatch(e$get_current_settings(input, i18n, rt_user = sync$infile$rt_user), error = function(err) NULL)
     snap <- e$lcqc_analysis_snapshot(session, input, sync, settings = if (is.list(current)) current else settings)
     m <- sync$metrics
@@ -236,6 +298,7 @@ app_harness_run <- function(file, settings, blank = NULL, steps = setdiff(app_ha
   out$summary <- summary
   out$digest <- lcqc::lcqc_results_digest(summary$peaks, summary$results)
   out$notes <- e$notes
+  out[names(e$harness_state)] <- e$harness_state
   out$seconds <- proc.time()[["elapsed"]] - t0
   out
 }

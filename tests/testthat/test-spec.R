@@ -261,7 +261,16 @@ test_that("labels: every code of every code list, every metric, flag help and un
   cert_groups <- c("cert_term", "cert_section", "cert_field", "cert_col", "cert_release", "cert_rule", "cert_verify",
                    "template_problem")
   groups <- c(groups, cert_groups)
+  #(WP5: the refusal codes of lcqc_db_rule (A1, R/labels.R); the certificate states and method-check codes (A2,
+  #R/cert_labels.R))
+  wp5_groups <- c("db_rule", "cert_state", "method_check")
+  groups <- c(groups, wp5_groups)
   for (lang in c("en", "ru", "tr")) {
+    for (g in "db_rule") {
+      expect_identical(names(lab_g <- lcqc_labels(lang, g)), names(lcqc_labels("en", g)))
+      expect_false(anyDuplicated(lab_g) > 0, label = paste(lang, g, "labels distinct"))
+      expect_true(all(nzchar(lab_g)))
+    }
     lab <- lcqc_labels(lang)
     expect_setequal(names(lab), groups)
     for (g in cert_groups) {

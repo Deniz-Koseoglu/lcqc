@@ -16,7 +16,11 @@ status_bar_ui <- function(id,i18n) {
                  # (db_status_dot_server() in server_modules/db_server.R). Root-level ids, not namespaced:
                  # rendered with the app's own output. Empty when no database is configured.
                  uiOutput("db_chip", inline = TRUE),
-                 uiOutput("db_dot", inline = TRUE)
+                 uiOutput("db_dot", inline = TRUE),
+                 # Phase 3: Run all steps (utils/db_engine_run.R) and the background jobs badge (utils/db_jobs.R).
+                 # Root-level ids, as the chip and the dot.
+                 uiOutput("lcqc_run_all", inline = TRUE),
+                 uiOutput("db_job_badge", inline = TRUE)
              )
       ),
       column(12,

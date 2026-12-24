@@ -56,7 +56,11 @@ user must confirm, see \code{new_column} of \code{\link{lcqc_db_record}}); else 
 \item{evaluation}{when the method version has specifications: what the record step would store,
 \code{list(version_id, ident, results, flags, auto_verdict, run_values, spec_source, applied, changes)} (see
 \code{\link{lcqc_spec_eval}}; with \code{specs}, against the set changed in the dialog: \code{applied} its rows
-with the defaults filled in, \code{changes} as in the event); else \code{NULL};}
+with the defaults filled in, \code{changes} as in the event) and \code{flag_detail} (the flag detail as a list,
+or \code{NULL}: \code{peak_edit} with the automatic verdict of the analysis processed again without its manual
+peak edits, \code{peaks_excluded}); else \code{NULL};}
+\item{peak_edits}{the manual peak edits of the file: \code{list(n_peaks, moved, merged, deleted, joined,
+  separated, split, added, n_excluded)} (zeros for none), for the Save dialog's line;}
 \item{instrument_default}{the only active instrument (\code{instrument_id}, \code{uid}, \code{name}), offered
 by default, or \code{NULL} (none or several; choosing an instrument is optional, Q10).}
 }

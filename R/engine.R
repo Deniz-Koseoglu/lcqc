@@ -204,6 +204,11 @@
 #' @param format \code{"auto"} (from the file), or the format the file must have: \code{"csv"},
 #' \code{"shimadzu_ascii"}, \code{"shimadzu_bin"} or \code{"andi"} (another format stops the run at \code{read}).
 #' @param progress \code{NULL}, or a function called before each step with \code{(step, i, n)}.
+#' @param peak_edits \code{NULL} (default), or the manual peak edits of this run: an edit log
+#' (\code{\link{lcqc_peak_edits}}), or the \code{peak_edits} of a results bundle (\code{list(log, ...)}). Right after
+#' the peak detection the log is applied with \code{\link{lcqc_peak_edit}(match = "exact", on_fail = "error")} and the
+#' blank of the run, as tab 4 publishes an edited result; the later steps use the edited peaks. A per-run input: it is
+#' not part of the settings or of \code{settings_sha256}. Batches never edit peaks.
 #'
 #' @return An object of class \code{lcqc_run}, a \code{list}:
 #' \describe{
@@ -222,7 +227,8 @@
 #'   \item{spec, auto_verdict}{\code{\link{lcqc_spec_eval}} of the specifications and \code{\link{lcqc_spec_verdict}};
 #'   \code{NULL} and \code{NA} without specifications.}
 #'   \item{flags}{the review flags (\code{\link{lcqc_flags}}): those of the identification and evaluation,
-#'   \code{target_short}, and \code{error:<step>} for each step that failed.}
+#'   \code{target_short} (from the detection before any edit), \code{peak_edit} (with \code{peak_edits}), and
+#'   \code{error:<step>} for each step that failed.}
 #'   \item{log}{\code{data.frame(step, fun, seconds, notes, warning)}, one row per step run: the function called
 #'   (\code{NA} for none), its time, the notes of \code{\link{lcqc_step_args}} (\code{"refused:<step> (...)"}, the dead
 #'   time from the void marker, ...) and messages, the warnings (\code{NA} when none); the message of an error is in
@@ -252,8 +258,11 @@
 #' captured and their warnings are in \code{log$warning}. Plots are made as the app makes them (detection, integration,
 #' symmetry). The caller's random-number state is left as it was (deconvolution may draw random numbers).
 #'
-#' An argument that cannot be used (no such file, settings that are not a list, an unknown step, a wrong blank) stops
-#' with an error of class \code{lcqc_process_args} (field \code{arg}, the argument's name) before anything is run.
+#' An argument that cannot be used (no such file, settings that are not a list, an unknown step, a wrong blank, a
+#' table that is not an edit log) stops with an error of class \code{lcqc_process_args} (field \code{arg}, the
+#' argument's name) before anything is run. An edit log whose rows do not all apply to the detection stops the run
+#' with the same class (\code{arg = "peak_edits"}); the run log holds one line per applied edit in the notes of
+#' \code{detect}.
 #'
 #' @seealso \code{\link{lcqc_step_args}}, \code{\link{lcqc_run_bundle}}, \code{\link{lcqc_run_write}},
 #' \code{\link{lcqc_file_meta}}
@@ -267,7 +276,7 @@
 #' run$log[, c("step", "fun", "seconds")]
 #' }
 lcqc_process <- function(file, settings, method = NULL, column = list(), conditions = list(), blank = NULL, steps = NULL,
-                         format = "auto", progress = NULL) {
+                         format = "auto", progress = NULL, peak_edits = NULL) {
   t_start <- proc.time()[["elapsed"]]
   started <- lcqc_now_utc()
   if (!is.character(file) || length(file) != 1 || is.na(file) || !file.exists(file) || dir.exists(file)) {
@@ -282,6 +291,15 @@ lcqc_process <- function(file, settings, method = NULL, column = list(), conditi
   if (is.null(conditions)) conditions <- list()
   if (!is.list(column)) .lcqc_process_arg("column", "'column' must be a list.")
   if (!is.list(conditions)) .lcqc_process_arg("conditions", "'conditions' must be a list.")
+  #manual peak edits (PE4, peak editor spec 6.3): a per-run input, checked before anything is run
+  pe_log <- NULL
+  if (!is.null(peak_edits)) {
+    if (is.list(peak_edits) && !is.data.frame(peak_edits) && is.data.frame(peak_edits$log)) peak_edits <- peak_edits$log
+    pe_log <- tryCatch(lcqc_peak_edits(peak_edits), lcqc_peak_edit_error = function(e) {
+      .lcqc_process_arg("peak_edits", paste("'peak_edits' is not an edit log:", conditionMessage(e)))
+    })
+    if (!nrow(pe_log)) pe_log <- NULL
+  }
   meth <- .lcqc_run_method(method)
   #(the method's conditions, then the run's own)
   cond <- utils::modifyList(meth$conditions %||% list(), conditions)
@@ -336,6 +354,7 @@ lcqc_process <- function(file, settings, method = NULL, column = list(), conditi
   }
   ident_done <- FALSE
   stopped <- FALSE
+  pe_fail <- NULL
 
   for (i in seq_along(run_steps)) {
     step <- run_steps[i]
@@ -424,12 +443,27 @@ lcqc_process <- function(file, settings, method = NULL, column = list(), conditi
             if (!is.list(res) || !is.list(res$results) || is.null(res$results$Peak_Extents)) {
               .lcqc_engine_stop("detect", "result", "peak detection returned no peak table")
             }
-            ctx$prev$detect <- res
             npk <- suppressWarnings(as.numeric(a$args$npeaks))
+            #(target_short from the base, before any edit)
             if (identical(.es_chr(s, "pdet", "mode", "selected"), "target") && length(npk) == 1 && is.finite(npk) &&
                 NROW(res$results$Peak_Extents) < npk) {
               run$flags <- c(run$flags, "target_short")
             }
+            if (!is.null(pe_log)) {
+              #the edit log applied to the detection as tab 4 publishes it: every row must apply where it was made
+              ed <- tryCatch(.lcqc_run_quiet(function() {
+                lcqc_peak_edit(res, pe_log, match = "exact", on_fail = "error", blank = a$args$blank, plot = FALSE)
+              }), error = function(e) e)
+              if (inherits(ed, "error")) {
+                pe_fail <- ed
+                stop("the manual peak edits could not be applied: ", conditionMessage(ed), call. = FALSE)
+              }
+              res <- ed$value
+              warns <- c(warns, ed$warnings)
+              notes <- c(notes, paste("peak edit:", lcqc_peak_edit_text(res)))
+              run$flags <- c(run$flags, "peak_edit")
+            }
+            ctx$prev$detect <- res
           } else if (step == "integ") {
             ctx$prev$integ <- res
           } else if (step == "dconv") {
@@ -449,6 +483,10 @@ lcqc_process <- function(file, settings, method = NULL, column = list(), conditi
       res
     }, error = function(e) e)
     secs <- proc.time()[["elapsed"]] - t0
+    if (!is.null(pe_fail)) {
+      .lcqc_process_arg("peak_edits", paste("The manual peak edits could not be applied to the detection:",
+                                            conditionMessage(pe_fail)))
+    }
     if (inherits(out, "error")) {
       warns <- c(warns, attr(out, "warnings"))
       add_log(step, fun, secs, c(notes, paste("error:", conditionMessage(out))), warns)
@@ -637,7 +675,9 @@ lcqc_run_write <- function(run, file, registry = NULL, batch = NULL) {
 #'
 #' @details Opening an analysis is lazy (spec 3.4): reading it (\code{lcqc_analysis_file_read()}) gives the stored
 #' results without recomputing anything; this function is the replay. The raw files are written to a temporary folder
-#' under their own names, so that the run reads them as it did. An app analysis file (format 1) has no engine content
+#' under their own names, so that the run reads them as it did. Manual peak edits saved in the file's results bundle
+#' (\code{bundle$peak_edits}) are applied again (\code{peak_edits} of \code{\link{lcqc_process}}). An app analysis
+#' file (format 1) has no engine content
 #' and is refused (class \code{lcqc_run_not_engine}).
 #'
 #' @seealso \code{\link{lcqc_run_write}}, \code{\link{lcqc_process}}
@@ -651,38 +691,98 @@ lcqc_run_replay <- function(file) {
   dir <- tempfile("lcqc_replay_")
   dir.create(dir)
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
-  path_of <- function(role) {
-    for (f in ct$raw_files) {
-      if (identical(f$role, role)) {
-        p <- file.path(dir, basename(f$name))
-        writeBin(f$bytes, p)
-        return(p)
-      }
-    }
-    NULL
-  }
-  main <- path_of("chromatogram")
-  if (is.null(main)) .lcqc_abort("lcqc_analysis_empty", "The analysis file holds no chromatogram file.")
-  blank_dir <- file.path(dir, "blank")
-  dir.create(blank_dir)
-  blank <- NULL
-  for (f in ct$raw_files) {
-    if (identical(f$role, "blank")) {
-      if (identical(f$type, "data.frame")) {
-        #(a blank given as a data frame: its serialization)
-        blank <- unserialize(f$bytes)
-      } else {
-        blank <- file.path(blank_dir, basename(f$name))
-        writeBin(f$bytes, blank)
-      }
-    }
-  }
-  pr <- if (is.list(ct$per_run)) ct$per_run else list()
-  run <- lcqc_process(main, ct$settings, method = ct$method, column = pr$column %||% list(),
-                      conditions = pr$conditions %||% list(), blank = blank, steps = ct$steps %||% ct$method$steps)
+  inp <- .lcqc_content_run_inputs(ct, dir)
+  run <- lcqc_process(inp$file, inp$settings, method = inp$method, column = inp$column, conditions = inp$conditions,
+                      blank = inp$blank, steps = inp$steps, peak_edits = inp$peak_edits)
   list(run = run, saved_digest = .lcqc_txt1(ct$results_digest), digest = run$results_digest,
        same = identical(.lcqc_txt1(ct$results_digest), run$results_digest), saved_with = .lcqc_txt1(a$header$lcqc_version),
        header = a$header)
+}
+
+#What lcqc_process() needs to process the content of an analysis file again (PE4; used by lcqc_run_replay() and by
+#the automatic verdict of an edited analysis, .lcqc_app_unedited_run()): the raw files are written to 'dir' under
+#their own names. An engine file (format 2) gives its raw files, settings, per-run values, method and steps; an app
+#file (format 1) gives the chromatogram file in use and the blank of tab 4 kept in its state, its settings, the column
+#values of tab 8 and the test conditions of tab 9 (from its results bundle), no method and no steps. peak_edits: the
+#log of the file's results bundle (NULL without edits). Returns list(file, settings, method, column, conditions,
+#blank, steps, peak_edits); stops with class lcqc_analysis_empty when the content holds no chromatogram file.
+.lcqc_content_run_inputs <- function(ct, dir) {
+  put <- function(name, bytes, sub = NULL) {
+    d <- if (is.null(sub)) dir else file.path(dir, sub)
+    if (!dir.exists(d)) dir.create(d, recursive = TRUE)
+    p <- file.path(d, basename(name))
+    writeBin(bytes, p)
+    p
+  }
+  if (identical(ct$kind, "engine")) {
+    main <- NULL
+    blank <- NULL
+    for (f in ct$raw_files) {
+      if (identical(f$role, "chromatogram") && is.null(main)) main <- put(f$name, f$bytes)
+      if (identical(f$role, "blank")) {
+        #(a blank given as a data frame: its serialization)
+        blank <- if (identical(f$type, "data.frame")) unserialize(f$bytes) else put(f$name, f$bytes, "blank")
+      }
+    }
+    if (is.null(main)) .lcqc_abort("lcqc_analysis_empty", "The analysis file holds no chromatogram file.")
+    pr <- if (is.list(ct$per_run)) ct$per_run else list()
+    pe <- ct$results_bundle$peak_edits
+    return(list(file = main, settings = ct$settings, method = ct$method, column = pr$column %||% list(),
+                conditions = pr$conditions %||% list(), blank = blank, steps = ct$steps %||% ct$method$steps,
+                peak_edits = if (is.list(pe)) pe$log else NULL))
+  }
+  bundle <- if (is.list(ct$results_bundle)) ct$results_bundle else lcqc_results_bundle_legacy(ct)
+  state <- if (is.list(ct$state)) ct$state else list()
+  files <- state[["infile.files"]]
+  src <- .lcqc_txt1(if (is.list(ct$settings$dimp)) .lcqc_setting_val(ct$settings$dimp$dataSource) else NULL)
+  main <- NULL
+  if (is.list(files)) {
+    keys <- c("shim", "csv")
+    if (!is.na(src) && grepl("CSV", src, ignore.case = TRUE)) keys <- c("csv", "shim")
+    for (k in keys) {
+      e <- files[[k]]
+      if (is.list(e) && is.raw(e$bytes)) { main <- put(e$name %||% paste0("chromatogram.", k), e$bytes); break }
+    }
+  }
+  if (is.null(main)) .lcqc_abort("lcqc_analysis_empty", "The analysis file holds no chromatogram file.")
+  blank <- NULL
+  b <- state[["peak_detect.blank"]]
+  if (is.list(b) && is.list(b$file) && is.raw(b$file$bytes)) {
+    blank <- put(.lcqc_txt1(b$file$name) %|na|% (.lcqc_txt1(b$name) %|na|% "blank"), b$file$bytes, "blank")
+  } else if (is.list(b) && is.character(b$file) && length(b$file) == 1L && file.exists(b$file)) {
+    blank <- b$file
+  }
+  keep <- function(x) { x <- x[!vapply(x, function(v) is.null(v) || !length(v) || all(is.na(v)), logical(1))]; x }
+  column <- keep(as.list(bundle$column[intersect(c("len_mm", "id_mm", "dp_um"), names(bundle$column))]))
+  conditions <- keep(as.list(bundle$conditions))
+  pe <- bundle$peak_edits
+  list(file = main, settings = ct$settings %||% list(), method = NULL, column = column, conditions = conditions,
+       blank = blank, steps = NULL, peak_edits = if (is.list(pe)) pe$log else NULL)
+}
+
+#The run of an analysis file WITHOUT its manual peak edits (PE4, the automatic verdict of peak editor spec 6.1): the
+#content's raw chromatogram, settings, blank and per-run values processed by lcqc_process(peak_edits = NULL);
+#method: a method definition (lcqc_db_method_definition()) whose steps and named peaks the run uses (NULL: the
+#file's own, for an engine file). The engine has no peak exclusions and no hand-picked pairs. Returns the lcqc_run.
+.lcqc_unedited_run <- function(ct, method = NULL) {
+  dir <- tempfile("lcqc_unedited_")
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  inp <- .lcqc_content_run_inputs(ct, dir)
+  lcqc_process(inp$file, inp$settings, method = method %||% inp$method, column = inp$column,
+               conditions = inp$conditions, blank = inp$blank, steps = if (is.null(method)) inp$steps else NULL,
+               peak_edits = NULL)
+}
+
+#An app analysis file (format 1) processed again by the engine WITH the edit log of its results bundle (PE4, peak
+#editor spec 6.3 and 8: the equivalence of an edited app file): as .lcqc_unedited_run(), with peak_edits = the log.
+.lcqc_app_file_process <- function(ct, method = NULL, steps = NULL) {
+  dir <- tempfile("lcqc_appfile_")
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  inp <- .lcqc_content_run_inputs(ct, dir)
+  lcqc_process(inp$file, inp$settings, method = method %||% inp$method, column = inp$column,
+               conditions = inp$conditions, blank = inp$blank, steps = steps %||% inp$steps, peak_edits = inp$peak_edits)
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

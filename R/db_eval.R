@@ -159,11 +159,219 @@
 .lcqc_eval_carried_flags <- function(prev_flags, same_version, cause) {
   if (!same_version || !length(prev_flags)) return(character())
   base <- sub(":.*$", "", prev_flags)
+  #(the flags of manual peak edits are raised again from the flag detail of the previous evaluation, .lcqc_edit_carry)
   recomputed <- base %in% c("missing", "optional_absent", "ambiguous", "contested", "anchor_missing",
-                            "unassigned_peak", "no_bp")
+                            "unassigned_peak", "no_bp", .lcqc_edit_flags)
   keep <- prev_flags[!recomputed]
   if (identical(cause, "resolve")) keep <- keep[keep != "ident_mismatch"]
   keep
+}
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#Manual peak edits and exclusions in an evaluation (PE4, peak editor spec 6.1; WP5 plan C7)
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.lcqc_edit_flags <- c("peak_edit", "peaks_excluded", "peaks_excluded_unclaimed")
+
+#The edits part of a summary (lcqc_analysis_summary() of a file): list(peak_edit = <base detail> or NULL,
+#peaks_excluded = list(n, peaks = data.frame(peak_no, rt, area_pct)) or NULL). The base detail of peak_edit:
+#n (lcqc_peak_edit_summary()$n_peaks), counts (moved, merged, deleted, joined, separated, split, added), by (the
+#logins of the edits), reasons (given at Apply), lines (lcqc_peak_edit_text()), peaks (one row per base peak deleted,
+#merged or split and per added peak or new part: old, new, fate, into, area_share, ht_ratio, valley_ratio,
+#possible_split, sn_own).
+.lcqc_edit_parts <- function(summary) {
+  out <- list(peak_edit = NULL, peaks_excluded = NULL)
+  pe <- summary$peak_edits
+  if (is.list(pe) && is.data.frame(pe$log) && nrow(pe$log)) {
+    log <- pe$log
+    txt <- function(x) { x <- trimws(as.character(x)); unique(x[!is.na(x) & nzchar(x)]) }
+    cnt <- if (is.list(pe$counts)) pe$counts else list()
+    ci <- function(k) as.integer(.lcqc_num1(cnt[[k]]) %|na|% 0L)
+    peaks <- NULL
+    map <- pe$map
+    if (is.data.frame(map) && nrow(map) && "fate" %in% names(map)) {
+      m <- map[map$fate %in% c("deleted", "merged", "split", "added"), , drop = FALSE]
+      if (nrow(m)) {
+        g <- function(k) if (k %in% names(m)) suppressWarnings(as.numeric(m[[k]])) else rep(NA_real_, nrow(m))
+        ht <- g("ht_ratio")
+        va <- g("valley_ratio")
+        peaks <- data.frame(old = as.integer(g("old")), new = as.integer(g("new")), fate = as.character(m$fate),
+                            into = as.integer(g("into")), area_share = g("area_share"), ht_ratio = ht,
+                            valley_ratio = va,
+                            possible_split = m$fate == "merged" & ((!is.na(ht) & ht >= .PE_SPLIT_HT) |
+                                                                     (!is.na(va) & va >= .PE_SPLIT_VALLEY)),
+                            sn_own = g("sn_own"), stringsAsFactors = FALSE)
+      }
+    }
+    n <- ci("n_peaks")
+    if (!length(cnt)) n <- nrow(log)
+    out$peak_edit <- list(n = n, counts = list(moved = ci("moved"), merged = ci("merged"), deleted = ci("deleted"),
+                                               joined = ci("joined"), separated = ci("separated"),
+                                               split = ci("split"), added = ci("added")),
+                          #(I(): JSON arrays also with one element)
+                          by = I(txt(log$by)), reasons = I(txt(log$reason)),
+                          lines = I(if ("text" %in% names(log)) as.character(log$text) else character()),
+                          peaks = peaks)
+  }
+  xp <- summary$peaks_excluded
+  nx <- .lcqc_num1(summary$meta$n_peaks_excluded)
+  if ((is.data.frame(xp) && nrow(xp)) || isTRUE(nx > 0)) {
+    out$peaks_excluded <- list(n = as.integer(if (is.data.frame(xp) && nrow(xp)) nrow(xp) else nx),
+                               peaks = if (is.data.frame(xp) && nrow(xp)) xp else NULL)
+  }
+  out
+}
+
+#Whether a window of the method version claims a retention time: a named peak identified by retention time whose
+#window [lo, hi] holds it, or one identified by relative retention whose anchor was identified (its rt times lo..hi).
+.lcqc_window_claims <- function(rt, def, ident, peaks) {
+  mp <- def$peaks
+  if (!is.data.frame(mp) || !nrow(mp) || is.na(rt)) return(FALSE)
+  for (i in seq_len(nrow(mp))) {
+    lo <- suppressWarnings(as.numeric(mp$lo[i]))
+    hi <- suppressWarnings(as.numeric(mp$hi[i]))
+    if (is.na(lo) || is.na(hi)) next
+    if (identical(mp$id_by[i], "rrt")) {
+      if (!is.data.frame(ident) || is.na(mp$anchor_id[i])) next
+      pn <- ident$peak_no[match(mp$anchor_id[i], ident$peak_id)]
+      art <- if (length(pn) && !is.na(pn)) peaks$rt[match(pn, peaks$peak_no)] else NA
+      if (length(art) && !is.na(art) && rt >= art * lo && rt <= art * hi) return(TRUE)
+    } else if (rt >= lo && rt <= hi) {
+      return(TRUE)
+    }
+  }
+  FALSE
+}
+
+#The flags and the flag detail of the edits (inside .lcqc_eval_compute()): parts as .lcqc_edit_parts() gives them (or
+#carried from an earlier evaluation, .lcqc_edit_carry()), auto_verdict the evaluation's (the edited analysis),
+#automatic the evaluation of the unedited analysis: list(verdict, failing = data.frame(spec_uid, metric, value_printed,
+#limit_lower, limit_upper, problem)), or list(not_available = reason). Returns list(flags, detail) (detail: a list
+#keyed by flag, or NULL).
+.lcqc_edit_flag_detail <- function(parts, def, ident, peaks, auto_verdict, automatic = NULL) {
+  flags <- character()
+  detail <- list()
+  d <- parts$peak_edit
+  if (!is.null(d)) {
+    flags <- "peak_edit"
+    d$edited_verdict <- auto_verdict
+    prior <- isTRUE(d$fail_to_pass_before)
+    d$fail_to_pass_before <- NULL
+    if (is.list(automatic) && !is.null(automatic$verdict) && !is.na(automatic$verdict)) {
+      d$automatic <- list(verdict = automatic$verdict, failing = automatic$failing)
+      d$automatic_reason <- NULL
+    } else if (is.null(d$automatic) || !is.null(automatic)) {
+      d$automatic <- "not_available"
+      d$automatic_reason <- if (is.list(automatic)) automatic$not_available %||% "not_run" else "not_run"
+    }
+    av <- if (is.list(d$automatic)) d$automatic$verdict else NA
+    #(sticky: an edit that once turned a fail into a pass keeps saying so after a later evaluation)
+    d$fail_to_pass <- prior || (identical(av, "fail") && identical(auto_verdict, "pass"))
+    d$with_exclusions <- !is.null(parts$peaks_excluded)
+    detail$peak_edit <- d
+  }
+  x <- parts$peaks_excluded
+  if (!is.null(x)) {
+    flags <- c(flags, "peaks_excluded")
+    mx <- suppressWarnings(as.numeric(def$version$unassigned_max_pct))
+    xp <- x$peaks
+    if (is.data.frame(xp) && nrow(xp)) {
+      xp$claimed <- vapply(seq_len(nrow(xp)), function(i) .lcqc_window_claims(xp$rt[i], def, ident, peaks), logical(1))
+      xp$blocking <- !xp$claimed & !is.na(xp$area_pct) & length(mx) == 1L & !is.na(mx) & xp$area_pct >= mx
+      if (any(xp$blocking)) flags <- c(flags, "peaks_excluded_unclaimed")
+    }
+    detail$peaks_excluded <- list(n = x$n, unassigned_max_pct = if (length(mx) && !is.na(mx[1])) mx[1] else NULL,
+                                  peaks = xp)
+  }
+  list(flags = flags, detail = if (length(detail)) detail else NULL)
+}
+
+#The edits parts carried from the flag detail of an earlier evaluation (a re-evaluation from the stored results, which
+#hold no edit log), or from the analysis row alone (an edited analysis first evaluated after it was saved: counts
+#only, the automatic verdict not available). same: the same method version (else the automatic verdict of the earlier
+#version is dropped; whether an edit turned a fail into a pass stays).
+.lcqc_edit_carry <- function(prev_detail, a, same) {
+  d <- .lcqc_json_read(prev_detail, simplify = FALSE)
+  out <- list(peak_edit = NULL, peaks_excluded = NULL)
+  if (is.list(d$peak_edit)) {
+    p <- d$peak_edit
+    p$fail_to_pass_before <- isTRUE(p$fail_to_pass)
+    p$fail_to_pass <- NULL
+    p$edited_verdict <- NULL
+    p$with_exclusions <- NULL
+    if (!same && is.list(p$automatic)) {
+      p$automatic <- "not_available"
+      p$automatic_reason <- "other_version"
+    }
+    out$peak_edit <- p
+  } else if (isTRUE(.lcqc_num1(a$n_peaks_edited) > 0)) {
+    out$peak_edit <- list(n = as.integer(a$n_peaks_edited), automatic = "not_available",
+                          automatic_reason = "not_recorded")
+  }
+  if (is.list(d$peaks_excluded)) {
+    x <- d$peaks_excluded
+    pk <- x$peaks
+    if (is.list(pk) && length(pk) && !is.data.frame(pk)) {
+      pk <- data.frame(peak_no = vapply(pk, function(r) as.integer(.lcqc_num1(r$peak_no)), integer(1)),
+                       rt = vapply(pk, function(r) .lcqc_num1(r$rt), numeric(1)),
+                       area_pct = vapply(pk, function(r) .lcqc_num1(r$area_pct), numeric(1)))
+    }
+    out$peaks_excluded <- list(n = as.integer(.lcqc_num1(x$n)), peaks = if (is.data.frame(pk) && nrow(pk)) pk else NULL)
+  } else if (isTRUE(.lcqc_num1(a$n_peaks_excluded) > 0)) {
+    out$peaks_excluded <- list(n = as.integer(a$n_peaks_excluded), peaks = NULL)
+  }
+  out
+}
+
+#The automatic verdict of the unedited analysis as the flag detail keeps it: the evaluation ev of the unedited
+#summary against def. Returns list(verdict, failing).
+.lcqc_edit_automatic <- function(ev, def) {
+  r <- ev$results
+  bad <- if (is.data.frame(r) && nrow(r)) r[!is.na(r$pass) & r$pass == 0L, , drop = FALSE] else NULL
+  failing <- NULL
+  if (!is.null(bad) && nrow(bad)) {
+    failing <- data.frame(spec_uid = as.character(bad$spec_uid),
+                          metric = as.character(def$specs$metric[match(bad$spec_id, def$specs$spec_id)]),
+                          value_printed = as.character(bad$value_printed), limit_lower = as.numeric(bad$limit_lower),
+                          limit_upper = as.numeric(bad$limit_upper), problem = as.character(bad$problem),
+                          stringsAsFactors = FALSE)
+  }
+  list(verdict = ev$auto_verdict, failing = failing)
+}
+
+#Two logins are the same person (four-eyes of edits): compared case-insensitively; DOMAIN\user and user are the same
+#when one side has no domain.
+.lcqc_login_same <- function(a, b) {
+  a <- tolower(trimws(as.character(a)))
+  b <- tolower(trimws(as.character(b)))
+  if (!length(a) || !length(b) || is.na(a) || is.na(b) || !nzchar(a) || !nzchar(b)) return(FALSE)
+  if (identical(a, b)) return(TRUE)
+  ua <- sub("^.*\\\\", "", a)
+  ub <- sub("^.*\\\\", "", b)
+  (!grepl("\\", a, fixed = TRUE) || !grepl("\\", b, fixed = TRUE)) && identical(ua, ub)
+}
+
+#Four-eyes of manual peak edits (PE Q5): with meta.cert_four_eyes on and an edit that turned a fail into a pass
+#(flag_detail$peak_edit$fail_to_pass), the login of an editor may not acknowledge peak_edit. detail: the flag detail
+#(JSON text or list). Returns the editor's login that matches 'login', or NULL when the acknowledgement is allowed.
+.lcqc_four_eyes_edit_hit <- function(con, detail, login) {
+  d <- if (is.character(detail)) .lcqc_json_read(detail, simplify = FALSE) else detail
+  pe <- if (is.list(d)) d$peak_edit else NULL
+  if (!is.list(pe) || !isTRUE(pe$fail_to_pass)) return(NULL)
+  if (!isTRUE(.lcqc_cert_meta(con)$four_eyes)) return(NULL)
+  by <- as.character(unlist(pe$by))
+  hit <- by[vapply(by, function(x) .lcqc_login_same(x, login), logical(1))]
+  if (length(hit)) hit[1] else NULL
+}
+
+#Refuse an acknowledgement of peak_edit by an editor under four-eyes (lcqc_db_rule, code four_eyes_edit).
+.lcqc_four_eyes_edit_check <- function(con, detail, login) {
+  hit <- .lcqc_four_eyes_edit_hit(con, detail, login)
+  if (!is.null(hit)) {
+    .lcqc_abort("lcqc_db_rule", paste0("The manual peak edits turned a fail into a pass: another person must acknowledge ",
+                                       "them (", hit, " edited the peaks)."), code = "four_eyes_edit", login = hit)
+  }
+  invisible(TRUE)
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -341,10 +549,12 @@
 #bp_unit is always the method's (conditions$bp_unit, bar by default). choice: a resolved identification (method
 #peak uid -> peak number). run_ident: the identification of the run (results bundle), compared with this one
 #(ident_mismatch). spec_json: a specification set applied on the fly (Q11; def$specs are then its rows,
-#.lcqc_spec_set_apply()), hashed with the results, or NULL. Returns list(ident, results, flags, auto_verdict,
-#run_values, spec_json, results_sha256).
+#.lcqc_spec_set_apply()), hashed with the results, or NULL. edits: the manual peak edits and exclusions
+#(.lcqc_edit_parts(); NULL: those of the summary). automatic: the automatic verdict of the unedited analysis
+#(.lcqc_edit_automatic(), or list(not_available = reason)) for the peak_edit detail. Returns list(ident, results,
+#flags, auto_verdict, run_values, spec_json, flag_detail (JSON text or NA), results_sha256).
 .lcqc_eval_compute <- function(con, summary, def, run_values = list(), choice = NULL, run_ident = NULL,
-                               spec_json = NULL) {
+                               spec_json = NULL, edits = NULL, automatic = NULL) {
   ident <- lcqc_identify_peaks(summary$peaks, def$peaks, choice = choice,
                                unassigned_max_pct = def$version$unassigned_max_pct)
   rv <- if (is.list(run_values)) run_values else as.list(run_values)
@@ -366,8 +576,13 @@
   }
   res$spec_uid <- def$specs$uid[match(res$spec_id, def$specs$spec_id)]
   sj <- if (is.null(spec_json) || !length(spec_json) || is.na(spec_json[1])) NA_character_ else spec_json[1]
-  list(ident = ident, results = res, flags = unique(flags), auto_verdict = lcqc_spec_verdict(res, def$specs),
-       run_values = rv, spec_json = sj, results_sha256 = .lcqc_eval_results_sha256(ident, res, sj))
+  av <- lcqc_spec_verdict(res, def$specs)
+  #manual peak edits and exclusions (PE4)
+  ef <- .lcqc_edit_flag_detail(edits %||% .lcqc_edit_parts(summary), def, ident, summary$peaks, av, automatic)
+  flags <- c(flags, ef$flags)
+  fd <- if (is.null(ef$detail)) NA_character_ else .lcqc_canonical_json(ef$detail)
+  list(ident = ident, results = res, flags = unique(flags), auto_verdict = av, run_values = rv, spec_json = sj,
+       flag_detail = fd, results_sha256 = .lcqc_eval_results_sha256(ident, res, sj, fd))
 }
 
 #Write an evaluation with its rows (inside a write). target: list(analysis_id = ) or list(group_id = ). ev: as
@@ -384,6 +599,7 @@
               ident_choice = if (length(choice)) .lcqc_canonical_json(as.list(choice)) else NA_character_,
               flags = .lcqc_json_array(ev$flags),
               acks = if (length(acks)) .lcqc_canonical_json(acks) else NA_character_,
+              flag_detail = .lcqc_chr(ev$flag_detail),
               reason = .lcqc_chr(reason), auto_verdict = ev$auto_verdict, results_sha256 = ev$results_sha256,
               evaluated_at = ctx$at, evaluated_by = ctx$login, lcqc_version = ctx$lcqc_version %||% .lcqc_version())
   row[[key]] <- tid
@@ -591,7 +807,10 @@
   sj <- .lcqc_chr(sj)
   dd <- def
   if (!is.na(sj)) dd$specs <- .lcqc_spec_set_apply(def$specs, sj)
-  ev <- .lcqc_eval_compute(con, .lcqc_eval_summary_db(con, aid), dd, rv, if (length(ch)) ch else NULL, spec_json = sj)
+  #(the stored results hold no edit log: the edits are carried from the previous evaluation's flag detail, PE4)
+  ed <- .lcqc_edit_carry(if (!is.null(prev)) prev$flag_detail, a, same)
+  ev <- .lcqc_eval_compute(con, .lcqc_eval_summary_db(con, aid), dd, rv, if (length(ch)) ch else NULL, spec_json = sj,
+                           edits = ed)
   if (!is.null(prev)) {
     pf <- .lcqc_eval_flags_of(prev$flags)
     ev$flags <- unique(c(ev$flags, .lcqc_eval_carried_flags(pf, lineage, cause)))
@@ -729,7 +948,9 @@ lcqc_db_resolve_ident <- function(db, id, choice, reason) {
 #' evaluation (the record hash follows) and an \code{acknowledge} event is written. Only raised flags can be
 #' acknowledged (\code{lcqc_db_rule}, code \code{"ack_flag"}); an evaluation that is no longer current is refused
 #' (code \code{"not_current"}), and so is one of an invalidated analysis or group (code \code{"invalidated"}). An
-#' acknowledgement made earlier for the same flag is replaced.
+#' acknowledgement made earlier for the same flag is replaced. With "always a second person" on
+#' (\code{cert_four_eyes}), \code{peak_edit} of manual peak edits that turned a fail into a pass (its
+#' \code{flag_detail}) cannot be acknowledged by a login that made the edits (code \code{"four_eyes_edit"}).
 #'
 #' @seealso \code{\link{lcqc_flags}}, \code{\link{lcqc_db_evaluations}}
 #' @export
@@ -761,6 +982,15 @@ lcqc_db_acknowledge <- function(db, eval_id, flags, reasons) {
     }
     fl <- .lcqc_eval_flags_of(e$flags)
     .lcqc_acks_check(new_acks, fl)
+    #four-eyes of manual peak edits that turned a fail into a pass (PE Q5)
+    #(a group's peak_edit is its members': their current evaluations hold the flag detail)
+    if ("peak_edit" %in% names(new_acks)) {
+      dets <- if (is_group) DBI::dbGetQuery(con, "SELECT ev.flag_detail FROM analysis a
+                                                   JOIN evaluation ev ON ev.eval_id = a.eval_id
+                                                  WHERE a.group_id = ?", params = list(e$group_id))$flag_detail
+              else e$flag_detail
+      for (d in dets) .lcqc_four_eyes_edit_check(con, d, ctx$login)
+    }
     acks <- .lcqc_json_read(e$acks, simplify = FALSE)
     acks <- if (is.list(acks)) acks else list()
     for (k in names(new_acks)) acks[[k]] <- new_acks[[k]]
@@ -771,7 +1001,7 @@ lcqc_db_acknowledge <- function(db, eval_id, flags, reasons) {
     #the same results, flags, verdict and specification set; the acknowledgements added
     row <- list(analysis_id = e$analysis_id, group_id = e$group_id, eval_no = as.integer(no), version_id = e$version_id,
                 cause = "acknowledge", spec_json = e$spec_json, run_values = e$run_values,
-                ident_choice = e$ident_choice, flags = e$flags,
+                ident_choice = e$ident_choice, flags = e$flags, flag_detail = e$flag_detail,
                 acks = .lcqc_canonical_json(acks), reason = reason, auto_verdict = e$auto_verdict,
                 results_sha256 = e$results_sha256, evaluated_at = ctx$at, evaluated_by = ctx$login,
                 lcqc_version = ctx$lcqc_version %||% .lcqc_version())
@@ -823,8 +1053,10 @@ lcqc_db_acknowledge <- function(db, eval_id, flags, reasons) {
 #' @return \code{lcqc_db_evaluations()}: a \code{data.frame}, one row per evaluation with \code{eval_id}, \code{uid},
 #' \code{analysis_id}, \code{group_id}, \code{eval_no}, \code{cause}, \code{reason}, \code{version_id},
 #' \code{method_name}, \code{version_no}, \code{auto_verdict}, \code{flags}, \code{acks}, \code{run_values},
-#' \code{ident_choice}, \code{spec_json} (the stored JSON texts; \code{spec_json} is the specification set of a
-#' one-off specification, else \code{NA}), \code{results_sha256}, \code{evaluated_at}, \code{evaluated_by},
+#' \code{ident_choice}, \code{spec_json}, \code{flag_detail} (the stored JSON texts; \code{spec_json} is the
+#' specification set of a one-off specification, else \code{NA}; \code{flag_detail} what a flag needs shown, keyed by
+#' flag: \code{peak_edit} with the automatic verdict of the unedited analysis, \code{peaks_excluded}; else
+#' \code{NA}), \code{results_sha256}, \code{evaluated_at}, \code{evaluated_by},
 #' \code{lcqc_version}, \code{current} and \code{spec_source} (\code{"version"} or \code{"one_off"}).
 #' \code{lcqc_db_spec_results()}: a \code{data.frame}, one row per analysis, evaluation and specification: \code{analysis_id}, \code{a_number}, \code{eval_id}, \code{eval_no}, \code{cause},
 #' \code{auto_verdict}, \code{current}, \code{spec_id}, \code{spec_uid}, \code{seq}, \code{metric}, \code{scope},
@@ -852,8 +1084,8 @@ lcqc_db_evaluations <- function(db, id) {
     out <- DBI::dbGetQuery(con, sprintf("SELECT e.eval_id, e.uid, e.analysis_id, e.group_id, e.eval_no, e.cause,
                                                 e.reason, e.version_id, m.name AS method_name, v.version_no,
                                                 e.auto_verdict, e.flags, e.acks, e.run_values, e.ident_choice,
-                                                e.spec_json, e.results_sha256, e.evaluated_at, e.evaluated_by,
-                                                e.lcqc_version
+                                                e.spec_json, e.flag_detail, e.results_sha256, e.evaluated_at,
+                                                e.evaluated_by, e.lcqc_version
                                            FROM evaluation e JOIN method_version v ON v.version_id = e.version_id
                                            JOIN test_method m ON m.method_id = v.method_id
                                           WHERE e.%s = ? ORDER BY e.eval_no", key), params = list(tid))

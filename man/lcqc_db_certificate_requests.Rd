@@ -12,7 +12,8 @@ lcqc_db_certificate_requests(
   status = "pending",
   column = NULL,
   lot = NULL,
-  batch = NULL
+  batch = NULL,
+  product = NULL
 )
 
 lcqc_db_certificates(
@@ -38,6 +39,8 @@ lcqc_db_certificate_file(db, id, lang = NULL)
 \item{column, lot, batch}{Filters: a column (id or serial), a lot (id or number), a batch (id, uid or
 \code{"B-000012"}: requests whose tests the batch saved).}
 
+\item{product}{For requests: one or more products (ids, uids or part numbers) of the columns.}
+
 \item{from, to}{Dates (issued, company time zone days; \code{Date} or \code{"YYYY-MM-DD"}).}
 
 \item{id}{A certificate: document id, uid, number or verification code.}
@@ -46,7 +49,15 @@ lcqc_db_certificate_file(db, id, lang = NULL)
 }
 \value{
 \code{lcqc_db_certificate_requests()} and \code{lcqc_db_certificates()}: \code{data.frame}s (the
-certificates with \code{needs_review}: their basis changed after issue, \code{v_certificate_basis}).
+certificates with \code{needs_review}: their basis changed after issue, \code{v_certificate_basis}). The requests
+also have, from the basis each was made on (the Approvals page): \code{auto_verdict} (of the deciding evaluation),
+\code{verdict} (the group's, else the analysis's), \code{flags} (a list column: the blocking flags of the basis
+evaluations and batch items), \code{acks} (a list column: their acknowledgements merged with the request's, flag ->
+reason; the request's own as JSON in \code{request_acks}), \code{flag_detail} (a list column: the basis
+evaluation's flag detail, such as the automatic verdict of a test with peaks edited by hand; \code{NULL} when there
+is none), \code{analysis_numbers}, \code{group_number}, \code{batch_numbers} (texts), \code{self_approval}
+(\code{TRUE} when the current login requested it or saved a test it rests on) and \code{four_eyes_block}
+(\code{TRUE} when "always a second person" is on and the current login therefore cannot approve it).
 \code{lcqc_db_certificate()}: a \code{list} with \code{document}, \code{certificate} (without the payload text),
 \code{payload} (parsed), \code{files}, \code{tests}, \code{links}, \code{basis} (the row of
 \code{v_certificate_basis}, issued certificates only), \code{request} and \code{events}.

@@ -258,3 +258,58 @@ fake_run <- function(serial, method = NULL, verdict = "pass", flags = character(
               r_version = R.version.string, started_at = lcqc_now_utc())
   structure(run, class = "lcqc_run")
 }
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#Manual peak edits (PE4): real files of the synthetic test mix processed by the engine, with an edit log
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+#A version of the test-mix method for edited analyses: the specifications of fake_method() without N, Tf and the
+#number of peaks, plus "number of peaks <= 16" (the noise of fake_testmix() gives 17 peaks with the split naphthalene,
+#16 once its two parts are merged), so that the unedited split test mix fails (and its naphthalene is ambiguous) and
+#the merged one passes. unassigned_max_pct: set on the version (NULL: none). Approved; returns the version id.
+pe_version <- function(db, fm, unassigned_max_pct = NULL) {
+  v <- fake_version_from(db, fm, drop = c("N_USP", "Tf", "n_peaks"), approve = FALSE,
+                         specs = data.frame(metric = "n_peaks", scope = "column", peak = NA, peak2 = NA, lower = NA,
+                                            upper = 16, lower_incl = 1L, upper_incl = 1L, decimals = 0L,
+                                            severity = "release"))
+  if (!is.null(unassigned_max_pct)) {
+    lcqc_db_write(db, function(con, ctx) {
+      DBI::dbExecute(con, "UPDATE method_version SET unassigned_max_pct = ? WHERE version_id = ?",
+                     params = list(unassigned_max_pct, v))
+    })
+  }
+  lcqc_db_method_version_status(db, v, "approved")
+  v
+}
+
+#The merge of the split naphthalene of fake_testmix(split = TRUE) as an edit log (by 'by', with 'reason'), for the
+#detection 'det' of that file.
+pe_merge_log <- function(det, by = "TESTDOM\\ana", reason = "naphthalene split by the detection") {
+  pe <- det$results$Peak_Extents
+  nap <- which(pe$rt_finmax > 5.8 & pe$rt_finmax < 6.2)
+  lower <- nap[which.min(pe$pk_ht[nap])]
+  lcqc_peak_edits(data.frame(action = "merge", rt_apex = pe$rt_finmax[lower],
+                             how = if (lower == max(nap)) "left" else "right", by = by, reason = reason,
+                             at = "2026-12-24T10:00:00Z"))
+}
+
+#An analysis file of the synthetic test mix ('...' to fake_testmix(): split, impurity) processed by the engine against the method
+#definition 'def' (lcqc_db_method_definition()) with the edit log 'log' (NULL: unedited) and bp 150: format 2
+#(lcqc_run_write(), the default) or format 1 (the app's layout from .lcqc_run_content(); 'excluded': peak numbers
+#excluded by hand in tab 4). Returns the path with attr(, "run").
+pe_file <- function(def, serial = "C18-0001", log = NULL, format = 2L, excluded = integer(), ...,
+                    file = tempfile(fileext = ".lcqc")) {
+  f <- fake_testmix(serial, ...)
+  run <- lcqc_process(f, fake_settings(), method = def, conditions = list(bp = 150), peak_edits = log)
+  if (identical(as.integer(format), 2L)) {
+    lcqc_run_write(run, file)
+  } else {
+    content <- lcqc:::.lcqc_run_content(run)
+    content$sync$peak_detection$excluded_peaks <- as.integer(excluded)
+    header <- list(format = "lcqc-analysis", format_version = 1L, lcqc_version = "1.4.0", r_version = R.version.string,
+                   saved_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z"), saved_by = "tester", computer = "TESTPC",
+                   files = list(list(name = run$file$name, md5 = run$file$md5)))
+    lcqc_analysis_file_write(list(header = header, content = content), file)
+  }
+  structure(file, run = run)
+}

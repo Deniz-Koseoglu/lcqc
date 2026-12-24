@@ -14,13 +14,22 @@
 
 LCQC_DB_PAGES <- list(
   list(value = "columns", label = "Columns", icon = "table-cells"),
+  list(value = "batches", label = "Batches", icon = "layer-group"),
   list(value = "analyses", label = "Analyses", icon = "chart-line"),
+  list(value = "approvals", label = "Approvals", icon = "stamp", badge = TRUE),
   list(value = "lots", label = "Lots", icon = "boxes-stacked"),
   list(value = "products", label = "Products & methods", icon = "flask"),
   list(value = "registers", label = "Registers", icon = "list-check"),
   list(value = "trace", label = "Trace", icon = "route"),
   list(value = "settings", label = "Settings", icon = "gear")
 )
+# A page with badge = TRUE shows a count in its title: its server returns list(badge = reactive(<integer or NULL>))
+# and db_server() renders it into output "<page>_badge" (nothing when NULL or 0).
+
+# Shared modules of the Database tab (not pages): db_<name>_ui(id, i18n) is placed below the pages (for its modals and
+# hidden outputs) and db_<name>_server(id, i18n, sync, config, main_input, main_session) is called by db_server(), each
+# only when defined (Phase 3: the certificate dialogs and the stored-results view).
+LCQC_DB_SHARED <- c("cert_dialogs", "stored")
 
 # The module function of a page ('kind': "ui" or "server"), or NULL when it does not exist (yet).
 db_page_fun <- function(page, kind) {
@@ -45,7 +54,9 @@ db_ui <- function(id, i18n) {
   ns <- NS(id)
   pages <- lapply(LCQC_DB_PAGES, function(p) {
     ui <- db_page_fun(p$value, "ui")
-    tabPanel(title = i18n$t(p$label), value = p$value, icon = icon(p$icon),
+    title <- if (isTRUE(p$badge)) tagList(i18n$t(p$label), uiOutput(ns(paste0(p$value, "_badge")), inline = TRUE)) else
+      i18n$t(p$label)
+    tabPanel(title = title, value = p$value, icon = icon(p$icon),
              div(style = "padding-top: 10px;", if (is.function(ui)) ui(ns(p$value), i18n = i18n) else db_page_placeholder(i18n)))
   })
   div(
@@ -62,7 +73,8 @@ db_ui <- function(id, i18n) {
       ".lcqc-db-banner-info { background: #e8f4fd; border: 1px solid #b6dcf7; }",
       ".lcqc-db-search .form-group { margin-bottom: 0; }",
       ".lcqc-db-hit { margin: 2px 4px 2px 0; }",
-      ".lcqc-db-raw { color: #999; }"
+      ".lcqc-db-raw { color: #999; }",
+      ".lcqc-db-pill-badge { background: #c62828; color: #fff; margin-left: 5px; }"
     ))),
     # Enter in the search box searches at once with the text as typed or scanned (no wait for the text input's
     # rate limit)
@@ -79,7 +91,11 @@ db_ui <- function(id, i18n) {
               db_text_with_placeholder(ns("search"), i18n$t("Serial, lot, order or return reference, part number..."))),
           actionButton(ns("search_go"), i18n$t("Find"), icon = icon("magnifying-glass"))),
       uiOutput(ns("search_hits")),
-      do.call(tabsetPanel, c(list(id = ns("page"), type = "pills", selected = "columns"), pages))
+      do.call(tabsetPanel, c(list(id = ns("page"), type = "pills", selected = "columns"), pages)),
+      lapply(LCQC_DB_SHARED, function(s) {
+        ui <- db_page_fun(s, "ui")
+        if (is.function(ui)) ui(ns(s), i18n = i18n)
+      })
     ))
   )
 }

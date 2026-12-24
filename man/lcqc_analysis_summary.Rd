@@ -28,8 +28,13 @@ A \code{list} with
 \code{"none"} when no metric of tab 8 was calculated), \code{report_fields} (JSON of the tab-9 report fields),
 \code{method_name}, \code{settings_sha256} (\code{\link{lcqc_settings_hash}}), \code{sample_name},
 \code{sample_id}, \code{injected_at}, \code{injected_tz_known}, \code{injected_at_raw}
-(\code{\link{lcqc_acquired_utc}}), \code{instrument_name} and \code{registry} (the header's registry list or
-\code{NULL}).}
+(\code{\link{lcqc_acquired_utc}}), \code{instrument_name}, \code{registry} (the header's registry list or
+\code{NULL}), \code{n_peaks_edited} and \code{n_peaks_excluded} (peaks edited by hand,
+\code{\link{lcqc_peak_edit_summary}}, and peaks excluded by hand; 0 for none) and \code{peak_edits_sha256} (the
+SHA-256 of the canonical JSON of the computing columns of the edit log, or \code{NA}).}
+\item{peak_edits}{only for an analysis with manual peak edits: the bundle's \code{list(log, map, counts)}.}
+\item{peaks_excluded}{only for an analysis with peaks excluded by hand: \code{data.frame(peak_no, rt, area_pct)}
+(the area share among all detected peaks).}
 \item{peaks}{\code{data.frame(peak_no, peak_name, rt, rt_start, rt_end, height, area, area_pct)}.}
 \item{results}{\code{data.frame(metric, peak_no, peak2_no, value, value_text)}, see \code{\link{lcqc_metric_map}};
 column-level values have \code{peak_no = 0}, single-peak values \code{peak2_no = 0}.}

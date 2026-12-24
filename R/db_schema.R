@@ -773,6 +773,8 @@ BEGIN SELECT RAISE(ABORT, 'lcqc:status_change: status change not allowed'); END;
   ident_choice TEXT,                      -- JSON {method peak uid: peak_no} chosen by hand (cause 'resolve')
   flags        TEXT,                      -- JSON array of flag codes (4.3)
   acks         TEXT,                      -- JSON {flag: reason} acknowledged when saved
+  flag_detail  TEXT,                      -- JSON object keyed by flag: what a flag needs shown (PE4: peak_edit with the
+                                          -- automatic verdict of the unedited analysis, peaks_excluded); NULL: none
   reason       TEXT,                      -- required for evaluate (when a verdict exists), amend, resolve and one_off
   auto_verdict TEXT NOT NULL,             -- pass | fail | incomplete
   results_sha256 TEXT NOT NULL CHECK (length(results_sha256) = 64),   -- identification + spec rows, canonical (1.5)
@@ -780,6 +782,7 @@ BEGIN SELECT RAISE(ABORT, 'lcqc:status_change: status change not allowed'); END;
   evaluated_by TEXT NOT NULL,
   lcqc_version TEXT NOT NULL,
   CHECK ((analysis_id IS NULL) <> (group_id IS NULL)),
+  CHECK (flag_detail IS NULL OR (json_valid(flag_detail) AND json_type(flag_detail) = 'object')),
   CHECK (spec_json IS NULL OR (json_valid(spec_json) AND json_type(spec_json) = 'array'
                                AND json_array_length(spec_json) > 0)),
   UNIQUE (analysis_id, eval_no),
@@ -798,6 +801,12 @@ BEGIN SELECT RAISE(ABORT, 'lcqc:status_change: status change not allowed'); END;
   r"---(ALTER TABLE analysis ADD COLUMN retest_reason TEXT;)---",
   # 1.5
   r"---(ALTER TABLE analysis ADD COLUMN manifest_version INTEGER NOT NULL DEFAULT 1;)---",
+  # PE4 (peak editor spec 6.2): peaks edited by hand (lcqc_peak_edit_summary()$n_peaks) and peaks excluded by hand;
+  # NULL = recorded before LCQC 1.4.0, 0 = none
+  r"---(ALTER TABLE analysis ADD COLUMN n_peaks_edited INTEGER CHECK (n_peaks_edited IS NULL OR n_peaks_edited >= 0);)---",
+  r"---(ALTER TABLE analysis ADD COLUMN n_peaks_excluded INTEGER CHECK (n_peaks_excluded IS NULL OR n_peaks_excluded >= 0);)---",
+  # SHA-256 of the canonical JSON of the computing columns of the edit log; NULL without edits
+  r"---(ALTER TABLE analysis ADD COLUMN peak_edits_sha256 TEXT CHECK (peak_edits_sha256 IS NULL OR length(peak_edits_sha256) = 64);)---",
   r"---(CREATE INDEX ix_analysis_batch ON analysis(batch_id) WHERE batch_id IS NOT NULL;)---",
   r"---(CREATE INDEX ix_analysis_group ON analysis(group_id) WHERE group_id IS NOT NULL;)---",
   r"---(CREATE TABLE batch_item (                  -- every file of a saved batch, excluded and failed ones included (4.5)
@@ -998,7 +1007,7 @@ BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: an approved or retired method v
   r"---(DROP TRIGGER analysis_identity_frozen;)---",
   r"---(CREATE TRIGGER analysis_identity_frozen
 BEFORE UPDATE OF uid, file_sha256, settings_sha256, saved_at, saved_by, lcqc_version, format_version, origin,
-                 created_at, created_by, batch_id ON analysis
+                 created_at, created_by, batch_id, n_peaks_edited, n_peaks_excluded, peak_edits_sha256 ON analysis
 BEGIN SELECT RAISE(ABORT, 'lcqc:identity_frozen: the identity of a saved analysis cannot be changed'); END;)---",
   r"---(CREATE TRIGGER analysis_manifest_forward BEFORE UPDATE OF manifest_version ON analysis
 WHEN NEW.manifest_version < OLD.manifest_version

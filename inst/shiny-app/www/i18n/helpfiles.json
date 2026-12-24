@@ -94,6 +94,26 @@
       "en": "db_admin_help_en",
       "ru": "db_admin_help_ru",
       "tr": "db_admin_help_tr"
+    },
+    {
+      "en": "db_method_help_en",
+      "ru": "db_method_help_ru",
+      "tr": "db_method_help_tr"
+    },
+    {
+      "en": "db_batch_help_en",
+      "ru": "db_batch_help_ru",
+      "tr": "db_batch_help_tr"
+    },
+    {
+      "en": "db_cert_help_en",
+      "ru": "db_cert_help_ru",
+      "tr": "db_cert_help_tr"
+    },
+    {
+      "en": "db_template_help_en",
+      "ru": "db_template_help_ru",
+      "tr": "db_template_help_tr"
     }
   ]
 }

@@ -1145,9 +1145,14 @@ lcqc_db_repack <- function(db, serial, reason, lot = NULL, packed_on = Sys.Date(
 #' \code{events} and \code{allowed_status}. \code{lcqc_db_search()}: a \code{data.frame} with \code{kind}
 #' (\code{"serial"}, \code{"lot"}, \code{"order_ref"}, \code{"return_ref"}, \code{"part_number"},
 #' \code{"hardware_lot"}, \code{"test_mix_lot"}, and from LCQC 1.4.0 \code{"certificate"} (a certificate number) and
-#' \code{"verify_code"} (a verification code as printed, exact match only)), \code{id} (the column, lot, product, test
-#' mix or certificate document id; \code{NA} for references) and \code{label}. The card of
-#' \code{lcqc_db_column()} also has \code{certificates} and \code{requests} (from LCQC 1.4.0). \code{lcqc_db_history()}: the events of the record, oldest first.
+#' \code{"verify_code"} (a verification code as printed, exact match only), \code{"batch"} and \code{"group"} (a batch
+#' or replicate group number as shown, \code{"B-000012"}, \code{"G-000034"}, exact match only)), \code{id} (the column,
+#' lot, product, test mix, certificate document, batch or group id; \code{NA} for references) and \code{label}. The card
+#' of \code{lcqc_db_column()} also has \code{certificates} and \code{requests} (from LCQC 1.4.0), and its
+#' \code{analyses} have \code{verdict_source}, \code{auto_verdict}, \code{group_id}, \code{g_number},
+#' \code{batch_id}, \code{b_number}, \code{injection_no}, \code{eval_id}, \code{n_peaks_edited},
+#' \code{n_peaks_excluded} (\code{NA} before LCQC 1.4.0) and \code{cert_numbers} (the issued certificates the analysis
+#' is a basis of, "CC-2027-00012 rev. 0"). \code{lcqc_db_history()}: the events of the record, oldest first.
 #'
 #' @details Column filters: \code{product} and \code{lot} (ids or numbers; a lot includes its child lots),
 #' \code{status} (one or more), \code{attention} (\code{TRUE}), \code{packed_from} and \code{packed_to} (dates),
@@ -1157,7 +1162,13 @@ lcqc_db_repack <- function(db, serial, reason, lot = NULL, packed_on = Sys.Date(
 #' specification or the version's own, \code{\link{lcqc_db_spec_one_off}}; another value is an error). The column
 #' list has \code{spec_source}
 #' of the deciding analysis (\code{"one_off"}: the One-off spec mark; \code{NA} without an evaluation), and so do the
-#' \code{analyses} of \code{lcqc_db_column()}. For the other entities, a
+#' \code{analyses} of \code{lcqc_db_column()}. The column list also has \code{cert_state} (schema 2; \code{NA} on a
+#' 1.3.0 database): \code{"issued"} (an issued column certificate whose basis still matches the record),
+#' \code{"review"} (issued, but its basis changed since), \code{"pending"} (a pending request, also a reissue of a
+#' certificate to review) or \code{"none"}, and \code{cert_number} (the issued certificate's number, else the pending
+#' request's). The filter \code{cert_state} selects one or more of those states, and \code{"passed_none"}: the
+#' deciding verdict is a pass and there is no issued or pending certificate (the chip "Passed, no certificate").
+#' For the other entities, a
 #' filter named like a column of the table (for example \code{status}, \code{line_id}, \code{method_id}) selects rows
 #' with that value (several values allowed).
 #'
@@ -1177,6 +1188,25 @@ lcqc_db_get <- function(db, entity, id = NULL, key = NULL) {
 #SQL "IN (?, ?)" for a vector.
 .lcqc_in <- function(n) paste0("(", paste(rep("?", n), collapse = ", "), ")")
 
+#The certificate state of a column (Phase 3 WP5, schema 2): "issued" (an issued column certificate whose basis still
+#matches), "review" (issued, but its basis changed since: 5.9), "pending" (a pending request, also a reissue of one to
+#review), "none". SQL over the aliases of .lcqc_sql_cert_joins() (c = lc_column).
+.lcqc_cert_states <- c("issued", "review", "pending", "none")
+.lcqc_sql_cert_state <- function() {
+  "(CASE WHEN ci.document_id IS NULL THEN (CASE WHEN cr.request_id IS NOT NULL THEN 'pending' ELSE 'none' END)
+         WHEN COALESCE(cb.n_analyses_changed + cb.n_deciders_moved + cb.n_properties_changed + cb.n_evaluations_changed, 0) > 0
+           THEN (CASE WHEN cr.request_id IS NOT NULL THEN 'pending' ELSE 'review' END)
+         ELSE 'issued' END)"
+}
+.lcqc_sql_cert_joins <- function() {
+  "
+                 LEFT JOIN document ci ON ci.document_id = (SELECT MAX(d.document_id) FROM document d
+                                                              WHERE d.column_id = c.column_id AND d.kind = 'column_certificate'
+                                                                AND d.status = 'issued')
+                 LEFT JOIN v_certificate_basis cb ON cb.document_id = ci.document_id
+                 LEFT JOIN cert_request cr ON cr.column_id = c.column_id AND cr.status = 'pending'"
+}
+
 #' @rdname lcqc_db_get
 #' @export
 lcqc_db_list <- function(db, entity, filters = list(), include_inactive = FALSE, limit = 5000L) {
@@ -1192,13 +1222,18 @@ lcqc_db_list <- function(db, entity, filters = list(), include_inactive = FALSE,
     if (def$entity == "column") {
       #spec_source of the deciding analysis (Phase 3, Q11): the One-off spec mark of a column (schema 2 only)
       v2 <- isTRUE(.lcqc_con_schema(con) >= 2L)
+      #the certificate state (Phase 3 WP5: tile marks and chips): the issued column certificate, the pending request
+      cs <- if (v2) .lcqc_sql_cert_state() else "NULL"
       base <- paste0("SELECT c.*, p.part_number, p.name AS product_name, l.lot_number, v.analysis_id AS deciding_analysis_id,
                       a.verdict AS latest_verdict, a.saved_at AS tested_at, v.n_analyses, v.n_retests,
-                      ", if (v2) .lcqc_sql_spec_source("a") else "NULL", " AS spec_source
+                      ", if (v2) .lcqc_sql_spec_source("a") else "NULL", " AS spec_source,
+                      ", cs, " AS cert_state,
+                      ", if (v2) "COALESCE(ci.number, cr.number)" else "NULL", " AS cert_number
                  FROM lc_column c JOIN product p ON p.product_id = c.product_id
                  LEFT JOIN lot l ON l.lot_id = c.lot_id
                  LEFT JOIN v_column_latest v ON v.column_id = c.column_id
-                 LEFT JOIN analysis a ON a.analysis_id = v.analysis_id")
+                 LEFT JOIN analysis a ON a.analysis_id = v.analysis_id",
+                 if (v2) .lcqc_sql_cert_joins())
       f <- filters
       if (!is.null(f$product)) {
         ids <- vapply(as.list(f$product), function(x) as.numeric(.lcqc_db_find_id(con, "product", x)), numeric(1))
@@ -1223,6 +1258,21 @@ lcqc_db_list <- function(db, entity, filters = list(), include_inactive = FALSE,
       if (!is.null(f$spec_source)) {
         ss <- .lcqc_spec_source_in(f$spec_source)
         if (!length(ss) || !v2) add("0") else add(paste(.lcqc_sql_spec_source("a"), "IN", .lcqc_in(length(ss))), as.list(ss))
+      }
+      if (!is.null(f$cert_state)) {
+        st <- unique(as.character(unlist(f$cert_state)))
+        bad <- setdiff(st, c(.lcqc_cert_states, "passed_none"))
+        if (length(bad)) stop("Unknown cert_state filter: ", paste(bad, collapse = ", "), call. = FALSE)
+        if (!v2) {
+          add("0")
+        } else {
+          parts <- character()
+          pp <- list()
+          plain <- intersect(st, .lcqc_cert_states)
+          if (length(plain)) { parts <- c(parts, paste(cs, "IN", .lcqc_in(length(plain)))); pp <- c(pp, as.list(plain)) }
+          if ("passed_none" %in% st) parts <- c(parts, paste0("(", cs, " = 'none' AND a.verdict = 'pass')"))
+          add(paste0("(", paste(parts, collapse = " OR "), ")"), pp)
+        }
       }
       if (!is.null(f$serial)) {
         #(one or more serial numbers or column ids; the app checks a list of typed or scanned serials in one read)
@@ -1297,13 +1347,27 @@ lcqc_db_column <- function(db, serial) {
                            params = list(.lcqc_param(col$lot_id)))
     shipments <- DBI::dbGetQuery(con, "SELECT * FROM shipment WHERE column_id = ? ORDER BY shipped_on, shipment_id",
                                  params = list(id))
+    #(Phase 3 WP5: the verdict source, group, batch and evaluation of each analysis for the card's marks; the counts
+    #of hand-edited and excluded peaks (PE4) when the database has them; the certificates an analysis is the basis of)
+    v2 <- isTRUE(.lcqc_con_schema(con) >= 2L)
+    acols <- DBI::dbListFields(con, "analysis")
+    opt <- function(col) if (col %in% acols) paste0("a.", col) else "NULL"
+    p3 <- if (v2) paste0("a.verdict_source, a.auto_verdict, a.group_id, a.batch_id, a.injection_no, a.eval_id,
+             ", opt("n_peaks_edited"), " AS n_peaks_edited, ", opt("n_peaks_excluded"), " AS n_peaks_excluded,
+             (SELECT group_concat(d.number || ' rev. ' || d.revision, ', ') FROM document_link dl
+                JOIN document d ON d.document_id = dl.document_id
+               WHERE dl.entity = 'analysis' AND dl.entity_id = a.analysis_id AND d.status = 'issued'
+                 AND d.kind IN ('column_certificate', 'lot_certificate')) AS cert_numbers,") else
+      "NULL AS verdict_source, NULL AS auto_verdict, NULL AS group_id, NULL AS batch_id, NULL AS injection_no,
+             NULL AS eval_id, NULL AS n_peaks_edited, NULL AS n_peaks_excluded, NULL AS cert_numbers,"
     analyses <- DBI::dbGetQuery(con, paste0("
       SELECT a.analysis_id, a.uid, a.saved_at, a.injected_at, a.purpose, a.verdict, a.verdict_by, a.verdict_at,
              a.method_version_id, m.name AS method_name, mv.version_no, a.method_match, i.name AS instrument_name,
              a.instrument_source, t.name AS test_mix_name, t.lot_number AS test_mix_lot, a.analyst, a.retest_of,
              a.reprocess_of, a.invalidated_at, a.invalid_reason, a.origin, a.results_status, a.file_sha256,
              a.record_sha256, a.lcqc_version, a.row_version,
-             ", if (isTRUE(.lcqc_con_schema(con) >= 2L)) .lcqc_sql_spec_source("a") else "NULL", " AS spec_source,
+             ", p3, "
+             ", if (v2) .lcqc_sql_spec_source("a") else "NULL", " AS spec_source,
              (a.analysis_id IN (SELECT analysis_id FROM v_analysis_current)) AS current,
              (a.analysis_id = (SELECT analysis_id FROM v_column_latest WHERE column_id = a.column_id)) AS deciding
         FROM analysis a
@@ -1314,6 +1378,8 @@ lcqc_db_column <- function(db, serial) {
        WHERE a.column_id = ? ORDER BY a.saved_at, a.analysis_id"), params = list(id))
     analyses$current <- as.logical(analyses$current)
     analyses$deciding <- !is.na(analyses$deciding) & as.logical(analyses$deciding)
+    analyses$g_number <- .lcqc_g_number(analyses$group_id)
+    analyses$b_number <- .lcqc_b_number(analyses$batch_id)
     documents <- DBI::dbGetQuery(con, "
       SELECT d.* FROM document d
        WHERE d.column_id = ? OR d.analysis_id IN (SELECT analysis_id FROM analysis WHERE column_id = ?)
@@ -1362,6 +1428,10 @@ lcqc_db_search <- function(db, text) {
   clean <- .lcqc_clean_text(text)[1]
   hex <- toupper(gsub("[^0-9A-Fa-f]", "", clean))
   vcode <- if (grepl("^[0-9A-Fa-f -]+$", clean) && nchar(hex) %in% c(10L, 12L)) .lcqc_cert_verify_code(tolower(hex), nchar(hex)) else NA_character_
+  #a batch or replicate group number as shown ("B-000012", "g-34"): c(kind, id), else NA
+  bg <- NA
+  m <- regmatches(clean, regexec("^([BbGg])[- ]?([0-9]{1,9})$", clean))[[1]]
+  if (length(m) == 3L && as.numeric(m[3]) > 0) bg <- c(kind = if (toupper(m[2]) == "B") "batch" else "group", id = m[3])
   lcqc_db_read(db, function(con) {
     v2 <- isTRUE(.lcqc_con_schema(con) >= 2L)
     run <- function(exact) {
@@ -1394,9 +1464,22 @@ lcqc_db_search <- function(db, text) {
                                 FROM certificate c JOIN document d ON d.document_id = c.document_id WHERE ",
                              "c.verify_code = ?")
         }
+        #(Phase 3 WP5: batch and replicate group numbers as shown, "B-000012" and "G-000034", exact only)
+        if (exact && is.character(bg)) {
+          q[[bg[["kind"]]]] <- if (bg[["kind"]] == "batch") {
+            c("SELECT 'batch' AS kind, b.batch_id AS id,
+                      printf('B-%06d', b.batch_id) || ' (' || b.n_columns || ' / ' || b.n_files || ')' AS label
+                 FROM batch_run b WHERE ", "b.batch_id = ?")
+          } else {
+            c("SELECT 'group' AS kind, g.group_id AS id,
+                      printf('G-%06d', g.group_id) || ' (' || c.serial || ', n = ' || g.n ||
+                        CASE WHEN g.invalidated_at IS NOT NULL THEN ', invalidated' ELSE '' END || ')' AS label
+                 FROM replicate_group g JOIN lc_column c ON c.column_id = g.column_id WHERE ", "g.group_id = ?")
+          }
+        }
       }
       out <- lapply(names(q), function(k) {
-        arg <- if (k == "test_mix_lot") clean else if (k == "verify_code") vcode else key
+        arg <- if (k == "test_mix_lot") clean else if (k == "verify_code") vcode else if (k %in% c("batch", "group")) as.numeric(bg[["id"]]) else key
         if (!exact) arg <- paste0(.lcqc_like_escape(arg), "%")
         r <- DBI::dbGetQuery(con, paste0(q[[k]][1], q[[k]][2], " LIMIT 50"), params = list(arg))
         r$id <- as.numeric(r$id)

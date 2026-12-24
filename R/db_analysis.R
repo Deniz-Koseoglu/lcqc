@@ -162,6 +162,58 @@
   list(header = a$header, content = a$content, summary = summary, bundle = if (is.list(bundle)) bundle else NULL)
 }
 
+#The summary of an edited analysis processed again WITHOUT its manual peak edits (PE4, peak editor spec 6.1: the
+#automatic verdict), for the method version def (lcqc_db_method_definition(): its steps and named peaks): the raw
+#chromatogram, settings, blank and per-run values of the file through lcqc_process(peak_edits = NULL). Outside any
+#transaction; cached per file and version for the session (the Save dialog checks the same file again and again).
+#Returns list(summary) or list(not_available = reason): "deconvolution" (the version deconvolves: not run by
+#default), "processing" (the file cannot be processed again; message = why).
+.lcqc_auto_cache <- new.env(parent = emptyenv())
+.lcqc_unedited_summary <- function(content, sha, def) {
+  if ("dconv" %in% unlist(def$steps)) return(list(not_available = "deconvolution"))
+  key <- paste(sha, def$version$uid %||% def$version$version_id, sep = ":")
+  hit <- .lcqc_auto_cache[[key]]
+  if (!is.null(hit)) return(hit)
+  out <- tryCatch({
+    run <- .lcqc_unedited_run(content, method = def)
+    if (is.null(run$summary)) list(not_available = "processing", message = paste(run$flags, collapse = ", "))
+    else list(summary = run$summary)
+  }, error = function(e) list(not_available = "processing", message = conditionMessage(e)))
+  if (length(ls(.lcqc_auto_cache)) >= 20L) rm(list = ls(.lcqc_auto_cache), envir = .lcqc_auto_cache)
+  assign(key, out, envir = .lcqc_auto_cache)
+  out
+}
+
+#The unedited summary an edited analysis needs before it is evaluated against a method version (record and record
+#check): def as .lcqc_method_def_con() or lcqc_db_method_definition() gives it. NULL when the summary holds no edits
+#or the version has no specifications or is a draft.
+.lcqc_unedited_for <- function(sm, content, sha, def) {
+  if (!is.list(sm$peak_edits) || is.null(def) || !nrow(def$specs) || identical(def$version$status, "draft")) return(NULL)
+  if (is.null(def$steps)) def$steps <- .lcqc_method_steps_of(def$version$steps, def$specs, def$cert, def$peaks, def$settings)
+  .lcqc_unedited_summary(content, sha, def)
+}
+
+#The counts of manual peak edits and exclusions of a summary (WP5 plan C7, the Save dialog's line): list(n_peaks,
+#moved, merged, deleted, joined, separated, split, added, n_excluded), zeros for none.
+.lcqc_peak_edit_counts <- function(sm) {
+  z <- list(n_peaks = 0L, moved = 0L, merged = 0L, deleted = 0L, joined = 0L, separated = 0L, split = 0L, added = 0L)
+  cnt <- if (is.list(sm$peak_edits) && is.list(sm$peak_edits$counts)) sm$peak_edits$counts else list()
+  for (k in names(z)) z[[k]] <- as.integer(.lcqc_num1(cnt[[k]]) %|na|% 0L)
+  if (is.list(sm$peak_edits) && !length(cnt)) z$n_peaks <- as.integer(.lcqc_num1(sm$meta$n_peaks_edited) %|na|% 0L)
+  z$n_excluded <- as.integer(.lcqc_num1(sm$meta$n_peaks_excluded) %|na|% 0L)
+  z
+}
+
+#The automatic verdict of the unedited analysis (inside a transaction): un from .lcqc_unedited_for(), evaluated against
+#def (with the specification set applied) and the same run values. NULL when there is nothing to compare.
+.lcqc_unedited_eval <- function(con, un, def, run_values, spec_json = NULL) {
+  if (is.null(un)) return(NULL)
+  if (is.null(un$summary)) return(list(not_available = un$not_available))
+  ev <- .lcqc_eval_compute(con, un$summary, def, run_values, spec_json = spec_json,
+                           edits = list(peak_edit = NULL, peaks_excluded = NULL))
+  .lcqc_edit_automatic(ev, def)
+}
+
 #The method match of an analysis against a method version (2.1, lcqc_method_match()): with a named peak table the
 #settings are compared without the peak-number fields; without one the settings hash is compared as in LCQC 1.3.0.
 #settings: the analysis's settings (results bundle or file content), NULL when unknown (then the summary's hash is
@@ -221,7 +273,11 @@
 #'   \item{evaluation}{when the method version has specifications: what the record step would store,
 #'   \code{list(version_id, ident, results, flags, auto_verdict, run_values, spec_source, applied, changes)} (see
 #'   \code{\link{lcqc_spec_eval}}; with \code{specs}, against the set changed in the dialog: \code{applied} its rows
-#'   with the defaults filled in, \code{changes} as in the event); else \code{NULL};}
+#'   with the defaults filled in, \code{changes} as in the event) and \code{flag_detail} (the flag detail as a list,
+#'   or \code{NULL}: \code{peak_edit} with the automatic verdict of the analysis processed again without its manual
+#'   peak edits, \code{peaks_excluded}); else \code{NULL};}
+#'   \item{peak_edits}{the manual peak edits of the file: \code{list(n_peaks, moved, merged, deleted, joined,
+#'   separated, split, added, n_excluded)} (zeros for none), for the Save dialog's line;}
 #'   \item{instrument_default}{the only active instrument (\code{instrument_id}, \code{uid}, \code{name}), offered
 #'   by default, or \code{NULL} (none or several; choosing an instrument is optional, Q10).}
 #' }
@@ -256,6 +312,7 @@ lcqc_db_record_check <- function(db, file, column = NULL, summary = NULL, new_co
                 raw_duplicates = raw, suggested_relation = NULL, method_version = NULL, method_match = NA,
                 column_problems = character(), lot_problems = character(), test_mix_problems = character(),
                 attention_risk = FALSE, serial_pattern = NULL, evaluation = NULL,
+                peak_edits = .lcqc_peak_edit_counts(summary),
                 #choosing an instrument is optional (Q10): the only one registered is offered
                 instrument_default = .lcqc_default_instrument_con(con))
     if (!is.null(new_column)) {
@@ -295,12 +352,16 @@ lcqc_db_record_check <- function(db, file, column = NULL, summary = NULL, new_co
         plan <- if (!is.null(specs)) .lcqc_spec_plan(def, specs, NA_character_, refuse_same = FALSE)
         dd <- def
         if (!is.null(plan)) dd$specs <- plan$applied
+        #an edited analysis: its automatic verdict without the edits (PE4; the run is cached per file and version)
+        un <- if (is.list(summary$peak_edits)) .lcqc_unedited_for(summary, rd$content, sha, def)
+        auto <- .lcqc_unedited_eval(con, un, dd, run_values %||% list(), spec_json = if (!is.null(plan)) plan$sj)
         ev <- .lcqc_eval_compute(con, summary, dd, run_values %||% list(), run_ident = summary$ident %||% bundle$ident,
-                                 spec_json = if (!is.null(plan)) plan$sj)
+                                 spec_json = if (!is.null(plan)) plan$sj, automatic = auto)
         out$evaluation <- list(version_id = .lcqc_id(mv$version_id[1]), ident = ev$ident, results = ev$results,
                                flags = ev$flags, auto_verdict = ev$auto_verdict, run_values = ev$run_values,
                                spec_source = if (is.na(ev$spec_json)) "version" else "one_off",
-                               applied = dd$specs, changes = if (!is.null(plan)) plan$changes else list())
+                               applied = dd$specs, changes = if (!is.null(plan)) plan$changes else list(),
+                               flag_detail = .lcqc_json_read(ev$flag_detail, simplify = FALSE))
       }
     }
     out
@@ -418,7 +479,8 @@ lcqc_db_record_check <- function(db, file, column = NULL, summary = NULL, new_co
 #' @return A \code{list} with \code{analysis_id}, \code{uid}, \code{sha256} (of the file), \code{column_status} (the
 #' column's status afterwards, or \code{NA}), \code{attention} (\code{TRUE} when the column's release basis
 #' changed), and (LCQC 1.4.0) \code{eval_id}, \code{auto_verdict}, \code{verdict}, \code{verdict_source} and
-#' \code{flags} (\code{NA} / empty without an evaluation), and \code{group_invalidated} (the replicate group
+#' \code{flags} (\code{NA} / empty without an evaluation), \code{flag_detail} (the evaluation's flag detail as JSON
+#' text, or \code{NA}), and \code{group_invalidated} (the replicate group
 #' invalidated because this analysis re-processes one of its members, or \code{NA}), \code{spec_source}
 #' (\code{"version"}, \code{"one_off"}, or \code{NA} without an evaluation), \code{version_id} (the method version
 #' linked) and \code{version_no} (of the version saved with \code{spec_save = "version"}, else \code{NA}).
@@ -442,7 +504,14 @@ lcqc_db_record_check <- function(db, file, column = NULL, summary = NULL, new_co
 #' (\code{\link{lcqc_identify_peaks}}), the specifications evaluated (\code{\link{lcqc_spec_eval}}, with
 #' \code{run_values} and the method's \code{bp_unit}) and the evaluation stored in the same transaction (cause
 #' \code{"record"}), with its flags (\code{ident_mismatch} when the run's identification in the results bundle
-#' differs) and \code{acks}. The verdict is then the automatic one: \code{verdict = NA} takes it (pass or fail; an
+#' differs; \code{peak_edit}, \code{peaks_excluded} and \code{peaks_excluded_unclaimed} for manual peak edits and
+#' exclusions, see \code{\link{lcqc_flags}}) and \code{acks}. An analysis with manual peak edits is also processed
+#' again without them (\code{\link{lcqc_process}}) and evaluated against the same specifications: the evaluation's
+#' \code{flag_detail} keeps that automatic verdict (or why it is not available, e.g. \code{"deconvolution"}) next to
+#' the edited one. With "always a second person" on (\code{cert_four_eyes}), an acknowledgement of \code{peak_edit}
+#' when the edits turned a fail into a pass is refused from a login that made them (\code{lcqc_db_rule}, code
+#' \code{"four_eyes_edit"}). The analysis keeps \code{n_peaks_edited}, \code{n_peaks_excluded} and
+#' \code{peak_edits_sha256} (record manifest version 2). The verdict is then the automatic one: \code{verdict = NA} takes it (pass or fail; an
 #' \code{"incomplete"} evaluation leaves the verdict undecided), the same verdict is \code{"auto"}, a \code{"fail"}
 #' against it is an override and needs \code{verdict_reason} (\code{lcqc_db_reason_needed}, code
 #' \code{"verdict_override"}), and a \code{"pass"} against it is refused (\code{lcqc_db_rule}, code
@@ -565,6 +634,11 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
   raw_sha <- sm$raw_files$sha256[sm$raw_files$role %in% "chromatogram"]
   reason_txt <- .lcqc_reason_text(reasons)
   extra_flags <- unique(as.character(extra_flags[!is.na(extra_flags)]))
+  #an edited analysis (PE4): processed again without its edits for the automatic verdict, outside the transaction
+  unedited <- if (is.list(sm$peak_edits) && !is.null(method_version)) {
+    .lcqc_unedited_for(sm, rd$content, sha, tryCatch(lcqc_db_method_definition(db, method_version),
+                                                     error = function(e) NULL))
+  }
 
   tx <- function(con, ctx) {
     col <- if (!is.null(new_column)) .lcqc_record_new_column(con, ctx, new_column) else .lcqc_column_id(con, column)
@@ -623,12 +697,15 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
       if (is.na(mname)) mname <- paste0(v$method_name, " v", v$version_no)
       #the evaluation of 2.3, from the final peak table (a draft version can still change: not evaluated)
       if (nrow(def$specs) && !identical(v$status, "draft")) {
+        auto <- .lcqc_unedited_eval(con, unedited, def, run_values %||% list(), spec_json = if (!is.null(sp)) sp$sj)
         ev <- .lcqc_eval_compute(con, sm, def, run_values %||% list(), run_ident = sm$ident %||% rd$bundle$ident,
-                                 spec_json = if (!is.null(sp)) sp$sj)
+                                 spec_json = if (!is.null(sp)) sp$sj, automatic = auto)
       }
     }
     if (!is.null(ev) && length(extra_flags)) ev$flags <- unique(c(ev$flags, extra_flags))
     if (length(acks)) .lcqc_acks_check(acks, if (is.null(ev)) character() else ev$flags)
+    #four-eyes of manual peak edits that turned a fail into a pass (PE Q5)
+    if ("peak_edit" %in% names(acks)) .lcqc_four_eyes_edit_check(con, ev$flag_detail, ctx$login)
     #the batch and the replicate group (a group lists its members' uids before they are written, F8)
     bid <- .lcqc_ref_id(con, batch, "batch_run", "batch_id", entity = "batch")
     gid <- if (is.null(group)) NA_integer_ else .lcqc_group_ref(con, group)
@@ -719,9 +796,9 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
                     lcqc_version, r_version, format_version, results_status, report_fields, origin, verdict,
                     verdict_by, verdict_at, verdict_note, retest_of, reprocess_of, comment, record_sha256,
                     created_at, created_by, batch_id, group_id, injection_no, auto_verdict, verdict_source,
-                    retest_reason, manifest_version)
+                    retest_reason, n_peaks_edited, n_peaks_excluded, peak_edits_sha256, manifest_version)
                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 2)",
+                          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 2)",
             a_uid, sha, col, purpose, mv, .lcqc_chr(mname), meta$settings_sha256, match, ins,
             .lcqc_chr(instrument_source), tm, .lcqc_chr(.lcqc_clean_text(analyst)), .lcqc_chr(meta$sample_name),
             .lcqc_chr(meta$sample_id), .lcqc_chr(meta$injected_at), .lcqc_int(meta$injected_tz_known),
@@ -730,7 +807,8 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
             .lcqc_int(meta$format_version) %|na|% 1L, meta$results_status, .lcqc_chr(meta$report_fields), origin,
             verdict, if (is.na(verdict)) NA_character_ else ctx$login, if (is.na(verdict)) NA_character_ else ctx$at,
             .lcqc_chr(verdict_note), rt_of, rp_of, .lcqc_chr(comment), strrep("0", 64), ctx$at, ctx$login,
-            bid, gid, injection_no, auto, vsrc, retest_reason)
+            bid, gid, injection_no, auto, vsrc, retest_reason, .lcqc_int(meta$n_peaks_edited %|na|% 0L),
+            .lcqc_int(meta$n_peaks_excluded %|na|% 0L), .lcqc_chr(meta$peak_edits_sha256))
     id <- .lcqc_last_id(con)
     #peaks, results, raw files, trace
     pk <- sm$peaks
@@ -808,6 +886,7 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
          attention = isTRUE(rc$attention) || any(vapply(rel, function(x) isTRUE(x$attention), logical(1))),
          eval_id = if (is.null(ins)) NA_integer_ else ins$eval_id, auto_verdict = auto, verdict = verdict,
          verdict_source = vsrc, flags = if (is.null(ev)) character() else ev$flags, group_invalidated = g_sup,
+         flag_detail = if (is.null(ev)) NA_character_ else ev$flag_detail,
          spec_source = if (is.null(ev)) NA_character_ else if (is.na(ev$spec_json)) "version" else "one_off",
          version_id = if (is.na(mv)) NA_real_ else mv,
          version_no = if (!is.null(sp) && isTRUE(sp$saved)) sp$version_no else NA_integer_)
@@ -1168,7 +1247,11 @@ lcqc_db_add_document <- function(db, file, kind, analysis = NULL, column = NULL,
          a.instrument_source, a.test_mix_id, t.name AS test_mix, t.lot_number AS test_mix_lot,
          t.expires_on AS test_mix_expires, a.analyst, a.sample_name, a.sample_id, a.saved_by, a.saved_on,
          a.lcqc_version, a.results_status, a.origin, a.comment, a.file_sha256, a.record_sha256, a.created_at,
-         a.row_version, ", if (v2) .lcqc_sql_spec_source("a") else "NULL", " AS spec_source,
+         a.row_version, a.format_version, ", if (v2) .lcqc_sql_spec_source("a") else "NULL", " AS spec_source,
+         ", if (v2) "a.auto_verdict, a.verdict_source, a.group_id, a.batch_id, a.injection_no, a.eval_id,
+                     a.n_peaks_edited, a.n_peaks_excluded"
+            else "NULL AS auto_verdict, NULL AS verdict_source, NULL AS group_id, NULL AS batch_id,
+                  NULL AS injection_no, NULL AS eval_id, NULL AS n_peaks_edited, NULL AS n_peaks_excluded", ",
          ", .lcqc_sql_current("a"), " AS is_current,
          EXISTS (SELECT 1 FROM analysis r WHERE r.retest_of = a.analysis_id AND ", .lcqc_sql_current("r"), ") AS retested
     FROM analysis a
@@ -1184,6 +1267,8 @@ lcqc_db_add_document <- function(db, file, kind, analysis = NULL, column = NULL,
 #Tidy the rows of .lcqc_analysis_select().
 .lcqc_analysis_tidy <- function(d) {
   d$a_number <- .lcqc_a_number(d$analysis_id)
+  d$g_number <- .lcqc_g_number(suppressWarnings(as.integer(d$group_id)))
+  d$b_number <- .lcqc_b_number(suppressWarnings(as.integer(d$batch_id)))
   for (k in c("is_current", "retested")) d[[k]] <- as.logical(d[[k]])
   d$method_match <- as.logical(d$method_match)
   front <- c("analysis_id", "a_number")
@@ -1247,6 +1332,10 @@ lcqc_db_add_document <- function(db, file, kind, analysis = NULL, column = NULL,
 #' @return A \code{data.frame}, newest first (by the time saved), with \code{analysis_id}, \code{a_number}
 #' (\code{"A-000124"}), the analysis fields, the column, product and lot, method version, instrument, test mix,
 #' \code{spec_source} (\code{"one_off"}: the One-off spec mark; \code{"version"}; \code{NA} without an evaluation),
+#' \code{format_version}, \code{auto_verdict}, \code{verdict_source}, \code{group_id} and \code{g_number}
+#' (\code{"G-000034"}), \code{batch_id} and \code{b_number} (\code{"B-000012"}), \code{injection_no}, \code{eval_id},
+#' \code{n_peaks_edited} and \code{n_peaks_excluded} (peaks edited and excluded by hand: the "edited" mark; \code{NA}
+#' for analyses recorded before LCQC 1.4.0; all \code{NA} on a database of schema 1),
 #' \code{is_current} and \code{retested}. Each key metric adds a column named \code{"<metric> [<selector>]"} with the
 #' value and a column with the suffix \code{" flag"}: \code{NA} when one peak matched, else \code{"no peak"} or
 #' \code{"<n> peaks"} (the value is then \code{NA}, never taken from the wrong peak).

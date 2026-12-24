@@ -42,7 +42,8 @@
   req <- .lcqc_cert_request_in(r$kind, r$column_id, basis = basis, langs = strsplit(r$langs, ",", fixed = TRUE)[[1]],
                                deviation = dev, acks = .lcqc_json_read(r$acks, simplify = FALSE) %||% list(),
                                reason = r$reason, supersedes_id = if (!is.na(r$supersedes_id)) r$supersedes_id,
-                               request_id = rid, tversion_id = r$tversion_id, number = r$number, revision = r$revision)
+                               request_id = rid, tversion_id = r$tversion_id, number = r$number, revision = r$revision,
+                               requested_by = r$requested_by)
   list(row = r, req = req, basis_identity = b)
 }
 
@@ -104,7 +105,7 @@ lcqc_db_certificate_request <- function(db, column = NULL, basis = NULL, lot = N
   at <- .lcqc_cert_now()
   lcqc_db_write(db, function(con, ctx) {
     cid <- .lcqc_column_id(con, column)
-    rq <- .lcqc_cert_request_in("column_certificate", cid, basis, langs, dev, acks, rs)
+    rq <- .lcqc_cert_request_in("column_certificate", cid, basis, langs, dev, acks, rs, requested_by = ctx$login)
     rules <- .lcqc_cert_rules(con, rq)
     if (any(rules$state == "refuse")) .lcqc_cert_refuse(rules)
     b <- attr(rules, "basis")
@@ -145,7 +146,8 @@ lcqc_db_certificate_check <- function(db, column = NULL, basis = NULL, lot = NUL
       on.exit(try(DBI::dbExecute(con, "COMMIT"), silent = TRUE), add = TRUE)
       cid <- .lcqc_column_id(con, column)
       .lcqc_cert_rules(con, .lcqc_cert_request_in("column_certificate", cid, basis, langs,
-                                                  .lcqc_cert_deviation_in(deviation), .lcqc_acks_in(acks), reason))
+                                                  .lcqc_cert_deviation_in(deviation), .lcqc_acks_in(acks), reason,
+                                                  requested_by = .lcqc_txt1(db$actor$login)))
     })
   }
   out <- rows[, c("rule", "code", "state")]
@@ -488,7 +490,7 @@ lcqc_db_certificate_reissue <- function(db, id, reason, basis = NULL, langs = NU
       .lcqc_cert_refuse(.lcqc_cert_rule_rows("unique", "not_issued", "refuse", list(list(number = d$number, status = d$status))))
     }
     lg <- langs %||% .lcqc_q(con, "SELECT lang FROM certificate_file WHERE document_id = ? ORDER BY created_at, lang", did)$lang
-    rq <- .lcqc_cert_request_in(d$kind, d$column_id, basis, lg, dev, acks, rs, supersedes_id = did)
+    rq <- .lcqc_cert_request_in(d$kind, d$column_id, basis, lg, dev, acks, rs, supersedes_id = did, requested_by = ctx$login)
     rules <- .lcqc_cert_rules(con, rq)
     if (any(rules$state == "refuse")) .lcqc_cert_refuse(rules, what = "The certificate cannot be reissued")
     b <- attr(rules, "basis")
@@ -600,24 +602,41 @@ lcqc_db_certificate_render <- function(db, id, lang) {
 #' \code{NULL} (all, the default).
 #' @param column,lot,batch Filters: a column (id or serial), a lot (id or number), a batch (id, uid or
 #' \code{"B-000012"}: requests whose tests the batch saved).
+#' @param product For requests: one or more products (ids, uids or part numbers) of the columns.
 #' @param from,to Dates (issued, company time zone days; \code{Date} or \code{"YYYY-MM-DD"}).
 #' @param id A certificate: document id, uid, number or verification code.
 #' @param lang The rendition (\code{NULL}: the first one made).
 #'
 #' @return \code{lcqc_db_certificate_requests()} and \code{lcqc_db_certificates()}: \code{data.frame}s (the
-#' certificates with \code{needs_review}: their basis changed after issue, \code{v_certificate_basis}).
+#' certificates with \code{needs_review}: their basis changed after issue, \code{v_certificate_basis}). The requests
+#' also have, from the basis each was made on (the Approvals page): \code{auto_verdict} (of the deciding evaluation),
+#' \code{verdict} (the group's, else the analysis's), \code{flags} (a list column: the blocking flags of the basis
+#' evaluations and batch items), \code{acks} (a list column: their acknowledgements merged with the request's, flag ->
+#' reason; the request's own as JSON in \code{request_acks}), \code{flag_detail} (a list column: the basis
+#' evaluation's flag detail, such as the automatic verdict of a test with peaks edited by hand; \code{NULL} when there
+#' is none), \code{analysis_numbers}, \code{group_number}, \code{batch_numbers} (texts), \code{self_approval}
+#' (\code{TRUE} when the current login requested it or saved a test it rests on) and \code{four_eyes_block}
+#' (\code{TRUE} when "always a second person" is on and the current login therefore cannot approve it).
 #' \code{lcqc_db_certificate()}: a \code{list} with \code{document}, \code{certificate} (without the payload text),
 #' \code{payload} (parsed), \code{files}, \code{tests}, \code{links}, \code{basis} (the row of
 #' \code{v_certificate_basis}, issued certificates only), \code{request} and \code{events}.
 #' \code{lcqc_db_certificate_file()}: the path of the verified copy.
 #' @export
-lcqc_db_certificate_requests <- function(db, status = "pending", column = NULL, lot = NULL, batch = NULL) {
+lcqc_db_certificate_requests <- function(db, status = "pending", column = NULL, lot = NULL, batch = NULL, product = NULL) {
   .lcqc_need_db()
   lcqc_db_read(db, function(con) {
+    DBI::dbExecute(con, "BEGIN")
+    on.exit(try(DBI::dbExecute(con, "COMMIT"), silent = TRUE), add = TRUE)
     w <- character()
     p <- list()
     if (!is.null(status)) { w <- c(w, paste("r.status IN", .lcqc_in(length(status)))); p <- c(p, as.list(status)) }
     if (!is.null(column)) { w <- c(w, "r.column_id = ?"); p <- c(p, list(.lcqc_column_id(con, column))) }
+    if (!is.null(product)) {
+      pids <- vapply(as.list(product), function(x) as.numeric(.lcqc_ref_id(con, x, "product", "product_id", keycol = "part_key",
+                                                                         entity = "product")), numeric(1))
+      w <- c(w, paste("c.product_id IN", .lcqc_in(length(pids))))
+      p <- c(p, as.list(pids))
+    }
     if (!is.null(lot)) {
       lids <- .lcqc_lot_tree(con, .lcqc_ref_id(con, lot, "lot", "lot_id", keycol = "lot_key", entity = "lot"))
       w <- c(w, paste0("(c.lot_id IN (", .lcqc_id_list(lids), ") OR r.lot_id IN (", .lcqc_id_list(lids), "))"))
@@ -643,9 +662,94 @@ lcqc_db_certificate_requests <- function(db, status = "pending", column = NULL, 
     }
     d$age_days <- as.numeric(difftime(Sys.time(), as.POSIXct(sub("Z$", "", sub("T", " ", d$requested_at)), tz = "UTC"),
                                       units = "days"))
+    d <- .lcqc_cert_requests_basis(con, db, d)
     rownames(d) <- NULL
     d
   })
+}
+
+# The Approvals page's columns of request rows d (inside a transaction), from each request's stored basis (basis_json:
+# what was requested, as the approval compares it): auto_verdict and verdict (the deciding evaluation's automatic
+# verdict and the group's, else the analysis's verdict), flags (list: the blocking flags of the basis evaluations and
+# batch items), acks (list: their acknowledgements merged with the request's, flag -> reason; the request's own JSON
+# stays in request_acks), flag_detail (list: the
+# basis evaluation's flag_detail when the database has it, PE4), analysis_numbers, group_number, batch_numbers,
+# self_approval (the current login requested it or saved a test it rests on) and four_eyes_block (self_approval with
+# "always a second person" on: the current login cannot approve it). A few queries for all rows, not one per row.
+.lcqc_cert_requests_basis <- function(con, db, d) {
+  n <- nrow(d)
+  req_acks <- d$acks
+  d$request_acks <- req_acks
+  d$auto_verdict <- rep(NA_character_, n)
+  d$verdict <- rep(NA_character_, n)
+  d$flags <- rep(list(character()), n)
+  d$acks <- rep(list(list()), n)
+  d$flag_detail <- rep(list(NULL), n)
+  d$analysis_numbers <- rep(NA_character_, n)
+  d$group_number <- rep(NA_character_, n)
+  d$batch_numbers <- rep(NA_character_, n)
+  d$self_approval <- rep(FALSE, n)
+  d$four_eyes_block <- rep(FALSE, n)
+  if (!n) return(d)
+  bs <- lapply(d$basis_json, function(j) .lcqc_json_read(j, simplify = FALSE) %||% list())
+  txt <- function(x) as.character(unlist(x))
+  uids_a <- unique(unlist(lapply(bs, function(b) txt(b$analyses))))
+  uids_e <- unique(unlist(lapply(bs, function(b) c(txt(b$evaluation), txt(b$member_evaluations)))))
+  uids_g <- unique(unlist(lapply(bs, function(b) txt(b$group))))
+  inq <- function(sql, ids) {
+    ids <- ids[!is.na(ids) & nzchar(ids)]
+    if (!length(ids)) return(NULL)
+    DBI::dbGetQuery(con, sprintf(sql, .lcqc_in(length(ids))), params = as.list(ids))
+  }
+  an <- inq("SELECT analysis_id, uid, verdict, auto_verdict, batch_id, saved_by, created_by FROM analysis WHERE uid IN %s", uids_a)
+  has_fd <- "flag_detail" %in% DBI::dbListFields(con, "evaluation")
+  ev <- inq(paste0("SELECT uid, flags, acks, auto_verdict", if (has_fd) ", flag_detail" else "", " FROM evaluation WHERE uid IN %s"), uids_e)
+  gr <- inq("SELECT group_id, uid, verdict FROM replicate_group WHERE uid IN %s", uids_g)
+  bi <- if (!is.null(an) && nrow(an)) {
+    DBI::dbGetQuery(con, paste0("SELECT analysis_id, flags, acks FROM batch_item WHERE analysis_id IN (",
+                                .lcqc_id_list(an$analysis_id), ")"))
+  }
+  blocking <- lcqc_flags()$flag[lcqc_flags()$blocking]
+  login <- .lcqc_txt1(db$actor$login)
+  same <- function(a, b) !is.na(a) & !is.na(b) & tolower(trimws(a)) == tolower(trimws(b))
+  four <- .lcqc_cert_meta(con)$four_eyes
+  ackl <- function(j) { x <- .lcqc_json_read(j, simplify = FALSE); if (is.list(x)) x else list() }
+  for (i in seq_len(n)) {
+    b <- bs[[i]]
+    ai <- if (!is.null(an)) an[an$uid %in% txt(b$analyses), , drop = FALSE] else NULL
+    e_main <- if (!is.null(ev)) ev[ev$uid %in% txt(b$evaluation), , drop = FALSE] else NULL
+    e_all <- if (!is.null(ev)) ev[ev$uid %in% c(txt(b$evaluation), txt(b$member_evaluations)), , drop = FALSE] else NULL
+    g <- if (!is.null(gr)) gr[gr$uid %in% txt(b$group), , drop = FALSE] else NULL
+    if (!is.null(e_main) && nrow(e_main)) d$auto_verdict[i] <- e_main$auto_verdict[1]
+    d$verdict[i] <- if (!is.null(g) && nrow(g)) g$verdict[1] else if (!is.null(ai) && nrow(ai)) ai$verdict[1] else NA_character_
+    fl <- unlist(lapply(e_all$flags, .lcqc_eval_flags_of))
+    ak <- list()
+    for (j in seq_len(if (is.null(e_all)) 0L else nrow(e_all))) { x <- ackl(e_all$acks[j]); ak[names(x)] <- x }
+    bii <- if (!is.null(bi) && !is.null(ai)) bi[bi$analysis_id %in% ai$analysis_id, , drop = FALSE] else NULL
+    for (j in seq_len(if (is.null(bii)) 0L else nrow(bii))) {
+      fl <- c(fl, .lcqc_eval_flags_of(bii$flags[j]))
+      x <- ackl(bii$acks[j])
+      ak[names(x)] <- x
+    }
+    x <- ackl(req_acks[i])
+    ak[names(x)] <- x
+    fl <- unique(fl[!grepl("^error:", fl)])
+    d$flags[[i]] <- fl[sub(":.*$", "", fl) %in% blocking]
+    d$acks[[i]] <- lapply(ak, function(v) as.character(unlist(v))[1])
+    if (has_fd && !is.null(e_main) && nrow(e_main) && !is.na(e_main$flag_detail[1])) {
+      d$flag_detail[i] <- list(.lcqc_json_read(e_main$flag_detail[1], simplify = FALSE))
+    }
+    if (!is.null(ai) && nrow(ai)) {
+      d$analysis_numbers[i] <- paste(.lcqc_a_number(ai$analysis_id), collapse = ", ")
+      bn <- unique(stats::na.omit(ai$batch_id))
+      if (length(bn)) d$batch_numbers[i] <- paste(.lcqc_b_number(bn), collapse = ", ")
+    }
+    if (!is.null(g) && nrow(g)) d$group_number[i] <- .lcqc_g_number(g$group_id[1])
+    savers <- if (!is.null(ai) && nrow(ai)) unique(stats::na.omit(c(ai$created_by, ai$saved_by))) else character()
+    d$self_approval[i] <- !is.na(login) && (any(same(login, d$requested_by[i])) || any(same(login, savers)))
+    d$four_eyes_block[i] <- four && d$self_approval[i] && identical(d$status[i], "pending")
+  }
+  d
 }
 
 #' @rdname lcqc_db_certificate_requests
@@ -850,11 +954,22 @@ lcqc_db_certificate_verify <- function(db, text = NULL, file = NULL) {
 #' @param name The file name pattern with the tokens \code{\{part_number\}}, \code{\{serial\}}, \code{\{number\}},
 #' \code{\{revision\}} and \code{\{lang\}} (characters not allowed in file names become \code{-}).
 #'
+#' @param zip \code{NULL}, or the path of a zip file to write the renditions and \code{index.csv} into (the
+#' "Download" of the Approvals page; entries stored, readable by any zip program). With \code{zip}, \code{dir} may be
+#' left out: the files are then gathered in a temporary folder that is removed afterwards.
+#'
 #' @return The \code{index.csv} table (a \code{data.frame}: serial, part number, lot, number, revision, language,
-#' status, issued at, verification code, file), invisibly. Pending requests are never exported.
+#' status, issued at, verification code, file), invisibly; with \code{zip}, its path is attribute \code{zip}. Pending
+#' requests are never exported.
 #' @export
-lcqc_db_certificate_export <- function(db, ids, dir, lang = NULL, name = "{part_number}_{serial}_{number}_r{revision}_{lang}.pdf") {
+lcqc_db_certificate_export <- function(db, ids, dir = NULL, lang = NULL,
+                                       name = "{part_number}_{serial}_{number}_r{revision}_{lang}.pdf", zip = NULL) {
   .lcqc_need_db()
+  if (is.null(dir)) {
+    if (is.null(zip)) stop("Give the folder to export to, or a zip file.", call. = FALSE)
+    dir <- tempfile("lcqc_export_")
+    on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  }
   rows <- lcqc_db_read(db, function(con) {
     dids <- vapply(as.list(ids), function(x) as.numeric(.lcqc_cert_doc_ref(con, x)), numeric(1))
     DBI::dbGetQuery(con, paste0("SELECT d.document_id, d.number, d.revision, d.status, d.issued_at, c.serial, p.part_number,
@@ -889,6 +1004,11 @@ lcqc_db_certificate_export <- function(db, ids, dir, lang = NULL, name = "{part_
   con <- file(file.path(dir, "index.csv"), open = "wb")
   writeBin(c(as.raw(c(0xEF, 0xBB, 0xBF)), charToRaw(paste0(paste(txt, collapse = "\r\n"), "\r\n"))), con)
   close(con)
+  if (!is.null(zip)) {
+    fs <- c(rows$file[!is.na(rows$file)], "index.csv")
+    .lcqc_zip_store(zip, file.path(dir, fs), fs)
+    attr(idx, "zip") <- zip
+  }
   invisible(idx)
 }
 
