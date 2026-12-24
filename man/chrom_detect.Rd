@@ -271,6 +271,15 @@ The peak area \code{top_pa}, height \code{pk_ht} and S/N ratio \code{sn_ratio} a
 \item{Zscore_Limits}{A \code{numeric} vector of starting and ending retention times of peak regions derived from \code{\link{z_optim}}.}
 \item{information}{A \code{character} string containing summary information about the results.}
 \item{call}{The function call.}
+\item{Noise_h}{The noise h of the S/N ratios (a single \code{numeric}, see \code{rej}): \code{NA} with a \code{blank} (each
+peak then has its own h) or when the noise could not be estimated. Kept so that the S/N ratios of manually edited peaks are
+measured with the same h.}
+\item{Marker_w}{The width (in data points) passed to the merging of the peak markers and to the detection of peak bunching
+(\code{\link{markmerge}}, \code{\link{detect_bunch}}; a single \code{numeric}), or \code{NA} when none was passed and their
+default applies. Kept so that the markers of manually split or added peaks are found in the same way.}
+\item{Detect_args}{A \code{list} of the settings the detection used, as evaluated: \code{plot_corr}, \code{asprat},
+\code{sn_win}, \code{mpts}, \code{crosspts} and \code{smooth} (as used, e.g. after a Savitzky-Golay smoothing was replaced).
+Kept so that manually edited peaks are measured and plotted with the same settings, also when they were passed in variables.}
 \item{Target_Peaks}{Only with \code{npeaks}: a \code{list} of \code{summary} (\code{npeaks}, \code{npeaks_by}, \code{tp_minsn},
 \code{n_pool}: the number of candidates ranked, \code{n_kept}, \code{gap}: the size of the largest removed candidate over that of
 the smallest kept one, \code{kstar}: the number of clearly larger candidates when that casts doubt on \code{npeaks} (a clear drop

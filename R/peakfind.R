@@ -69,7 +69,7 @@
 #' @param tp_minsn The S/N floor of \code{npeaks} (S/N = 2H/h of a candidate's own height H above the straight line between its own
 #' start and end, with the noise h of the S/N ratios). Defaults to 3 (detection limit); \code{NA} switches the floor off.
 #'
-#' @return A list of length 3 containing the following elements:
+#' @return A list of length 4 containing the following elements:
 #' \describe{
 #' \item{results}{A \code{data.frame} of peak groups, peak types (\code{ptype}), peak boundary types (\code{lb_type}, and \code{rb_type}),
 #' and extent markers (as data indices) with their corresponding retention times. Markers include second derivative-based maxima (\code{_dermax}),
@@ -81,6 +81,8 @@
 #' \item{information}{A \code{character} string summarising information about the number and type(s) of detected peaks.}
 #' \item{target}{\code{NULL} when \code{npeaks} is \code{NA}; otherwise a \code{list} with the \code{summary} of the
 #' Target Peaks selection and the \code{candidates} table (see \code{Target_Peaks} in \code{\link{chrom_detect}}).}
+#' \item{noise_h}{The noise h of the S/N ratios (a single \code{numeric}): \code{NA} with a \code{blank} (each peak then has its own h)
+#' or when the noise could not be estimated. Kept by \code{\link{chrom_detect}} as \code{Noise_h}.}
 #' }
 #' @seealso \code{\link{chrom_detect}}, \code{\link{markmerge}}, \code{\link{sdmin_infchk}}, \code{\link{detect_bunch}}, \code{\link{noise_calc}},
 #' \code{\link{rej_filter}}, \code{\link{det_infs}}, \code{\link{base_raw}}, \code{\link{find_fused}}, \code{\link{base_fused}}, \code{\link{find_shld}},
@@ -374,21 +376,8 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   #to its valley; a baseline-resolved peak is a group of its own), not from zero signal, so that a signal offset does not inflate
   #them. That baseline is the straight line from the group's start to its end drawn under the (smoothed) signal (.grp_base). The
   #height is the unsmoothed signal 'ht_sig' (after baseline correction) at the top minus that baseline (smoothing lowers the tops of
-  #narrow peaks), and the area between the inflection points is measured on the same signal
-  pk_meas <- function(grp, bl, br, il, ir, apex) {
-    gb <- list(); ht <- pa <- rep(NA_real_, length(apex))
-    for(x in seq_along(apex)) {
-      if(anyNA(c(bl[x], br[x], apex[x])) || br[x] <= bl[x]) next
-      ing <- if(is.na(grp[x])) x else which(grp == grp[x])
-      gs <- min(bl[ing], na.rm = TRUE); ge <- max(br[ing], na.rm = TRUE)
-      key <- paste(gs, ge)
-      if(is.null(gb[[key]])) gb[[key]] <- .grp_base(sig, gs, ge)
-      ht[x] <- ht_sig[apex[x]] - gb[[key]](apex[x])
-      if(!anyNA(c(il[x], ir[x]))) pa[x] <- integ(cbind.data.frame(x = rtime[il[x]:ir[x]], y = ht_sig[il[x]:ir[x]] - gb[[key]](il[x]:ir[x])), slnt = TRUE)
-    }
-    list(ht = ht, pa = pa)
-  }
-  pkm <- pk_meas(grp_vec, bds_l, bds_r, inf_l, inf_r, true_pind)
+  #narrow peaks), and the area between the inflection points is measured on the same signal (.pk_meas, shared with the peak editor)
+  pkm <- .pk_meas(sig, ht_sig, rtime, grp_vec, bds_l, bds_r, inf_l, inf_r, true_pind)
   pk_ht <- pkm[["ht"]]; top_pa <- pkm[["pa"]]
   #A baseline-resolved or fused candidate whose top does not rise above the straight line between its own start and end (on the
   #smoothed signal, 'own_ht' above) is no real peak (a bump without a dent between it and its neighbour; a noise blip on the flank of
@@ -411,14 +400,9 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   #With a blank injection, h is the peak-to-peak range of the blank over 'sn_win' widths at half height centred on each peak (the
   #harmonized USP/EP/JP definition; blank_noise): one h per peak. The width at half height is 1.18 times the inflection point width
   #(exact for a Gaussian peak), or 0.43 times the extent of a peak without both inflection points. The noise of the sample itself
-  #(snoise) is still used for the detection (which peaks lie below the noise)
-  whalf_t <- function(il, ir, bl, br) {
-    w <- 1.18*abs(rtime[ir] - rtime[il])
-    fb <- 0.43*abs(rtime[br] - rtime[bl])
-    ifelse(is.finite(w) & w > 0, w, fb)
-  }
+  #(snoise) is still used for the detection (which peaks lie below the noise). (.pk_whalf, .pk_sn_h, shared with the peak editor)
   use_blank <- is.data.frame(blank)
-  sn_h <- if(use_blank) blank_noise(blank, rtime[true_pind], whalf_t(inf_l, inf_r, bds_l, bds_r), nwd = sn_win) else as.numeric(snoise)
+  sn_h <- .pk_sn_h(rtime, true_pind, inf_l, inf_r, bds_l, bds_r, snoise, blank = blank, sn_win = sn_win)
   sn_ratio <- 2*pk_ht/sn_h
   information <- paste0(information, if(use_blank) paste0("\nS/N ratios were calculated as 2H/h (H: peak height; h: noise), with h the peak-to-peak range of the blank injection over ",
                                                            .info_num(sn_win), " widths at half height centred on each peak (USP <621>, Ph. Eur. 2.2.46)",
@@ -602,12 +586,11 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   #Heights, S/N ratios and areas of the final peaks, measured again now that their boundaries and groups are final (a peak may have
   #taken over the boundary of a removed neighbour, or its group may have changed); the filters above used the values before this
   #clean-up. A value that is not above the group baseline is NA (see above), and the information says how many
-  pkm <- pk_meas(peak_idres[,"group"], peak_idres[,"ind_starts"], peak_idres[,"ind_ends"], peak_idres[,"ind_linf"], peak_idres[,"ind_rinf"],
-                 peak_idres[,"ind_finmax"])
-  n_free <- c(ht = sum(is.na(pkm[["ht"]]) | pkm[["ht"]] <= 0), pa = sum(!is.na(pkm[["pa"]]) & pkm[["pa"]] <= 0))
-  pkm <- lapply(pkm, function(v) replace(v, !is.na(v) & v <= 0, NA_real_))
-  sn_h_fin <- if(use_blank) blank_noise(blank, rtime[peak_idres[,"ind_finmax"]],
-                                         whalf_t(peak_idres[,"ind_linf"], peak_idres[,"ind_rinf"], peak_idres[,"ind_starts"], peak_idres[,"ind_ends"]), nwd = sn_win) else as.numeric(snoise)
+  pkm <- .pk_meas(sig, ht_sig, rtime, peak_idres[,"group"], peak_idres[,"ind_starts"], peak_idres[,"ind_ends"], peak_idres[,"ind_linf"],
+                  peak_idres[,"ind_rinf"], peak_idres[,"ind_finmax"], final = TRUE)
+  n_free <- pkm[["n_free"]]
+  sn_h_fin <- .pk_sn_h(rtime, peak_idres[,"ind_finmax"], peak_idres[,"ind_linf"], peak_idres[,"ind_rinf"], peak_idres[,"ind_starts"],
+                       peak_idres[,"ind_ends"], snoise, blank = blank, sn_win = sn_win)
   peak_idres[,"pk_ht"] <- pkm[["ht"]]; peak_idres[,"top_pa"] <- pkm[["pa"]]; peak_idres[,"sn_ratio"] <- 2*pkm[["ht"]]/sn_h_fin
   n_inf <- sum(peak_idres[,".inf_free"])
   if(any(n_free > 0)) information <- paste0(information, "\nThe height (and S/N ratio) of ", n_free["ht"], " peaks and the area of ", n_free["pa"],
@@ -675,5 +658,8 @@ peakfind <- function(marks, smooth_marks = NA, rtime, sig, fder, sder, max_w = N
   information <- paste0(information,"\nFollowing peak picking and removal, a total of ", nrow(peak_idres), " peaks were detected:",
                         paste0(sapply(names(ptype_nms), function(x) if(any(names(ptype_tbl)==names(ptype_nms[x]))) paste0("\n", ptype_tbl[x], " ", ptype_nms[x], " peaks.") else ""), collapse = ""), collapse = "")
   cat(information)
-  return(list(results = peak_idres, information = information, target = tp_out))
+  #(the noise h of the S/N ratios, kept in the result of chrom_detect as 'Noise_h' so that the peak editor can measure the S/N
+  #ratios of the peaks it changes with the same h: NA with a blank injection, where each peak has its own h, or when it is unknown)
+  noise_h <- if(use_blank) NA_real_ else as.numeric(snoise)
+  return(list(results = peak_idres, information = information, target = tp_out, noise_h = noise_h))
 }

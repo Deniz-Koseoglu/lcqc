@@ -1,0 +1,714 @@
+{
+  "translation": [
+    {
+      "en": "Select a peak or a limit; drag a limit sideways to move it",
+      "ru": "Выбрать пик или границу; границу можно сдвигать вбок перетаскиванием",
+      "tr": "Bir pik veya sınır seçin; sınırı yana sürükleyerek taşıyın"
+    },
+    {
+      "en": "Split a peak: click inside it where the drop line should go (it snaps to the valley)",
+      "ru": "Разделить пик: щёлкните внутри пика там, где должна пройти линия раздела (она притягивается к впадине)",
+      "tr": "Piki böl: ayırma çizgisinin geleceği yere, pikin içine tıklayın (çizgi vadiye oturur)"
+    },
+    {
+      "en": "Add a peak: click near its top; its start and end go to the valleys either side",
+      "ru": "Добавить пик: щёлкните рядом с его вершиной; начало и конец ставятся в минимумах по обе стороны",
+      "tr": "Pik ekle: tepesinin yakınına tıklayın; başlangıcı ve bitişi iki yanındaki vadilere konur"
+    },
+    {
+      "en": "Draw a baseline: drag from where the peak starts to where it ends",
+      "ru": "Провести базовую линию: протяните от начала пика до его конца",
+      "tr": "Taban çizgisi çiz: pikin başladığı yerden bittiği yere sürükleyin"
+    },
+    {
+      "en": "Delete the selected peak",
+      "ru": "Удалить выбранный пик",
+      "tr": "Seçili piki sil"
+    },
+    {
+      "en": "Merge with the left neighbour (the taller top survives)",
+      "ru": "Объединить с соседом слева (остаётся более высокая вершина)",
+      "tr": "Soldaki komşuyla birleştir (daha yüksek tepe kalır)"
+    },
+    {
+      "en": "Merge with the right neighbour (the taller top survives)",
+      "ru": "Объединить с соседом справа (остаётся более высокая вершина)",
+      "tr": "Sağdaki komşuyla birleştir (daha yüksek tepe kalır)"
+    },
+    {
+      "en": "Separate baselines (valley to valley) at the right boundary of the selected peak",
+      "ru": "Раздельные базовые линии (от впадины к впадине) на правой границе выбранного пика",
+      "tr": "Seçili pikin sağ sınırında taban çizgilerini ayır (vadiden vadiye)"
+    },
+    {
+      "en": "Join with the next group (one common baseline)",
+      "ru": "Соединить со следующей группой (одна общая базовая линия)",
+      "tr": "Sonraki grupla birleştir (tek ortak taban çizgisi)"
+    },
+    {
+      "en": "Undo",
+      "ru": "Отменить",
+      "tr": "Geri al"
+    },
+    {
+      "en": "Redo",
+      "ru": "Повторить",
+      "tr": "Yinele"
+    },
+    {
+      "en": "Reset to the automatic detection (can be undone)",
+      "ru": "Вернуться к автоматическому обнаружению (можно отменить)",
+      "tr": "Otomatik tespite geri dön (geri alınabilir)"
+    },
+    {
+      "en": "Snap drop lines to the valley",
+      "ru": "Притягивать линии раздела к впадине",
+      "tr": "Ayırma çizgilerini vadiye oturt"
+    },
+    {
+      "en": "Show automatic integration",
+      "ru": "Показать автоматическое интегрирование",
+      "tr": "Otomatik integrasyonu göster"
+    },
+    {
+      "en": "Split",
+      "ru": "Разделить",
+      "tr": "Böl"
+    },
+    {
+      "en": "Add a peak",
+      "ru": "Добавить пик",
+      "tr": "Pik ekle"
+    },
+    {
+      "en": "Draw a baseline",
+      "ru": "Провести базовую линию",
+      "tr": "Taban çizgisi çiz"
+    },
+    {
+      "en": "Automatic",
+      "ru": "Автоматическое",
+      "tr": "Otomatik"
+    },
+    {
+      "en": "moved",
+      "ru": "сдвинут",
+      "tr": "taşındı"
+    },
+    {
+      "en": "merged",
+      "ru": "объединён",
+      "tr": "birleştirildi"
+    },
+    {
+      "en": "joined",
+      "ru": "соединён",
+      "tr": "bağlandı"
+    },
+    {
+      "en": "separated",
+      "ru": "отделён",
+      "tr": "ayrıldı"
+    },
+    {
+      "en": "split",
+      "ru": "разделён",
+      "tr": "bölündü"
+    },
+    {
+      "en": "added",
+      "ru": "добавлен",
+      "tr": "eklendi"
+    },
+    {
+      "en": "recomputed",
+      "ru": "пересчитан",
+      "tr": "yeniden hesaplandı"
+    },
+    {
+      "en": "Peak editor tools",
+      "ru": "Инструменты редактора пиков",
+      "tr": "Pik düzenleyici araçları"
+    },
+    {
+      "en": "Baseline ends follow the trace; move them sideways. Delete removes a peak; Exclude (Manual Peak Filtering) keeps the integration and leaves a peak out of the results.",
+      "ru": "Концы базовой линии лежат на сигнале; сдвигайте их вбок. «Удалить» убирает пик; «Исключить» (ручная фильтрация пиков) сохраняет интегрирование и не включает пик в результаты.",
+      "tr": "Taban çizgisinin uçları sinyal eğrisini izler; onları yana taşıyın. Sil bir piki kaldırır; Hariç tut (Manuel Pik Filtreleme) integrasyonu korur ve piki sonuçların dışında bırakır."
+    },
+    {
+      "en": "These edits were made on a detection result that is not available any more. The editor shows them read-only; run the detection again to edit the peaks.",
+      "ru": "Эти правки сделаны на результате обнаружения, который больше недоступен. Редактор показывает их только для чтения; чтобы редактировать пики, выполните обнаружение заново.",
+      "tr": "Bu düzenlemeler artık mevcut olmayan bir tespit sonucu üzerinde yapıldı. Düzenleyici onları salt okunur gösterir; pikleri düzenlemek için tespiti yeniden çalıştırın."
+    },
+    {
+      "en": "Deleting or merging the narrowest peak can change the automatic critical width, and so the baselines of other groups.",
+      "ru": "Удаление или объединение самого узкого пика может изменить автоматическую критическую ширину, а с ней и базовые линии других групп.",
+      "tr": "En dar piki silmek veya birleştirmek otomatik kritik genişliği, dolayısıyla diğer grupların taban çizgilerini değiştirebilir."
+    },
+    {
+      "en": "Detect again",
+      "ru": "Обнаружить заново",
+      "tr": "Yeniden tespit et"
+    },
+    {
+      "en": "The edit could not be applied:",
+      "ru": "Правку не удалось применить:",
+      "tr": "Düzenleme uygulanamadı:"
+    },
+    {
+      "en": "The integration preview failed:",
+      "ru": "Не удалось построить предварительный просмотр интегрирования:",
+      "tr": "İntegrasyon önizlemesi oluşturulamadı:"
+    },
+    {
+      "en": "The integration of this chromatogram takes %s s: the baselines are drawn as straight lines between the group limits until you press Refresh.",
+      "ru": "Интегрирование этой хроматограммы занимает %s с: до нажатия «Обновить» базовые линии рисуются прямыми между границами групп.",
+      "tr": "Bu kromatogramın integrasyonu %s sn sürüyor: Yenile'ye basana kadar taban çizgileri grup sınırları arasında düz çizgiler olarak çizilir."
+    },
+    {
+      "en": "Apply (%s changes)",
+      "ru": "Применить (изменений: %s)",
+      "tr": "Uygula (%s değişiklik)"
+    },
+    {
+      "en": "Continue",
+      "ru": "Продолжить",
+      "tr": "Devam et"
+    },
+    {
+      "en": "Peak %s is one of the peaks kept by the target number of peaks.",
+      "ru": "Пик %s — один из пиков, оставленных по целевому числу пиков.",
+      "tr": "%s numaralı pik, hedef pik sayısına göre tutulan piklerden biri."
+    },
+    {
+      "en": "Peak %s is claimed by the method window of %s.",
+      "ru": "Пик %s относится к окну метода для %s.",
+      "tr": "%s numaralı pik, %s için yöntem penceresine ait."
+    },
+    {
+      "en": "There is no peak detection result to edit.",
+      "ru": "Нет результата обнаружения пиков для редактирования.",
+      "tr": "Düzenlenecek pik tespiti sonucu yok."
+    },
+    {
+      "en": "The edits could not be replayed on this detection; the editor opens without them.",
+      "ru": "Правки не удалось воспроизвести на этом результате обнаружения; редактор открывается без них.",
+      "tr": "Düzenlemeler bu tespit sonucunda yeniden uygulanamadı; düzenleyici onlarsız açılıyor."
+    },
+    {
+      "en": "Edit peaks",
+      "ru": "Редактировать пики",
+      "tr": "Pikleri düzenle"
+    },
+    {
+      "en": "Delete",
+      "ru": "Удалить",
+      "tr": "Sil"
+    },
+    {
+      "en": "Merge with left neighbour",
+      "ru": "Объединить с соседом слева",
+      "tr": "Soldaki komşuyla birleştir"
+    },
+    {
+      "en": "Merge with right neighbour",
+      "ru": "Объединить с соседом справа",
+      "tr": "Sağdaki komşuyla birleştir"
+    },
+    {
+      "en": "Separate baselines from the left neighbour",
+      "ru": "Отделить базовую линию от соседа слева",
+      "tr": "Taban çizgisini soldaki komşudan ayır"
+    },
+    {
+      "en": "Separate baselines from the right neighbour",
+      "ru": "Отделить базовую линию от соседа справа",
+      "tr": "Taban çizgisini sağdaki komşudan ayır"
+    },
+    {
+      "en": "Join with the next group",
+      "ru": "Соединить со следующей группой",
+      "tr": "Sonraki grupla birleştir"
+    },
+    {
+      "en": "Split the peak here",
+      "ru": "Разделить пик здесь",
+      "tr": "Piki burada böl"
+    },
+    {
+      "en": "Add a peak here",
+      "ru": "Добавить пик здесь",
+      "tr": "Buraya pik ekle"
+    },
+    {
+      "en": "Join with the previous group",
+      "ru": "Соединить с предыдущей группой",
+      "tr": "Önceki grupla birleştir"
+    },
+    {
+      "en": "The editor is read-only here: run the detection again to edit the peaks.",
+      "ru": "Здесь редактор работает только для чтения: чтобы редактировать пики, выполните обнаружение заново.",
+      "tr": "Düzenleyici burada salt okunur: pikleri düzenlemek için tespiti yeniden çalıştırın."
+    },
+    {
+      "en": "Nothing to undo.",
+      "ru": "Нечего отменять.",
+      "tr": "Geri alınacak bir şey yok."
+    },
+    {
+      "en": "Nothing to redo.",
+      "ru": "Нечего повторять.",
+      "tr": "Yinelenecek bir şey yok."
+    },
+    {
+      "en": "There are no edits to reset.",
+      "ru": "Нет правок для сброса.",
+      "tr": "Sıfırlanacak düzenleme yok."
+    },
+    {
+      "en": "Back to the automatic detection (Undo brings the edits back).",
+      "ru": "Возврат к автоматическому обнаружению («Отменить» вернёт правки).",
+      "tr": "Otomatik tespite dönüldü (Geri al düzenlemeleri geri getirir)."
+    },
+    {
+      "en": "Groups joined at %s min: one common baseline.",
+      "ru": "Группы соединены при %s мин: одна общая базовая линия.",
+      "tr": "Gruplar %s dk'da birleştirildi: tek ortak taban çizgisi."
+    },
+    {
+      "en": "Select a limit first: click a start, an end or a drop line.",
+      "ru": "Сначала выберите границу: щёлкните начало, конец или линию раздела.",
+      "tr": "Önce bir sınır seçin: bir başlangıca, bitişe veya ayırma çizgisine tıklayın."
+    },
+    {
+      "en": "Select a peak first.",
+      "ru": "Сначала выберите пик.",
+      "tr": "Önce bir pik seçin."
+    },
+    {
+      "en": "The peak at %s min is not fused with its neighbour on the left.",
+      "ru": "Пик при %s мин не слит с соседом слева.",
+      "tr": "%s dk'daki pik soldaki komşusuyla kaynaşık değil."
+    },
+    {
+      "en": "Peaks %s and %s given separate baselines.",
+      "ru": "Пикам %s и %s заданы раздельные базовые линии.",
+      "tr": "%s ve %s numaralı piklere ayrı taban çizgileri verildi."
+    },
+    {
+      "en": "Peak %s deleted; its range is now baseline.",
+      "ru": "Пик %s удалён; его участок теперь базовая линия.",
+      "tr": "%s numaralı pik silindi; aralığı artık taban çizgisi."
+    },
+    {
+      "en": "Delete it anyway?",
+      "ru": "Всё равно удалить?",
+      "tr": "Yine de silinsin mi?"
+    },
+    {
+      "en": "Not possible here.",
+      "ru": "Здесь невозможно.",
+      "tr": "Burada mümkün değil."
+    },
+    {
+      "en": "peak %s merged",
+      "ru": "пик %s объединён",
+      "tr": "%s numaralı pik birleştirildi"
+    },
+    {
+      "en": "peak %s: area %s → %s (%s %)",
+      "ru": "пик %s: площадь %s → %s (%s %)",
+      "tr": "%s numaralı pik: alan %s → %s (%s %)"
+    },
+    {
+      "en": "Merge with peak %s (the taller top survives)",
+      "ru": "Объединить с пиком %s (остаётся более высокая вершина)",
+      "tr": "%s numaralı pikle birleştir (daha yüksek tepe kalır)"
+    },
+    {
+      "en": "Leave as baseline (the neighbours' baselines change)",
+      "ru": "Оставить как базовую линию (базовые линии соседей изменятся)",
+      "tr": "Taban çizgisi olarak bırak (komşuların taban çizgileri değişir)"
+    },
+    {
+      "en": "Keep the baseline, leave it out of the results",
+      "ru": "Сохранить базовую линию, исключить пик из результатов",
+      "tr": "Taban çizgisini koru, piki sonuçların dışında bırak"
+    },
+    {
+      "en": "No other peak changes (Manual Peak Filtering).",
+      "ru": "Другие пики не меняются (ручная фильтрация пиков).",
+      "tr": "Başka hiçbir pik değişmez (Manuel Pik Filtreleme)."
+    },
+    {
+      "en": "Peak %s is fused with its neighbours. What do you want to do?",
+      "ru": "Пик %s слит с соседями. Что вы хотите сделать?",
+      "tr": "%s numaralı pik komşularıyla kaynaşık. Ne yapmak istiyorsunuz?"
+    },
+    {
+      "en": "This may be a split peak (a sign of a column void or a damaged bed). Merging hides it from the plate count and asymmetry.",
+      "ru": "Возможно, это расщеплённый пик (признак пустоты в колонке или повреждённого слоя). Объединение скроет его от расчёта числа тарелок и асимметрии.",
+      "tr": "Bu bölünmüş bir pik olabilir (kolon boşluğu veya hasarlı yatak belirtisi). Birleştirmek onu tabaka sayısı ve asimetri hesabından gizler."
+    },
+    {
+      "en": "Peak %s merged into peak %s.",
+      "ru": "Пик %s объединён с пиком %s.",
+      "tr": "%s numaralı pik %s numaralı pike birleştirildi."
+    },
+    {
+      "en": "Merge anyway?",
+      "ru": "Всё равно объединить?",
+      "tr": "Yine de birleştirilsin mi?"
+    },
+    {
+      "en": "Merge",
+      "ru": "Объединить",
+      "tr": "Birleştir"
+    },
+    {
+      "en": "Click inside a peak to split it.",
+      "ru": "Щёлкните внутри пика, чтобы разделить его.",
+      "tr": "Bölmek için bir pikin içine tıklayın."
+    },
+    {
+      "en": "Peak %s split at %s min; the new peak %s has its top at %s min.",
+      "ru": "Пик %s разделён при %s мин; вершина нового пика %s — при %s мин.",
+      "tr": "%s numaralı pik %s dk'da bölündü; yeni %s numaralı pikin tepesi %s dk'da."
+    },
+    {
+      "en": "Peak %s (%s) is claimed by a method window; after the split, the part with its top keeps it.",
+      "ru": "Пик %s (%s) относится к окну метода; после разделения его сохранит часть с вершиной.",
+      "tr": "%s numaralı pik (%s) bir yöntem penceresine ait; bölmeden sonra tepesini içeren parça onu korur."
+    },
+    {
+      "en": "Peak %s added, top at %s min (S/N %s).",
+      "ru": "Добавлен пик %s, вершина при %s мин (S/N %s).",
+      "tr": "%s numaralı pik eklendi, tepe %s dk (S/N %s)."
+    },
+    {
+      "en": "This peak lies in the window of %s; LCQC will identify it as %s.",
+      "ru": "Этот пик лежит в окне %s; LCQC определит его как %s.",
+      "tr": "Bu pik %s penceresinde; LCQC onu %s olarak tanımlayacak."
+    },
+    {
+      "en": "Peak %s will be left out of the results (Manual Peak Filtering) when you apply.",
+      "ru": "Пик %s будет исключён из результатов (ручная фильтрация пиков) при применении.",
+      "tr": "%s numaralı pik, uyguladığınızda sonuçların dışında bırakılacak (Manuel Pik Filtreleme)."
+    },
+    {
+      "en": "Give a reason for the edits (a database is connected).",
+      "ru": "Укажите причину правок (подключена база данных).",
+      "tr": "Düzenlemeler için bir neden girin (bir veritabanı bağlı)."
+    },
+    {
+      "en": "There are no changes to apply.",
+      "ru": "Нет изменений для применения.",
+      "tr": "Uygulanacak değişiklik yok."
+    },
+    {
+      "en": "Discard your changes?",
+      "ru": "Отменить ваши изменения?",
+      "tr": "Değişiklikleriniz atılsın mı?"
+    },
+    {
+      "en": "Keep editing",
+      "ru": "Продолжить редактирование",
+      "tr": "Düzenlemeye devam et"
+    },
+    {
+      "en": "Area, %",
+      "ru": "Площадь, %",
+      "tr": "Alan, %"
+    },
+    {
+      "en": "Height",
+      "ru": "Высота",
+      "tr": "Yükseklik"
+    },
+    {
+      "en": "Edited",
+      "ru": "Правка",
+      "tr": "Düzenleme"
+    },
+    {
+      "en": "Values from straight group baselines (the integration of tab 5 is slow on this chromatogram).",
+      "ru": "Значения по прямым базовым линиям групп (интегрирование вкладки 5 на этой хроматограмме идёт медленно).",
+      "tr": "Düz grup taban çizgilerinden değerler (5. sekmenin integrasyonu bu kromatogramda yavaş)."
+    },
+    {
+      "en": "Refresh",
+      "ru": "Обновить",
+      "tr": "Yenile"
+    },
+    {
+      "en": "automatic (%s points)",
+      "ru": "автоматическая (%s точек)",
+      "tr": "otomatik (%s nokta)"
+    },
+    {
+      "en": "%s points",
+      "ru": "%s точек",
+      "tr": "%s nokta"
+    },
+    {
+      "en": "Integration: %s, critical width %s (tab 5 settings).",
+      "ru": "Интегрирование: %s, критическая ширина %s (настройки вкладки 5).",
+      "tr": "İntegrasyon: %s, kritik genişlik %s (5. sekme ayarları)."
+    },
+    {
+      "en": "Integration preview: straight baselines between the group limits; press Refresh for the integration of tab 5.",
+      "ru": "Предварительный просмотр: прямые базовые линии между границами групп; нажмите «Обновить» для интегрирования вкладки 5.",
+      "tr": "İntegrasyon önizlemesi: grup sınırları arasında düz taban çizgileri; 5. sekmenin integrasyonu için Yenile'ye basın."
+    },
+    {
+      "en": "Click inside a peak where it should be split. Esc: back to selecting.",
+      "ru": "Щёлкните внутри пика в месте раздела. Esc: вернуться к выбору.",
+      "tr": "Pikin bölüneceği yere, içine tıklayın. Esc: seçime dön."
+    },
+    {
+      "en": "Click near the top of the peak to add (circles: tops that no peak holds). Esc: back to selecting.",
+      "ru": "Щёлкните рядом с вершиной добавляемого пика (кружки: вершины, не принадлежащие ни одному пику). Esc: вернуться к выбору.",
+      "tr": "Eklenecek pikin tepesinin yakınına tıklayın (daireler: hiçbir pike ait olmayan tepeler). Esc: seçime dön."
+    },
+    {
+      "en": "Drag from the start to the end of the peak; the ends follow the trace. Esc: back to selecting.",
+      "ru": "Протяните от начала до конца пика; концы следуют за сигналом. Esc: вернуться к выбору.",
+      "tr": "Pikin başından sonuna sürükleyin; uçlar sinyal eğrisini izler. Esc: seçime dön."
+    },
+    {
+      "en": "Click a peak to select it; drag a start, an end or a drop line sideways; right-click a peak for its commands. Keys: Del, Ctrl+Z, Ctrl+Y, arrows.",
+      "ru": "Щёлкните пик, чтобы выбрать его; сдвигайте начало, конец или линию раздела вбок; щелчок правой кнопкой по пику открывает его команды. Клавиши: Del, Ctrl+Z, Ctrl+Y, стрелки.",
+      "tr": "Seçmek için bir pike tıklayın; bir başlangıcı, bitişi veya ayırma çizgisini yana sürükleyin; komutları için pike sağ tıklayın. Tuşlar: Del, Ctrl+Z, Ctrl+Y, oklar."
+    },
+    {
+      "en": "Peak %s · %s min · %s–%s min · type %s · group %s (peaks %s–%s)",
+      "ru": "Пик %s · %s мин · %s–%s мин · тип %s · группа %s (пики %s–%s)",
+      "tr": "Pik %s · %s dk · %s–%s dk · tip %s · grup %s (pikler %s–%s)"
+    },
+    {
+      "en": "No manual edits.",
+      "ru": "Ручных правок нет.",
+      "tr": "Elle düzenleme yok."
+    },
+    {
+      "en": "Manual edits: %s",
+      "ru": "Ручные правки: %s",
+      "tr": "Elle düzenlemeler: %s"
+    },
+    {
+      "en": "Left out of the results on Apply: %s peaks.",
+      "ru": "При применении будут исключены из результатов пики: %s.",
+      "tr": "Uygulamada sonuçların dışında bırakılacak pik sayısı: %s."
+    },
+    {
+      "en": "Reason for the edits (required)",
+      "ru": "Причина правок (обязательно)",
+      "tr": "Düzenlemelerin nedeni (zorunlu)"
+    },
+    {
+      "en": "Reason for the edits (optional)",
+      "ru": "Причина правок (необязательно)",
+      "tr": "Düzenlemelerin nedeni (isteğe bağlı)"
+    },
+    {
+      "en": "Held at %s min: the limit cannot run into the neighbouring peak.",
+      "ru": "Остановлено при %s мин: граница не может заходить в соседний пик.",
+      "tr": "%s dk'da durduruldu: sınır komşu pike giremez."
+    },
+    {
+      "en": "Held at %s min: the limit cannot enter the upper part of the peak.",
+      "ru": "Остановлено при %s мин: граница не может заходить в верхнюю часть пика.",
+      "tr": "%s dk'da durduruldu: sınır pikin üst kısmına giremez."
+    },
+    {
+      "en": "No detected peak has its top at %s min.",
+      "ru": "Ни один обнаруженный пик не имеет вершины при %s мин.",
+      "tr": "Tespit edilen hiçbir pikin tepesi %s dk'da değil."
+    },
+    {
+      "en": "The peak at %s min is not the first peak of its group, so it has no start to move.",
+      "ru": "Пик при %s мин не первый в своей группе, поэтому у него нет начала, которое можно сдвинуть.",
+      "tr": "%s dk'daki pik grubunun ilk piki değil, bu yüzden taşınacak bir başlangıcı yok."
+    },
+    {
+      "en": "The peak at %s min is not the last peak of its group.",
+      "ru": "Пик при %s мин не последний в своей группе.",
+      "tr": "%s dk'daki pik grubunun son piki değil."
+    },
+    {
+      "en": "The peak at %s min is not fused with a next peak, so it has no boundary with it.",
+      "ru": "Пик при %s мин не слит со следующим пиком, поэтому у них нет общей границы.",
+      "tr": "%s dk'daki pik sonraki bir pikle kaynaşık değil, bu yüzden onunla bir sınırı yok."
+    },
+    {
+      "en": "The start of the peak at %s min must lie between %s and %s min.",
+      "ru": "Начало пика при %s мин должно лежать между %s и %s мин.",
+      "tr": "%s dk'daki pikin başlangıcı %s ile %s dk arasında olmalıdır."
+    },
+    {
+      "en": "The end of the peak at %s min must lie between %s and %s min.",
+      "ru": "Конец пика при %s мин должен лежать между %s и %s мин.",
+      "tr": "%s dk'daki pikin bitişi %s ile %s dk arasında olmalıdır."
+    },
+    {
+      "en": "The boundary of the peak at %s min with the next peak must lie between %s and %s min.",
+      "ru": "Граница пика при %s мин со следующим пиком должна лежать между %s и %s мин.",
+      "tr": "%s dk'daki pikin sonraki pikle sınırı %s ile %s dk arasında olmalıdır."
+    },
+    {
+      "en": "A peak must keep at least 5 data points.",
+      "ru": "В пике должно оставаться не менее 5 точек данных.",
+      "tr": "Bir pikte en az 5 veri noktası kalmalıdır."
+    },
+    {
+      "en": "The peak at %s min has no neighbour on the left to merge with.",
+      "ru": "У пика при %s мин нет соседа слева для объединения.",
+      "tr": "%s dk'daki pikin birleştirilecek sol komşusu yok."
+    },
+    {
+      "en": "The peak at %s min has no neighbour on the right to merge with.",
+      "ru": "У пика при %s мин нет соседа справа для объединения.",
+      "tr": "%s dk'daki pikin birleştirilecek sağ komşusu yok."
+    },
+    {
+      "en": "The peak at %s min is not fused with its neighbour on the left: join the two groups first, then merge.",
+      "ru": "Пик при %s мин не слит с соседом слева: сначала соедините две группы, затем объединяйте пики.",
+      "tr": "%s dk'daki pik soldaki komşusuyla kaynaşık değil: önce iki grubu birleştirin, sonra pikleri birleştirin."
+    },
+    {
+      "en": "The peak at %s min is not fused with its neighbour on the right: join the two groups first, then merge.",
+      "ru": "Пик при %s мин не слит с соседом справа: сначала соедините две группы, затем объединяйте пики.",
+      "tr": "%s dk'daki pik sağdaki komşusuyla kaynaşık değil: önce iki grubu birleştirin, sonra pikleri birleştirin."
+    },
+    {
+      "en": "The peak at %s min is not lower than its neighbour; merge from the other peak.",
+      "ru": "Пик при %s мин не ниже своего соседа; объединяйте с другого пика.",
+      "tr": "%s dk'daki pik komşusundan alçak değil; diğer pikten birleştirin."
+    },
+    {
+      "en": "There is no next group to join.",
+      "ru": "Нет следующей группы для соединения.",
+      "tr": "Birleştirilecek sonraki grup yok."
+    },
+    {
+      "en": "The groups cannot be joined at %s min: the meeting point must lie between %s and %s min.",
+      "ru": "Группы нельзя соединить при %s мин: точка встречи должна лежать между %s и %s мин.",
+      "tr": "Gruplar %s dk'da birleştirilemez: buluşma noktası %s ile %s dk arasında olmalıdır."
+    },
+    {
+      "en": "The only remaining peak cannot be deleted.",
+      "ru": "Единственный оставшийся пик нельзя удалить.",
+      "tr": "Kalan tek pik silinemez."
+    },
+    {
+      "en": "These edits were made on another detection result. Run the detection again or discard the edits.",
+      "ru": "Эти правки сделаны на другом результате обнаружения. Выполните обнаружение заново или отмените правки.",
+      "tr": "Bu düzenlemeler başka bir tespit sonucu üzerinde yapıldı. Tespiti yeniden çalıştırın veya düzenlemeleri atın."
+    },
+    {
+      "en": "Pass the blank explicitly.",
+      "ru": "Передайте холостую пробу явно.",
+      "tr": "Kör enjeksiyonu açıkça verin."
+    },
+    {
+      "en": "The peaks at %s and %s min cannot be given separate baselines: the next peak starts too close to its top.",
+      "ru": "Пикам при %s и %s мин нельзя задать раздельные базовые линии: следующий пик начинается слишком близко к своей вершине.",
+      "tr": "%s ve %s dk'daki piklere ayrı taban çizgileri verilemez: sonraki pik tepesine çok yakın başlıyor."
+    },
+    {
+      "en": "The boundary of the peak at %s min is not at %s min.",
+      "ru": "Граница пика при %s мин находится не при %s мин.",
+      "tr": "%s dk'daki pikin sınırı %s dk'da değil."
+    },
+    {
+      "en": "The peak at %s min cannot be split at %s min: each part needs at least 5 data points, and the drop line must keep 2 points from the top.",
+      "ru": "Пик при %s мин нельзя разделить при %s мин: в каждой части должно быть не менее 5 точек, а линия раздела должна отстоять от вершины не менее чем на 2 точки.",
+      "tr": "%s dk'daki pik %s dk'da bölünemez: her parçada en az 5 veri noktası olmalı ve ayırma çizgisi tepeden en az 2 nokta uzakta kalmalı."
+    },
+    {
+      "en": "The peak at %s min is already split near %s min.",
+      "ru": "Пик при %s мин уже разделён около %s мин.",
+      "tr": "%s dk'daki pik zaten %s dk yakınında bölünmüş."
+    },
+    {
+      "en": "The part of the peak at %s min from %s to %s min has no peak of its own.",
+      "ru": "Часть пика при %s мин от %s до %s мин не содержит собственного пика.",
+      "tr": "%s dk'daki pikin %s ile %s dk arasındaki parçasının kendine ait bir piki yok."
+    },
+    {
+      "en": "No peak top near %s min: zoom in and click closer to the top, or draw its baseline.",
+      "ru": "Рядом с %s мин нет вершины пика: увеличьте масштаб и щёлкните ближе к вершине или проведите его базовую линию.",
+      "tr": "%s dk yakınında pik tepesi yok: yakınlaştırıp tepeye daha yakın tıklayın veya taban çizgisini çizin."
+    },
+    {
+      "en": "The peak at %s min lies too close to its neighbours to be added by a click: draw its baseline (an end may lie on a neighbour's outer limit).",
+      "ru": "Пик при %s мин лежит слишком близко к соседям, чтобы добавить его щелчком: проведите его базовую линию (конец может лежать на внешней границе соседа).",
+      "tr": "%s dk'daki pik, tıklayarak eklenemeyecek kadar komşularına yakın: taban çizgisini çizin (bir uç komşunun dış sınırında olabilir)."
+    },
+    {
+      "en": "That top lies inside peak %s; use Split to separate it.",
+      "ru": "Эта вершина лежит внутри пика %s; чтобы отделить её, используйте «Разделить».",
+      "tr": "Bu tepe %s numaralı pikin içinde; ayırmak için Böl'ü kullanın."
+    },
+    {
+      "en": "The baseline drawn crosses peak %s; draw it outside the peaks.",
+      "ru": "Проведённая базовая линия пересекает пик %s; проведите её вне пиков.",
+      "tr": "Çizilen taban çizgisi %s numaralı pikten geçiyor; piklerin dışında çizin."
+    },
+    {
+      "en": "The line drawn is too short: drag from the start to the end of the peak.",
+      "ru": "Проведённая линия слишком коротка: протяните от начала до конца пика.",
+      "tr": "Çizilen çizgi çok kısa: pikin başından sonuna doğru sürükleyin."
+    },
+    {
+      "en": "There is no peak top between %s and %s min.",
+      "ru": "Между %s и %s мин нет вершины пика.",
+      "tr": "%s ile %s dk arasında pik tepesi yok."
+    },
+    {
+      "en": "The signal between %s and %s min is now detected as peak %s.",
+      "ru": "Сигнал между %s и %s мин теперь обнаружен как пик %s.",
+      "tr": "%s ile %s dk arasındaki sinyal artık %s numaralı pik olarak tespit ediliyor."
+    },
+    {
+      "en": "The signal at %s min does not rise clearly above the noise (S/N %s; at least %s is needed).",
+      "ru": "Сигнал при %s мин не поднимается явно над шумом (S/N %s; нужно не менее %s).",
+      "tr": "%s dk'daki sinyal gürültünün belirgin biçimde üzerine çıkmıyor (S/N %s; en az %s gerekir)."
+    },
+    {
+      "en": "The signal at %s min does not stand out from the baseline wander around it.",
+      "ru": "Сигнал при %s мин не выделяется на фоне колебаний базовой линии вокруг него.",
+      "tr": "%s dk'daki sinyal, çevresindeki taban çizgisi dalgalanmasından ayrışmıyor."
+    },
+    {
+      "en": "The signal between %s and %s min has no peak shape (no curvature of its own).",
+      "ru": "Сигнал между %s и %s мин не имеет формы пика (нет собственной кривизны).",
+      "tr": "%s ile %s dk arasındaki sinyalin pik şekli yok (kendine ait eğriliği yok)."
+    },
+    {
+      "en": "The new peak at %s min is found at %s min in this LCQC version.",
+      "ru": "Новый пик при %s мин в этой версии LCQC находится при %s мин.",
+      "tr": "%s dk'daki yeni pik bu LCQC sürümünde %s dk'da bulunuyor."
+    },
+    {
+      "en": "The edit log is not valid.",
+      "ru": "Журнал правок недействителен.",
+      "tr": "Düzenleme kaydı geçerli değil."
+    },
+    {
+      "en": "Row %s of the edit log is not valid.",
+      "ru": "Строка %s журнала правок недействительна.",
+      "tr": "Düzenleme kaydının %s. satırı geçerli değil."
+    },
+    {
+      "en": "The peaks changed before this gesture arrived; it was not applied. Try again.",
+      "ru": "Пики изменились до того, как пришло это действие; оно не применено. Повторите его.",
+      "tr": "Bu işlem ulaşmadan önce pikler değişti; uygulanmadı. Tekrar deneyin."
+    },
+    {
+      "en": "Updating the integration…",
+      "ru": "Интегрирование обновляется…",
+      "tr": "İntegrasyon güncelleniyor…"
+    }
+  ]
+}

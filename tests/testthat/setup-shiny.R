@@ -245,7 +245,8 @@ utility_files <- c(
   "utils/lcqc_adapter.R",
   "utils/messages.R",
   "utils/tag_utils.R",
-  "utils/help_buttons.R"
+  "utils/help_buttons.R",
+  "utils/peak_editor.R"
 )
 
 # Database (Phase 2): every db_* file of the app (a page of the Database tab is added by adding its files)

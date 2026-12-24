@@ -1,0 +1,43 @@
+/* LCQC peak editor (utils/peak_editor.R, www/js/lcqc-peak-editor.js) */
+.pe-card { outline: none; }
+.pe-card:focus-visible { box-shadow: 0 0 0 2px #1f77b4; }
+.pe-hint-line { font-size: 0.85em; color: #555; margin-bottom: 6px; }
+.pe-ro-note { padding: 6px 10px; font-size: 0.9em; margin-bottom: 6px; }
+.pe-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.pe-toolbar .btn:focus-visible { box-shadow: 0 0 0 2px #1f77b4; }
+.pe-btn-lab { margin-left: 4px; }
+.pe-btn.active, .pe-btn[aria-pressed="true"] { background-color: #1f77b4; border-color: #1f77b4; color: #fff; }
+.pe-main { display: flex; gap: 10px; align-items: flex-start; }
+.pe-fig { position: relative; flex: 1 1 70%; min-width: 0; }
+.pe-side { flex: 0 0 30%; max-height: 470px; overflow-y: auto; }
+.pe-table { font-size: 0.82em; margin-bottom: 4px; }
+.pe-table td, .pe-table th { padding: 2px 4px !important; text-align: right; white-space: nowrap; }
+.pe-table td:last-child, .pe-table th:last-child { text-align: left; white-space: normal; }
+.pe-table .pe-diff { background-color: #fff3cd; font-weight: 600; }
+.pe-table tr.pe-excl td { color: #9aa0a6; text-decoration: line-through; }
+.pe-table tr.pe-row-sel td { background-color: #e8f1fa; }
+.pe-fast { font-size: 0.8em; color: #6c757d; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.pe-caption, .pe-status, .pe-edits, .pe-note { display: block; font-size: 0.85em; margin-top: 4px; }
+.pe-caption { color: #555; }
+.pe-sel { font-weight: 600; margin-right: 10px; }
+.pe-hint { color: #6c757d; }
+.pe-note { color: #6c757d; margin-bottom: 0; }
+.pe-edit-list ol { margin: 2px 0 0 0; padding-left: 20px; }
+.pe-dialog-host { position: absolute; left: 0; right: 0; top: 0; z-index: 20; }
+.pe-dialog { margin: 40px auto 0 auto; max-width: 560px; background: #fff; border: 1px solid #adb5bd; border-radius: 6px;
+             box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2); padding: 12px 14px; }
+.pe-dialog-text { margin-bottom: 8px; }
+.pe-dialog-buttons { display: flex; flex-direction: column; gap: 6px; }
+.pe-dialog-choice { display: flex; flex-direction: column; gap: 2px; }
+.pe-dialog-choice .btn { text-align: left; }
+.pe-dialog-detail { font-size: 0.8em; color: #6c757d; padding-left: 4px; }
+.pe-menu { z-index: 30; min-width: 220px; font-size: 0.9em; }
+.pe-menu .dropdown-item:disabled { color: #adb5bd; }
+/* the dragged bar and the dashed lines of a gesture (www/js/lcqc-peak-editor.js), over the plot area, under the dialog */
+.pe-overlay { position: absolute; z-index: 15; pointer-events: none; overflow: hidden; }
+.pe-float-hint { position: absolute; z-index: 25; display: none; background: #16a085; color: #fff; padding: 2px 8px; border-radius: 4px;
+                 font-size: 0.8em; pointer-events: none; white-space: nowrap; }
+.pe-reason { flex: 1 1 auto; margin-right: 8px; }
+.pe-reason .form-group { margin-bottom: 0; }
+.pe-card[data-pe-mode="split"] .nsewdrag, .pe-card[data-pe-mode="add"] .nsewdrag, .pe-card[data-pe-mode="draw"] .nsewdrag { cursor: crosshair !important; }
+.pe-ro .pe-btn[data-pe-act="cmd"], .pe-ro .pe-btn[data-pe-act="mode"] { display: none; }

@@ -122,7 +122,7 @@ target. The \code{information} explains the selection (lines starting with "Targ
 start and end, with the noise h of the S/N ratios). Defaults to 3 (detection limit); \code{NA} switches the floor off.}
 }
 \value{
-A list of length 3 containing the following elements:
+A list of length 4 containing the following elements:
 \describe{
 \item{results}{A \code{data.frame} of peak groups, peak types (\code{ptype}), peak boundary types (\code{lb_type}, and \code{rb_type}),
 and extent markers (as data indices) with their corresponding retention times. Markers include second derivative-based maxima (\code{_dermax}),
@@ -134,6 +134,8 @@ peak height (\code{"pk_ht"}), inflection point width (\code{"inf_wd"}), and S/N 
 \item{information}{A \code{character} string summarising information about the number and type(s) of detected peaks.}
 \item{target}{\code{NULL} when \code{npeaks} is \code{NA}; otherwise a \code{list} with the \code{summary} of the
 Target Peaks selection and the \code{candidates} table (see \code{Target_Peaks} in \code{\link{chrom_detect}}).}
+\item{noise_h}{The noise h of the S/N ratios (a single \code{numeric}): \code{NA} with a \code{blank} (each peak then has its own h)
+or when the noise could not be estimated. Kept by \code{\link{chrom_detect}} as \code{Noise_h}.}
 }
 }
 \description{

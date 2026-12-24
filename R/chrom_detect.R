@@ -49,6 +49,107 @@ addnms <- function(x, nms, whichpks = NA) {
   vapply(x, function(v) if(!is.finite(v)) as.character(v) else if(v != 0 && abs(v) < 1e-6) format(signif(v, 3), scientific = TRUE) else
     format(if(v == 0 || abs(v) >= 1) round(v, 2) else signif(v, 3), scientific = FALSE, digits = 15, trim = TRUE), character(1))
 }
+#INTERNAL: the blank injection 'blank' as chrom_detect() uses it: the columns named in 'vars' (time, signal) when it has both, else
+#its first two columns, without the rows whose time or signal is not a finite number. Stops when 'blank' is not a data.frame of at
+#least two columns or keeps fewer than 10 rows. chrom_detect() prepares its blank with it before the S/N ratios are measured
+#(blank_noise reads the first column as time and the second as signal), and the peak editor (lcqc_peak_edit) prepares the blank it
+#is given in the same way, with 'vars' = the first two column names of the result's 'Chromatogram', so that the S/N ratios of the
+#peaks it changes are measured as the detection measured them.
+.blank_prep <- function(blank, vars) {
+  if(!is.data.frame(blank) || ncol(blank) < 2) stop("Argument 'blank' must be a data.frame holding the time and the signal of the blank injection!")
+  blank <- if(all(vars %in% colnames(blank))) blank[, vars] else blank[, 1:2]
+  blank <- blank[is.finite(suppressWarnings(as.numeric(blank[[1]]))) & is.finite(suppressWarnings(as.numeric(blank[[2]]))), , drop = FALSE]
+  if(nrow(blank) < 10) stop("The blank injection holds fewer than 10 data points!")
+  blank
+}
+#INTERNAL: one setting 'nm' (an argument name of chrom_detect, e.g. "asprat", "sn_win", "mpts") of the detection that made the
+#result 'res' (the 'results' element of a chrom_detect() result), for the peak editor and .detect_plot(), which must work as that
+#detection did. In this order: the value the detection used, kept in 'res$Detect_args' (every result made since the peak editor
+#was added; the value as evaluated, so a setting passed in a variable is found too, and a NULL is returned as NULL); else, for an
+#older result, the value written out in its call ('call', by default 'res$call': a constant, or c(), list(), rep() or a sign on
+#constants; a variable or another expression in the call cannot be looked up); else the default of chrom_detect() (formals).
+.detect_setting <- function(res, nm, call = res[["call"]]) {
+  da <- res[["Detect_args"]]
+  if(is.list(da) && nm %in% names(da)) return(da[[nm]])
+  if((is.call(call) || is.list(call)) && nm %in% names(call)) {
+    v <- call[[nm]]
+    if(!is.language(v)) return(v)
+    if(is.call(v) && all(all.names(v) %in% c("c", "list", "rep", "-", "+"))) {
+      v <- tryCatch(eval(v, baseenv()), error = function(e) e)
+      if(!inherits(v, "error")) return(v)
+    }
+  }
+  eval(formals(chrom_detect)[[nm]], baseenv())
+}
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#INTERNAL: Tables and plot of a detection result (chrom_detect; reused by the peak editor)
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#INTERNAL: the peak assignment of every data point and the data of every peak, from the chromatogram table 'data' (time, signal,
+#corrected and smoothed signal, derivatives; without the Peak_ID columns) and the peak table 'peak_idres' (Peak_Extents: one row
+#per peak, in retention order, with 'peak', 'ind_starts' and 'ind_ends'). 'Peak_ID' holds the number of the peak each point
+#belongs to (0 outside the peaks); where two peaks share a boundary point (fused, shoulder or round peaks), that point belongs to
+#the first one and 'Peak_IDsec' holds the number of the second (0 elsewhere). 'Peaks' is a list of the rows of 'data' from each
+#peak's start to its end, named peak_1, peak_2, ... Returns list(Peak_ID, Peak_IDsec, Peaks, Chromatogram), the last being 'data'
+#with both Peak_ID columns added (the 'Chromatogram' of the result). chrom_detect() builds its result with it, and the peak editor
+#(lcqc_peak_edit) rebuilds these tables of an edited result with it, so both are built in the same way. 'data' may also be
+#the 'Chromatogram' of a result: its old Peak_ID and Peak_IDsec columns are then dropped first (neither the new table nor the
+#peaks keep them twice or carry the old numbers).
+.detect_tables <- function(data, peak_idres) {
+  if(any(colnames(data) %in% c("Peak_ID", "Peak_IDsec"))) data <- data[, !colnames(data) %in% c("Peak_ID", "Peak_IDsec"), drop = FALSE]
+  #Add peak IDs to the main data, subset the columns to keep: RT, Signal, Smoothed Signal, Peak IDs, and append data to results list
+  peak_idseq <- valley_idseq <- rep(0, nrow(data))
+  #Also compile peak list
+  peak_list <- list()
+
+  for(i in seq(nrow(peak_idres))) {
+    peak_idseq[peak_idres[i,"ind_starts"]:peak_idres[i,"ind_ends"]] <- peak_idres[i,"peak"]
+    peak_list[[paste0("peak_",i)]] <- data[peak_idres[i,"ind_starts"]:peak_idres[i,"ind_ends"],]
+
+    #Check if peaks are adjacent to each other (if affirmative, also add the appropriate flag to peak_idres)
+    cond <- peak_idres[i-1,"ind_ends"]==peak_idres[i, "ind_starts"]
+    if(length(cond)==0) cond <- FALSE else if(is.na(cond)) cond <- FALSE
+
+    if(cond) {
+      peak_idseq[peak_idres[i-1,"ind_ends"]] <- peak_idres[i-1,"peak"]
+      valley_idseq[peak_idres[i-1,"ind_ends"]] <- peak_idres[i,"peak"]
+    }
+  }
+
+  #Compile peak data.frame
+  list(Peak_ID = peak_idseq, Peak_IDsec = valley_idseq, Peaks = peak_list,
+       Chromatogram = cbind.data.frame(data, Peak_ID = peak_idseq, Peak_IDsec = valley_idseq))
+}
+
+#INTERNAL: the plot of the peak markers of a detection result ('Chromatogram' of the plots of chrom_detect): the chromatogram with
+#the apex, inflection, upslope and boundary markers of every peak of 'res$Peak_Extents' and the amplitude limit
+#('res$Amplitude_Limit'). 'res' is the 'results' element of a chrom_detect() result. A setting given here is used as it is (as
+#chrom_detect() passes its own: a NULL 'asprat' is a free aspect ratio, and a 'plot_corr' that is not TRUE or FALSE stops as it
+#did before). A setting not given is taken from the result: the time and signal names are the first two columns of its
+#Chromatogram ('res$Chromatogram'), the baseline method follows the signal name in its third column, and 'plot_corr' and 'asprat'
+#are those the detection used (.detect_setting: 'res$Detect_args', else the values written out in the call 'call', else the defaults of
+#chrom_detect). 'plot_corr = TRUE' plots the baseline-corrected signal. Used by chrom_detect() and by the peak editor
+#(lcqc_peak_edit), which redraws the plot of an edited result in the same way.
+.detect_plot <- function(res, call = res[["call"]], vars, bline_method, plot_corr, asprat) {
+  chr <- res[["Chromatogram"]]
+  if(missing(vars)) {
+    vars <- if(is.data.frame(chr) && ncol(chr) >= 2) colnames(chr)[1:2] else .detect_setting(res, "vars", call)
+    if(is.null(vars) || any(vars %in% "auto")) vars <- eval(formals(chrom_detect)[["vars"]], baseenv())
+  }
+  if(missing(bline_method)) {
+    bc <- if(is.data.frame(chr) && ncol(chr) >= 3) colnames(chr)[3] else ""
+    pre <- paste0(vars[2], "_")
+    bline_method <- if(startsWith(bc, pre)) substring(bc, nchar(pre) + 1) else .detect_setting(res, "bline_method", call)
+  }
+  if(missing(plot_corr)) plot_corr <- .detect_setting(res, "plot_corr", call)
+  if(missing(asprat)) asprat <- .detect_setting(res, "asprat", call)
+
+  #Determine plotting variables
+  plot_vars <- if(plot_corr) c(vars[1], paste0(colnames(chr)[2], "_", bline_method)) else vars
+  chrom_plot(chrom_df = chr, ptab = res[["Peak_Extents"]], chrom_vars = plot_vars, norm_chrom = FALSE, asprat = asprat,
+             id = "peak", apex = "ind_finmax", inf = c("ind_linf", "ind_rinf"),
+             ups = c("ind_lups", "ind_rups"), bound = c("ind_starts","ind_ends"),
+             amp_line = res[["Amplitude_Limit"]], lablim = NA, plot_title = "Chromatogram with Peak Markers", draw = FALSE)
+}
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #FUNCTION: Detect, filter, and classify peaks automatically
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -259,6 +360,15 @@ addnms <- function(x, nms, whichpks = NA) {
 #'  \item{Zscore_Limits}{A \code{numeric} vector of starting and ending retention times of peak regions derived from \code{\link{z_optim}}.}
 #'  \item{information}{A \code{character} string containing summary information about the results.}
 #'  \item{call}{The function call.}
+#'  \item{Noise_h}{The noise h of the S/N ratios (a single \code{numeric}, see \code{rej}): \code{NA} with a \code{blank} (each
+#'  peak then has its own h) or when the noise could not be estimated. Kept so that the S/N ratios of manually edited peaks are
+#'  measured with the same h.}
+#'  \item{Marker_w}{The width (in data points) passed to the merging of the peak markers and to the detection of peak bunching
+#'  (\code{\link{markmerge}}, \code{\link{detect_bunch}}; a single \code{numeric}), or \code{NA} when none was passed and their
+#'  default applies. Kept so that the markers of manually split or added peaks are found in the same way.}
+#'  \item{Detect_args}{A \code{list} of the settings the detection used, as evaluated: \code{plot_corr}, \code{asprat},
+#'  \code{sn_win}, \code{mpts}, \code{crosspts} and \code{smooth} (as used, e.g. after a Savitzky-Golay smoothing was replaced).
+#'  Kept so that manually edited peaks are measured and plotted with the same settings, also when they were passed in variables.}
 #'  \item{Target_Peaks}{Only with \code{npeaks}: a \code{list} of \code{summary} (\code{npeaks}, \code{npeaks_by}, \code{tp_minsn},
 #'  \code{n_pool}: the number of candidates ranked, \code{n_kept}, \code{gap}: the size of the largest removed candidate over that of
 #'  the smallest kept one, \code{kstar}: the number of clearly larger candidates when that casts doubt on \code{npeaks} (a clear drop
@@ -346,14 +456,10 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
     rej_logic <- rep(rej_logic[1],2)
   }
 
-  if(!is.logical(plot_corr)) stop("Argument 'plot_corr' must be logical!")
+  if(!isTRUE(plot_corr) && !isFALSE(plot_corr)) stop("Argument 'plot_corr' must be logical!")
   if(!isTRUE(is.numeric(sn_win) && length(sn_win) == 1 && is.finite(sn_win) && sn_win > 0)) stop("Argument 'sn_win' must be a positive number!")
-  if(!is.null(blank)) {
-    if(!is.data.frame(blank) || ncol(blank) < 2) stop("Argument 'blank' must be a data.frame holding the time and the signal of the blank injection!")
-    blank <- if(all(vars %in% colnames(blank))) blank[, vars] else blank[, 1:2]
-    blank <- blank[is.finite(suppressWarnings(as.numeric(blank[[1]]))) & is.finite(suppressWarnings(as.numeric(blank[[2]]))), , drop = FALSE]
-    if(nrow(blank) < 10) stop("The blank injection holds fewer than 10 data points!")
-  }
+  #(.blank_prep: the time and signal columns of the blank, finite rows only; shared with the peak editor)
+  if(!is.null(blank)) blank <- .blank_prep(blank, vars)
   if(!is.logical(rm_neg) || length(rm_neg)!=1 || is.na(rm_neg)) stop("Argument 'rm_neg' must be TRUE or FALSE!")
 
   if((!length(zscore_pars) %in% 3:4 & is.list(zscore_pars)) | (length(zscore_pars)!=2 & is.atomic(zscore_pars)) | (!is.atomic(zscore_pars) & !is.list(zscore_pars))) {
@@ -723,8 +829,11 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   smooth_df <- if(all(smooth %in% "none")) NA else peakmark(sig = ssig, fder = fder_smooth, sder = sder_smooth, sig_thres = amplim, FD_thres = TFD, SD_thres = TSD, mpts = mpts[2], crosspts = crosspts[2], rel_sig = rel_sig, rel_thres = rel_thres)
 
   #Obtaining final peak start, end, maximum, and inflection point indices alongside peak and peak boundary classification (baseline-resolved, valley/fused, shoulder, or round)
+  #(the marker merge width 'max_w' of markmerge and detect_bunch is kept in the result as 'Marker_w', for the peak editor, which
+  #finds the markers of a split or added peak in the same way; NA when none was passed)
+  marker_w <- if(any(c(ma_pts, ma_passes) %in% "auto")) autowd[3] else NA
   peak_idres <- peakfind(marks = orig_df, smooth_marks = smooth_df, rtime = rtime, sig = ssig, fder = fder_smooth, sder = sder_smooth,
-                         sig_thres = amplim, fd_thres = TFD, sd_thres = TSD, max_w = if(any(c(ma_pts, ma_passes) %in% "auto")) autowd[3] else NA, liftoff = apex_pars[1],
+                         sig_thres = amplim, fd_thres = TFD, sd_thres = TSD, max_w = marker_w, liftoff = apex_pars[1],
                          touchdown = apex_pars[2], min_ht = ht_rej, w_rej = w_rej, pa_rej = pa_rej, sn_rej = sn_rej, rej_logic = rej_logic,
                          bnch = det_bunch, fchrom = fchrom, refine_infs = TRUE, noise_sig = sig, fd_noise = fd_noise, ht_sig = csig,
                          blank = blank, sn_win = sn_win, npeaks = npeaks, npeaks_by = npeaks_by, tp_minsn = tp_minsn)
@@ -732,6 +841,7 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
   #Information about the peak detection
   information <- paste0(information, peak_idres[["information"]])
   tp_res <- peak_idres[["target"]]
+  noise_h <- peak_idres[["noise_h"]]
   peak_idres <- peak_idres[["results"]]
   if(!all(is.na(pnms))) {
     #(with a target number of peaks, fewer peaks than names can be kept: the names are then not added)
@@ -748,44 +858,26 @@ chrom_detect <- function(chrom, vars = c("Time", "Signal"), trange = range(chrom
                                    error = NA_character_, stringsAsFactors = FALSE)
   }
 
-  #Add peak IDs to the main data, subset the columns to keep: RT, Signal, Smoothed Signal, Peak IDs, and append data to results list
-  peak_idseq <- valley_idseq <- rep(0, nrow(data))
-  #Also compile peak list
-  peak_list <- list()
-
-  for(i in seq(nrow(peak_idres))) {
-    peak_idseq[peak_idres[i,"ind_starts"]:peak_idres[i,"ind_ends"]] <- peak_idres[i,"peak"]
-    peak_list[[paste0("peak_",i)]] <- data[peak_idres[i,"ind_starts"]:peak_idres[i,"ind_ends"],]
-
-    #Check if peaks are adjacent to each other (if affirmative, also add the appropriate flag to peak_idres)
-    cond <- peak_idres[i-1,"ind_ends"]==peak_idres[i, "ind_starts"]
-    if(length(cond)==0) cond <- FALSE else if(is.na(cond)) cond <- FALSE
-
-    if(cond) {
-      peak_idseq[peak_idres[i-1,"ind_ends"]] <- peak_idres[i-1,"peak"]
-      valley_idseq[peak_idres[i-1,"ind_ends"]] <- peak_idres[i,"peak"]
-    }
-  }
-
-  #Compile peak data.frame
-  peak_resdf <- cbind.data.frame(data, Peak_ID = peak_idseq, Peak_IDsec = valley_idseq)
+  #Add peak IDs to the main data (Peak_ID, Peak_IDsec) and compile the peak list (.detect_tables, shared with the peak editor)
+  tabs <- .detect_tables(data, peak_idres)
 
   #Combine the peak data.frame, peak start-maxima-end table, and the amplitude threshold
-  res_total <- list(Chromatogram = peak_resdf, Derivative_Noise = do.call(cbind.data.frame, dist_list),
-                    Peaks = peak_list, Peak_Extents = peak_idres, Amplitude_Limit = amplim,
+  #(Noise_h: the noise h of the S/N ratios, NA with a blank or when unknown; Marker_w: the marker merge width passed to peakfind,
+  #NA when none; Detect_args: the settings as used (evaluated, so a setting passed in a variable is kept too; smooth after any
+  #change above). All three are kept for the peak editor, which measures, finds the markers of and plots the peaks it changes in
+  #the same way; .detect_setting reads Detect_args)
+  res_total <- list(Chromatogram = tabs[["Chromatogram"]], Derivative_Noise = do.call(cbind.data.frame, dist_list),
+                    Peaks = tabs[["Peaks"]], Peak_Extents = peak_idres, Amplitude_Limit = amplim,
                     Derivative_Limits = list(FD = c(TS_FD = max(TFD), TI_FD = min(TFD)), SD = c(TS_SD = max(TSD), TI_SD = min(TSD))),
-                    Zscore_Limits = rtime[sort(unlist(zrle_df))], information = information, call = cl_rec)
+                    Zscore_Limits = rtime[sort(unlist(zrle_df))], information = information, call = cl_rec,
+                    Noise_h = as.numeric(noise_h)[1], Marker_w = unname(as.numeric(marker_w))[1],
+                    Detect_args = list(plot_corr = plot_corr, asprat = asprat, sn_win = sn_win, mpts = mpts, crosspts = crosspts,
+                                       smooth = smooth))
   if(!is.null(tp_res)) res_total[["Target_Peaks"]] <- tp_res
-
-  #Determine plotting variables
-  plot_vars <- if(plot_corr) c(vars[1], paste0(colnames(peak_resdf)[2], "_", bline_method)) else vars
 
   if(plotset!="none") {
     #Construct plots
-    plot_list[["Chromatogram"]] <- chrom_plot(chrom_df = peak_resdf, ptab = peak_idres, chrom_vars = plot_vars, norm_chrom = FALSE, asprat = asprat,
-                                              id = "peak", apex = "ind_finmax", inf = c("ind_linf", "ind_rinf"),
-                                              ups = c("ind_lups", "ind_rups"), bound = c("ind_starts","ind_ends"),
-                                              amp_line = amplim, lablim = NA, plot_title = "Chromatogram with Peak Markers", draw = FALSE)
+    plot_list[["Chromatogram"]] <- .detect_plot(res_total, vars = vars, bline_method = bline_method, plot_corr = plot_corr, asprat = asprat)
 
     plot_list[["FD_noise"]] <- noise_plot(noise = dist_list[["FD_noise"]], thres = TFD, plot_title = "First Derivative Peak Detection Thresholds", y_lab = "First Derivative (noise)", asprat = asprat)
     plot_list[["SD_noise"]] <- noise_plot(noise = dist_list[["SD_noise"]], thres = TSD, plot_title = "Second Derivative Peak Detection Thresholds", y_lab = "Second Derivative (noise)", asprat = asprat)

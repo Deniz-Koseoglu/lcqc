@@ -435,7 +435,7 @@ test_that("Manual mode (npeaks = NA) ignores the Target Peaks settings and has n
   a <- q(chrom_detect(d, plotset = "none"))$results
   b <- q(chrom_detect(d, plotset = "none", npeaks = NA, npeaks_by = "height", tp_minsn = 1, tp_escalate = FALSE))$results
   expect_identical(names(a), c("Chromatogram", "Derivative_Noise", "Peaks", "Peak_Extents", "Amplitude_Limit", "Derivative_Limits",
-                               "Zscore_Limits", "information", "call"))
+                               "Zscore_Limits", "information", "call", "Noise_h", "Marker_w", "Detect_args"))
   expect_identical(a[names(a) != "call"], b[names(b) != "call"])
   expect_false(grepl("Target peaks:", a$information, fixed = TRUE))
   tp <- q(chrom_detect(d, plotset = "none", npeaks = 2, tp_escalate = FALSE))$results

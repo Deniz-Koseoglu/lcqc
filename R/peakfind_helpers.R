@@ -1810,6 +1810,65 @@ blank_noise <- function(blank, apex, whalf, nwd = 5, min_pts = 10) {
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#INTERNAL: Height, area and S/N measurement of detected peaks (peakfind; reused by the peak editor)
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#INTERNAL: the heights and inflection-point areas of peaks, measured from the baseline of each peak's group (cluster) of fused
+#peaks, whatever the peak type, as Empower and the pharmacopoeias do (the height of a fused peak reaches down to the baseline under
+#its cluster, not to its valley; a baseline-resolved peak is a group of its own), not from zero signal, so that a signal offset does
+#not inflate them. That baseline is the straight line from the group's start to its end drawn under the (smoothed) signal 'sig'
+#(.grp_base). The height is the unsmoothed signal 'ht_sig' (after baseline correction) at the top 'apex' minus that baseline
+#(smoothing lowers the tops of narrow peaks), and the area between the inflection points 'il' and 'ir' is measured on the same
+#signal over the retention times 'rtime' (trapezoidal rule, integ). 'grp' is the group of each peak (a peak whose group is NA is
+#a group of its own), 'bl' and 'br' its start and end (data indices). A peak without a start, an end or a top, or whose end is not
+#after its start, gets NA for both; a peak without both inflection points gets an NA area. The group baseline is built once per
+#group. peakfind() measures every candidate with it before the filters and the final peaks again once their boundaries are final;
+#the peak editor (lcqc_peak_edit) measures the peaks of the groups it changed with it, so that an edited peak is measured exactly as
+#the detection measures it.
+#With 'final = TRUE' (the final peaks of peakfind and the peak editor), a height or area that is not above the baseline it is
+#measured from is set to NA (a measurement artefact, not a property of the peak), and 'n_free' counts them: c(ht = the heights
+#that are NA or not above 0, pa = the areas not above 0), for the 'information'. Returns list(ht, pa) (plus n_free when final).
+#The final values of a detection result (pk_ht, top_pa) are those of 'final = TRUE': a caller that measures peaks for a result
+#(the peak editor) must pass it, or a rare height or area not above the baseline stays in instead of becoming NA.
+.pk_meas <- function(sig, ht_sig, rtime, grp, bl, br, il, ir, apex, final = FALSE) {
+  gb <- list(); ht <- pa <- rep(NA_real_, length(apex))
+  for(x in seq_along(apex)) {
+    if(anyNA(c(bl[x], br[x], apex[x])) || br[x] <= bl[x]) next
+    ing <- if(is.na(grp[x])) x else which(grp == grp[x])
+    gs <- min(bl[ing], na.rm = TRUE); ge <- max(br[ing], na.rm = TRUE)
+    key <- paste(gs, ge)
+    if(is.null(gb[[key]])) gb[[key]] <- .grp_base(sig, gs, ge)
+    ht[x] <- ht_sig[apex[x]] - gb[[key]](apex[x])
+    if(!anyNA(c(il[x], ir[x]))) pa[x] <- integ(cbind.data.frame(x = rtime[il[x]:ir[x]], y = ht_sig[il[x]:ir[x]] - gb[[key]](il[x]:ir[x])), slnt = TRUE)
+  }
+  pkm <- list(ht = ht, pa = pa)
+  if(!final) return(pkm)
+  n_free <- c(ht = sum(is.na(pkm[["ht"]]) | pkm[["ht"]] <= 0), pa = sum(!is.na(pkm[["pa"]]) & pkm[["pa"]] <= 0))
+  pkm <- lapply(pkm, function(v) replace(v, !is.na(v) & v <= 0, NA_real_))
+  c(pkm, list(n_free = n_free))
+}
+
+#INTERNAL: the width at half height of peaks in time units, for the noise window of the S/N ratio with a blank injection
+#(blank_noise): 1.18 times the inflection point width (exact for a Gaussian peak; inflection points 'il', 'ir' as data indices
+#into 'rtime'), or, where that is missing or not positive, 0.43 times the extent of the peak from its start 'bl' to its end 'br'.
+.pk_whalf <- function(rtime, il, ir, bl, br) {
+  w <- 1.18*abs(rtime[ir] - rtime[il])
+  fb <- 0.43*abs(rtime[br] - rtime[bl])
+  ifelse(is.finite(w) & w > 0, w, fb)
+}
+
+#INTERNAL: the noise h of the S/N ratio (S/N = 2H/h, European Pharmacopoeia, USP) of each peak. Without a blank injection it is
+#the noise 'h' of the chromatogram itself (one number for every peak: noise_calc, the peak-to-peak noise of the unsmoothed signal
+#outside the peaks), as a plain number. With a blank ('blank', a data.frame of time and signal), it is the peak-to-peak range of
+#the blank over 'sn_win' widths at half height (.pk_whalf) centred on each peak's top 'apex' (the harmonized USP/EP/JP
+#definition; blank_noise): one h per peak, NA where the blank does not cover the window. 'il', 'ir', 'bl' and 'br' are the
+#inflection points, starts and ends of the peaks (data indices into 'rtime').
+#The blank must be prepared as chrom_detect() prepares it (.blank_prep: time and signal as its first two columns, finite rows only):
+#blank_noise() reads its first column as time and its second as signal, so a blank with other columns first would give other values.
+.pk_sn_h <- function(rtime, apex, il, ir, bl, br, h, blank = NULL, sn_win = 5) {
+  if(is.data.frame(blank)) blank_noise(blank, rtime[apex], .pk_whalf(rtime, il, ir, bl, br), nwd = sn_win) else as.numeric(h)
+}
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #INTERNAL: Target number of peaks ('npeaks' of chrom_detect and peakfind)
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #INTERNAL: the size of each candidate peak measured on its own, for ranking (Target Peaks mode). For each candidate with a start
@@ -1817,7 +1876,7 @@ blank_noise <- function(blank, apex, whalf, nwd = 5, min_pts = 10) {
 #largest height ('own_prom', the local prominence) of the signal above the straight line between its own start and end (the same line
 #as the 'own_ht' of peakfind; parts of the signal below that line count as zero), the number of points ('npts') from start to end, and
 #the S/N ratio of 'own_prom' (2H/h with the noise 'snoise', as the pharmacopoeias; NA when the noise is NA). A candidate without a start
-#or an end, or whose end is not after its start, gets NA for all of them. Unlike the group-based height and area (pk_meas), a bump on
+#or an end, or whose end is not after its start, gets NA for all of them. Unlike the group-based height and area (.pk_meas), a bump on
 #the flank of a large peak does not inherit that peak's tail: a trailing tail beyond its inflection point is convex, lies under its own
 #chord and scores about 0 (a front shoulder whose boundary lies above its parent's inflection point keeps a little of the parent's
 #concave flank above its chord, so its area is somewhat too large). Returns a data.frame with one row per candidate.
