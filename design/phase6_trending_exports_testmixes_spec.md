@@ -347,9 +347,8 @@ Tanaka). Trends page: any test-mix parameter is a chart (`k_ratio` or `k` of nam
 
 None in the schema; migration 0002 untouched. Additions are codes and data only: metric code `k_ratio`
 (`lcqc_spec_metrics()`, labels), meta keys `trend:<product uid>`, preset files with deterministic lineages,
-label groups. A 1.4.x PC evaluating a `k_ratio` spec finds no stored value and gives `no_value` (verdict
-incomplete), never a false pass; it ignores the new meta keys. If 1.4.0 is still unreleased when WP-A is built,
-`k_ratio` can go into 1.4.0 instead (D5).
+label groups. Phase 6 ships in 1.4.0 together with Phase 3 (decided 2026-12-25), so no released LCQC ever meets
+`k_ratio` unknown.
 
 ## 6. i18n, help, tests
 
@@ -387,9 +386,10 @@ incomplete), never a false pass; it ignores the new meta keys. If 1.4.0 is still
 | E1 | App Trends page and links (Products, Lots, Analyses trend dialog) | 0.75 |
 | E2 | App exports: dialog on three pages, Settings card, tab-9 ANDI button | 0.5 |
 | E3 | App test mixes: new method from preset, column-card profile, Analyses action, purpose preselection | 0.75 |
-| F | Help pages EN/RU/TR, i18n review, NEWS, version 1.5.0, full test run | 0.5 |
+| F | Help pages EN/RU/TR, i18n review, NEWS (in 1.4.0), full test run | 0.5 |
 
-Total about **6.75 sessions**. Release 1.5.0 (no migration; `min_reader_schema` unchanged).
+Total about **6.75 sessions**. Released in **1.4.0** together with Phase 3 (decided 2026-12-25; no migration of its
+own; `min_reader_schema` unchanged). Phase 3's WP6 (release integration) follows Phase 6.
 
 ## 8. Decisions (recommended defaults; none blocks a work package)
 
@@ -398,7 +398,7 @@ Total about **6.75 sessions**. Release 1.5.0 (no migration; `min_reader_schema` 
 * **D3 Run rules**: Nelson 1, 2, 3 on; others selectable per chart.
 * **D4 Limits**: trial limits from the first 25 points until *Set limits*; frozen limits are shared on the database
   (meta), with reason and event.
-* **D5 `k_ratio`**: added; into 1.4.0 if still unreleased when WP-A starts, else 1.5.0 (question Q1).
+* **D5 `k_ratio`**: added, in 1.4.0 (Q1 decided).
 * **D6 LIMS delivery**: manual export and scripted `lcqc_db_export()` (Rscript, task scheduler); no automatic drop
   folder now.
 * **D7 CSV dialect**: UTF-8 without BOM, comma, CRLF, long layout; options for BOM and `;`.
@@ -408,7 +408,11 @@ Total about **6.75 sessions**. Release 1.5.0 (no migration; `min_reader_schema` 
 * **D11 Allotrope ASM**: deferred (3.5).
 * **D12 Characterisation runs**: purpose `other`, never deciding; SRM 870 may be either.
 
-## 9. Questions for the user (defaults used; non-blocking)
+## 9. Questions for the user — DECIDED 2026-12-25
+
+The user: "1) Yes. 2) No. 3) Sure. 4) One combined 1.4.0 release". So: Q1 `k_ratio` in 1.4.0; Q2 no automatic
+export folder; Q3 SRM 870, Tanaka and Engelhardt; Q4 Phase 6 is released in 1.4.0 together with Phase 3 (one
+release, one desktop build). The questions as asked:
 
 * **Q1** Put `k_ratio` (directed ratio of two named peaks' k) into 1.4.0 while WP5 is still open, so no 1.4.x PC
   ever meets it unknown? Default: yes if 1.4.0 is unreleased at WP-A, as a code-only change after WP5's last wave
