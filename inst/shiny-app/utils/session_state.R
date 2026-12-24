@@ -214,8 +214,17 @@ lcqc_analysis_write <- function(snapshot, file) {
 
 # Reads an analysis file: list(header, content). Stops with a message for a
 # file that is not an LCQC analysis, is damaged, or comes from a later format.
+# An analysis made by a batch (the headless engine, format 2: content$kind
+# "engine") holds no state of the app to restore: until the workbench can
+# replay it (Phase 3 WP5, "Open in workbench"), it is refused with a message
+# instead of being "opened" with nothing restored. (Its settings are refused
+# too: they are the settings as the batch was given them, which the engine
+# upgrades as a method file.)
 lcqc_analysis_read <- function(file) {
   a <- lcqc::lcqc_analysis_file_read(file)
+  if (identical(a$content$kind, "engine")) {
+    stop("This analysis was made by a batch. It cannot be opened in the app yet.", call. = FALSE)
+  }
   lcqc_pdet_mode_fill(lcqc_analysis_upgrade(a))
 }
 

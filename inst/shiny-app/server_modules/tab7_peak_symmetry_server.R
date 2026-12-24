@@ -224,7 +224,7 @@ peak_symmetry_server <- function(id, sync, config, i18n) {
 
     output$symmetry_crit_w_ui <- renderUI({
       current <- isolate(input$symmetry_crit_w)
-      val <- if (!is.null(current)) current else config$psym$crit_w$value
+      val <- if (!is.null(current)) current else config$psym$crit_w_s$value
       range_badge_input(
         ns = ns,
         input_id = "symmetry_crit_w",

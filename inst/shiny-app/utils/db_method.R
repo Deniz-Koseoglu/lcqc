@@ -42,8 +42,8 @@ lcqc_apply_method <- function(settings, name, session = shiny::getDefaultReactiv
   if (is.null(i18n)) i18n <- ud$lcqc_i18n
   if (is.null(sync)) sync <- ud$lcqc_sync
   module_names <- get_module_names()
-  config <- if (legacy) legacy_method_fix(settings) else settings
-  config <- plate_keys_fix(config)
+  # (the version upgrades of lcqc_settings_upgrade(): a file of LCQC 1.0.0 or earlier, plate numbers before 1.2.0)
+  config <- lcqc::lcqc_settings_upgrade(settings, legacy = legacy, fill = FALSE)
   if (skip_per_run) config <- db_settings_drop(config, lcqc::LCQC_METHOD_PER_RUN_FIELDS)
 
   # Only the selected modules the settings hold are loaded

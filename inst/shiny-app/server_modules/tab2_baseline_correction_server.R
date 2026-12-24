@@ -18,7 +18,9 @@ lcqc_later_steps <- list(
   deconvolution  = list(completed = FALSE, outputs = NULL),
   symmetry       = list(completed = FALSE, outputs = NULL),
   metrics        = list(completed = FALSE, tplate_outputs = NULL, res_outputs = NULL,
-                        retf_outputs = NULL, sepf_outputs = NULL)
+                        retf_outputs = NULL, sepf_outputs = NULL,
+                        # (p/v too: no stale result survives a new chromatogram, inventory A1)
+                        pv_outputs = NULL)
 )
 lcqc_clear_later_steps <- function(sync, after = c("baseline", "smoothing")) {
   after <- match.arg(after)

@@ -1,0 +1,554 @@
+{
+  "lcqc_version": "1.3.0",
+  "dimp": {
+    "dataSource": {
+      "selected": "CSV File"
+    },
+    "mode": {
+      "selected": "lc"
+    },
+    "shim_trange_lower": {
+      "value": ""
+    },
+    "shim_trange_upper": {
+      "value": ""
+    },
+    "simtable": {
+      "value": true
+    },
+    "ptable": {
+      "value": true
+    },
+    "pnames": {
+      "value": true
+    },
+    "pcas": {
+      "value": true
+    },
+    "metadata": {
+      "value": true
+    },
+    "sep": {
+      "selected": "auto"
+    },
+    "decsep": {
+      "selected": "auto"
+    },
+    "fix_names": {
+      "value": true
+    },
+    "fil_cols": {
+      "value": true
+    },
+    "pda_wavelengths": {
+      "value": ""
+    },
+    "ms_mz": {
+      "value": ""
+    },
+    "csv_trange_lower": {
+      "value": ""
+    },
+    "csv_trange_upper": {
+      "value": ""
+    },
+    "csvSep": {
+      "selected": ","
+    },
+    "csvDecsep": {
+      "selected": "."
+    },
+    "csvHeader": {
+      "value": true
+    },
+    "csvTimeUnit": {
+      "selected": "min"
+    }
+  },
+  "bline": {
+    "method": {
+      "selected": "als"
+    },
+    "als": {
+      "lambda": 6,
+      "p": 0.001,
+      "prec": 1e-08,
+      "maxit": 50,
+      "rm_neg": true
+    },
+    "chang": {
+      "threshold": 0.5,
+      "alpha": 0.95,
+      "bfrac": 0.2,
+      "segments": 100,
+      "sig_window": 10,
+      "fit": "linear",
+      "rm_neg": true
+    },
+    "isrea": {
+      "eta": 10,
+      "maxit": 100,
+      "rm_neg": true
+    },
+    "poly": {
+      "deg": 4,
+      "prec": 0.001,
+      "maxit": 100,
+      "rm_neg": true
+    }
+  },
+  "smooth": {
+    "signal_method": "tri",
+    "deriv_method": "tri",
+    "autosmooth": true,
+    "smoothing_pts": {
+      "value": 3
+    },
+    "smoothing_passes": {
+      "value": 3
+    },
+    "start_smooth": {
+      "pts": 7,
+      "passes": 1
+    }
+  },
+  "pdet": {
+    "amp_thres_method": {
+      "selected": "zscore"
+    },
+    "amp_thres_manual": {
+      "value": false
+    },
+    "amp_manual": {
+      "value": 5
+    },
+    "ampfrac": {
+      "value": 5
+    },
+    "amp_thres_pars": {
+      "quant": {
+        "value": 10
+      },
+      "diff": {
+        "value": 5
+      },
+      "zscore": {
+        "lag": {
+          "value": 1
+        },
+        "thres": {
+          "value": 3
+        },
+        "sens": {
+          "value": 0
+        }
+      }
+    },
+    "sens_fd": {
+      "value": 2
+    },
+    "sens_sd": {
+      "value": 1
+    },
+    "sens_amp": {
+      "value": 3
+    },
+    "det_bunch": {
+      "value": true
+    },
+    "der_thres_method1": {
+      "selected": "ncore"
+    },
+    "der_thres_method2": {
+      "selected": "iqr"
+    },
+    "fast_chrom_critical_width": {
+      "value": 1
+    },
+    "fast_chrom_auto": {
+      "value": true
+    },
+    "rej": {
+      "sn": {
+        "value": null
+      },
+      "ht": {
+        "value": null
+      },
+      "wd": {
+        "value": null
+      },
+      "pa": {
+        "value": null
+      }
+    },
+    "ma": {
+      "pts_first": {
+        "selected": "auto"
+      },
+      "pts_second": {
+        "value": 7
+      },
+      "passes_first": {
+        "selected": "auto"
+      },
+      "passes_second": {
+        "value": 1
+      }
+    },
+    "mpts": {
+      "signal": {
+        "value": 3
+      },
+      "deriv": {
+        "value": 3
+      }
+    },
+    "crosspts": {
+      "signal": {
+        "value": 2
+      },
+      "deriv": {
+        "value": 2
+      }
+    },
+    "enable_fast_chrom": {
+      "value": false
+    },
+    "rej_logic": {
+      "pre": {
+        "selected": "OR"
+      },
+      "post": {
+        "selected": "OR"
+      }
+    },
+    "apex_pars": {
+      "liftoff": {
+        "value": 0
+      },
+      "touchdown": {
+        "value": 0.1
+      }
+    },
+    "sn_win": {
+      "value": 5
+    },
+    "mode": {
+      "selected": "manual"
+    },
+    "target_n": {
+      "value": 5
+    },
+    "target_by": {
+      "selected": "area"
+    }
+  },
+  "integ": {
+    "method": {
+      "selected": "tskim"
+    },
+    "skim": {
+      "value": 10
+    },
+    "dyson": {
+      "value": 10
+    },
+    "crit_w": {
+      "value": 5
+    },
+    "manual_crit": {
+      "value": true
+    }
+  },
+  "dconv": {
+    "method": {
+      "selected": [
+        "all"
+      ]
+    },
+    "manual_crit_d": {
+      "value": true
+    },
+    "crit_w_d": {
+      "value": 5
+    },
+    "modres": {
+      "value": false
+    },
+    "optmet": {
+      "selected": "all"
+    },
+    "reprs_emg": {
+      "value": "emg1"
+    }
+  },
+  "psym": {
+    "method": {
+      "selected": [
+        "As",
+        "Tf"
+      ]
+    },
+    "start_peak": {
+      "value": 1
+    },
+    "end_peak": {
+      "value": 1
+    },
+    "peaks_psym": {
+      "value": "all"
+    },
+    "manual_crit_s": {
+      "value": true
+    },
+    "crit_w_s": {
+      "value": 5
+    },
+    "show_widths": {
+      "value": true
+    },
+    "optmet": {
+      "selected": "nlp"
+    },
+    "reprs": {
+      "value": 500
+    }
+  },
+  "perf": {
+    "res": {
+      "peaks1_manual": {
+        "value": "all"
+      },
+      "peaks2_manual": {
+        "value": "all"
+      },
+      "method": {
+        "selected": [
+          "all"
+        ]
+      },
+      "t0_mode": {
+        "selected": "peak"
+      },
+      "ks_manual": {
+        "value": null
+      },
+      "ks_peak_index": {
+        "value": 1
+      },
+      "manual_crit_res": {
+        "value": true
+      },
+      "crit_w_res": {
+        "value": 5
+      }
+    },
+    "pv": {
+      "peaks1_manual": {
+        "value": "all"
+      },
+      "peaks2_manual": {
+        "value": "all"
+      },
+      "manual_crit_pv": {
+        "value": true
+      },
+      "crit_w_pv": {
+        "value": 5
+      }
+    },
+    "retf": {
+      "t0_mode": {
+        "selected": "peak"
+      },
+      "t0_manual": {
+        "value": null
+      },
+      "t0_peak_index": {
+        "value": 1
+      },
+      "peaks_manual": {
+        "value": "all"
+      },
+      "manual_crit_retf": {
+        "value": true
+      },
+      "crit_w_retf": {
+        "value": 5
+      },
+      "ref": {
+        "selected": "2"
+      }
+    },
+    "sepf": {
+      "peaks1_manual": {
+        "value": "all"
+      },
+      "peaks2_manual": {
+        "value": "all"
+      },
+      "t0_mode": {
+        "selected": "peak"
+      },
+      "ks_manual": {
+        "value": null
+      },
+      "ks_peak_index": {
+        "value": 1
+      },
+      "manual_crit_sepf": {
+        "value": true
+      },
+      "crit_w_sepf": {
+        "value": 5
+      }
+    },
+    "tplate": {
+      "method": {
+        "selected": [
+          "USP",
+          "TAN",
+          "AH",
+          "S5"
+        ]
+      },
+      "len": {
+        "value": 120
+      },
+      "dp": {
+        "value": 5
+      },
+      "show_widths": {
+        "value": false
+      },
+      "manual_crit_tplate": {
+        "value": true
+      },
+      "crit_w_tplate": {
+        "value": 5
+      },
+      "deltap": {
+        "value": 10
+      },
+      "visc": {
+        "value": 3
+      },
+      "t0_mode": {
+        "selected": "peak"
+      },
+      "t0_manual": {
+        "value": null
+      },
+      "t0_peak_index": {
+        "value": 1
+      },
+      "imped_met": {
+        "selected": [
+          "univ"
+        ]
+      }
+    },
+    "addmets": {
+      "which_mets": {
+        "selected": [
+          "all"
+        ]
+      },
+      "t0": {
+        "value": 2
+      },
+      "len": {
+        "value": 120
+      },
+      "flow": {
+        "value": 10
+      },
+      "id": {
+        "value": 8
+      },
+      "deltap": {
+        "value": 10
+      },
+      "visc": {
+        "value": 3
+      },
+      "dp": {
+        "value": 5
+      }
+    },
+    "visc": {
+      "which_solv": {
+        "selected": [
+          "meoh",
+          "h2o"
+        ]
+      },
+      "fractype": {
+        "selected": [
+          "vol"
+        ]
+      },
+      "temp": {
+        "value": 25
+      }
+    }
+  },
+  "rpr": {
+    "which_chart": {
+      "selected": [
+        "Peak Integration"
+      ]
+    },
+    "which_pks": "",
+    "pnms": "",
+    "pcons": "",
+    "add_tpa": false,
+    "add_addmets": false,
+    "add_asym": false,
+    "metric_USP": true,
+    "metric_TAN": false,
+    "metric_AH": false,
+    "metric_S5": false,
+    "metric_EMG": false,
+    "metric_As": false,
+    "metric_Tf": false,
+    "metric_SN": false,
+    "metric_NM": false,
+    "metric_RRT": false,
+    "metric_K": false,
+    "metric_RS": false,
+    "spec_USP": "",
+    "spec_TAN": "",
+    "spec_AH": "",
+    "spec_S5": "",
+    "spec_EMG": "",
+    "spec_As": "",
+    "spec_Tf": "",
+    "spec_SN": "",
+    "spec_NM": "",
+    "spec_RRT": "",
+    "spec_K": "",
+    "spec_RS": "",
+    "peak_indices": "",
+    "tpars_dnum": "",
+    "tpars_oper": "",
+    "tpars_sn": "",
+    "tpars_pn": "",
+    "tpars_desc": "",
+    "tpars_bn": "",
+    "tpars_mp": "",
+    "tpars_sp": "",
+    "tpars_bp": "",
+    "tpars_flow": "",
+    "tpars_temp": "",
+    "tpars_inj": "",
+    "tpars_unitc": "ppm",
+    "tpars_detect": "",
+    "tpars_instr": "",
+    "asprat": 0.4,
+    "asprat_tpa": 0.55,
+    "fontsize": 10,
+    "expath": ""
+  }
+}

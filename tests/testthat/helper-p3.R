@@ -1,7 +1,7 @@
 #Helpers for the Phase 3 tests (design/phase3_certificates_spec.md section 9): a synthetic test mix with known peaks,
 #a method version with named peaks and specifications, a signatory and an approved certificate template, and a way to
-#act under another login. All tests use temporary folders. (fake_run(), an lcqc_run built without the engine, comes
-#with the run object of WP2/WP3.)
+#act under another login. All tests use temporary folders. fake_run() builds an lcqc_run (the result of lcqc_process(),
+#WP2) with known results without the engine.
 
 #The four peaks of the synthetic test mix: uracil (void marker), toluene (reference), naphthalene and biphenyl, as
 #EMG peaks (gaussian sigma in min, exponential tau in min, area in signal x min). shift moves every retention time
@@ -223,4 +223,38 @@ fake_version_from <- function(db, fm, specs = NULL, cert = NULL, drop = characte
   lcqc_db_method_definition_save(db, v, specs = sp, cert = cert, row_version = d$version$row_version)
   if (approve) lcqc_db_method_version_status(db, v, "approved", confirm = confirm)
   v
+}
+
+#An lcqc_run (as lcqc_process() returns it) with known results, built without the engine, for the batch and
+#certificate tests (spec 9): the file is fake_testmix(serial) (Sample ID = serial), the summary fake_testmix_summary(),
+#identified and evaluated against 'method' (list(peaks, specs, conditions); default: the test-mix method) with the
+#back pressure 'bp'; auto_verdict = 'verdict' (as given, not the evaluation's), flags = the evaluation's plus 'flags'.
+#'...' goes to fake_testmix() / fake_testmix_summary() (shift, impurity, split).
+fake_run <- function(serial, method = NULL, verdict = "pass", flags = character(), bp = 150, ...) {
+  if (is.null(method)) method <- list(peaks = fake_method_peaks(), specs = fake_method_specs(), conditions = list(bp_unit = "bar"))
+  f <- fake_testmix(serial, ...)
+  bytes <- readBin(f, "raw", file.size(f))
+  tm <- fake_testmix_summary(...)
+  ident <- lcqc_identify_peaks(tm$peaks, method$peaks)
+  spec <- lcqc_spec_eval(tm, ident, method$specs, run_values = list(bp = bp, bp_unit = "bar"))
+  meta <- list(file_name = basename(f), format = "csv", sample_name = serial, sample_id = serial,
+               acquired_raw = NA_character_, acquired_utc = NA_character_, acquired_tz_known = NA, acquired_source = "csv",
+               instrument_name = NA_character_, signal_unit = NA_character_, acq_method = NA_character_,
+               acq_method_path = NA_character_, sequence_no = NA_integer_, vial = NA_character_, injection_no = NA_integer_,
+               bp_hint = NA_real_, bp_hint_unit = NA_character_, bp_hint_source = NA_character_)
+  run <- list(file = list(name = basename(f), sha256 = lcqc:::.lcqc_sha256_raw(bytes), md5 = lcqc:::.lcqc_md5_raw(bytes),
+                          size = length(bytes), bytes = bytes),
+              metadata = meta, chrom = utils::read.csv(f), outputs = list(), ident = ident,
+              unassigned = attr(ident, "unassigned"), bundle = NULL,
+              summary = list(meta = list(sample_name = serial, sample_id = serial), peaks = tm$peaks, results = tm$results,
+                             raw_files = NULL, trace = NULL),
+              spec = spec, auto_verdict = verdict, flags = unique(c(attr(spec, "flags"), flags)),
+              log = data.frame(step = "read", fun = "fake_run", seconds = 0, notes = NA_character_, warning = NA_character_),
+              settings_sha256 = lcqc_settings_hash(list()), match_sha256 = lcqc_settings_hash(list()),
+              results_digest = lcqc_results_digest(tm$peaks, tm$results), settings = list(), settings_used = list(),
+              method = method, column = list(), conditions = list(bp = bp), blank = NULL,
+              steps = c("read", "baseline", "smooth", "detect", "integ", "psym", "tplate", "res", "retf"), format = "csv",
+              inputs = list(), seconds = 0, lcqc_version = as.character(utils::packageVersion("lcqc")),
+              r_version = R.version.string, started_at = lcqc_now_utc())
+  structure(run, class = "lcqc_run")
 }

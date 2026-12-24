@@ -12,7 +12,8 @@ lcqc_analysis_summary(
 }
 \arguments{
 \item{bundle}{The results bundle (\code{content$results_bundle} of a file saved from LCQC 1.3.0, or
-\code{\link{lcqc_results_bundle_legacy}(content)}).}
+\code{\link{lcqc_results_bundle_legacy}(content)}); version 1 (the app) and version 2 (the headless engine,
+\code{\link{lcqc_run_bundle}}, whose additional elements are not part of the summary) are read alike.}
 
 \item{header}{The header of the analysis file (\code{lcqc_analysis_file_read(file)$header}).}
 

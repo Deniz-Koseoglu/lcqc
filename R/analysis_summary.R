@@ -55,6 +55,13 @@ LCQC_METHOD_PER_RUN_FIELDS <- c(
        c("perf", "addmets", "len"), c("perf", "addmets", "id"), c("perf", "addmets", "dp"))
 )
 
+#Settings of LCQC 1.4.0 that pin the data a method processes (the chromatogram of the file and its time and signal
+#columns; design/phase3_engine_inventory.md 15.4). Their default "" means the rule of earlier versions (the file's first
+#chromatogram, the columns chosen by their names), so lcqc_settings_hash() leaves them out when they are "" or absent:
+#no stored hash holds them, and every settings_sha256 stored before stays valid.
+.lcqc_settings_hash_optional <- list(c("dimp", "chromatogram", "selected"), c("dimp", "time_col", "selected"),
+                                     c("dimp", "signal_col", "selected"))
+
 #Remove one path from a nested list (nothing when any level is missing).
 .lcqc_path_drop <- function(x, path) {
   if (!is.list(x) || !length(path) || is.null(names(x)) || !(path[1] %in% names(x))) return(x)
@@ -79,7 +86,10 @@ LCQC_METHOD_PER_RUN_FIELDS <- c(
 #'
 #' @details The paths in \code{\link{LCQC_SETTINGS_HASH_EXCLUDE}} are removed (and any other \code{rpr$tpars_*}
 #' field), list names are sorted recursively and the result is written as canonical JSON
-#' (\code{jsonlite::toJSON(auto_unbox = TRUE, digits = NA, null = "null")}), whose UTF-8 bytes are hashed. An update of
+#' (\code{jsonlite::toJSON(auto_unbox = TRUE, digits = NA, null = "null")}), whose UTF-8 bytes are hashed. The
+#' chromatogram and column settings of LCQC 1.4.0 (\code{dimp$chromatogram}, \code{dimp$time_col},
+#' \code{dimp$signal_col}) are left out while they are \code{""} (the rule of earlier versions) or absent, so the
+#' settings of earlier versions hash as before. An update of
 #' LCQC, other report texts or other column dimensions therefore give the same hash; a changed integration or detection
 #' setting gives another. \code{NULL} or an empty list hashes as \code{\{\}}.
 #'
@@ -94,6 +104,10 @@ lcqc_settings_hash <- function(settings) {
   if (!is.list(settings)) stop("'settings' must be a list.", call. = FALSE)
   attributes(settings) <- attributes(settings)[intersect(names(attributes(settings)), "names")]
   for (p in LCQC_SETTINGS_HASH_EXCLUDE) settings <- .lcqc_path_drop(settings, p)
+  for (p in .lcqc_settings_hash_optional) {
+    v <- unlist(.lcqc_path_get(settings, p))
+    if (!length(v) || identical(as.character(v[1]), "")) settings <- .lcqc_path_drop(settings, p[-length(p)])
+  }
   if (is.list(settings$rpr) && !is.null(names(settings$rpr))) {
     settings$rpr <- settings$rpr[!startsWith(names(settings$rpr), "tpars_")]
   }
@@ -157,7 +171,8 @@ lcqc_settings_hash <- function(settings) {
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 #Metadata of a chromatogram file kept in an analysis (its bytes): list(sample_name, sample_id, acquired_raw,
-#acquired_source, instrument_name, signal_unit). Read with the package's own readers; NA fields when unknown.
+#acquired_source, instrument_name, signal_unit), with the reader's whole metadata list as attribute 'raw' (NULL when
+#none was read). Read with the package's own readers; NA fields when unknown.
 .lcqc_raw_file_metadata <- function(entry) {
   out <- list(sample_name = NA_character_, sample_id = NA_character_, acquired_raw = NA_character_,
               acquired_source = NA_character_, instrument_name = NA_character_, signal_unit = NA_character_)
@@ -201,6 +216,8 @@ lcqc_settings_hash <- function(settings) {
   out$signal_unit <- g("Intensity Units", "Detector Unit")
   app <- g("Application Name")
   if (ext %in% c("lcd", "gcd") && !is.na(app) && grepl("LCsolution", app, ignore.case = TRUE)) out$acquired_source <- "qgd"
+  #(the reader's whole metadata list, for lcqc_file_meta(): method, vial, injection number)
+  attr(out, "raw") <- meta
   out
 }
 
@@ -718,7 +735,8 @@ lcqc_trace_read <- function(file) {
 #' trace of the chromatogram. The same function serves a live save and the import of older files.
 #'
 #' @param bundle The results bundle (\code{content$results_bundle} of a file saved from LCQC 1.3.0, or
-#' \code{\link{lcqc_results_bundle_legacy}(content)}).
+#' \code{\link{lcqc_results_bundle_legacy}(content)}); version 1 (the app) and version 2 (the headless engine,
+#' \code{\link{lcqc_run_bundle}}, whose additional elements are not part of the summary) are read alike.
 #' @param header The header of the analysis file (\code{lcqc_analysis_file_read(file)$header}).
 #' @param trace_points The largest number of points of the trace (option \code{lcqc.db_trace_points}, default 1,500).
 #'

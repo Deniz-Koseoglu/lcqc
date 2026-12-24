@@ -337,7 +337,7 @@ deconvolution_server <- function(id, sync, config, i18n) {
 
       output$manual_width_decon_ui <- renderUI({
         current <- isolate(input$manual_width_decon)
-        val <- if (!is.null(current)) current else config$dconv$crit_w$value
+        val <- if (!is.null(current)) current else config$dconv$crit_w_d$value
         range_badge_input(
           ns = ns,
           input_id = "manual_width_decon",

@@ -1503,6 +1503,65 @@ keep their own code in 1.4.0 (F4). The equivalence test (3.3) is what keeps the 
 
 A missing void marker with t0 mode "peak" gives no k (`no_value`), never a k computed from the wrong peak.
 
+*Implementation note (WP2):* stage B, as built (decisions of the inventory, section 15):
+* `R/settings_upgrade.R`: `lcqc_settings_upgrade(settings, legacy = TRUE, fill = TRUE, from_version =
+  settings$lcqc_version, defaults)` (not `(settings)`): `legacy` as decided in 15.5; `fill = FALSE` gives only the
+  version upgrades, which is what the app's loader applies before it sets the inputs (the app calls it so:
+  `utils/db_method.R` `lcqc_apply_method()`); `fill = TRUE` adds what a fresh session holds after loading the file
+  (`coerce_num()` of the number boxes of inventory 0.2 when their module is in the file, the `rej` rule, the defaults
+  of `sn_win`, the p/v width, detection mode, target and ranking, `reprs_emg` exact/approx, `retf$ref`, then every
+  missing or `null` setting from `default_settings.json`). The attributes `legacy`, `legacy_changed`, `plates_changed`
+  are kept for the app's notes. `legacy_method_fix()`, `plate_keys_fix()`, `setting_or_default()`, `coerce_num()`,
+  `rej_box_value()` and `app_default_settings()` stay in `settings_server.R` as one-line wrappers of the package's
+  internals (`.lcqc_legacy_method_fix()` ...; `.lcqc_default_settings()` is the one reader of the defaults file,
+  also for Target mode, R2).
+* `R/read_csv.R`: `lcqc_read_csv(file_path, header = TRUE, sep = ",", dec = ".", name = basename(file_path), tr =
+  identity)`. Its messages are classed conditions carrying the English `template` and `args`: error
+  `lcqc_read_csv`, message `lcqc_read_csv_note`, warning `lcqc_read_csv_warning`; the app's `read_data()` is a wrapper
+  that shows them translated as before. `csv_table_start()` and `detect_shimadzu_mode()` moved with it
+  (`.lcqc_csv_table_start()`, `.lcqc_detect_mode()`; the app's names are wrappers). The other app helpers of 14.6
+  (`csv_default_cols()`, `csv_time_unit_hint()`, `parse_num_list()`, `detect_rej_param()`, `detect_zscore_pars()` /
+  `detect_mode_params()`, `decon_eligible_peaks()`, `parse_peak_indices()`) are re-implemented in `R/engine_args.R`
+  (tabs unchanged, F4); the fixtures catch drift.
+* `R/engine_args.R`: `lcqc_step_args(settings, step, ctx)` returns `list(fun, args, notes, refused)`: `fun = NULL`
+  for no call (baseline None, signal smoothing None) and for the silent refusals of R8 (`refused` = the reason, notes
+  `refused:<step> (...)`). Extra fields: read `format`, `rt_window`, `select`, `time_unit`; smooth `width` (the
+  `chrom_width()` call; `args$pts`/`passes` are `"auto"` until it ran) and `applied`; baseline `applied`. The read
+  itself (two reads when the RT window cuts a text/ANDI file, the chromatogram and columns, the CSV unit and window)
+  is `.lcqc_engine_read(step)`; the blank `.lcqc_engine_blank()` (R11); `ctx$blank` may be a data frame or a path.
+  Range checks of the app's badges (static and data-dependent) are applied by the builders: out of range stops with
+  `lcqc_engine_step` (`$step`, `$code = "range"`); in tab 8 a **blank** box is a refusal instead (R8: the app's blank
+  manual dead time, blank column values), an out-of-range number an error. Settings that were not upgraded are
+  upgraded (method file) once and marked (attribute `lcqc_upgraded`), so the plate renaming never runs twice. (Review
+  fix: `lcqc_settings_upgrade(fill = TRUE)` also sets `lcqc_version` to the running version, so its own output, also
+  after a trip through JSON or the database, is not upgraded again; `fill = FALSE` keeps the file's version.)
+* Named roles (3.1): dead time in mode "peak" (tplate, retf, res and sepf `ks`) = the position of the `void` peak of
+  `ctx$ident`; a void marker named but not found refuses the step (`refused = "no void marker"`); `retf` `ref` = the
+  `reference` peak (none when not found); pairs of Rs/alpha/p-v = consecutive detected peaks plus the pairs of
+  `ctx$specs` (metrics `Rs_*` -> res, `alpha` -> sepf, `pv` -> pv) mapped through `ctx$ident`, appended in spec order.
+  Symmetry keeps the resolved peaks (R4; a fused named peak gets a note).
+* Column values (R10, extended): `ctx$column` / `ctx$conditions$flow`, else the settings' value **when it is a
+  number** (a method file loaded with Save/load carries them; a database version has them blanked), else the default.
+* Binary files: the engine reads `read_shim_bin(..., pda = FALSE, trange = c(lo, hi))` directly; the app decodes once
+  with `pda = TRUE` and cuts the decoded data. Equal chromatogram passed on (fixture `lcd_legacy`); the reader
+  arguments themselves are not compared for binary files.
+* New keys of 15.4: the engine side is built (`""` = the app's rule; a missing name stops the read step with
+  `lcqc_engine_step` code `chromatogram`/`column`), `lcqc_settings_upgrade()` adds them as `""`, and
+  `lcqc_settings_hash()` drops them while `""` or absent (`.lcqc_settings_hash_optional`). The app side (saving the
+  chosen chromatogram and columns, applying a wanted name) is not built yet: stage C / WP5.
+* F1 is fixed in the app (tab 6 renders `crit_w_d`, tab 7 `crit_w_s`). A1 (`pv_outputs` in the clear lists of tabs 1
+  and 2) is left for stage C with *Run all steps*.
+* Fixtures (`tests/testthat/fixtures/engine/`, script `make_engine_fixtures.R`): `upgrade_<v>.rds` from the app's
+  loader as it was at 9365608 (read with `git show`) for `method_1.0.0.json` (v1.0.0 defaults), `method_1.1.1.json`,
+  `method_1.2.0.json`; `steps_<case>.rds` from tabs 1-8 run together under `shiny::testServer()` for four cases
+  (`csv_default`, `shim_window`, `csv_seconds_target` with a blank and Target mode, `lcd_legacy` with the 1.0.0
+  method file). The capture's "fresh session" is the defaults loaded with `update_selected_inputs()`, not the
+  renderUI defaults; the reference-peak select is taken from its rendered HTML; the viscosity fractions as the
+  renderUI sets them; deconvolution records the job's arguments (`plotset = "none"`) without running it.
+  `testServer()` presses buttons the browser shows disabled: the one such case (Apply Deconvolution with nothing to
+  deconvolve) is a refusal in the engine and in the test. `test-engine.R` compares with `expect_equal()` after
+  integer/double normalisation; every captured call of the four cases matches.
+
 ### 3.2 `lcqc_process()`
 
 ```
@@ -1571,6 +1630,76 @@ content = list(kind = "engine", raw_files = list(list(name, bytes, md5, role)), 
      the chip turns amber ("This LCQC computes different results from the saved ones (saved with LCQC 1.4.0)"). The
      database keeps the saved results.
 * A replayed analysis saved again is a re-processing of the original (Phase 2, 2.4).
+
+*Implementation note (WP2 stage C, 3.2-3.4):* as built, in `R/engine.R`:
+* `lcqc_process(file, settings, method, column, conditions, blank, steps, format, progress)` as specified; `settings`
+  may also be the path of a method file. Steps: read, baseline and smooth always run (inventory 15.5); `steps = NULL`
+  is the version's list, else the derived one of 2.1 (`.lcqc_method_steps_of()`), also without a method (baseline,
+  detect, integ, tplate). An error in read/baseline/smooth/detect/integ stops the run (no bundle, no summary, digest
+  `NA`); an error in a later step gives `error:<step>` and the other steps run (15.5). A refusal is a
+  `refused:<step> (...)` note and no output. Warnings go to `log$warning`, messages to `log$notes`, `cat()` output is
+  captured (`expect_silent()` holds). `target_short` is raised from the peak table (rows < target), never from text.
+* The run object has the fields of 3.2 plus `bundle` (the v2 bundle), `settings` (as given) and `settings_used`
+  (upgraded and filled), `method` (`list(version_uid, peaks, specs, cert, conditions, steps)`), `column`,
+  `conditions` (the method's conditions, then the run's), `blank` (name, bytes, md5, sha256), `steps`, `format`,
+  `inputs` (the tab-8 column values and tab-9 conditions as the app's inputs would hold them), `seconds`,
+  `r_version`, `started_at`; `metadata` is `lcqc_file_meta()`. `match_sha256` is `.lcqc_settings_hash_core()` of the
+  given settings when the method has named peaks, else `settings_sha256` (`lcqc_settings_hash()` of the given
+  settings, so a run of a version's own `settings_json` matches it).
+* The identification is made from the final peak table (the bundle's rule) after integ, before the first later step,
+  so that the overrides of 3.1 apply; `lcqc_spec_eval()` gets `run_values = list(bp = conditions$bp, bp_unit =
+  method conditions' bp_unit or "bar")`; `auto_verdict = lcqc_spec_verdict()`; flags = those of the evaluation (or of
+  the identification without specs), `target_short`, `error:<step>`.
+* `lcqc_run_bundle(run)` builds the bundle with the **same function as the app**: `lcqc_results_bundle_legacy()` over
+  the content the app would hold (`sync` from the step outputs, the file entry in `state`, the column and condition
+  inputs), then `bundle_version = 2L`, `ident` (without its attributes), `unassigned`, `conditions$wl` and `run`;
+  `settings` is the settings as given. `lcqc_analysis_summary()` reads it unchanged (no code change needed).
+* `lcqc_file_meta()` returns, besides the fields of 3.2, `file_name`, `format`, `acquired_tz_known`, `signal_unit`,
+  `acq_method_path` (as written; `acq_method` is its file name), `vial`, `injection_no`, `bp_hint_unit`,
+  `bp_hint_source`. Per format: Shimadzu ASCII `Method File`, `Vial#`, `Injection Count` (GC exports), pressure =
+  median of a status-trace section whose name says pressure (e.g. `[LC Status Trace(Pump A Pressure)]`, times its
+  intensity multiplier, in its unit; none of the example files has one, the test adds one); Shimadzu binary `Method
+  File`, `Vial#`, no pressure (status traces are not decoded); ANDI `detection_method_name`, `autosampler_position`,
+  `injection_number` / `sequence_number` when present; CSV nothing. **LabSolutions writes no batch line number into
+  the data file**: `sequence_no` is `NA` for Shimadzu files, so the plan's order (4.1) falls back to injection time
+  or the natural file-name sort. `.lcqc_raw_file_metadata()` now also returns the reader's whole metadata list as
+  attribute `raw` (its fields unchanged).
+* Format 2: `LCQC_ANALYSIS_FORMAT_VERSION` (package) is `2L`; `lcqc_analysis_file_read()` accepts content without
+  `$state` when `kind == "engine"` and `raw_files` is a list. `lcqc_run_write(run, file, registry, batch)` writes the
+  layout above with `content$steps` (the steps run after smooth) and `method$steps`; `raw_files` holds the blank
+  (role `blank`; `type` `"file"`, or `"data.frame"` for a blank given as a data frame, whose bytes are its R
+  serialization, review fix: the replay uses it); `per_run$serial` comes from `registry$serial`, `run_values` holds `bp`.
+  A run without results is refused (`lcqc_run_failed`). New `lcqc_run_replay(file)` is the package side of *Open in
+  workbench* (3.4 steps 1-4 at once: raw file and blank written under their own names, the given settings, per-run
+  values and method through `lcqc_process()`): `list(run, saved_digest, digest, same, saved_with, header)`; an app
+  file (format 1) is refused with `lcqc_run_not_engine`. **Until WP5**, the app's `lcqc_analysis_read()`
+  (`utils/session_state.R`: *Open*, the reload after *Open*, *Load only its settings*) refuses a format-2 file
+  (`content$kind == "engine"`) with "This analysis was made by a batch. It cannot be opened in the app yet."
+  (translated) instead of reporting an empty restore as success; WP5 must route it to the analysis page.
+* Review fixes (stage D): `lcqc_process()` refuses arguments it cannot use with class `lcqc_process_args` (field
+  `arg`); "read" is accepted among `steps` (it always runs); a Shimadzu blank's reader output is captured; the
+  caller's random-number state is kept around the `chrom_*` calls (deconvolution runs in-process, the app's in a
+  callr process); tab 6's rule for "all" with other models or optimisers (dropped) is applied; the Russian words of
+  `R/engine_args.R` are `\u` escapes (code ASCII).
+* App harness (`tests/testthat/helper-app-harness.R`, spec 9): `app_harness_run(file, settings, blank, steps)` and
+  `app_harness_settings(file, base)` (the defaults or a method, with the data source the file needs and
+  `lcqc_version` "1.3.0" when missing). Fresh session = defaults through `update_selected_inputs()`, then the method
+  through the real `lcqc_apply_method(skip_per_run = FALSE, legacy = TRUE, notify = FALSE)` (Save/load), then the
+  file; the report module (`rpr`) is not loaded (tab 9 is not run; its conditions come from the settings on both
+  sides). The deconvolution job runs in the test process with the job's arguments (no `Modeled Peaks` plot). Results:
+  `lcqc_analysis_snapshot()` -> `lcqc_results_bundle_legacy()` -> summary -> digest, as the app's Save. *Run all
+  steps after Apply* is not tested: *Run all steps* is WP5.
+* Equivalence (`test-engine-equivalence.R`, `LCQC_FULL_TESTS=true`; `LCQC_EQUIV_FILES` selects cases): every step but
+  dconv on the 33 files of `inst/extdata` with the default settings (`synthetic_delim.csv` with `;` and `,`, and once
+  with the defaults, where both fail at read), the four stage-B cases (with the blank, Target mode, the 1.0.0 method),
+  the Phase 2 example analysis (its raw file and settings), three test mixes (plain, impurity, split) and one case
+  with deconvolution: identical digests, peak tables, results, chromatograms and step tables (tolerance 1e-12). The
+  app needs about 10 s per file, the engine 0.3-3 s (`exgc_shim1.txt`, 195 peaks: 34 s).
+* A1 is done (tabs 1 and 2 clear `pv_outputs`). `lcqc_settings_upgrade(list())` now gives the defaults (an empty
+  list stayed empty). `fake_run()` is in `helper-p3.R`.
+* Performance (spec 9, no deconvolution, this PC): `lcqc_process()` on the synthetic test mix with the test-mix method
+  (9 steps) median 0.36 s (max 2.4 s), 20 files in sequence 9.7 s; with every step but dconv median 0.36 s. The
+  target (median < 3 s) is a test (`test-engine.R`).
 
 ---
 

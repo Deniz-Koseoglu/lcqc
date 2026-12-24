@@ -15,6 +15,10 @@ get_module_names <- function() {
   )
 }
 
+# (The rules of this file for loading a method file live in the package,
+# R/settings_upgrade.R, so that the headless engine reads a file as the app
+# does: lcqc_settings_upgrade(). The functions below are the app's names.)
+
 # Coerce a saved value to numeric for updateNumericInput. Legacy
 # saved-method JSONs (pre-refactor) may carry literal text strings
 # like "auto" for Critical Width fields that used to be textInputs
@@ -22,13 +26,7 @@ get_module_names <- function() {
 # parse as numeric becomes NA, which updateNumericInput accepts as
 # "blank field" — matching the UX of the new range_badge widget when
 # the auto checkbox is ticked.
-coerce_num <- function(x) {
-  if (is.null(x) || (length(x) == 1 && is.na(x))) return(NA_real_)
-  if (is.numeric(x)) return(as.numeric(x))
-  # Try to parse string -> number. suppressWarnings because as.numeric
-  # warns on non-parseable strings (e.g. "auto") before returning NA.
-  suppressWarnings(as.numeric(x))
-}
+coerce_num <- function(x) lcqc:::.lcqc_coerce_num(x)
 
 # Saved value of a peak filter box of the Peak Detection tab (Signal/Noise,
 # Minimum Height, Peak Width, Peak Area; config$pdet$rej$<key>), for
@@ -39,13 +37,7 @@ coerce_num <- function(x) {
 # value directly instead of in 'value'. A file without the entry (no 'rej'
 # block, or no entry for this box: a partial or hand-edited file) gives NULL,
 # which leaves the box as it is, like other settings missing from a file.
-rej_box_value <- function(config, key) {
-  if (!key %in% names(config$pdet$rej)) return(NULL)
-  x <- config$pdet$rej[[key]]
-  if (is.list(x)) x <- x$value
-  v <- suppressWarnings(as.numeric(unlist(x)))
-  if (length(v) == 1 && is.finite(v)) v else NA_real_
-}
+rej_box_value <- function(config, key) lcqc:::.lcqc_rej_box_value(config, key)
 
 # Method files saved before LCQC 1.0.1 carry no version and no 'fast_chrom_auto'
 # entry in their Peak Detection block. In those versions the FastChrom switch had
@@ -56,24 +48,7 @@ rej_box_value <- function(config, key) {
 # with the attribute 'legacy' TRUE when it is such a file, and 'legacy_changed'
 # naming the modules whose settings were changed ('pdet' only when the file had
 # FastChrom on).
-legacy_method_fix <- function(config) {
-  legacy <- is.list(config) && is.null(config$lcqc_version) && is.list(config$pdet) &&
-    !"fast_chrom_auto" %in% names(config$pdet)
-  if (!legacy) return(config)
-  fc <- config$pdet$enable_fast_chrom
-  changed <- if (isFALSE(as.logical(unlist(if (is.list(fc)) fc$value else fc))[1])) character(0) else "pdet"
-  config$pdet$enable_fast_chrom <- list(value = FALSE)
-  if (is.list(config$smooth) && identical(config$smooth$signal_method, "None")) {
-    config$smooth$signal_method <- "tri"
-    config$smooth$deriv_method <- "tri"
-    config$smooth$autosmooth <- TRUE
-    config$smooth$start_smooth <- list(pts = 7, passes = 1)
-    changed <- c(changed, "smooth")
-  }
-  attr(config, "legacy") <- TRUE
-  attr(config, "legacy_changed") <- changed  # the modules whose settings were changed
-  config
-}
+legacy_method_fix <- function(config) lcqc:::.lcqc_legacy_method_fix(config)
 
 # The note shown when such a file is loaded: one sentence for each change made
 # to the modules loaded ('loaded_modules'); NULL when none of them was changed.
@@ -95,31 +70,7 @@ legacy_method_note <- function(config, loaded_modules, tr = function(x) x) {
 # in the metrics of the report, 'USP' becomes 'TAN' and 'EP' becomes 'USP'
 # (with their specifications). Returns the config with the attribute
 # 'plates_changed' naming the modules changed ('perf', 'rpr'), if any.
-plate_keys_fix <- function(config) {
-  if (!is.list(config)) return(config)
-  current <- tryCatch(isTRUE(numeric_version(as.character(unlist(config$lcqc_version))[1]) >= "1.2.0"), error = function(e) FALSE)
-  if (current) return(config)
-  changed <- character(0)
-  m <- unlist(config$perf$tplate$method$selected)
-  if (length(m) && any(m %in% c("USP", "EP"))) {
-    m <- unique(ifelse(m == "USP", "TAN", ifelse(m == "EP", "USP", m)))
-    config$perf$tplate$method$selected <- as.list(m)
-    changed <- c(changed, "perf")
-  }
-  r <- config$rpr
-  if (is.list(r) && any(c("metric_USP", "metric_EP", "spec_USP", "spec_EP") %in% names(r))) {
-    old <- r[c("metric_USP", "spec_USP", "metric_EP", "spec_EP")]
-    r[c("metric_USP", "spec_USP", "metric_EP", "spec_EP")] <- list(NULL)
-    r$metric_TAN <- old$metric_USP %||% FALSE
-    r$spec_TAN <- old$spec_USP %||% ""
-    r$metric_USP <- old$metric_EP %||% FALSE
-    r$spec_USP <- old$spec_EP %||% ""
-    config$rpr <- r
-    if (isTRUE(as.logical(unlist(old$metric_USP))[1]) || isTRUE(as.logical(unlist(old$metric_EP))[1])) changed <- c(changed, "rpr")
-  }
-  attr(config, "plates_changed") <- changed
-  config
-}
+plate_keys_fix <- function(config) lcqc:::.lcqc_plate_keys_fix(config)
 
 # The note shown when plate methods of such a file were renamed in the modules
 # loaded; NULL when none was. tr(text) translates.
@@ -129,10 +80,7 @@ plate_keys_note <- function(config, loaded_modules, tr = function(x) x) {
 }
 
 # The app's default settings (config/default_settings.json); NULL when they cannot be read
-app_default_settings <- function() {
-  tryCatch(jsonlite::read_json(system.file("shiny-app", "config", "default_settings.json", package = "lcqc")),
-           error = function(e) NULL)
-}
+app_default_settings <- function() lcqc:::.lcqc_default_settings()
 
 # A setting of a loaded file ('path': the names leading to it, e.g. c("rpr", "metric_USP")), or
 # its default when the file does not hold it. Used for settings that files saved before they
@@ -140,10 +88,7 @@ app_default_settings <- function() {
 # of the Theoretical Plates in tab 8): such a file is loaded with the default, as a new session
 # starts. A value the file holds is kept (e.g. a method list without USP, or USP unticked).
 setting_or_default <- function(config, path, defaults = app_default_settings()) {
-  get <- function(x) tryCatch(x[[path]], error = function(e) NULL)
-  v <- if (is.list(config)) get(config) else NULL
-  if (is.null(v) && is.list(defaults)) v <- get(defaults)
-  v
+  lcqc:::.lcqc_setting_or_default(config, path, defaults)
 }
 
 # The modules of 'selected' that 'config' (a loaded settings file) holds settings for

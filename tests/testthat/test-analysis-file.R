@@ -152,3 +152,28 @@ test_that("the app still writes the state layout that lcqc_results_bundle_legacy
   expect_true(grepl("performance_metrics_server(\"performance\"", app, fixed = TRUE) ||
                 grepl("\"performance\"", app, fixed = TRUE), info = "tab 8 module id")
 })
+
+test_that("a batch-made analysis (format 2): the 1.3.0 reader refuses it as later, the app does not open it yet, and the app still writes format 1", {
+  run <- lcqc_process(fake_testmix("C-030"), list(), steps = c("detect", "integ"))
+  f <- withr::local_tempfile(fileext = ".lcqc")
+  lcqc_run_write(run, f)
+  #the reader of LCQC 1.3.0, frozen above (Open, "Load only its settings" and the database import all go through it)
+  expect_error(old_read_core(f), "This analysis was saved by a later version of LCQC. Update LCQC to open it.", fixed = TRUE)
+  expect_identical(lcqc_analysis_file_read(f)$content$kind, "engine")
+  skip_if(shiny_app_dir == "", "Shiny app directory not found")
+  env <- new.env()
+  source(file.path(shiny_app_dir, "utils/session_state.R"), local = env)
+  expect_identical(env$LCQC_ANALYSIS_FORMAT_VERSION, 1L)
+  msg <- "This analysis was made by a batch. It cannot be opened in the app yet."
+  expect_error(env$lcqc_analysis_read(f), msg, fixed = TRUE)
+  tr <- jsonlite::read_json(file.path(shiny_app_dir, "www", "i18n", "translation.json"))$translation
+  hit <- Filter(function(x) identical(x$en, msg), tr)
+  expect_length(hit, 1L)
+  expect_true(nzchar(hit[[1]]$ru) && nzchar(hit[[1]]$tr))
+  #an analysis of the app is written as format 1 and still opens
+  snap <- test_snapshot()
+  f1 <- withr::local_tempfile(fileext = ".lcqc")
+  env$lcqc_analysis_write(snap, f1)
+  expect_identical(readRDS(f1)$header$format_version, 1L)
+  expect_identical(env$lcqc_analysis_read(f1)$content$state, snap$content$state)
+})

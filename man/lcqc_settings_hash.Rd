@@ -20,7 +20,10 @@ processed with the settings of an approved method version.
 \details{
 The paths in \code{\link{LCQC_SETTINGS_HASH_EXCLUDE}} are removed (and any other \code{rpr$tpars_*}
 field), list names are sorted recursively and the result is written as canonical JSON
-(\code{jsonlite::toJSON(auto_unbox = TRUE, digits = NA, null = "null")}), whose UTF-8 bytes are hashed. An update of
+(\code{jsonlite::toJSON(auto_unbox = TRUE, digits = NA, null = "null")}), whose UTF-8 bytes are hashed. The
+chromatogram and column settings of LCQC 1.4.0 (\code{dimp$chromatogram}, \code{dimp$time_col},
+\code{dimp$signal_col}) are left out while they are \code{""} (the rule of earlier versions) or absent, so the
+settings of earlier versions hash as before. An update of
 LCQC, other report texts or other column dimensions therefore give the same hash; a changed integration or detection
 setting gives another. \code{NULL} or an empty list hashes as \code{\{\}}.
 }

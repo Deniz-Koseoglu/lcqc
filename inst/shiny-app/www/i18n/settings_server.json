@@ -226,6 +226,11 @@
       "tr": "Bu analiz LCQC'nin daha yeni bir sürümüyle kaydedilmiş. Açmak için LCQC'yi güncelleyin."
     },
     {
+      "en": "This analysis was made by a batch. It cannot be opened in the app yet.",
+      "ru": "Этот анализ создан пакетной обработкой. Его пока нельзя открыть в приложении.",
+      "tr": "Bu analiz bir toplu işlemle oluşturuldu. Henüz uygulamada açılamaz."
+    },
+    {
       "en": "The analysis file holds no analysis.",
       "ru": "Файл анализа не содержит анализа.",
       "tr": "Analiz dosyası bir analiz içermiyor."

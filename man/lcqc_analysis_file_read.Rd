@@ -12,6 +12,8 @@ lcqc_analysis_file_read(file)
 \value{
 A \code{list(header, content)} exactly as saved. No upgrade of older files is applied here (the app renames
 the plate-number keys of files saved before LCQC 1.2.0 and fills in the detection mode when it opens them).
+Format 1 (the app's analyses) and format 2 (batch-made analyses of \code{\link{lcqc_run_write}}, whose content is
+\code{kind = "engine"} without the app's state) are read.
 }
 \description{
 Reads a complete analysis (\code{.lcqc} file) and checks it: that it is an LCQC analysis, that its

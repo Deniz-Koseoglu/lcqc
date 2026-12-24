@@ -8,11 +8,16 @@
 #An analysis file is an R serialization (readRDS) of list(header, payload, md5): 'payload' is the serialized content
 #(list(settings, inputs, state, sync, main_tab, and from LCQC 1.3.0 optionally results_bundle)), 'md5' its checksum.
 #The header is outside the checksum; fields unknown to a reader (e.g. 'registry') are ignored.
+#
+#Format 2 (LCQC 1.4.0, design/phase3_certificates_spec.md 3.4) is the batch-made analysis of the headless engine
+#(lcqc_run_write(), R/engine.R): its content is list(kind = "engine", raw_files, settings, per_run, method, steps,
+#results_bundle, run_log, results_digest), without the app's state. The app keeps writing format 1.
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-#The format name and version written in the header (the app defines the same two constants).
+#The format name and the highest format version this LCQC reads (the app writes format 1 with its own constant
+#LCQC_ANALYSIS_FORMAT_VERSION <- 1L, session_state.R; the engine writes format 2).
 LCQC_ANALYSIS_FORMAT <- "lcqc-analysis"
-LCQC_ANALYSIS_FORMAT_VERSION <- 1L
+LCQC_ANALYSIS_FORMAT_VERSION <- 2L
 
 #MD5 of a raw vector (as tools::md5sum gives it for a file holding these bytes).
 .lcqc_md5_raw <- function(x) {
@@ -67,6 +72,8 @@ lcqc_analysis_file_write <- function(snapshot, file) {
 #'
 #' @return A \code{list(header, content)} exactly as saved. No upgrade of older files is applied here (the app renames
 #' the plate-number keys of files saved before LCQC 1.2.0 and fills in the detection mode when it opens them).
+#' Format 1 (the app's analyses) and format 2 (batch-made analyses of \code{\link{lcqc_run_write}}, whose content is
+#' \code{kind = "engine"} without the app's state) are read.
 #'
 #' @details Errors are classed conditions (all also of class \code{lcqc_error}) with the messages the app shows:
 #' \code{lcqc_analysis_not_lcqc} (\emph{"This is not an LCQC analysis file."}), \code{lcqc_analysis_damaged} (the
@@ -85,7 +92,9 @@ lcqc_analysis_file_read <- function(file) {
     .lcqc_abort("lcqc_analysis_newer", "This analysis was saved by a later version of LCQC. Update LCQC to open it.",
                 path = file, format_version = obj$header$format_version)
   content <- unserialize(obj$payload)
-  if (!is.list(content) || !is.list(content$state))
+  #(a batch-made analysis of format 2 holds no state of the app: its content is the engine's, spec 3.4)
+  engine <- is.list(content) && identical(content$kind, "engine") && is.list(content$raw_files)
+  if (!is.list(content) || (!is.list(content$state) && !engine))
     .lcqc_abort("lcqc_analysis_empty", "The analysis file holds no analysis.", path = file)
   list(header = obj$header, content = content)
 }

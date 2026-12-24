@@ -7,6 +7,12 @@ and the state that lives only in Shiny. It is reviewed **before** any builder is
 `f77a376` (working tree: the three Target Peaks benchmark files are not part of this inventory and were not read for
 it). No code was run.
 
+**Reviewed** against `9365608` plus the uncommitted Target Peaks skim change of `R/peakfind*.R` / `R/chrom_detect.R`
+(section 15 has the decisions and the list of corrections). Since `f77a376` only `settings_server.R` (+6 lines from
+SS:441, +9 from SS:728; every SS reference below is updated), `default_settings.json` (report keys `metric_K/RS`,
+`spec_K/RS`, `tpars_detect/instr`, all already in 1.3.0-rc1) and `tab9_report_server.R` (moved throughout, see section
+9) changed among the files cited; T1-T8 and the utils are unchanged, and their references were spot-checked.
+
 **File abbreviations** (paths under `inst/shiny-app/` unless they start with `R/`):
 
 | Abbr. | File |
@@ -24,7 +30,7 @@ it). No code was run.
 | DS | `config/default_settings.json` (the app's defaults; read once at start, APP:147-162) |
 | AS | `R/analysis_summary.R` |
 
-"Key" is the path in the method settings as `get_current_settings()` writes it (SS:161-447); `.value` / `.selected`
+"Key" is the path in the method settings as `get_current_settings()` writes it (SS:161-453); `.value` / `.selected`
 are the leaf names it uses. "Default" is the value a new session starts with: every step input is rendered by the
 server with `isolate(input$x)` if it exists, else from `config` (= DS), so DS is the startup default unless a row says
 otherwise (exceptions are marked **bug** or **hard-coded**).
@@ -43,7 +49,7 @@ Every write to it:
 |---|---|---|
 | `infile$chromatogram` | T1:2001-2008 | data frame passed on (time, signal first; all other columns kept) |
 | `infile$completed` | T1:2007 | `!is.null(chromatogram)` |
-| `infile$rt_user`, `infile$csv_rt_user` | T1:1524-1527 | the user-set RT windows (NA = side not set); read by the settings export (SS:1122, LK:430) |
+| `infile$rt_user`, `infile$csv_rt_user` | T1:1524-1527 | the user-set RT windows (NA = side not set); read by the settings export (SS:1131, LK:430) |
 | `infile$metadata`, `infile$file_id` | T1:2031-2055 | sample name/id, acquired, instrument, signal unit; name+MD5 |
 | `baseline$corrected_data`, `baseline$applied`, `baseline$completed` | T2:515-524 | data frame Time/Original/Corrected/Baseline; `list(method, params)` **as applied**; flag |
 | `smoothing$smoothed_data`, `smoothing$params`, `smoothing$completed` | T3:404-413 | display data; `list(signal_method, deriv_method, is_auto, ma_pts, ma_passes)` **as applied**; flag |
@@ -55,7 +61,7 @@ Every write to it:
 | `metrics$tplate_outputs/res_outputs/pv_outputs/retf_outputs/sepf_outputs/addmets_outputs` | T8:1714, 1840, 1961, 2077, 2205, 2438, 2633 (and the clears) | results of each Calculate |
 | `metrics$completed` | T8:3219-3225 | **= plates calculated only** (`rv$tplate_calculated`) |
 | `metrics$is_<plate method>`, `metrics$is_<addmet>` | T8:3231-3243 | report flags |
-| `settings$name`, `status_bar$file_name` | DM:63, SS:1094, T1:2012-2016 | display |
+| `settings$name`, `status_bar$file_name` | DM:63, SS:1103, T1:2012-2016 | display |
 
 Module-local state that the engine must know about (not in `sync`): T1 `rt_user`/`rt_pushed`/`csv_rt_user`/
 `csv_rt_pushed` (T1:1007-1011, 1474-1478), `shim_chrom_sel` (T1:1563), `shim_read_mode`/`mode_set_for`
@@ -69,19 +75,19 @@ T7 `symmetry_results`, `symmetry_used` (T7:365, T7:530); T8 `rv` (T8:1665-1677: 
 ### 0.2 Two settings paths in and one out
 
 * **Out** (method file, analysis file, method version): `get_current_settings(main_input, i18n, rt_user)`
-  (SS:161-447). The RT limits are written from `sync$infile$rt_user` (a box the app auto-filled is saved as `""`,
-  SS:166-170); `perf$retf$ref$selected` is overwritten by `retf_ref_wanted()` (SS:1125-1126, LK:430-433) because the
+  (SS:161-453). The RT limits are written from `sync$infile$rt_user` (a box the app auto-filled is saved as `""`,
+  SS:166-170); `perf$retf$ref$selected` is overwritten by `retf_ref_wanted()` (SS:1134-1135, LK:430-433) because the
   select can show "none" while a wanted peak is not offered yet.
 * **In**: `lcqc_apply_method()` (DM:37-93) → `legacy_method_fix()` (SS:59-76; only when `legacy = TRUE`: method
-  files and database versions, **not** the settings of an analysis, SS:1053) → `plate_keys_fix()` (SS:98-122) →
-  drop `LCQC_METHOD_PER_RUN_FIELDS` when `skip_per_run` (AS:51-56; the Save/load dialog passes `FALSE`, SS:1052) →
-  `update_selected_inputs()` → `update_<module>_inputs()` (SS:450-739). Then `db_apply_conditions()` (DM:105-121)
+  files and database versions, **not** the settings of an analysis, SS:1062) → `plate_keys_fix()` (SS:98-122) →
+  drop `LCQC_METHOD_PER_RUN_FIELDS` when `skip_per_run` (AS:51-56; the Save/load dialog passes `FALSE`, SS:1062) →
+  `update_selected_inputs()` → `update_<module>_inputs()` (SS:456-748). Then `db_apply_conditions()` (DM:105-121)
   for a database version: tab-9 `tpars_mp/flow/temp/inj/sp` and **tab-8 `addmets_flow` from the first number of
   `conditions$flow`**.
 * `update*Input(value = NULL)` leaves an input unchanged. So a key the file does not hold keeps **whatever the input
   had before** (startup default, or an earlier method), except where `setting_or_default()` (SS:142-147) fills the
-  DS default: `pdet$sn_win`, `pdet$mode`, `pdet$target_n`, `pdet$target_by` (SS:559-570), `perf$pv$*` and
-  `perf$retf$ref` (SS:633-649), `perf$tplate$method` (SS:659), `rpr$metric_*`/`spec_*` (SS:703-709). A headless
+  DS default: `pdet$sn_win`, `pdet$mode`, `pdet$target_n`, `pdet$target_by` (SS:565-576), `perf$pv$*` and
+  `perf$retf$ref` (SS:639-655), `perf$tplate$method` (SS:665), `rpr$metric_*`/`spec_*` (SS:709-715). A headless
   engine has no "before": it must fill missing keys from DS (the result equals the app's only from a fresh session).
 * `coerce_num()` (SS:25-31) turns non-numbers (legacy `"auto"`) into NA for: `pdet$fast_chrom_critical_width`,
   `pdet$sn_win`, `pdet$target_n`, `integ$crit_w`, `dconv$crit_w_d`, `psym$crit_w_s`, `perf$res$ks_manual`,
@@ -99,7 +105,11 @@ T7 `symmetry_results`, `symmetry_used` (T7:365, T7:530); T8 `rv` (T8:1665-1677: 
   be applied (or Skipped) before detection can run, also when the method is "None".**
 * A new chromatogram clears every later step (T1:1973-1990, called from T1:2001-2008, only when the data frame is not
   `identical()` to the one passed before). A new baseline / smoothing that differs (result or `applied`/`params`)
-  clears the later steps (T2:14-38 `lcqc_clear_later_steps()`, T2:508-514, T3:397-403).
+  clears the later steps (T2:14-38 `lcqc_clear_later_steps()`, T2:508-514, T3:397-403). *Review:* both clear lists
+  (T1:1973-1981 and T2:14-21) hold `tplate/res/retf/sepf_outputs` but **not** `pv_outputs` (nor addmets): a stale p/v
+  result survives a new file, baseline or smoothing until the next detection result clears it (T8:1717-1726). A new
+  file also keeps `sync$baseline$applied` and `sync$smoothing$params` (only the flags and data are reset), so tab 4
+  is gated by the flags, not by these values.
 * New detection outputs clear integration (T5:272-276), deconvolution (T6:607-611), symmetry (T7:380-385), the
   plate/Rs/pv/k/α results (T8:1717-1726) — **not** addmets and visc. A change of the excluded peaks clears the same
   (T5:281-289, T6:615-624, T7:331-341, T8:1461-1480). A new integration clears plates only when they hold `N_AH`
@@ -108,7 +118,11 @@ T7 `symmetry_results`, `symmetry_used` (T7:365, T7:530); T8 `rv` (T8:1665-1677: 
   `sync$peak_detection$completed`, `sync$integration$completed`, `sync$deconvolution$completed`,
   `sync$symmetry$completed`, `sync$metrics$completed` (plates only). **Rs, p/v, k, α and addmets have no flag in
   `sync`** (only module-local `rv$*_calculated`, T8:1665-1677); completion = their `sync$metrics$*_outputs` turning
-  non-NULL. **Viscosity writes nothing to `sync`.**
+  non-NULL. **Viscosity writes nothing to `sync`.** *Review:* "turning non-NULL" is not enough for p/v (a stale
+  result can already be there, above): *Run all steps* must wait for a **new** value (another object than before the
+  click), and for a refusal it sees no change at all, so it also needs a timeout or a "refused" signal. The tab-7 and
+  tab-8 peak boxes are refilled by `updateTextInput()` after a detection (T7:380-385, T8:1717-1726): the new lists
+  reach `input$…` only after a browser round trip, so the chain must not press Calculate before they arrived.
 * Buttons are disabled while a range check fails (`register_range_check()`, `utils/range_badges.R`, blank = invalid
   unless `allow_na = TRUE`), and each Apply re-checks and refuses (T2:471-475, T3:354-360, T4:2010-2022,
   T5:308-314, T6:671-677, T7:426-432, T8 per-metric `*_inputs_valid`, T8:413-458). Ranges with **dynamic** bounds
@@ -129,7 +143,7 @@ T7 `symmetry_results`, `symmetry_used` (T7:365, T7:530); T8 `rv` (T8:1665-1677: 
 |---|---|---|---|---|
 | `dataSource` | `dimp$dataSource$selected` | `"CSV File"` | `"Shimadzu TXT"` = every instrument file; else CSV | T1:199-270, T1:1936 |
 | `file1` / `csvFile` / example | — (not in settings) | none | `current_shim_file()` / `current_csv_file()`: the upload or the example, whichever came last (`shim_src`, `csv_src`; `"restored"` for an opened analysis) | T1:1234-1259, T1:1263-1275, T1:1282-1339 |
-| `mode` | `dimp$mode$selected` | `"lc"` | **auto**: a new file is read with `detect_shimadzu_mode()` (DL:162-205: binary → `.sz_detect_mode`; ANDI → NULL; ASCII → `.lcd`/`.qgd`/`.gcd` in the first 10 lines) unless the user changed the mode for this file (`mode_set_for`); NULL detection → the input | T1:1189-1223 |
+| `mode` | `dimp$mode$selected` | `"lc"` | **auto**: a new file is read with `detect_shimadzu_mode()` (DL:172-205: binary → `.sz_detect_mode`; ANDI → NULL; ASCII → `.lcd`/`.qgd`/`.gcd` in the first 10 lines) unless the user changed the mode for this file (`mode_set_for`); NULL detection → the input | T1:1189-1223 |
 | `sep` | `dimp$sep$selected` | `"auto"` | `"\\t"` is the two characters (T1:336-357) | T1:341-357 |
 | `decsep` | `dimp$decsep$selected` | `"auto"` | | T1:359-375 |
 | `ptable` | `dimp$ptable$value` | TRUE | reader option; part of the binary cache key | T1:565-575, T1:1424 |
@@ -163,7 +177,7 @@ hint and current `"s"` that the app set (`csv_unit_auto`) → back to `"min"`; n
 ### 1.2 Calls
 
 * CSV: `read_data(file, header = input$csvHeader, sep = input$csvSep, dec = input$csvDecsep, session, name, tr)`
-  (T1:995-1003; DL:25-128, with `csv_table_start()` DL:145-180: block detection, encoding, NA marks, refuses
+  (T1:995-1003; DL:25-128, with `csv_table_start()` DL:145-170: block detection, encoding, NA marks, refuses
   instrument files and tables with < 2 numeric columns). Then `csv_in_minutes()` (T1:1018-1024), then the RT cut
   `df[df[[time_col]] >= lo & df[[time_col]] <= hi, ]` only when a window is set and a time column is chosen
   (T1:1026-1062; **NA times give NA rows**, base-R subsetting).
@@ -274,8 +288,13 @@ as `tri`/`tri`, auto, start 7/1 (SS:59-76).
   bcorr = bcorr_method, bpars = bpars, ampfrac = 0.05, smooth_method = c(signal, deriv))` (T3:287-295). **`bcorr` is
   always `"none"` and `bpars` `"default"`**: `baseline_params <- sync$config$bline` (T3:363) and `sync` has no
   `config` (APP:613-650), so the branch at T3:244-285 never sees a method. A failure → error notification, **no
-  result, step not done** (T3:301-307).
-* `chrom_smooth(x = Corrected_Signal, method = signal, pts, passes)` (T3:316-321).
+  result, step not done** (T3:301-307). *Review:* the signal is tab 2's `Corrected_Signal`, i.e. already
+  baseline-corrected: the estimate is "without a second correction", not "without baseline"; `rm_neg` is not passed
+  (chrom_width's default).
+* `chrom_smooth(x = Corrected_Signal, method = signal, pts, passes)` (T3:316-321). *Review:* an error here (e.g. too
+  few points for the smoothing) also leaves the step not done (T3:330-337), so it is part of the gate too. A
+  derivative method `sg_quad`/`sg_quart` is refused before the estimate (T3:232-235) but only when the signal method
+  is not `"None"` (the None branch returns first, T3:207-215).
 * `params <- list(signal_method, deriv_method, is_auto, ma_pts = if (is_auto) start_smooth_pts %||% 7 else
   smoothing_pts, ma_passes = if (is_auto) start_smooth_passes %||% 1 else smoothing_passes)` (T3:367-374), stored
   only when the result is not NULL (T3:405). `Sys.sleep(1)` (T3:406).
@@ -286,7 +305,7 @@ as `tri`/`tri`, auto, start 7/1 (SS:59-76).
   (the line that would use it is commented out, T4:1147); not in the bundle.
 * So the `smooth` step's role in the engine is (a) the argument set for `chrom_detect()` and (b) the **gate**: in the
   app an auto-estimate that fails in `chrom_width()` stops the chain before detection (chrom_detect's own internal
-  estimate, R/chrom_detect.R:494, uses the detection's baseline and could succeed or differ).
+  estimate, R/chrom_detect.R:493 at HEAD, :498 with the uncommitted Target Peaks skim change, uses the detection's baseline and could succeed or differ).
 
 ---
 
@@ -296,7 +315,7 @@ as `tri`/`tri`, auto, start 7/1 (SS:59-76).
 
 | Input | Key | Default | Use | Where |
 |---|---|---|---|---|
-| `pdet_mode` | `pdet$mode$selected` | `"manual"` (`setting_or_default`; invalid → manual) | `"target"` switches to `detect_mode_params()` Target branch | T4:293-306, SS:562-564 |
+| `pdet_mode` | `pdet$mode$selected` | `"manual"` (`setting_or_default`; invalid → manual) | `"target"` switches to `detect_mode_params()` Target branch | T4:293-306, SS:568-570 |
 | `target_npeaks` | `pdet$target_n$value` | 5 | `npeaks = as.integer()`; whole number 1-20 or Apply refuses (Target only) | T4:308-317, T4:916-935 |
 | `target_by` | `pdet$target_by$selected` | `"area"` | `npeaks_by` = `"height"` if height else `"area"` | T4:319-332 |
 | `use_manual_amp_thres` | `pdet$amp_thres_manual$value` | FALSE | Manual: `amp_thres = as.numeric(manual_amp_thres)` | T4:335-341, T4:78-80 |
@@ -318,7 +337,7 @@ as `tri`/`tri`, auto, start 7/1 (SS:59-76).
 | `crosspts_signal/deriv` | `pdet$crosspts$signal/deriv$value` | 2 / 2 | 1-20 | T4:658-678 |
 | `apex_pars_liftoff/touchdown` | `pdet$apex_pars$liftoff/touchdown$value` | 0 / 0.1 | 0-50, in % | T4:636-656 |
 | `sn_win` | `pdet$sn_win$value` | 5 (`setting_or_default`) | not finite or ≤ 0 → 5 | T4:389-399, T4:1220 |
-| `blank_file` | **not in settings** (`blank_state()`) | none | `read_chrom(file)` (package reader, warnings and messages suppressed), `blank_pick()`: channel = `prefer` or **`main_input[["infile-chromatogramChoice"]]`** if present, else first; columns = **`infile-timeColumn`/`infile-intensityColumn` (the CSV selects)** if both present, else columns 1:2; non-finite rows dropped; < 10 points → error | T4:400-475 |
+| `blank_file` | **not in settings** (`blank_state()`) | none | `read_chrom(file)` (package reader, warnings and messages suppressed), `blank_pick()`: channel = `prefer` or **`main_input[["infile-chromatogramChoice"]]`** if present, else first; columns = **`infile-timeColumn`/`infile-intensityColumn` (the CSV selects)** if both present, else columns 1:2; non-finite rows dropped; < 10 points → error. *Review:* picked **once, at upload** (a later change of the sample's chromatogram does not re-pick it; a saved analysis re-reads it with its stored `channel`, T4:469-475); read with `read_chrom()` defaults: **no RT window, no CSV time unit (a CSV blank in seconds stays in seconds), none of the sample's reader options** | T4:400-475 |
 
 Reads from other steps: `sync$infile$chromatogram` (T4:1126, 1145), `sync$baseline$applied` (T4:1175),
 `sync$smoothing$params` (T4:1184), `config$pdet` (= DS, for Target mode and the z-score fallback, T4:57-76, 102).
@@ -352,7 +371,7 @@ params$rm_neg                                                                   
 chrom_detect_call(params)  ==  do.call(chrom_detect, params)                            # T4:1255, AD:520-524
 ```
 
-`chrom_detect()` itself (R/chrom_detect.R:307-313) makes even manual points odd (:407) and uses `ma_passes[3]` for the
+`chrom_detect()` itself (R/chrom_detect.R:307-313 at HEAD; every line +5 with the uncommitted skim change) makes even manual points odd (:407) and uses `ma_passes[3]` for the
 second derivative (:580). Result accepted only when it has `results` and `plots` lists (T4:1261-1266); an error →
 notification, `cat()` of details and `traceback()` to the console, NULL (T4:1300-1312).
 
@@ -400,11 +419,11 @@ excluded peaks.
 | Input (`deconvolution-`) | Key | Default | Use | Where |
 |---|---|---|---|---|
 | `deconvolution_method` | `dconv$method$selected` | `["all"]` | multiple of `all, gs, emg, egh, etg` | T6:288-298 |
-| `deconvolution_optmet` | `dconv$optmet$selected` | `"all"` | multiple (selectize) of `all, Nelder-Mead, BFGS, L-BFGS-B, SANN`; loaded with `updateCheckboxInput` (SS:596) | T6:310-323 |
+| `deconvolution_optmet` | `dconv$optmet$selected` | `"all"` | multiple (selectize) of `all, Nelder-Mead, BFGS, L-BFGS-B, SANN`; loaded with `updateCheckboxInput` (SS:602) | T6:310-323 |
 | `auto_crit_width_decon` | `dconv$manual_crit_d$value` (**= auto**) | TRUE | | T6:327-336 |
-| `manual_width_decon` | `dconv$crit_w_d$value` | **blank at startup** (bug: rendered from `config$dconv$crit_w`, which does not exist, T6:340; a loaded method sets it, SS:593) | 1-floor(N/5) when not auto | T6:338-351, T6:57-69 |
+| `manual_width_decon` | `dconv$crit_w_d$value` | **blank at startup** (bug: rendered from `config$dconv$crit_w`, which does not exist, T6:340; a loaded method sets it, SS:599) | 1-floor(N/5) when not auto | T6:338-351, T6:57-69 |
 | `deconvolution_modres` | `dconv$modres$value` | FALSE | | T6:353-362 |
-| `deconvolution_reprs_emg` | `dconv$reprs_emg$value` | `"emg1"` | `exact`→`emg1`, `approx`→`emg2`, other/NULL → `emg1` (T6:699-702, SS:597-598) | T6:366-379 |
+| `deconvolution_reprs_emg` | `dconv$reprs_emg$value` | `"emg1"` | `exact`→`emg1`, `approx`→`emg2`, other/NULL → `emg1` (T6:699-702, SS:603-604) | T6:366-379 |
 | `deconvolution_peaks` | **not in settings** | all eligible peaks | `decon_eligible_peaks(pe, modres, excl)` (DTm:32-37): peaks of groups of 2-5 peaks, plus single peaks when `modres`, minus excluded; refilled on every new detection, on `modres` change, on exclusion change (T6:140-203); empty box = all eligible (T6:172-180) | T6:144-250 |
 
 Call (T6:667-721 → `start_icf_job()` T6:439-461, a `callr::r_bg` process): `args <- list(input =
@@ -448,7 +467,7 @@ All metric calls except addmets and visc take `input = sync$peak_detection$outpu
 peaks included). Peak lists are **not** taken from the method file in practice: every new detection result (and every
 exclusion change) **overwrites** them with all available peak IDs / adjacent pairs (T8:1717-1726, T8:1461-1480), and
 the fill-if-empty observer does the same (T8:1426-1454). Available IDs = `Peak_Extents$peak` minus excluded
-(`.all_peak_ids()`, T8:1406-1417). A method loaded **after** detection does set them (SS:623-657); the normal order
+(`.all_peak_ids()`, T8:1406-1417). A method loaded **after** detection does set them (SS:629-663); the normal order
 (method, file, detect) does not.
 
 ### 8.1 `tplate`
@@ -570,6 +589,8 @@ report `ext` when `add_addmets` (T9:1153-1157). Column inputs feed the bundle **
 
 ## 9. What tab 9 (report) reads
 
+*Review:* the T9 line numbers in this section are those of `f77a376`; tab 9 has moved since (at `9365608`: chart T9:1126, plates T9:1147, available peaks T9:901, render arguments T9:1203-1287, `rrt_ref()` T9:683, spec stash T9:365-390). Tab 9 is outside `lcqc_process()`, so they were not remapped one by one. The report now also has `metric_K/RS`, `spec_K/RS` (hashed) and `tpars_detect/instr` (not hashed: `tpars_*`); all are in 1.3.0-rc1.
+
 * From `sync`: `integration$outputs$plot` or `deconvolution$outputs$modplot$Modeled_Peaks` (chart, T9:1078);
   `metrics$tplate_outputs` (required, T9:1099-1104); `symmetry$outputs` (T9:1070); `metrics$addmets_outputs`
   (T9:1153-1157); `metrics$retf_outputs` (RRT, T9:630-633, 1193); `peak_detection$outputs` (S/N `det`, the S/N note
@@ -580,7 +601,7 @@ report `ext` when `add_addmets` (T9:1153-1157). Column inputs feed the bundle **
   (T9:958-967), `spec_*` (T9:970-1022), `tpars_*` (T9:1026-1051), `asprat`, `asprat_tpa`, `fontsize`, `expath`.
   Not in settings: `clogo` (logo upload, T9:48-52, 1151), `add_pnums` (**no such input exists**: always NULL,
   T9:1228). Spec stash: `spec_stash` (T9:356-376, ST key `report.spec_stash`), refilled by
-  `ud$rpr_set_spec_stash` on method load (SS:710-713).
+  `ud$rpr_set_spec_stash` on method load (SS:716-719).
 * Call: `lcqc::lcqc_render(...)` (T9:1316). The report produces no data the engine needs; tab 9 is out of scope for
   `lcqc_process()` except that its `tpars_*` fields enter the bundle (§10).
 
@@ -609,10 +630,10 @@ report `ext` when `add_addmets` (T9:1153-1157). Column inputs feed the bundle **
 | Key | Why |
 |---|---|
 | `pdet$amp_thres_pars$quant$value`, `pdet$amp_thres_pars$diff$value` | no input exists; saved as null; DS values (10, 5) never reach a call (§4.1) |
-| `pdet$ma$pts_first`, `pts_second`, `passes_first`, `passes_second` | no input exists (SS:268-273, SS:544-547); smoothing points come from tab 3 |
-| `psym$start_peak`, `psym$end_peak`, `psym$reprs` | no input exists (SS:315-321, SS:608-614) |
+| `pdet$ma$pts_first`, `pts_second`, `passes_first`, `passes_second` | no input exists (SS:268-273, SS:550-553); smoothing points come from tab 3 |
+| `psym$start_peak`, `psym$end_peak`, `psym$reprs` | no input exists (SS:315-321, SS:614-620) |
 | `psym$peaks_psym` | only in DS; never written (SS:313-322) nor read |
-| `rpr$which_pks` | written from `rep-peak_indices` (SS:400), never loaded (SS:692) |
+| `rpr$which_pks` | written from `rep-peak_indices` (SS:400), never loaded (SS:698) |
 | `perf$res|pv|sepf$peaks1_manual/peaks2_manual`, `perf$retf$peaks_manual` | loaded, but overwritten by every new detection (§8); effective only when the method is loaded after detection |
 | `perf$visc$which_solv/fractype/temp` | read by the viscosity step, whose result reaches nothing (§8.7) |
 | `dconv$*` | read by deconvolution, whose result reaches only the report chart (not the bundle) |
@@ -628,7 +649,7 @@ report `ext` when `add_addmets` (T9:1153-1157). Column inputs feed the bundle **
 |---|---|---|
 | Chromatogram choice (`infile-chromatogramChoice`, `shim_chrom_sel`) | which channel/wavelength is processed (default: the first) | T1:1563-1593, 1773-1777 |
 | Time / intensity columns (`shimTimeColumn`, `shimIntensityColumn`, `timeColumn`, `intensityColumn`) | which data are processed | T1:701-717, 1092-1141, 1700-1752 |
-| Mode auto-detection | overrides `dimp$mode` for a new ASCII file | T1:1189-1223, DL:162-205 |
+| Mode auto-detection | overrides `dimp$mode` for a new ASCII file | T1:1189-1223, DL:172-205 |
 | CSV time-unit hint | overrides `dimp$csvTimeUnit` for a new file (×1/60) | T1:723-807 |
 | Blank injection (`peak_detect-blank_file`) | S/N of every peak | T4:400-475, T4:1221 |
 | Manual Peak Filtering (`excluded_peaks`) | removes peaks from every result; changes `which_peaks` of plates | T4:1331-2002 |
@@ -637,13 +658,13 @@ report `ext` when `add_addmets` (T9:1153-1157). Column inputs feed the bundle **
 | Tab-8 peak lists (as auto-filled) | which pairs get Rs/α/p-v and which peaks get k | T8:1426-1480, 1717-1726 |
 | Viscosity fractions `frac_i` | viscosity result (no downstream effect) | T8:2700-2723 |
 | `config$pdet` (the installed DS) | **all Target-mode detection settings**; the z-score grid when z-scores are not chosen | T4:57-76, 102 |
-| Earlier input values | a key missing from a loaded file keeps the previous value (§0.2) | SS:450-739 |
+| Earlier input values | a key missing from a loaded file keeps the previous value (§0.2) | SS:456-748 |
 | Order of loading | peak lists of a method loaded after detection are used, before detection are overwritten | T8:1717-1726 |
-| `sync$config` (absent) | tab-3 auto-estimate always without baseline (display and gate only) | T3:363 |
+| `sync$config` (absent) | tab-3 auto-estimate never corrects the baseline again; it runs on the tab-2 **corrected** signal, so the dead branch would only have corrected twice (display and gate only) | T3:363, T3:287-295 |
 
 ---
 
-## 13. Hard spots for a headless engine, with the proposed decision
+## 13. Hard spots for a headless engine, with the proposed decision (superseded by section 15)
 
 Each "not in settings" entry gets a decision (spec 3.1). **D** = derive in the engine as the app does; **S** = add a
 setting whose default reproduces today (settings upgrade in `lcqc_settings_upgrade()`); **C** = take from `ctx`.
@@ -654,7 +675,7 @@ setting whose default reproduces today (settings upgrade in `lcqc_settings_upgra
 2. **Time / intensity columns** — D with the app's rules (T1:701-717 CSV, T1:1717-1741 instrument); optional S
    (`dimp$time_col`, `dimp$signal_col`, default `""` = the rule) if a review wants them pinned.
 3. **Mode detection, CSV time-unit hint** — D (`detect_shimadzu_mode()` must move to the package with `read_data()`,
-   it lives in DL:162-205; the hint function T1:723-735 too).
+   it lives in DL:172-205; the hint function T1:723-735 too).
 4. **RT window** — D from the saved values (`""`/null = open side; one-sided allowed); text/ANDI re-read with
    `trange`, binary `read_shim_bin(trange = )` directly (the cache is the app's optimisation).
 5. **Baseline and smoothing are argument providers, not data providers** for detection: the engine must build
@@ -686,7 +707,7 @@ setting whose default reproduces today (settings upgrade in `lcqc_settings_upgra
 15. **Missing keys** — the app keeps earlier input values; the engine fills from DS (`lcqc_settings_upgrade()`).
     Equivalence holds only for a fresh app session; the harness must start fresh for each reference file.
 16. **Legacy paths** — `legacy_method_fix()` applies to method files and database versions but not to analysis
-    settings (SS:1042-1053, DM default `legacy = TRUE`); `lcqc_settings_upgrade()` needs that flag (or the caller
+    settings (SS:1051-1062, DM default `legacy = TRUE`); `lcqc_settings_upgrade()` needs that flag (or the caller
     knows the origin).
 17. **Silent refusals** — `req()` stops (blank t0 in manual mode, unequal pair lengths) and the pre-checks
     (`.too_few_peaks`, tplate's impedance/len/dp checks, addmets' required values, visc fractions) give **no result
@@ -712,7 +733,8 @@ setting whose default reproduces today (settings upgrade in `lcqc_settings_upgra
    (None included: it sets `applied`). The `steps` list should treat `baseline` and `smooth` as always present, or
    the detect builder must derive their arguments whether or not they are listed.
 2. **`LCQC_PEAK_NUMBER_FIELDS` misses two fields** (spec 2.1): `perf$res$ks_peak_index` and
-   `perf$sepf$ks_peak_index` are the dead-time peak numbers of Rs and α in "peak" mode (T8:1809-1812, 2178-2181).
+   `perf$sepf$ks_peak_index` are the dead-time peak numbers of Rs and α in "peak" mode (T8:1809-1812, 2178-2181). *Review:*
+   done in WP1 (`R/method_spec.R:31-41` lists both, and `perf$retf$peaks_manual`).
    Spec 3.1 "t0 = the void marker's peak number when the t0 mode is peak" must apply to all four t0 fields
    (`tplate`, `retf`, `res`, `sepf`). Conversely `perf$res|pv|sepf$peaks*_manual` and `perf$retf$peaks_manual` are
    listed but have no effect today (§8, §11).
@@ -726,7 +748,7 @@ setting whose default reproduces today (settings upgrade in `lcqc_settings_upgra
    set `sync$metrics$completed`; Rs, p/v, k, α and addmets have no `sync` flag (use their `*_outputs`), viscosity has
    nothing in `sync`; deconvolution completes asynchronously and may stop at the *Long deconvolution* dialog; a
    metric refused by a pre-check leaves its output NULL without an error (so "done" and "refused" look alike).
-6. **What moves into the package** (spec 3.1 list) should also include `detect_shimadzu_mode()` (DL:162-205),
+6. **What moves into the package** (spec 3.1 list) should also include `detect_shimadzu_mode()` (DL:172-205),
    `csv_default_cols()`/`csv_time_unit_hint()` (T1:701-735), `parse_num_list()` (AD:10-24), `detect_rej_param()`
    (AD:512-518), `detect_zscore_pars()`/`detect_mode_params()` logic (T4:42-120), `decon_eligible_peaks()`
    (DTm:32-37) and `parse_peak_indices()` (HP:106-147), or the builders re-implement them (the equivalence test
@@ -738,3 +760,207 @@ setting whose default reproduces today (settings upgrade in `lcqc_settings_upgra
 9. Spec 3.1 says `read_data()` moves "without the `session` argument"; it also calls `showNotification()` /
    `show_error()` / `show_warning()` for every message (DL:26-33), which the package version must turn into
    conditions or log notes.
+
+---
+
+## 15. Decisions (review)
+
+Review of this inventory against the code (`9365608` and the uncommitted Target Peaks skim change), before any
+builder. These decisions replace the proposals of section 13 and answer section 14; where they change the spec the
+item says so (WP2 carries the spec changes into `design/phase3_certificates_spec.md` with its first builder commit).
+
+### 15.1 Corrections made to this inventory
+
+1. Line references of `settings_server.R` moved by the report keys added after `f77a376` (+6 lines from SS:441, +9
+   from SS:728): all 36 SS references are updated (e.g. `update_<module>_inputs()` SS:456-745, Target keys
+   SS:565-576, the Save/load import SS:1051-1062, `perf_get_retf_ref()` SS:1135). SS:1052 (`skip_per_run`) was one
+   line off already at `f77a376`.
+2. `detect_shimadzu_mode()` is DL:172-205 (not 162-205); `csv_table_start()` is DL:145-170 (not 145-180).
+3. `chrom_detect()`'s internal width estimate is R/chrom_detect.R:493 at HEAD (not 494); every chrom_detect.R line
+   cited moves by +5 with the uncommitted skim change (roxygen only: no argument, no default changed).
+4. Tab 9 references are those of `f77a376` (tab 9 moved throughout); main anchors at `9365608` are given in section 9.
+5. Tab 3 (3.2, 12): the auto estimate runs on tab 2's **corrected** signal (so "without baseline" was wrong: it is
+   without a second correction); an error of `chrom_smooth()` gates detection too; the SG check of the derivative
+   method is skipped for signal `"None"`.
+6. Order (0.3): the clear lists of tabs 1 and 2 do not hold `pv_outputs` (stale p/v survives a new file, baseline or
+   smoothing until the next detection); `baseline$applied` and `smoothing$params` survive a new file; *Run all
+   steps* must wait for a new value, not a non-NULL one, and for the browser round trip of the refilled peak boxes.
+7. Blank (4.1): picked once, at upload, from the channel selected then; read with `read_chrom()` defaults (no RT
+   window, no CSV time unit, no reader options).
+8. 14.2 is resolved (WP1 added both `ks_peak_index` fields to `LCQC_PEAK_NUMBER_FIELDS`).
+9. Added (not in the inventory before): **every step's inputs are saved as the tab shows them, while detection uses
+   tabs 2 and 3 as they were applied** (`sync$baseline$applied`, `sync$smoothing$params`), and every tab's results
+   are those of its last Apply. A session whose inputs were edited after Apply saves settings that do not produce its
+   results (15.5).
+10. Added: the Target Peaks skim change (`.tp_skim_area()`, `.tp_dip()`) adds no argument, key or input; it changes
+    which candidates Target mode keeps, and adds a "ride on the tail or front" line to `information`. The engine does
+    not parse `information` for flags (15.4, `target_short`).
+
+Checked and found right (spot checks at the cited lines): the tab-4 argument building (T4:1157-1238, incl. the
+`unlist()` of `bline_pars`, `rm_neg`, `to_method()`, `rep(, 2)`/`rep(, 3)`, the Target branch T4:57-76 and the
+z-score fallback T4:99-103), `config` = the installed DS read once (APP:147-162, never changed in a session except
+`rpr$expath`), the chromatogram/column rules (T1:1563-1593, 1700-1777, 1935-1965), mode detection and the CSV
+time-unit hint (T1:745-816, 1185-1223), the tab-7 resolved-peak rule (T7:294-322, 380-385), the tab-8 overwrite of
+the peak lists (T8:1406-1480, 1717-1726), the plate call (T8:2291-2432), the refusals (T8:86-123, 1773-1830), the
+product dimensions of a column link (LK:166-178) and `db_apply_conditions()` (DM:105-121).
+
+### 15.2 What `lcqc_step_args()` reproduces exactly
+
+The contract: for a **fresh app session** in which the method was applied **before** the file was loaded, with no
+peak exclusions, no hand-edited peak box, the Apply of each tab pressed once in order, and the blank given as
+`ctx$blank` (or none), `lcqc_step_args(settings, step, ctx)$args` equals the argument list the tab passes to its
+`chrom_*` call (sections 1-8), compared with `expect_equal()` after normalising integer/double storage of numeric
+leaves (Shiny and `jsonlite::read_json()` disagree on whole numbers; the values are the same). In particular:
+
+* **read**: the reader and its options as 1.2 (CSV: `lcqc_read_csv()` with `csvSep/csvDecsep/csvHeader`, then the
+  time unit, then the RT cut by base-R subsetting; instrument: `read_andi()`/`read_shim()`/`read_shim_bin()` with the
+  saved options, read once with `trange = NA` and again with `c(lo, hi)` **only when the window cuts the file**
+  (full range floored/ceiled to 3 decimals, one-sided windows as `-Inf`/`Inf`); binary files are read directly with
+  `read_shim_bin(trange = )`, the app's cache being an optimisation the equivalence test covers). The mode is the
+  detected one when `detect_shimadzu_mode()` recognises the file, else `dimp$mode`; the CSV time unit is the column
+  name's hint when there is one, else `dimp$csvTimeUnit` (the new-file rule with a method-set unit, T1:762-807); the
+  reader is chosen from the file (`format = "auto"`), not from `dimp$dataSource`, which in the app only decides which
+  upload box is used (a mismatch there gives no result, not other results). The chromatogram and columns follow
+  15.4 (new keys; `""` = the app's rules). The data frame passed on has the time and signal columns first and every
+  other column kept, as T1:1960-1963.
+* **baseline**: `bline_als/chang/isrea/poly(input = signal, …)` with the saved parameters, `None` without a call
+  (the bundle trace `corrected`, and the gate: an error stops the run as `error:baseline`).
+* **smooth**: the gate only: with signal method ≠ `None` and auto, `chrom_width(rtime, Corrected_Signal,
+  start_smooth = c(pts %||% 7, passes %||% 1), bcorr = "none", bpars = "default", ampfrac = 0.05, smooth_method)`;
+  then `chrom_smooth(Corrected_Signal, signal, pts, passes)`; the SG derivative refusal. Any failure →
+  `error:smooth`. Its output is not used later.
+* **detect**: exactly T4:1157-1238: `bline_method`/`bline_pars` with `unlist()` of the parameters without `rm_neg`
+  (all character for `chang`), `rm_neg = TRUE` for `None`, `bline_*` omitted for `None`; `smooth =
+  c(to_method(signal), to_method(deriv))`; `ma_pts = c("auto", start_pts)` / `rep(pts, 2)`, `ma_passes = c("auto",
+  start_passes)` / `rep(passes, 3)`; `trange = range(time)`, `pnms = NA` (NULL in Target mode), `asprat = 0.71`,
+  `plot_corr = TRUE`, `plotset = "make"`; `sn_win` not finite or ≤ 0 → 5; `npeaks = NA` in Manual mode; the
+  Manual/Target parameter sets of `detect_mode_params()` (15.3 R2). The tab-2/3 arguments are built from the
+  **settings** (what the app saves), which equal `applied`/`params` under the contract.
+* **integ, dconv, psym, tplate, res, pv, retf, sepf, addmets, visc**: the calls of sections 5-8 with their argument
+  transformations (`crit_w = "auto"` when the misnamed `manual_crit*` box is TRUE, `ks = c(value, mode)` as
+  character, `reprs = c(emg = "emg1"|"emg2")`, `"all"` alone when listed with others, NA for blank numbers, the peak
+  sets of 15.3). For `dconv` the arguments are those of the job (`plotset = "none"`, T6:450) and the run is
+  in-process with warnings to the log.
+
+Not reproduced (no effect on results): notifications, progress, `Sys.sleep()`, console output (captured, spec 3.2),
+the plots redrawn for excluded peaks, the callr job, the 120 s confirmation, the filter-guide ranges.
+
+### 15.3 App quirks: reproduced, or fixed in both places
+
+**Reproduced** (the engine does what the app does; no app change):
+
+* R1 The tab-2/3 argument rules of 15.2 (`unlist()` coercion, `rm_neg = TRUE` for None, `rep(, 2)`/`rep(, 3)`,
+  `"auto"` vectors), and `chrom_detect()` making even manual points odd.
+* R2 **Target mode takes its detection settings from the installed `default_settings.json`** (`pdet`:
+  `amp_thres_method`, `ampfrac`, `sens_*`, `det_bunch`, `der_thres_method*`, `amp_thres_pars$zscore`, `rej_logic`;
+  `rej` all NA; `tp_escalate = TRUE`), and Manual mode takes the z-score grid from it when z-scores are not chosen.
+  The engine reads the same file (one internal package reader of `default_settings.json`, which the app's
+  `app_default_settings()` may call; no behaviour change). These values are constants of an LCQC version like its
+  algorithms (the skim change shows Target results change between versions anyway), and every record keeps its
+  `lcqc_version`. Guard: `test-engine.R` pins the DS `pdet` values Target mode uses, so a change to them fails a test
+  and must be listed in NEWS as a results change. No new keys (15.4).
+* R3 `ampfrac` is 0.05 unless `quant`/`diff` is chosen; `pdet$amp_thres_pars$quant/diff` are never read.
+* R4 Symmetry models the **baseline-resolved peaks only** (`ptype == "B"`, all when there is no `ptype`). With
+  named peaks (spec 3.1) a fused named peak gets no Tf/As (`no_value`, log note "not baseline-resolved"), as in the
+  app; `which_peaks = "all"` holds for plates only (spec 3.1 to be corrected).
+* R5 The tab-8 peak lists are derived (all available IDs for k; adjacent pairs for Rs, α, p/v); the method's
+  `peaks*_manual` values are ignored, as every new detection overwrites them in the app. Named-peak overrides (spec
+  3.1) replace these; the app's arming (WP5) must re-apply them **after** the overwrite observer of T8:1717-1726
+  (priority below −1), or the next detection wipes them.
+* R6 The reference peak is `perf$retf$ref` only when it is an available peak ID, else none.
+* R7 The four dead-time peak fields are positions in the full peak table (= IDs without exclusions); `ks` is
+  `c(value, mode)` (character).
+* R8 Silent refusals (`req()` stops, `.too_few_peaks()`, the plate, addmets and viscosity pre-checks): no result,
+  no error, a log note (`refused:<step>` in `log$notes`); nothing enters the bundle, as in the app.
+* R9 Back pressure, viscosity and the addmets dead time are method values: `perf$tplate$deltap/visc`,
+  `perf$addmets$deltap/visc/t0` come from the settings, never from `ctx$conditions$bp` or the viscosity step
+  (whose result reaches nothing). `ctx$conditions$flow` (first number, as `db_first_number()`) replaces
+  `perf$addmets$flow` when given, as `db_apply_conditions()` does for an armed version.
+* R10 Column dimensions: `ctx$column` (`len_mm` → `perf$tplate$len` and `perf$addmets$len`, `dp_um` → both `dp`,
+  `id_mm` → `perf$addmets$id`, as `db_link_registry_values()` maps a product); a missing value takes the DS default
+  (120 mm, 8 mm, 5 µm), as the app's untouched inputs do (per-run fields are never loaded from a method). The bundle
+  `column` holds the values used. (A plates-per-metre spec on a column without a product length is a WP3 plan
+  check, not an engine default.)
+* R11 Blank: read with `read_chrom()` defaults (no RT window, no time unit, no reader options), warnings and
+  messages to the log; channel = the sample's chromatogram name when the blank has it, else its first; columns =
+  the sample's CSV time and signal columns when the sample is a CSV and the blank has both, else columns 1:2;
+  non-finite rows dropped. A blank that cannot be read or has < 10 points → `error:detect` (the app refuses such an
+  upload and keeps no blank, so it never reaches detection; a batch that was given a blank must not silently measure
+  the noise on the sample instead). (The app uses the CSV selects even for instrument samples; in a fresh session
+  they are empty there, so 1:2 is the app's result.)
+* R12 CSV RT window by base-R subsetting (rows with NA time become NA rows, as T1:1026-1062).
+* R13 Viscosity fractions `round(1/n, 5)` each, then scaled to sum 1; deconvolution peaks =
+  `decon_eligible_peaks(pe, modres)`.
+
+**Fixed in both places** (the engine has the fixed behaviour; the app change is part of WP2 stage B and listed):
+
+* F1 `manual_width_decon` and `symmetry_crit_w` start blank instead of 5: tab 6 renders from `config$dconv$crit_w`
+  (T6:340) and tab 7 from `config$psym$crit_w` (T7:227). App change: read `crit_w_d` / `crit_w_s`
+  (`tab6_deconvolution_server.R`, `tab7_peak_symmetry_server.R`, one word each). The engine fills both from DS (5).
+  Effect only for a session that unticks the auto box without typing a width (today refused as blank).
+
+**App-only fixes needed by *Run all steps*** (no engine counterpart; WP2 stage C / WP5):
+
+* A1 Add `pv_outputs` to the clear lists of tab 1 (T1:1973-1981) and tab 2 (`lcqc_later_steps`, T2:14-21), so that
+  every step's output is NULL until it is recomputed for the current chromatogram.
+
+**Not fixed in 1.4.0** (tab 4 is closed to WP2; to be fixed later in the app and the engine together, never in one
+only): the blank ignores the sample's RT window and CSV time unit (a CSV blank in seconds gives misplaced noise
+windows), and is picked from the CSV column selects. Described for the tab-4 owner; the engine reproduces it (R11).
+
+### 15.4 New method-file keys
+
+A method version must determine which data are processed. Three keys are added (settings upgrade in
+`lcqc_settings_upgrade()`; default `""` = today's rule, so every existing file keeps its behaviour):
+
+| Key | Meaning | Saved by the app as |
+|---|---|---|
+| `dimp$chromatogram$selected` | name of the chromatogram (channel, wavelength, TIC/EIC) | `""` when it is the file's first chromatogram (or the file has one), else its name |
+| `dimp$time_col$selected` | time column of that chromatogram / CSV | `""` when it is the column the rule picks for this file (T1:701-717 CSV, T1:1700-1752 instrument, with no "last good" carried from another file), else its name |
+| `dimp$signal_col$selected` | signal column | same |
+
+* Engine: `""` → the rule; a name → that chromatogram/column; a name the file does not hold → `error:read` with the
+  name in the message (a certificate is never made from another channel silently). The run log and the bundle
+  `metadata` record the chromatogram and columns used.
+* App: `get_current_settings()` writes them as above (tab 1 exposes the rule's choice for the comparison, as it
+  does for the RT window); `update_dimp_inputs()` keeps them as *wanted* values (like `retf_ref_wanted()`) and
+  applies them when a file holding them is (or gets) loaded; a wanted name the file lacks → the rule and a warning
+  notification (interactive).
+* **Hash-neutral**: `lcqc_settings_hash()` drops these three paths when the value is `""` or absent (an internal
+  list next to `LCQC_SETTINGS_HASH_EXCLUDE`). No stored hash contains them, so every stored `settings_sha256` stays
+  valid and a 1.3.0 version still matches analyses made on the default channel and columns; a version or analysis
+  that names a non-default channel differs, as it should. Saving `""` for the default (instead of always the name)
+  is what keeps that true; the price is that a method whose channel is the first one follows each file's first
+  channel, as 1.3.0 did (the condition `wl` names the wavelength on the certificate).
+* Not added: Target-mode settings (R2), the blank (`ctx`, per run), peak lists, symmetry/deconvolution peaks and
+  viscosity fractions (derived, R4, R5, R13), `dataSource` (derived from the file).
+
+### 15.5 Run semantics and order (changes to spec 2.1, 3.2-3.4)
+
+* **`baseline` and `smooth` always run** (they gate detection and provide its arguments); `steps` lists the steps
+  from `detect` on. A stored list that names or omits them means the same. Spec 2.1 "+ `smooth` when smoothing is
+  not none" is dropped.
+* **Errors**: an error in `read`, `baseline`, `smooth`, `detect` or `integ` stops the run (`error:<step>`). An error
+  in `dconv`, `psym`, `tplate`, `res`, `pv`, `retf`, `sepf`, `addmets` or `visc` gives `error:<step>` (blocking) and
+  the remaining steps still run, as the app's separate buttons do, so a partial result has the app's digest. Spec 3.2
+  "a step that errors stops the run" is narrowed to the first five.
+* **Range checks**: the engine applies the static ranges of the app's range badges to the inputs a step uses, and
+  the data-dependent bounds of 0.3; out of range → `error:<step>` naming the setting (the app refuses the button).
+  The table is internal and checked against the badges' registrations by the app harness.
+* **Missing keys** are filled from DS (a fresh session). The equivalence harness starts a fresh session per
+  reference file and applies the method **before** loading the file.
+* **Order**: a method applied after a file overrides the detected mode and the CSV time-unit hint (the method's
+  values win). Spec 3.4 replay is therefore changed to: settings and per-run values first, then the raw file, then
+  the method peaks and *Run all steps*.
+* **Saved inputs vs applied results**: the engine processes the saved settings; a session edited after Apply
+  replays to other results (amber chip, spec 3.4), which is correct. Optional WP5 help: the Save dialog warns when
+  tab 2/3 inputs differ from `applied`/`params`.
+* **Plots**: the engine passes `plotset` as the app does in 1.4.0 (correctness first); a faster `plotset = "none"`
+  may be used for a step only after the equivalence test shows the same digest with it.
+* **Deconvolution and viscosity** are run when listed but cannot be checked by the digest (not in the bundle): their
+  `lcqc_step_args()` fixtures are the check.
+* **Flags from structure, not text**: `target_short` = rows of `Peak_Extents` < `npeaks` in Target mode; the engine
+  never parses `information`.
+* **Settings upgrade**: `lcqc_settings_upgrade(settings, legacy = TRUE)` applies `legacy_method_fix()` only for
+  method files and database versions (`legacy = FALSE` for an analysis's settings), then `plate_keys_fix()`, then
+  the DS fill, `coerce_num()` of the fields of 0.2 and the `rej_box_value()` rule.
