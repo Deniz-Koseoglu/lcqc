@@ -28,8 +28,7 @@ letter case. A login cannot be changed: retire it and add the new one.}
 
 \item{status}{\code{"active"} or \code{"retired"}.}
 
-\item{reason}{Why (required: the register is editable by anyone before Phase 4, so every change is logged with its
-reason).}
+\item{reason}{Why (required: anyone can edit the register, so every change is logged with its reason).}
 }
 \value{
 \code{lcqc_db_signatory_save()}: the login, invisibly. \code{lcqc_db_signatories()}: a \code{data.frame}

@@ -99,13 +99,13 @@ picks one. S/N may use an optional blank injection.
 | Peak identification | By RT window or relative-retention window against an anchor peak. One void marker and one reference per method. Several candidates: **flag** by default (none chosen until resolved), or the largest, or the nearest (both flagged) | Every vendor test mix is defined this way. A wrong name must never pass silently (R3) |
 | Where identification is stored | `analysis_ident` rows of an `evaluation`; names read through `v_analysis_peak_named`. `analysis_peak.peak_name` stays the vendor's name | Keeps the Phase 2 results digest and "modified" detection valid; old analyses get names by a later evaluation (F2) |
 | Specifications | Structured rows `method_spec` (metric code, peak / pair / column / replicate, lower, upper, inclusive flags, decimals, label per language, release or info), frozen with the method version | Free-text specs cannot be evaluated. Codes come from `lcqc_metric_map()`, so Phase 6 trends and specs share a vocabulary |
-| Evaluation storage | A numbered, append-only `evaluation` (per analysis or group) with its identification and spec rows. A later evaluation (late back pressure, a resolved identification, a new version) is a new row with a reason; the latest is current | Every correction is on the record, nothing is overwritten, and a Phase 4 signature can cover the evaluation's hash (F16, F20, R8) |
+| Evaluation storage | A numbered, append-only `evaluation` (per analysis or group) with its identification and spec rows. A later evaluation (late back pressure, a resolved identification, a new version) is a new row with a reason; the latest is current | Every correction is on the record and nothing is overwritten (F16, F20, R8) |
 | Comparing a value with a limit | Rounded half-up to the spec's `decimals`, then compared; the certificate prints that rounded value and states the rule (simple acceptance, no guard band) | The pharmacopoeial convention, and ISO/IEC 17025 7.8.6 asks for the decision rule to be stated (R7) |
 | Automatic verdict | `pass` when every release spec passes; `fail` when any fails (a missing required peak fails its specs); `incomplete` when nothing fails but something could not be evaluated | Missing data must not pass or fail a column by accident |
 | Overriding the verdict | Superseded by Q11 (decided 2026-12-23): fail -> pass is done by **changing the specification on the fly** (2.3: a new method version, or a one-off specification for that analysis), so the automatic verdict against the specification actually applied decides and the certificate prints those limits. A manual verdict override remains only pass -> fail (an operator may always reject a column). Earlier text, kept for the record: Allowed with a reason (`verdict_source = 'override'`). **A certificate needs an automatic pass.** Every column ships with an issued certificate (Q4, decided 2026-12-23), and the operator may override a fail: the column is marked *Overridden* inside LCQC only, nobody is notified, no second person (Q4 as clarified 2026-12-23); it can then be certified and shipped, with the certificate truthful about the measured values (Q11). No concessions. | ISO 9001 8.7: release of nonconforming output needs a concession by a relevant authority (R9) |
 | Replicates | Injections of one serial form a **replicate group**. Per-peak metrics on the group mean by default (`each` = every injection must pass). %RSD of tR, area and height per named peak with fixed limits; the harmonised %RSDmax rule only on %RSD of area (or height when quantified by height). Each member keeps its own evaluation; the group's verdict is the decision | The CDS model; the pharmacopoeia rule applies to responses in assays only (R5, F8) |
 | Release of a certificate | **Request** (analyst; number reserved) then **approve** (a registered signatory's Windows login; the printed name comes from the register). Self-approval allowed and recorded, also with a deviation (Q2, decided 2026-12-23); refused only when the "always a second person" setting is on | A typed approver name is a false release record waiting to happen (R1, R10) |
-| Certificate storage | `document` (kinds `column_certificate`, `lot_certificate`) + `certificate` with the frozen, language-neutral **payload**, its SHA-256 and a printed verification code; `certificate_test` (one row in 1.4.0); `certificate_file` per language rendition | The payload makes the PDF reproducible and gives Phase 4 a hash to sign; languages are renditions, not reissues (R14, R18) |
+| Certificate storage | `document` (kinds `column_certificate`, `lot_certificate`) + `certificate` with the frozen, language-neutral **payload**, its SHA-256 and a printed verification code; `certificate_test` (one row in 1.4.0); `certificate_file` per language rendition | The payload makes the PDF reproducible and gives verification a hash; languages are renditions, not reissues (R14, R18) |
 | Numbering | `cert_number(kind, period, seq)`, `MAX(seq) + 1` under `BEGIN IMMEDIATE`; reserved at request, used at approval or lapsed with the reason; the year is the company time zone's | A gap is never unexplained (F24, R21) |
 | One issued certificate per column / per lot | Partial unique indexes. Reissue = same number, revision + 1, the old one `superseded`; void = reason, number never reused | Matches the existing `document.number/revision/supersedes_id` design |
 | Templates | `cert_template` + `cert_template_version` (draft -> approved -> retired, approved frozen), assigned per product line, overridable per method version; snapshotted in each payload | A certificate template is a controlled form (ISO 9001 7.5.3) (R11) |
@@ -590,7 +590,7 @@ CREATE TABLE certificate (                 -- the certificate part of a document
   payload_sha256    TEXT NOT NULL UNIQUE CHECK (length(payload_sha256) = 64),
   verify_code       TEXT NOT NULL UNIQUE   -- 'XXXX-XXXX-XX' from payload_sha256, printed
 );
-CREATE TABLE certificate_test (            -- the tests a certificate rests on; 1.4.0 writes one row (5.6, 11)
+CREATE TABLE certificate_test (            -- the tests a certificate rests on; 1.4.0 writes one row (5.6)
   document_id       INTEGER NOT NULL REFERENCES document(document_id),
   seq               INTEGER NOT NULL CHECK (seq >= 1),
   method_version_id INTEGER NOT NULL REFERENCES method_version(version_id),
@@ -2227,7 +2227,7 @@ switches.
 ### 5.5 Request, approve, reissue, void
 
 **Rules** (`.lcqc_cert_rules(con, request)`, one function used by the dry run `lcqc_db_certificate_check()`, by the
-request, and again at approval, where the basis may have changed; Phase 4 adds "signed and released" here). Each rule
+request, and again at approval, where the basis may have changed). Each rule
 returns a code, a state (ok / warn / refuse) and parameters; the text comes from `lcqc_labels()`. For a **column
 certificate**:
 1. The basis analyses are current (not invalidated, not superseded by a re-processing) and recorded for this column;
@@ -2434,7 +2434,7 @@ statements are stored for every language, and numbers as values plus printed str
   `verdict`, `flags`, `column`, `method`, `materials`, `template`, `unique`, `specs`). Added codes: `basis_changed`
   (at approval the basis identity, which includes the evaluation uid, differs from the request's: an acknowledgement
   or an amended run value after the request means requesting again), `no_evaluation`, `template_invalid`, `no_langs`,
-  `deviation_forbidden` (new switch `meta.cert_forbid_deviation`, a Phase 4 compliance mode), `conform_mismatch` (the
+  `conform_mismatch` (the
   firm rule: a row with a pass whose printed value is outside its printed limits, judged as printed),
   `lot_certificate` (1.4.1), `not_pending`, `lang_exists`, `render_failed`, and for numbers (class `lcqc_cert_number`)
   `number_format`, `number_used`, `number_lapse`, `number_closed`. R10's "a deviation needs another approver" is not
@@ -2926,8 +2926,8 @@ saved from it is refused with `lcqc_db_reason_needed` (code `retest_reason`) unt
   certificates). Keys appended to `helpfiles.json`.
 * **Validation documents.** `inst/validation/formula_specification.md` gains %RSD, %RSDmax (clause and edition, n > 6
   rule), JP reduced-n (if kept), the rounding and decision rule, and the identification rules.
-  `inst/validation/certificates.md` is new: content, request/approval and its pre-Phase 4 limits (Windows login only,
-  the signatory register editable by anyone with a logged reason), numbering, verification. Input for Phase 5.
+  `inst/validation/certificates.md` is new: content, request/approval and its limits (Windows login only, the
+  signatory register editable by anyone with a logged reason), numbering, verification.
 * **Dependencies: none new.** Imports unchanged; `pdftools` (Suggests) is used only under `tests/`, never in `R/` or
   the app, so `build_desktop.R` does not bundle it (F13). The desktop `required_pkgs` and the frozen bundle are
   unchanged.
@@ -3017,7 +3017,7 @@ WP1-4 interfaces; the method and template editors can start after WP1) -> WP6.
 | Migration 0002, codes, `lcqc_labels()`, manifest v2, `lcqc_identify_peaks()`, `lcqc_spec_eval()`, `lcqc_method_match()`, `lcqc_flags()` | WP1 (in M1) | everyone calls them |
 | `lcqc_step_args()`, `lcqc_process()`, `lcqc_read_csv()`, bundle v2, format 2, the app harness | WP2 | WP3 consumes runs; WP5's Run all steps and replay |
 | `db_bg_job()` | WP3 | WP4/WP5 (bulk approval, batch wizard) |
-| `.lcqc_cert_rules()`, the request/approval functions | WP4 | WP5 shows their results; Phase 4 extends them |
+| `.lcqc_cert_rules()`, the request/approval functions | WP4 | WP5 shows their results |
 | `db_cert_server.R` dialogs | WP5 | the card, Columns, Lots, Analyses, Save dialog, batch review, Approvals |
 | i18n | `zz_p3_*.json` = WP5 | `lcqc_labels()` = WP1 (codes) and WP4 (certificate words) |
 
@@ -3121,25 +3121,9 @@ blocking flags must not be cut.
 
 ---
 
-## 11. Hooks for Phase 4 (signatures, audit trail), built now but not used
+## 11. (removed)
 
-* **Signatures** sign hashes that exist already: `certificate.payload_sha256`; `analysis.record_sha256` (manifest v2
-  includes the evaluation's `results_sha256`, the verdict and its source); `replicate_group.record_sha256`.
-* **Approval** is already a separate action bound to a login (`signatory`). Phase 4 replaces the register with
-  personal accounts and re-authentication, and adds one rule to `.lcqc_cert_rules()` and the approval rules: "approved
-  by a signature with meaning *released*". No column changes; the request stage is where a reviewer signature fits.
-* **Enforced sequence** (11.10(f)): every certificate goes through `.lcqc_cert_rules()` twice (request and approval),
-  which requires saved, current, evaluated analyses with an automatic pass and acknowledged flags.
-* **Audit trail**: every new write logs events with reasons: evaluations and corrections, verdict overrides,
-  acknowledgements, exclusions, chosen serials, requests, approvals, rejections, reissues, voids, renditions, lapses,
-  template and lot specification edits and approvals, signatory changes, method peak and spec edits while
-  a draft, and the batch decisions.
-* **Locked records**: certificates, requests, evaluations, identification and spec results, batch items and property
-  history are immutable by trigger. Approved method versions, template versions and lot specifications are frozen.
-* **Multi-test certificates**: `certificate_test` and the payload's `tests` array take several tests without a
-  migration (R18).
-* **Compliance mode** switches that need no schema change: `cert_four_eyes = 1` forced; deviations forbidden;
-  `require_qualification = 1`.
+The hooks for Phase 4 (electronic signatures, compliance mode) were removed on 2026-12-25: the user dropped Phases 4 and 5. Kept: the hashes that verification uses, the frozen records, and the optional switches `cert_four_eyes` (Q2) and `require_qualification` (Q10).
 
 ---
 
@@ -3180,9 +3164,8 @@ blocking flags must not be cut.
 2. **Wrong peak named -> wrong certificate.** Mitigation: `pick = flag` by default; `unassigned_peak`, `contested`
    and `ident_mismatch` block until acknowledged; *Try on files* before approval; the certificate prints tR.
 3. **Approval fatigue** (the approver clicks *Approve 20* without looking). Mitigation: the Approvals page shows flags,
-   acknowledgements and deviations per row before the button, and approval is logged per certificate. Phase 4 adds
-   re-authentication.
-4. **The signatory register is editable by anyone before Phase 4.** Mitigation: every change is logged with login
+   acknowledgements and deviations per row before the button, and approval is logged per certificate.
+4. **The signatory register is editable by anyone with write access.** Mitigation: every change is logged with login
    and reason and appears in the trace; the limit is stated in `certificates.md`.
 5. **Rounding disputes.** Mitigation: the decision rule is printed; the unrounded value is kept; `decimals` is
    editable per spec.

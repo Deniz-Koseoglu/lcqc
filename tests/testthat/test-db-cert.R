@@ -1,7 +1,7 @@
-# Certificate records (Phase 3 WP4, design/phase3_certificates_spec.md 5.3-5.7, 5.9, 7.1, 11): settings and numbering,
+# Certificate records (Phase 3 WP4, design/phase3_certificates_spec.md 5.3-5.7, 5.9, 7.1): settings and numbering,
 # templates and their versions, template files, signatories, the rules of 5.5 with their codes, request, approval,
 # reject, withdraw, reissue, void, renditions, the payload and its hash, verification, export, the ship gate (Q4), the
-# basis view, trace and search, the Phase 4 hooks, a two-process numbering race and the full database check.
+# basis view, trace and search, a two-process numbering race and the full database check.
 # Drawing is mocked (.lcqc_cert_render): R/cert_pdf.R is tested in test-cert-pdf.R.
 
 orig_render <- lcqc:::.lcqc_cert_render   # (the real dispatcher, before any test mocks it)
@@ -68,7 +68,8 @@ test_that("certificate settings: defaults (four eyes off, Q2), changes need a re
   expect_identical(s$format_lot, "LC-{YYYY}-{####}")
   expect_false(s$four_eyes)
   expect_false(s$require_qualification)
-  expect_false(s$forbid_deviation)
+  expect_null(s$forbid_deviation)
+  expect_error(lcqc_db_cert_settings(db, list(forbid_deviation = TRUE), reason = "x"), "Unknown certificate setting")
   expect_error(lcqc_db_cert_settings(db, list(four_eyes = TRUE)), class = "lcqc_db_reason_needed")
   expect_error(lcqc_db_cert_settings(db, list(company_tz = "Mars/Olympus"), reason = "x"), class = "lcqc_db_rule")
   expect_error(lcqc_db_cert_settings(db, list(format_column = "CC-{MM}"), reason = "x"), class = "lcqc_cert_number")
@@ -500,12 +501,7 @@ test_that("every rule of 5.5 is refused with its code", {
   expect_identical(lcqc_db_get(db, "analysis", m$analysis_id)$method_match, 0L)
   expect_true("method_mismatch" %in% ref("HIL-0003"))
   expect_true("deviation_incomplete" %in% ref("HIL-0003", deviation = list(ref = "DV-0042")))
-  # (deviations can be forbidden: a Phase 4 compliance switch)
-  lcqc_db_cert_settings(db, list(forbid_deviation = TRUE), reason = "audit")
-  ck <- lcqc_db_certificate_check(db, "HIL-0003", deviation = list(ref = "DV-1", reason = "x"))
-  expect_true("deviation_forbidden" %in% ck$code[ck$state == "refuse"])
-  lcqc_db_cert_settings(db, list(forbid_deviation = FALSE), reason = "audit closed")
-  q <- lcqc_db_certificate_request(db, "HIL-0003", deviation = list(ref = "DV-0042", reason = "new column oven"))
+  q <-lcqc_db_certificate_request(db, "HIL-0003", deviation = list(ref = "DV-0042", reason = "new column oven"))
   expect_identical(q$rules$code, "method_mismatch")
   lcqc_db_certificate_withdraw(db, q$request_id, "test")
   # an expired test mix (a refusal unless handled as a deviation); instrument qualification only when required
@@ -536,7 +532,7 @@ test_that("every rule of 5.5 is refused with its code", {
   all_codes <- c("basis_missing", "basis_other_column", "basis_invalidated", "basis_reprocessed", "group_invalid",
                  "basis_changed", "no_evaluation", "verdict_source", "not_passed", "incomplete", "verdict_not_pass",
                  "newer_test", "unacknowledged", "column_status", "lot_blocked", "shipped_reason", "no_method_version",
-                 "method_mismatch", "deviation_incomplete", "deviation_forbidden", "test_mix_expired",
+                 "method_mismatch", "deviation_incomplete", "test_mix_expired",
                  "instrument_unqualified", "instrument_qualification_expired", "no_template", "template_invalid",
                  "lang_unknown", "lang_not_allowed", "no_langs", "already_issued", "already_requested", "not_issued",
                  "conform_mismatch", "lot_certificate", "not_signatory", "four_eyes", "self_approved", "not_pending",
@@ -855,7 +851,7 @@ test_that("a replicate group as the basis: means and %RSD in the payload, the in
   check_ok(db)
 })
 
-test_that("trace, search and the batch hook include certificates; Phase 4 hooks are consulted only when set", {
+test_that("trace, search and the batch hook include certificates", {
   db <- local_test_db()
   x <- cert_fixture(db)
   local_renderer()
@@ -874,14 +870,6 @@ test_that("trace, search and the batch hook include certificates; Phase 4 hooks 
   expect_identical(s$id, as.numeric(ap$document_id))
   expect_identical(lcqc_db_search(db, ap$verify_code)$kind, "verify_code")
   expect_identical(lcqc_db_search(db, "cc-")$kind, "certificate")
-  # Phase 4 hooks: an extra rule refuses only while it is registered
-  h <- lcqc:::.lcqc_cert_hooks
-  h$rules <- list(function(con, request, basis) lcqc:::.lcqc_cert_rule_rows("signature", "not_signed", "refuse"))
-  withr::defer(h$rules <- list())
-  ck <- lcqc_db_certificate_check(db, "C18-0002")
-  expect_true("not_signed" %in% ck$code)
-  h$rules <- list()
-  expect_false("not_signed" %in% lcqc_db_certificate_check(db, "C18-0002")$code)
 })
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

@@ -315,7 +315,7 @@ lcqc_sha256 <- function(path = NULL, text = NULL) {
 #'
 #' @description Returns the canonical JSON of what a saved analysis record means: its file, identity, column, purpose,
 #' verdict, method version, instrument, test mix, analyst, relations and invalidation. Its SHA-256 is stored in
-#' \code{analysis.record_sha256}; a later electronic signature (Phase 4) signs that hash.
+#' \code{analysis.record_sha256}.
 #'
 #' @param con An open DBI connection to an LCQC database (for example the \code{con} given to the function of
 #' \code{lcqc_db_read} or \code{lcqc_db_write}).

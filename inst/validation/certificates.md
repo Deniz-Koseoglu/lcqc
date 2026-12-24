@@ -1,9 +1,8 @@
 # LCQC certificate specification: column test certificates
 
 LCQC version 1.4.0 (development). This document states what a column test certificate is in LCQC, how it is requested,
-approved, numbered, issued, corrected and verified, the limits of the release before Phase 4 (electronic signatures),
-and the tests that verify each point. It is input for the validation of Phase 5. The design is
-`design/phase3_certificates_spec.md`, sections 1.2-1.5, 5 and 11.
+approved, numbered, issued, corrected and verified, its limits (no electronic signatures), and the tests that verify
+each point. The design is `design/phase3_certificates_spec.md`, sections 1.2-1.5 and 5.
 
 LCQC is for column quality control only, for any column manufacturer. It ships placeholder templates only: no company
 name, logo, address or branding of anyone. Each manufacturer completes its own template and approves it.
@@ -49,7 +48,7 @@ at request and again at approval:
 | verdict | an automatic pass against the specification actually applied: `no_evaluation`, `verdict_source` (a verdict set by hand or overridden), `not_passed`, `incomplete`, `verdict_not_pass`, `newer_test` |
 | flags | every blocking review flag acknowledged with a reason (at save, in a batch review, or in the request): `unacknowledged` |
 | column | not scrapped or void (`column_status`); a blocked lot and a shipped or returned column need a reason (`lot_blocked`, `shipped_reason`) |
-| method | the settings of the method version the evaluation names (a test recorded with another version, or saved by LCQC 1.3.0 without one, matches when its settings are that version's), or a deviation with a reference and a reason: `no_method_version`, `method_mismatch`, `deviation_incomplete`, `deviation_forbidden` (switch `forbid_deviation`) |
+| method | the settings of the method version the evaluation names (a test recorded with another version, or saved by LCQC 1.3.0 without one, matches when its settings are that version's), or a deviation with a reference and a reason: `no_method_version`, `method_mismatch`, `deviation_incomplete` |
 | materials | the test mix in date on the test date (`test_mix_expired`, unless a deviation); instrument qualification only when `require_qualification` is on (decision Q10: off by default) |
 | template | an approved template version resolves (method version's, else the product line's, else the default) and allows the languages: `no_template`, `template_invalid`, `lang_unknown`, `lang_not_allowed`, `no_langs`; at approval, the template version of the request is still the one that resolves (`template_changed`); the lookup URL with its values fits the QR code, at most 213 bytes (`lookup_too_long`) |
 | unique | no other issued certificate and no other pending request for the column: `already_issued`, `already_requested`; a reissue needs the certificate it supersedes issued: `not_issued` |
@@ -169,15 +168,14 @@ box; no form number and no lookup URL.
   URL and the verification code as text beside it, and printed in the footer. Without a URL template there is no QR
   code.
 
-## 8. Limits before Phase 4
+## 8. Limits
 
 * Identity is the Windows login only; there is no re-authentication at approval.
 * The signatory register is editable by anyone with database write access; every change is logged with the login and a
   required reason and appears in the history.
-* The approval is not an electronic signature in the sense of 21 CFR Part 11 / EU GMP Annex 11. Phase 4 adds personal
-  accounts, re-authentication and a signature "released" over `payload_sha256`; the hooks for its extra rules exist
-  (`.lcqc_cert_hooks`) and are empty in 1.4.0, and the switches `cert_four_eyes`, `forbid_deviation` and
-  `require_qualification` need no schema change.
+* The approval is not an electronic signature in the sense of 21 CFR Part 11 / EU GMP Annex 11: LCQC has no personal
+  accounts and no re-authentication. The optional switches `cert_four_eyes` (always a second person) and
+  `require_qualification` (instrument qualification) are off by default.
 
 ## 9. Verification by tests
 

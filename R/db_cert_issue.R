@@ -84,7 +84,7 @@
 #' certificate needs an automatic pass against the specification actually applied, Q4/Q11), \code{not_passed},
 #' \code{incomplete}, \code{verdict_not_pass}, \code{newer_test}, \code{unacknowledged}, \code{column_status},
 #' \code{lot_blocked}, \code{shipped_reason}, \code{no_method_version}, \code{method_mismatch},
-#' \code{deviation_incomplete}, \code{deviation_forbidden}, \code{test_mix_expired}, \code{instrument_unqualified},
+#' \code{deviation_incomplete}, \code{test_mix_expired}, \code{instrument_unqualified},
 #' \code{instrument_qualification_expired} (only with \code{require_qualification}), \code{no_template},
 #' \code{template_invalid}, \code{lang_unknown}, \code{lang_not_allowed}, \code{no_langs}, \code{already_issued},
 #' \code{already_requested} and \code{conform_mismatch} (a pass word would be printed beside a value outside its

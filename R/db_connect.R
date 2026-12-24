@@ -143,7 +143,7 @@ lcqc_now_utc <- function(time = Sys.time()) {
 #' @return A \code{list} with \code{login}, \code{name} (\code{NA} when not given), \code{computer} (the computer name),
 #' \code{tz_offset} (the offset of the computer's local time from UTC, e.g. \code{"+03:00"}) and \code{lcqc_version}.
 #'
-#' @details Until user accounts arrive (Phase 4), the login text identifies who made a change. The time-zone offset is
+#' @details LCQC has no user accounts of its own: the login text identifies who made a change. The time-zone offset is
 #' taken again for each write transaction, so a change of daylight saving time during a session is recorded correctly.
 #'
 #' @export

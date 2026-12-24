@@ -359,7 +359,6 @@
   # 5. the method version and a deviation
   if (!is.null(dev)) {
     if (!dev_ok) put("method", "deviation_incomplete")
-    if (meta$forbid_deviation) put("method", "deviation_forbidden")
   }
   # (against the version the certificate names, the evaluation's: a test recorded with another version, or saved by
   # LCQC 1.3.0 without one, matches when its settings are that version's; review 1 of WP4, findings 1 and 6)
@@ -445,8 +444,6 @@
   }
   if (!any(rows$rule == "specs")) put("specs", "specs", "ok")
 
-  # Phase 4 hooks (none in 1.4.0)
-  for (h in .lcqc_cert_hooks$rules) rows <- rbind(rows, h(con, request, b))
   rows <- .lcqc_cert_rows_unique(rows)
   rownames(rows) <- NULL
   attr(rows, "basis") <- b
@@ -511,7 +508,6 @@
   } else if (self) {
     put("self_approved", "warn")
   }
-  for (h in .lcqc_cert_hooks$approval) rows <- rbind(rows, h(con, req, login))
   if (!any(rows$state == "refuse") && !any(rows$code == "self_approved")) put("approval", "ok")
   attr(rows, "signatory") <- s
   attr(rows, "self_approved") <- self

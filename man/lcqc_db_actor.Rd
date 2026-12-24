@@ -20,7 +20,7 @@ Builds the description of the person and computer making changes to the LCQC dat
 with every recorded change.
 }
 \details{
-Until user accounts arrive (Phase 4), the login text identifies who made a change. The time-zone offset is
+LCQC has no user accounts of its own: the login text identifies who made a change. The time-zone offset is
 taken again for each write transaction, so a change of daylight saving time during a session is recorded correctly.
 }
 \examples{

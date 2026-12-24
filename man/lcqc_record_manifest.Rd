@@ -26,7 +26,7 @@ peak edits: counts, and the SHA-256 of the computing columns of the edit log). M
 \description{
 Returns the canonical JSON of what a saved analysis record means: its file, identity, column, purpose,
 verdict, method version, instrument, test mix, analyst, relations and invalidation. Its SHA-256 is stored in
-\code{analysis.record_sha256}; a later electronic signature (Phase 4) signs that hash.
+\code{analysis.record_sha256}.
 }
 \details{
 The JSON is canonical: keys sorted, single values unboxed, numbers with all digits

@@ -14,25 +14,25 @@ lcqc_db_cert_settings(db, values = NULL, reason = NULL)
 \code{\{#####\}}, the number of \code{#} giving its width), \code{company_tz} (an Olson time zone, e.g.
 \code{"Europe/Istanbul"}: the year of a number and the dates printed are this zone's), \code{four_eyes}
 (\code{TRUE}: the approver must differ from the requester and from whoever saved the tests), \code{require_qualification}
-(\code{TRUE}: a chosen instrument must be qualified on the test date), \code{forbid_deviation} (\code{TRUE}: no
-certificate on a deviation) and \code{default_template} (a column certificate template, by id, uid or name, used
+(\code{TRUE}: a chosen instrument must be qualified on the test date) and \code{default_template} (a column
+certificate template, by id, uid or name, used
 when neither the method version nor the product line names one; \code{NA} clears it).}
 
 \item{reason}{Why (required to change settings).}
 }
 \value{
 A \code{list} of the settings (after the change): \code{format_column}, \code{format_lot},
-\code{company_tz}, \code{four_eyes}, \code{require_qualification}, \code{forbid_deviation},
+\code{company_tz}, \code{four_eyes}, \code{require_qualification},
 \code{default_template_uid} and \code{default_template} (its name).
 }
 \description{
 Reads or changes the database-wide certificate settings: the number formats, the company time zone,
-"always a second person", the instrument qualification check, deviations and the default certificate template.
+"always a second person", the instrument qualification check and the default certificate template.
 }
 \details{
 The defaults: \code{CC-\{YYYY\}-\{#####\}} and \code{LC-\{YYYY\}-\{####\}} (decision Q1), the time zone of
 the computer that upgraded the database, \code{four_eyes = FALSE} (Q2: self-approval is allowed and recorded),
-\code{require_qualification = FALSE} (Q10), \code{forbid_deviation = FALSE}. A format restarts its counter each
+\code{require_qualification = FALSE} (Q10). A format restarts its counter each
 calendar year (company time zone) when it has \code{\{YYYY\}} or \code{\{YY\}}. Changing a format renumbers nothing;
 a format that would give a number already used is refused when the number is reserved. Each change is logged as a
 \code{database} event with the old and new values and the reason.

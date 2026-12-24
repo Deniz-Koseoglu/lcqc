@@ -1,5 +1,5 @@
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-# CERTIFICATE RECORDS (Phase 3 WP4, design/phase3_certificates_spec.md 1.2-1.5, 5.3-5.7, 5.9, 7.1, 11): the database
+# CERTIFICATE RECORDS (Phase 3 WP4, design/phase3_certificates_spec.md 1.2-1.5, 5.3-5.7, 5.9, 7.1): the database
 # side of column test certificates.
 #
 # * Settings (meta): the number formats (Q1), the company time zone, "always a second person" (cert_four_eyes, off by
@@ -18,8 +18,6 @@
 #   limit (checked as printed, rounded half up to the printed decimals: rule "specs").
 # * Verification, export for web upload, the ship gate of lcqc_db_ship() (Q4: a column ships only with an issued
 #   certificate that still matches its record, v_certificate_basis), the 'certificates' check of lcqc_db_check().
-# * Phase 4 hooks (section 11), built and unused: extra certificate and approval rules (.lcqc_cert_hooks) and the
-#   compliance switches cert_four_eyes, cert_forbid_deviation and require_qualification.
 #
 # Drawing (R/cert_pdf.R, WP4 build 3) is called by name through .lcqc_cert_render(): lcqc_certificate_pdf(payload,
 # file, lang, chrom, ref_chrom, logo, preview, images).
@@ -27,13 +25,6 @@
 
 # The clock of the certificate functions (a function of its own so that tests can move it across New Year).
 .lcqc_cert_now <- function() Sys.time()
-
-# Phase 4 hooks (spec 11): functions added here are consulted by .lcqc_cert_rules() (function(con, request, basis)
-# -> rule rows, see .lcqc_cert_rule_rows) and by the approval rules (function(con, request, login) -> rule rows).
-# Empty in 1.4.0.
-.lcqc_cert_hooks <- new.env(parent = emptyenv())
-.lcqc_cert_hooks$rules <- list()
-.lcqc_cert_hooks$approval <- list()
 
 # A refusal of the certificate rules: class lcqc_cert_rules (request, dry run) or lcqc_cert_approval (approval), with
 # $rules (the rule table), $code (the first refusing code) and $params.
@@ -73,14 +64,13 @@
   list(format_column = g("cert_format_column", "CC-{YYYY}-{#####}"), format_lot = g("cert_format_lot", "LC-{YYYY}-{####}"),
        company_tz = g("company_tz", "UTC"), four_eyes = identical(g("cert_four_eyes", "0"), "1"),
        require_qualification = identical(g("require_qualification", "0"), "1"),
-       forbid_deviation = identical(g("cert_forbid_deviation", "0"), "1"),
        default_template_uid = g("default_cert_template_uid", NA_character_))
 }
 
 #' @title Certificate settings of a database
 #'
 #' @description Reads or changes the database-wide certificate settings: the number formats, the company time zone,
-#' "always a second person", the instrument qualification check, deviations and the default certificate template.
+#' "always a second person", the instrument qualification check and the default certificate template.
 #'
 #' @param db An open database (\code{\link{lcqc_db_open}}); writable to change settings.
 #' @param values \code{NULL} to read, or a named \code{list} of the settings to change: \code{format_column},
@@ -88,18 +78,18 @@
 #' \code{\{#####\}}, the number of \code{#} giving its width), \code{company_tz} (an Olson time zone, e.g.
 #' \code{"Europe/Istanbul"}: the year of a number and the dates printed are this zone's), \code{four_eyes}
 #' (\code{TRUE}: the approver must differ from the requester and from whoever saved the tests), \code{require_qualification}
-#' (\code{TRUE}: a chosen instrument must be qualified on the test date), \code{forbid_deviation} (\code{TRUE}: no
-#' certificate on a deviation) and \code{default_template} (a column certificate template, by id, uid or name, used
+#' (\code{TRUE}: a chosen instrument must be qualified on the test date) and \code{default_template} (a column
+#' certificate template, by id, uid or name, used
 #' when neither the method version nor the product line names one; \code{NA} clears it).
 #' @param reason Why (required to change settings).
 #'
 #' @return A \code{list} of the settings (after the change): \code{format_column}, \code{format_lot},
-#' \code{company_tz}, \code{four_eyes}, \code{require_qualification}, \code{forbid_deviation},
+#' \code{company_tz}, \code{four_eyes}, \code{require_qualification},
 #' \code{default_template_uid} and \code{default_template} (its name).
 #'
 #' @details The defaults: \code{CC-\{YYYY\}-\{#####\}} and \code{LC-\{YYYY\}-\{####\}} (decision Q1), the time zone of
 #' the computer that upgraded the database, \code{four_eyes = FALSE} (Q2: self-approval is allowed and recorded),
-#' \code{require_qualification = FALSE} (Q10), \code{forbid_deviation = FALSE}. A format restarts its counter each
+#' \code{require_qualification = FALSE} (Q10). A format restarts its counter each
 #' calendar year (company time zone) when it has \code{\{YYYY\}} or \code{\{YY\}}. Changing a format renumbers nothing;
 #' a format that would give a number already used is refused when the number is reserved. Each change is logged as a
 #' \code{database} event with the old and new values and the reason.
@@ -116,8 +106,7 @@ lcqc_db_cert_settings <- function(db, values = NULL, reason = NULL) {
   }
   if (is.null(values) || !length(values)) return(lcqc_db_read(db, read))
   values <- as.list(values)
-  allowed <- c("format_column", "format_lot", "company_tz", "four_eyes", "require_qualification", "forbid_deviation",
-               "default_template")
+  allowed <- c("format_column", "format_lot", "company_tz", "four_eyes", "require_qualification", "default_template")
   bad <- setdiff(names(values), allowed)
   if (is.null(names(values)) || length(bad)) stop("Unknown certificate setting(s): ", paste(bad, collapse = ", "), call. = FALSE)
   .lcqc_db_need_reason(reason, "changing the certificate settings")
@@ -139,11 +128,11 @@ lcqc_db_cert_settings <- function(db, values = NULL, reason = NULL) {
     }
     keys <- c(format_column = "cert_format_column", format_lot = "cert_format_lot", company_tz = "company_tz",
               four_eyes = "cert_four_eyes", require_qualification = "require_qualification",
-              forbid_deviation = "cert_forbid_deviation", default_template = "default_cert_template_uid")
+              default_template = "default_cert_template_uid")
     changes <- list()
     for (k in names(values)) {
       v <- values[[k]]
-      new <- if (k %in% c("four_eyes", "require_qualification", "forbid_deviation")) {
+      new <- if (k %in% c("four_eyes", "require_qualification")) {
         if (isTRUE(as.logical(v[1]))) "1" else "0"
       } else if (k == "default_template") {
         if (.lcqc_blank(v)) "" else {
@@ -358,8 +347,7 @@ lcqc_db_cert_numbers <- function(db, kind = NULL, status = NULL) {
 #' @param display_name The name printed as the approver (never typed at approval).
 #' @param title The title printed under the name: one text, or a list by language (\code{en}, \code{ru}, \code{tr}).
 #' @param status \code{"active"} or \code{"retired"}.
-#' @param reason Why (required: the register is editable by anyone before Phase 4, so every change is logged with its
-#' reason).
+#' @param reason Why (required: anyone can edit the register, so every change is logged with its reason).
 #'
 #' @return \code{lcqc_db_signatory_save()}: the login, invisibly. \code{lcqc_db_signatories()}: a \code{data.frame}
 #' (\code{status = NULL}: every signatory).
