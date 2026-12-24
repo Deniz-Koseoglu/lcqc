@@ -254,7 +254,9 @@ test_that("flags: the list of 4.3 with blocking and help keys; flag codes are a 
 
 test_that("labels: every code of every code list, every metric, flag help and units in en, ru and tr, distinct", {
   codes <- lcqc_db_codes()
-  groups <- c(names(codes), "metric", "unit", "flag_help")
+  #(WP3: the batch words, design/phase3_certificates_spec.md 4.1-4.3)
+  groups <- c(names(codes), "metric", "unit", "flag_help", "batch_summary", "batch_reason", "batch_refusal",
+              "batch_run_status", "batch_report", "batch_save")
   for (lang in c("en", "ru", "tr")) {
     lab <- lcqc_labels(lang)
     expect_setequal(names(lab), groups)

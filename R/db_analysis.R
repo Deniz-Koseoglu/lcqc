@@ -462,6 +462,29 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
                            archived = NULL, batch = NULL, group = NULL, injection_no = NULL, run_values = NULL,
                            acks = NULL, retest_reason = NULL, verdict_reason = NULL, specs = NULL,
                            spec_reason = NULL, spec_save = c("one_off", "version")) {
+  tx <- .lcqc_record_prep(db = db, file = file, column = column, new_column = new_column, purpose = purpose,
+                          method_version = method_version, instrument = instrument, instrument_source = instrument_source,
+                          test_mix = test_mix, analyst = analyst, verdict = verdict, verdict_note = verdict_note,
+                          retest_of = retest_of, reprocess_of = reprocess_of, comment = comment, documents = documents,
+                          origin = origin, reasons = reasons, summary = summary, uid = uid, archived = archived,
+                          batch = batch, group = group, injection_no = injection_no, run_values = run_values,
+                          acks = acks, retest_reason = retest_reason, verdict_reason = verdict_reason, specs = specs,
+                          spec_reason = spec_reason, spec_save = spec_save)
+  lcqc_db_write(db, tx, reason = attr(tx, "reason"))
+}
+
+#The two parts of lcqc_db_record() (WP3: a batch writes the analyses of one column in one transaction, 4.4): this
+#function checks the arguments, reads and summarises the file and copies it into the archive (outside any
+#transaction), and returns the write as a function(con, ctx) to run inside a write transaction (attribute "reason":
+#the reason text of the event). extra_flags: flags raised outside the evaluation (a batch row's plan and run flags,
+#4.3) added to the evaluation's flags, so that they can be acknowledged with it and are carried by later evaluations.
+.lcqc_record_prep <- function(db, file, column = NULL, new_column = NULL, purpose = "column_test", method_version = NULL,
+                              instrument = NULL, instrument_source = NULL, test_mix = NULL, analyst = NULL, verdict = NA,
+                              verdict_note = NULL, retest_of = NULL, reprocess_of = NULL, comment = NULL,
+                              documents = list(), origin = "app", reasons = list(), summary = NULL, uid = NULL,
+                              archived = NULL, batch = NULL, group = NULL, injection_no = NULL, run_values = NULL,
+                              acks = NULL, retest_reason = NULL, verdict_reason = NULL, specs = NULL,
+                              spec_reason = NULL, spec_save = c("one_off", "version"), extra_flags = character()) {
   .lcqc_need_db()
   .lcqc_check_db(db)
   if (isTRUE(db$readonly)) .lcqc_db_abort_readonly(db)
@@ -541,8 +564,9 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
   })
   raw_sha <- sm$raw_files$sha256[sm$raw_files$role %in% "chromatogram"]
   reason_txt <- .lcqc_reason_text(reasons)
+  extra_flags <- unique(as.character(extra_flags[!is.na(extra_flags)]))
 
-  lcqc_db_write(db, function(con, ctx) {
+  tx <- function(con, ctx) {
     col <- if (!is.null(new_column)) .lcqc_record_new_column(con, ctx, new_column) else .lcqc_column_id(con, column)
     attention_note <- NULL
     if (!is.na(col)) {
@@ -603,6 +627,7 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
                                  spec_json = if (!is.null(sp)) sp$sj)
       }
     }
+    if (!is.null(ev) && length(extra_flags)) ev$flags <- unique(c(ev$flags, extra_flags))
     if (length(acks)) .lcqc_acks_check(acks, if (is.null(ev)) character() else ev$flags)
     #the batch and the replicate group (a group lists its members' uids before they are written, F8)
     bid <- .lcqc_ref_id(con, batch, "batch_run", "batch_id", entity = "batch")
@@ -786,7 +811,9 @@ lcqc_db_record <- function(db, file, column = NULL, new_column = NULL, purpose =
          spec_source = if (is.null(ev)) NA_character_ else if (is.na(ev$spec_json)) "version" else "one_off",
          version_id = if (is.na(mv)) NA_real_ else mv,
          version_no = if (!is.null(sp) && isTRUE(sp$saved)) sp$version_no else NA_integer_)
-  }, reason = reason_txt)
+  }
+  attr(tx, "reason") <- reason_txt
+  tx
 }
 
 #x %|na|% y: y when x is NA or NULL.

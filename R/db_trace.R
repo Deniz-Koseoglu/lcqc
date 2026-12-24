@@ -38,7 +38,10 @@
 #' \code{Rs_USP} min over the peaks with \code{k >= 1}), \code{raw_files}, \code{documents}, \code{events} (the
 #' history of the columns, their analyses and lots), \code{recall} (every order reference these columns were ever
 #' shipped against: \code{order_ref}, \code{n_columns}, \code{serials}, \code{first_shipped}, \code{last_shipped},
-#' \code{n_returned}), \code{attention} (columns whose release basis changed) and \code{meta} (database uid and name,
+#' \code{n_returned}), \code{attention} (columns whose release basis changed), \code{batches} (the batches that tested
+#' these columns, and in a forward trace those made for these lots: \code{number}, status, start, counts and
+#' \code{not_saved}, the test files of the batch that were not saved with their state and reason) and \code{meta}
+#' (database uid and name,
 #' last event id and hash at the time of the trace, who and when).
 #'
 #' @details Exactly one starting point must be given (\code{from} and \code{to} go with \code{instrument} or
@@ -157,9 +160,27 @@ lcqc_db_trace <- function(db, lot = NULL, serial = NULL, order_ref = NULL, retur
           OR (entity = 'lot' AND entity_id IN (", ll, "))",
       if (direction == "backward") paste0(" OR (entity = 'product' AND entity_id IN (", .lcqc_id_list(prod_ids), "))"), "
        ORDER BY event_id"))
+    #the batches that tested these columns (forward: also the batches made for these lots), with the files of each that
+    #were not saved (excluded, refused, failed; Phase 3, 4.5)
+    batches <- DBI::dbGetQuery(con, paste0("
+      SELECT b.batch_id, b.uid, b.status, b.started_at, b.analyst, b.n_files, b.n_columns, b.n_pass, b.n_fail,
+             b.n_incomplete, b.n_excluded, l.lot_number, b.comment
+        FROM batch_run b LEFT JOIN lot l ON l.lot_id = b.lot_id
+       WHERE EXISTS (SELECT 1 FROM batch_item bi WHERE bi.batch_id = b.batch_id AND bi.column_id IN (", cl, "))",
+      if (direction == "forward") paste0(" OR b.lot_id IN (", ll, ")"), "
+       ORDER BY b.started_at, b.batch_id"))
+    bx <- DBI::dbGetQuery(con, paste0("SELECT batch_id, seq, file_name, serial_text, state, reason FROM batch_item
+                                        WHERE batch_id IN (", .lcqc_id_list(batches$batch_id), ") AND role = 'test'
+                                          AND state <> 'saved' ORDER BY batch_id, seq"))
+    batches <- cbind(number = .lcqc_b_number(batches$batch_id), batches, stringsAsFactors = FALSE)
+    batches$not_saved <- vapply(batches$batch_id, function(b) {
+      x <- bx[bx$batch_id == b, , drop = FALSE]
+      if (!nrow(x)) return(NA_character_)
+      paste0(x$seq, " ", x$file_name, " (", x$state, ifelse(is.na(x$reason), "", paste0(": ", x$reason)), ")", collapse = "; ")
+    }, character(1))
     last <- .lcqc_q(con, "SELECT event_id, hash FROM event ORDER BY event_id DESC LIMIT 1")
     list(columns = columns, lots = lots, lot_properties = props, products = products, shipments = shipments,
-         analyses = an, raw_files = raw, documents = docs, events = events, last = last)
+         analyses = an, raw_files = raw, documents = docs, events = events, batches = batches, last = last)
   })
   sh <- out$shipments[!out$shipments$undone, , drop = FALSE]
   recall <- if (nrow(sh)) {
@@ -182,7 +203,7 @@ lcqc_db_trace <- function(db, lot = NULL, serial = NULL, order_ref = NULL, retur
                    to = if (is.null(to)) NULL else .lcqc_day(to)),
        lots = out$lots, lot_properties = out$lot_properties, products = out$products, columns = out$columns,
        shipments = out$shipments, analyses = out$analyses, raw_files = out$raw_files, documents = out$documents,
-       events = out$events, recall = recall, attention = attention,
+       events = out$events, recall = recall, attention = attention, batches = out$batches,
        meta = list(db_uid = db$uid, db_name = db$name, last_event_id = if (nrow(out$last)) out$last$event_id else NA,
                    last_event_hash = if (nrow(out$last)) out$last$hash else NA_character_, generated_at = lcqc_now_utc(),
                    generated_by = .lcqc_chr(actor$name) %|na|% .lcqc_chr(actor$login),
@@ -243,9 +264,16 @@ lcqc_db_trace <- function(db, lot = NULL, serial = NULL, order_ref = NULL, retur
   stat <- ifelse(is.na(ev$to_status), "", paste0(ch(ev$from_status), " -> ", ev$to_status))
   put("events", L("events"), stats::setNames(list(ev$event_id, tm(ev$at), who, paste(ev$entity, ev$entity_id), ev$action, stat, ev$reason),
                                              c("#", L("when"), L("who"), L("kind"), L("action"), L("status"), L("reason"))))
+  bt <- trace$batches
+  if (!is.null(bt)) {
+    put("batches", L("batches"), stats::setNames(
+      list(bt$number, tm(bt$started_at), bt$status, bt$lot_number, num(bt$n_columns),
+           ifelse(is.na(bt$n_pass), "", paste(num(bt$n_pass), "/", num(bt$n_fail))), bt$not_saved),
+      c(L("batch"), L("when"), L("status"), L("lot"), L("n_columns"), L("pass_fail"), L("not_saved"))))
+  }
   if (trace$direction == "forward") sec$events <- NULL
-  order <- if (trace$direction == "forward") c("lots", "columns", "shipments", "analyses", "documents", "recall", "attention")
-           else c("columns", "lots", "analyses", "documents", "shipments", "recall", "attention", "events")
+  order <- if (trace$direction == "forward") c("lots", "columns", "shipments", "analyses", "batches", "documents", "recall", "attention")
+           else c("columns", "lots", "analyses", "batches", "documents", "shipments", "recall", "attention", "events")
   sec[intersect(order, names(sec))]
 }
 
@@ -260,7 +288,7 @@ lcqc_db_trace <- function(db, lot = NULL, serial = NULL, order_ref = NULL, retur
                       lcqc_version = trace$meta$lcqc_version, stringsAsFactors = FALSE),
     lots = trace$lots, lot_properties = trace$lot_properties, products = trace$products, columns = trace$columns,
     shipments = trace$shipments, analyses = trace$analyses, raw_files = trace$raw_files, documents = trace$documents,
-    recall = trace$recall, attention = trace$attention, events = trace$events)
+    recall = trace$recall, attention = trace$attention, events = trace$events, batches = trace$batches)
   parts <- Filter(function(d) is.data.frame(d) && nrow(d) > 0, parts)
   cols <- unique(unlist(lapply(parts, names)))
   all <- do.call(rbind, lapply(names(parts), function(s) {
@@ -436,6 +464,10 @@ lcqc_trace_report <- function(trace, file, format = c("pdf", "csv"), lang = c("e
       shipments = "Shipments",
       analyses = "Analyses",
       documents = "Documents",
+      batches = "Batches: the batches that tested these columns",
+      batch = "Batch",
+      pass_fail = "Passed / failed",
+      not_saved = "Files not saved",
       recall = "Recall list: every order these columns were shipped against",
       attention = "Attention: shipped columns whose release basis changed",
       events = "History",
@@ -496,6 +528,10 @@ lcqc_trace_report <- function(trace, file, format = c("pdf", "csv"), lang = c("e
       shipments = "\u041e\u0442\u0433\u0440\u0443\u0437\u043a\u0438",
       analyses = "\u0410\u043d\u0430\u043b\u0438\u0437\u044b",
       documents = "\u0414\u043e\u043a\u0443\u043c\u0435\u043d\u0442\u044b",
+      batches = "\u041f\u0430\u043a\u0435\u0442\u044b: \u043f\u0430\u043a\u0435\u0442\u044b, \u0432 \u043a\u043e\u0442\u043e\u0440\u044b\u0445 \u0438\u0441\u043f\u044b\u0442\u044b\u0432\u0430\u043b\u0438\u0441\u044c \u044d\u0442\u0438 \u043a\u043e\u043b\u043e\u043d\u043a\u0438",
+      batch = "\u041f\u0430\u043a\u0435\u0442",
+      pass_fail = "\u0413\u043e\u0434\u043d\u044b\u0435 / \u043d\u0435\u0433\u043e\u0434\u043d\u044b\u0435",
+      not_saved = "\u041d\u0435\u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d\u043d\u044b\u0435 \u0444\u0430\u0439\u043b\u044b",
       recall = "\u0421\u043f\u0438\u0441\u043e\u043a \u0434\u043b\u044f \u043e\u0442\u0437\u044b\u0432\u0430: \u0432\u0441\u0435 \u0437\u0430\u043a\u0430\u0437\u044b, \u043f\u043e \u043a\u043e\u0442\u043e\u0440\u044b\u043c \u043e\u0442\u0433\u0440\u0443\u0436\u0430\u043b\u0438\u0441\u044c \u044d\u0442\u0438 \u043a\u043e\u043b\u043e\u043d\u043a\u0438",
       attention = "\u0412\u043d\u0438\u043c\u0430\u043d\u0438\u0435: \u043e\u0442\u0433\u0440\u0443\u0436\u0435\u043d\u043d\u044b\u0435 \u043a\u043e\u043b\u043e\u043d\u043a\u0438, \u043e\u0441\u043d\u043e\u0432\u0430\u043d\u0438\u0435 \u0432\u044b\u043f\u0443\u0441\u043a\u0430 \u043a\u043e\u0442\u043e\u0440\u044b\u0445 \u0438\u0437\u043c\u0435\u043d\u0438\u043b\u043e\u0441\u044c",
       events = "\u0418\u0441\u0442\u043e\u0440\u0438\u044f \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u0439",
@@ -556,6 +592,10 @@ lcqc_trace_report <- function(trace, file, format = c("pdf", "csv"), lang = c("e
       shipments = "Sevkiyatlar",
       analyses = "Analizler",
       documents = "Belgeler",
+      batches = "Toplu i\u015fler: bu kolonlar\u0131 test eden toplu i\u015fler",
+      batch = "Toplu i\u015f",
+      pass_fail = "Uygun / uygun de\u011fil",
+      not_saved = "Kaydedilmeyen dosyalar",
       recall = "Geri \u00e7a\u011f\u0131rma listesi: bu kolonlar\u0131n sevk edildi\u011fi t\u00fcm sipari\u015fler",
       attention = "Dikkat: serbest b\u0131rakma dayana\u011f\u0131 de\u011fi\u015fen sevk edilmi\u015f kolonlar",
       events = "De\u011fi\u015fiklik ge\u00e7mi\u015fi",

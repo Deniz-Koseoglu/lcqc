@@ -1247,7 +1247,14 @@ lcqc_db_group_set_verdict <- function(db, id, verdict, reason = NULL) {
   .lcqc_need_db()
   if (is.null(verdict) || !length(verdict) || is.na(verdict)) verdict <- NA_character_ else
     verdict <- match.arg(verdict, lcqc_db_codes()$verdict)
-  out <- lcqc_db_write(db, function(con, ctx) {
+  out <- lcqc_db_write(db, function(con, ctx) .lcqc_group_set_verdict_con(con, ctx, id, verdict, reason), reason = reason)
+  invisible(out)
+}
+
+#The verdict of a replicate group set inside a write (lcqc_db_group_set_verdict(); a batch's review decision, WP3):
+#the rules, the group and its members, the record hashes, the events and the column's status. verdict: "pass",
+#"fail" or NA. Returns the result list of lcqc_db_group_set_verdict().
+.lcqc_group_set_verdict_con <- function(con, ctx, id, verdict, reason = NULL) {
     gid <- .lcqc_group_ref(con, id)
     g <- DBI::dbGetQuery(con, "SELECT * FROM replicate_group WHERE group_id = ?", params = list(gid))
     if (!is.na(g$invalidated_at)) {
@@ -1283,8 +1290,6 @@ lcqc_db_group_set_verdict <- function(db, id, verdict, reason = NULL) {
     last <- DBI::dbGetQuery(con, "SELECT MAX(analysis_id) AS id FROM analysis WHERE group_id = ?", params = list(gid))$id
     st <- .lcqc_db_column_recompute(con, ctx, g$column_id, last)
     res(list(source = src, attention = st$attention))
-  }, reason = reason)
-  invisible(out)
 }
 
 #' @rdname lcqc_db_group_save

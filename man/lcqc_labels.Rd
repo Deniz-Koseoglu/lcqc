@@ -12,7 +12,13 @@ gives the labels of its first language.}
 
 \item{what}{\code{NULL} (every group), or the names of groups: any code list of \code{\link{lcqc_db_codes}} (for
 example \code{"auto_verdict"}, \code{"spec_problem"}, \code{"peak_role"}, \code{"flag"}), \code{"metric"} (the
-codes of \code{\link{lcqc_spec_metrics}}), \code{"unit"} or \code{"flag_help"} (one sentence per flag).}
+codes of \code{\link{lcqc_spec_metrics}}), \code{"unit"}, \code{"flag_help"} (one sentence per flag), or the words
+of batches (\code{\link{lcqc_batch_plan}}): \code{"batch_summary"} (the headings of
+\code{\link{lcqc_batch_summary}}), \code{"batch_reason"} (why a file was refused or not saved),
+\code{"batch_refusal"} (the codes of the classed refusals \code{lcqc_batch_plan} and \code{lcqc_batch_resume}; their
+parameters, fields of the condition, are written in braces), \code{"batch_run_status"}, \code{"batch_report"} (the
+words of \code{\link{lcqc_batch_report}}) and \code{"batch_save"} (the codes of the refusals and problems of
+\code{\link{lcqc_db_batch_save}}, class \code{lcqc_batch_save}).}
 }
 \value{
 With one group in \code{what}: a named \code{character} vector, code -> label. Otherwise a named

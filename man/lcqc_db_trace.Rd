@@ -49,7 +49,10 @@ shipment, undone ones marked), \code{analyses} (with relation and the key result
 \code{Rs_USP} min over the peaks with \code{k >= 1}), \code{raw_files}, \code{documents}, \code{events} (the
 history of the columns, their analyses and lots), \code{recall} (every order reference these columns were ever
 shipped against: \code{order_ref}, \code{n_columns}, \code{serials}, \code{first_shipped}, \code{last_shipped},
-\code{n_returned}), \code{attention} (columns whose release basis changed) and \code{meta} (database uid and name,
+\code{n_returned}), \code{attention} (columns whose release basis changed), \code{batches} (the batches that tested
+these columns, and in a forward trace those made for these lots: \code{number}, status, start, counts and
+\code{not_saved}, the test files of the batch that were not saved with their state and reason) and \code{meta}
+(database uid and name,
 last event id and hash at the time of the trace, who and when).
 }
 \description{

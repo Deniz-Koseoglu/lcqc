@@ -1805,6 +1805,88 @@ Save dialog (a normal 1.3.0 save, linked to the column), the batch save later fi
 SHA-256 (`analysis_raw_file`, valid, same column, saved after the batch started) and uses it for the row
 (`source = 'app'`) instead of the engine file (F26). The review shows "processed by hand: A-000131".
 
+*Implementation note (WP3 Build A, 4.1-4.3; `R/batch.R`, `R/batch_job.R`, `tests/testthat/test-db-batch.R`):*
+* **Signatures.** `lcqc_batch_plan()` has one more argument at the end, `instrument = NULL` (Q10: `instrument_mismatch`
+  needs the chosen instrument; `NULL` = with a database the only registered instrument,
+  `lcqc_db_default_instrument()`, else none; `NA` = none chosen; otherwise id, uid or name). New exported
+  `lcqc_batch_plan_set(plan, seq, serial = NULL, run_value = NULL, exclude = NULL, role = NULL, reason = NULL, db = NULL)`:
+  the review actions before the run (*Set serial* with a reason, a typed run value, *Exclude* with a reason or take
+  it back, change the role); the plan is derived again (groups, injection numbers, flags). The other signatures are
+  those of 7.1; `progress` of `lcqc_batch_run()` is called before each test injection with `(done, total, seq,
+  file_name)`.
+* **Plan** = a `data.frame` in plan order (columns in `?lcqc_batch_plan`: file data, `state` `ok`/`error`/`excluded`
+  with `reason_code` and `reason`, every serial source in `serial_candidates` (JSON `{pasted, sample_id,
+  sample_name, file_name}`: a serial, an array when one source finds several, or null), `serial`, `serial_source`,
+  the column with its product, lot, dimensions, status and earlier tests (`prior_analysis_id`, `prior_verdict`,
+  `prior_tests`), `duplicate_of`, run values `bp_typed`/`bp_pasted`/`bp_hint` -> `bp` + `bp_source`, `group`,
+  `group_n`, `injection_no`, `blank_seq`, `flags` and `acks` (list columns), `mark` (✓ `ok`, ⚠ `warn`, ✗
+  `unknown`), `blocks_next`); attribute `batch` (what it was made with: lot, product, version, method, replicates,
+  bp unit, instrument, database uid, order rule, blank pattern, pasted run values).
+* **Refusals**: class `lcqc_batch_plan` with `$code`: `no_files`, `file_missing`, `serial_count` (`n_pasted`,
+  `n_test`), `run_value_count` (same), `run_value_format`, `run_value_number` (`line`, `text`), `reason_needed`,
+  `row_refused`; class `lcqc_batch_resume` (7.1) with `other_method`, `running`, `no_batch`. Their words, the item
+  reasons, the review headings and the run statuses are new `lcqc_labels()` groups `batch_refusal` (parameters in
+  braces), `batch_reason`, `batch_summary`, `batch_run_status` (EN/RU/TR; `test-spec.R` lists the groups).
+* **Decided where 4.1 is silent:** the test rows a pasted list must match are the test files that are not refused
+  (a refused copy of a file is no injection). Each source is resolved on its own through `lcqc_db_find_column()`
+  (several serials from one source are a conflict too); a pasted serial the register does not know stays the row's
+  serial (`serial_unknown`, *Register…*). A conflicting row has no serial (no group) until one is chosen. Without a
+  database (headless use) texts are compared by `lcqc_key()` and the file name counts only when no other source
+  gives a serial. The reason of a chosen serial goes into the row's `acks` under the flag it settles
+  (`serial_conflict`, `serial_unknown`), else under `serial_chosen` (not a flag; kept as it is). `serial_other_lot`
+  is also raised for a column of another product when the batch is for a product. `method_not_linked` is also raised
+  when the product has no default method. `same_injection` ignores refused copies. `injection_gap`: a sequence number
+  between a serial's first and last that is no row of the batch, or a gap in the files' injection numbers (Shimadzu
+  GC `Injection Count`); LabSolutions files carry no sequence number (WP2), so for them the flag fires only on
+  injection counts. `mixed_acq_method` looks at every file that is not refused, blanks included. Run values are in
+  the version's `bp_unit` (bar without a version); a file's pressure hint is converted from bar, MPa, kPa, psi or atm
+  (another unit: not used); typed beats pasted beats the file.
+* **Blank:** LCQC has no method setting that says whether S/N uses a blank (tab 4 uses one whenever it is loaded),
+  so every test row uses the last blank row before it (`blank_seq`; change a row's role to change that). Blank rows
+  are not run and not saved as analyses; each analysis file keeps the blank it was made with (`raw_files`, role
+  `blank`).
+* **Run:** `method` is `lcqc_db_method_definition()` (or a list with `settings` and the fields `lcqc_process()` takes;
+  `replicate_stat` from `method$version`); *Try on files* is the same call with a draft's definition and a temporary
+  folder. Column dimensions come from the product (an empty one: the settings'/defaults), `bp` from the plan. Folder:
+  `plan.json` and `method.json` (both `jsonlite::serializeJSON`, exact, so that a batch loads and resumes without
+  the database), `state.json` (per item `pending`/`done`/`error`/`excluded`/`blank`, flags, verdict, analysis uid,
+  item key; `n_total`, `n_done`, `n_error`, `current`, `status` `running`/`stopped`/`done`), `summary.json` (items,
+  spec results per item and group, group statistics; the archive copy of 4.4), `<seq>.lcqc`, `STOP`, `RUNNING` (lock
+  with the pid; a live other process -> `running`). JSON is written to a temporary file and renamed. A `STOP` file is
+  checked before each item; one older than the last stop is removed when the batch runs again (so *Stop* then
+  *Resume* works, and a *Stop* pressed before a job started is still honoured).
+* **Resume:** a done item is kept when its key (raw SHA-256, column dimensions, `bp`, blank SHA-256, serial, column
+  uid, group, injection number) is unchanged and its `.lcqc` exists; anything else is run again with a new analysis
+  uid (a changed serial, a changed run value, a file written but not marked done when the worker was killed, and
+  errors, whose cause may have passed). Another method version or settings in the same folder is refused.
+* **Each analysis file:** `header$batch = list(uid, seq, group, injection_no, analysis_uid)`, `header$registry =
+  list(db_uid, analysis_uid, serial, part_number, lot_number, method_version_uid)`; the analysis uid is made when the
+  item runs (pass it to `lcqc_db_record(uid = )`). An item whose run stopped (read, baseline, smooth, detect or
+  integ failed, or `lcqc_process()` refused its arguments) is `error` with the engine's message and has no file.
+* **Memory:** `batch$runs` keeps per done item the summary (with its down-sampled trace), identification,
+  specification results, flags, log, column, conditions and blank hash; no step outputs, plots, chromatogram or raw
+  bytes (a 6-file batch object is well under 5 MB). `lcqc_batch_load()` rebuilds the same from the files (summary
+  from the bundle, specifications evaluated again; nothing processed) and reports `interrupted` for a `running`
+  state whose process is gone.
+* **Groups (2.4):** `batch$groups` per serial with two or more test rows: `lcqc_replicate_eval()` of the done members
+  (`stat` = the version's `replicate_stat`), its statistics, automatic verdict and the members' flags; a group with a
+  member not done also gets `replicates_n`.
+* **Review (4.3):** `lcqc_batch_summary()` gives one row per column as specified, with `spec_<id>` /
+  `spec_<id>_pass` for every release specification (replicate ones included: the %RSD columns), `state` and
+  `blocking`; attribute `labels` = the headings in the language. Excluded and refused files are not columns (they
+  stay in `batch$items`).
+* **Background job:** `db_bg_job()` belongs in the app (`utils/db_pages.R`) and the app is WP5's, so WP3 built the
+  package side it wraps: `lcqc_job_start(kind, workdir, fun, args, sync = getOption("lcqc.bg_sync", FALSE))` (one
+  `callr::r_bg` worker, supervised; it loads the same lcqc sources as the caller when lcqc was loaded with
+  `pkgload::load_all()`; `fun` an lcqc function name or a function), `lcqc_job_status(job)` (running, finished, ok,
+  error, `state.json`, done/total), `lcqc_job_result(job, wait, timeout)` (the value; the error raised again),
+  `lcqc_job_cancel(job or workdir)` (writes `STOP`). The worker keeps its result in `<workdir>/<kind>.result.rds`.
+  `db_bg_job()` = `lcqc_job_start()` + a `later` poll of `lcqc_job_status()` every second (badge "Batch B-…: 7/20",
+  the wizard) + `on_done`/`on_error`; one running job per kind and session is the app's rule.
+* **Performance** (this PC, one process, no deconvolution): a 20-file synthetic batch from plan to review table
+  8.9 s (`lcqc_process()` median 0.36-0.39 s per file, analysis files written with xz); target < 90 s
+  (`test-db-batch.R`). A real `callr` worker runs the same batch with identical digests (`LCQC_FULL_TESTS=true`).
+
 ### 4.4 Save (and request certificates)
 
 `lcqc_db_batch_save(db, batch, instrument, test_mix, analyst, decisions = NULL, reasons = list(), acks = list(),
@@ -1836,6 +1918,132 @@ shows on the Batches page with *Resume* (needs its working folder) or *Abandon* 
 * Each engine-made analysis keeps its own `.lcqc` (format 2) with the raw bytes.
 * The batch's `settings_sha256` is the version's. Each analysis's `method_match` is computed by
   `lcqc_method_match()` (2.1), the same way for engine and hand-processed rows.
+
+*Implementation note (WP3 Build B, 4.4-4.5; `R/db_batch.R`, `R/batch_report.R`, `tests/testthat/test-db-batch.R`,
+`tests/testthat/test-batch-report.R`):*
+* **Signatures** as in 7.1. `lcqc_db_batch_save()` also takes the batch's working folder for `batch`; `instrument =
+  NULL` is the instrument the plan was made with (Q10: `NA` = none; `instrument_mismatch` is computed again for the
+  instrument given, `instrument_source = 'chosen'`). `decisions` = a list of decisions, each naming a row (`seq`) or a
+  column (`serial`) with `verdict = "fail"`, `exclude = TRUE` or `specs` (a set as for `lcqc_db_spec_one_off()`) and
+  its `reason`, or a `data.frame(seq|serial, verdict, exclude, reason)`. `acks` and `retest_reasons` are named by row
+  (`seq`) or serial (a serial's value applies to each of its rows, a row's wins); one unnamed retest reason applies to
+  every column tested before. `reasons` (`raw_duplicate`, `blocked_lot`, `test_mix_expired`) holds for the whole
+  batch. `langs[1]` is also the language of the batch report (default English). `progress(done, total, serial)` is
+  called after each column. The result: `batch_id`, `number` (`B-000012`), `uid`, `status`, `stopped`, `written`,
+  `skipped` (serials), `items`, the counts, `document_id`, `requests`.
+* **Refusals before anything is written**, class `lcqc_batch_save` with `$code`: `problems` (with `$problems`:
+  `seq`, `serial`, `code`, `message`, every problem of every column at once: `serial_unknown`, `column_shipped`,
+  `column_closed`, `blocked_lot`, `raw_duplicate`, `test_mix_expired`, `retest_reason`, `retest_code`,
+  `reason_needed`, `decision_row`, `override_pass`, `ack_flag`, `hand_version`, `hand_grouped`), and on their own
+  `not_done` (a batch stopped or interrupted), `other_database`, `no_version`, `version_draft` (*Try on files* is
+  never saved), `already_saved`, `abandoned`, `spec_version`, `file_missing`. Their words are the new
+  `lcqc_labels()` group `batch_save`; the report's words the group `batch_report` (EN/RU/TR; `test-spec.R` lists both).
+* **One column = one transaction** (a group or a single injection), after the archive copies of its files (outside any
+  transaction). `lcqc_db_record()` was split without a change of behaviour: `.lcqc_record_prep()` checks, reads,
+  summarises and archives, and returns the write as a `function(con, ctx)`; the batch runs one per injection inside
+  the column's transaction (with `batch`, the uid made when the item ran, `injection_no`, `run_values = list(bp)`,
+  `retest_of`/`retest_reason`, the review's acknowledgements of the flags it carries, and the new internal argument
+  `extra_flags`). Inside the transaction the analyses come first (each with its own evaluation), then the group row
+  with its members' uids, its evaluation (`.lcqc_group_eval_con()`, as a hand-made group), `eval_id`, and only then
+  the members' `group_id`/`injection_no` and mirrored verdict: "group first" (F8) is the group row before the members'
+  `group_id`; the transaction makes it atomic. A batch group has no completeness rule (2.4: it holds every saved test
+  file of its serial); a group verdict decision uses `.lcqc_group_set_verdict_con()`, split out of
+  `lcqc_db_group_set_verdict()` without a change of behaviour. A version without specifications forms no group (its
+  injections are saved one by one with their `injection_no`).
+* **Flags and acknowledgements.** The plan's and the run's flags of a row (without `error:*`, `serial_unknown`,
+  `serial_conflict`) are added to its evaluation's flags, so that they are acknowledged there and carried by later
+  evaluations (`.lcqc_eval_carried_flags()` already keeps such flags); the evaluation's `acks` are the review's
+  acknowledgements of those flags, `batch_item.acks` all of the row's (the plan's, e.g. a serial chosen by hand, and
+  the review's). A group acknowledges a flag every member raising it acknowledged (as in 2.4), plus the review's for
+  the group's own flags (`replicates_n`).
+* **Retest** (F6, R28): `retest_of` = the column's deciding analysis when the column is saved (`v_column_latest`), or
+  the plan's prior analysis when the deciding one is a row of this batch processed by hand; every injection of a group
+  gets the same `retest_of` and `retest_reason`.
+* **Rows processed by hand** (F26): the newest valid analysis of the row's column whose chromatogram has the row's raw
+  SHA-256, with no batch, created after the batch started. It is used as it is (`source = 'app'`; its `duplicate`
+  flag is dropped; its `batch_id` stays NULL, frozen by `analysis_identity_frozen`); in a group it must be evaluated
+  against the batch's version and in no valid group (`hand_version`, `hand_grouped`); a one-off specification decision
+  for its column is refused (change it on that analysis).
+* **One-off specification in the review** (Q11): applied to every analysis of the column in its record transaction
+  (`spec_save = "one_off"`, reason required), so the group is evaluated against the same set; it stays one-off (marked
+  inside LCQC only; the report marks it with an asterisk). Saving it as a new version from the batch is refused
+  (`spec_version`): the method editor or the column card does that.
+* **Blank rows** are batch items with `state = 'excluded'`, `role = 'blank'` and the reason "blank injection" (the
+  CHECK allows only saved, excluded and error); they do not count in `n_excluded`.
+* **The last step is two transactions**: (1) the items not saved (excluded, refused, failed, blank) and the counts;
+  then the report is drawn from `lcqc_db_batch()` (so that it lists every item) and archived with the summary outside
+  any transaction; (2) the archive rows, the `batch_report` document (title "Batch report B-000012", subject the first
+  saved analysis, lot and product of the batch row: the plan's, else the only one), `summary_sha256`,
+  `report_document_id` and `saving -> saved` (event `status`). Each column writes an event `batch_save`; the batch row
+  an event `create`. A resume after a stop between the two finds the items written and goes on.
+* **Resume and STOP**: the batch row is found by its uid; columns whose batch items exist are skipped (the uid and file
+  checks of `lcqc_db_record()` would refuse a second copy anyway). A `STOP` file honoured by the save is one written
+  after the save started (a `STOP` left by a stopped run is not); the save then returns `status = "saving"`,
+  `stopped = TRUE`. Progress goes to `save.json` in the working folder (`state.json` keeps the run's state for
+  `lcqc_batch_load()`). The working folder is deleted after `saved` once each engine analysis file is found in the
+  archive with its SHA-256 (option `lcqc.batch_keep_workdir = TRUE` keeps it); the job worker makes the folder again
+  to keep its `<kind>.result.rds`.
+* **Requests** (step 4): a hook only. A column (group or single analysis) is a candidate when its automatic verdict and
+  verdict are pass and every blocking flag of its items and group is acknowledged; WP4's
+  `lcqc_db_certificate_request(db, column =, langs =, acks =)` is called for each candidate when it exists, else the
+  candidates are listed with `problem = "not_available"` (`requests`: `serial`, `column_id`, `analysis_id`,
+  `group_id`, `eligible`, `problem` (`not_passed`, `unacknowledged`, `not_available`, or the refusal code),
+  `request_id`, `number`).
+* **Abandon** (`lcqc_db_batch_abandon()`): reason required (`lcqc_db_reason_needed`), only from `saving`
+  (`lcqc_db_transition`, code `batch_status`); the reason goes to `batch_run.comment` and the `status` event; the
+  columns saved before stay saved.
+* **Queries**: `lcqc_db_batches()` adds `number`; `lot` takes child lots and also finds batches that tested a column of
+  the lot (likewise `product`). `lcqc_db_batch()` (class `lcqc_db_batch`) also returns `spec_results` (the rows of the
+  current evaluation of each group and of each single analysis) and `specs` (the version's, with peak names), which
+  the report needs; items carry `serial`, `part_number`, `lot_number`, `a_number`, `g_number`.
+* **`lcqc_batch_report()`** lives in `R/batch_report.R` (7.1 puts it in `R/cert_pdf.R`, which is WP4's). It takes a
+  batch run and not saved (marked "Not saved (review copy)") or `lcqc_db_batch()`: summary and counts, results per
+  column (at most 7 specifications per table, values outside their limits in bold dark red), the files, the flags with
+  their acknowledgements; numbers through `.lcqc_format_number()` (decimal comma in RU/TR); no logo or company block.
+* **Trace** (added after the review): `lcqc_db_trace()` returns `batches` (the batches that tested the traced
+  columns, and in a forward trace those made for the lots: number, status, start, counts and `not_saved`, the test
+  files not saved with their state and reason); the trace PDF and CSV print them.
+* **Performance** (this PC, one process): a 20-column synthetic batch saves in 2.1 s with its report (target < 30 s,
+  `test-db-batch.R`; the run from plan to review 8.2 s).
+
+*Implementation note (WP3 review fixes; each with a regression test in `test-db-batch.R` or `test-batch-report.R`):*
+
+* **Working folder**: `lcqc_batch_run()` refuses a folder that holds anything but a batch's own files (`plan.json`,
+  `method.json`, `state.json`, `summary.json`, `save.json`, `<seq>.lcqc`, `RUNNING`, `STOP`, their temporary files),
+  e.g. the folder of the raw files (code `workdir_foreign`). The save removes only those files, and the folder only when
+  it is then empty; a save refused as `already_saved` cleans a folder a crash left behind. A job's result is kept
+  beside its folder (`.<folder>.<kind>.result.rds`), also in the synchronous mode, and stays with the job handle.
+* **Lock**: `RUNNING` and `state.json` hold the process id, its start time and the computer; a process id used again
+  by another program is no lock; a lock of another computer is held until `lcqc_batch_unlock()` (new, exported)
+  breaks it. A `STOP` file older than the end of the last run is removed by the next run.
+* **Plan**: a file that cannot be read (no SHA-256, e.g. held by the acquisition software) or a text file with no table
+  of numbers (fewer than three lines with two numbers in its first 256 kB) is refused as `unreadable`, silently; no two
+  files without a SHA-256 are "the same file". Plan order by injection time only when every time knows its time zone
+  alike; `same_injection` also for the same name with another extension (an `.lcd` and its ASCII export) and for the
+  same Sample Name and vial within a minute. A column of a child lot of the batch's lot is not `serial_other_lot`. A
+  serial chosen by hand is kept in the plan's `chosen` column (it survives blank and back); cleared, its
+  acknowledgement goes. Run values: a back pressure is a positive number (0 or less refused, `run_value_number`; a
+  file's hint of 0 is none); an empty cell after a serial is no value; a unit after the number (bar, MPa, kPa, psi,
+  atm) is converted to the method's; a value for a serial not in the batch is refused (`run_value_serial`). Once a
+  save has started (`save.json`), a run with other files, rows, roles or serials is refused (`save_started`).
+* **Save, names**: in `decisions`, `seq` is a row and `serial` a serial number (digits only included); names of `acks`
+  and `retest_reasons` are serials when a row has that serial, else row numbers.
+* **Save, checks before writing** (new codes `run_value`, `analysis_exists`, `plan_changed`, `already_written`):
+  every needed `<seq>.lcqc` exists and is not saved already (by uid or file SHA-256); back pressures are positive; a
+  verdict for a single row processed by hand is refused (set on its analysis); on a resume the rows saved by the
+  earlier save must hold the same files, and their exclusion, verdict, one-off specification and acknowledgements
+  cannot change. A row whose chromatogram a valid analysis of the same column already holds gets `duplicate`; a row
+  processed by hand is used by one batch only. A group that lost a member excluded in the review is judged (pass set
+  by hand, the review) on the verdict of the injections saved. A version without specifications: acknowledgements stay
+  in the batch items, a verdict of the review goes to each analysis, and the injections of one column count as one
+  column.
+* **Save, in the write**: the column's deciding analysis is compared with the one checked; a test saved meanwhile
+  (another computer) stops the save before that column (`changed`), and the next save asks for the retest reason. A
+  refused copy of a blank is an `error` item with its reason. A single row processed by hand keeps no injection number.
+  An instrument offered because it is the only active one is recorded as `metadata` only for the rows whose file names
+  it, otherwise without a source; a chosen one is `chosen`.
+* **Report**: the copy filed with the batch says `saved`. Tables wrap every cell and heading to its column (nothing is
+  cut); a column is at least as wide as its longest word and its limit line; at most 5 specifications per table.
 
 ---
 
