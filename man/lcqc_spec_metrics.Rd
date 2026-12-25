@@ -12,7 +12,8 @@ A \code{data.frame} with the columns \code{metric} (the code), \code{scope} (\co
 \code{source}: \code{"peak_table"} (retention time, area, height, area percent of the named peak),
 \code{"result"} (the stored results, see \code{\link{lcqc_metric_map}}), \code{"run_value"} (the back pressure,
 given per run), \code{"reference"} (\code{rt_dev_ref}: the deviation of the retention time from the same peak in the
-method version's reference analysis, in percent) or \code{"replicate"} (\%RSD of a replicate group).
+method version's reference analysis, in percent), \code{"derived"} (\code{k_ratio}: computed from the stored
+results of two named peaks) or \code{"replicate"} (\%RSD of a replicate group).
 }
 \description{
 Lists the metric codes a specification of a method version can name, with their scope, unit and where
@@ -22,7 +23,10 @@ the value comes from.
 The codes are those of \code{\link{lcqc_metric_map}} (so that specifications and trends share one
 vocabulary) plus \code{rt}, \code{area}, \code{height}, \code{area_pct}, \code{rt_dev_ref} and the replicate codes
 \code{rsd_rt}, \code{rsd_area} and \code{rsd_height}. Pair metrics are stored for the earlier and the later peak and
-looked up in either order. Plates per metre (\code{Nm_*}) need the column length. The specific permeability
+looked up in either order. \code{k_ratio} (LCQC 1.4.0) is the directed ratio of the retention factors of the two
+peaks of a pair specification, \eqn{k(peak2) / k(peak)} (the second peak is the numerator), taken from their stored
+\code{k} whatever peaks lie between them; it is unitless and gives the selectivities of the standard test mixes
+(Tanaka, SRM 870), which compare peaks that are not neighbours. Plates per metre (\code{Nm_*}) need the column length. The specific permeability
 (\code{spermeability}), stored in mm\eqn{^2}, is evaluated and printed in \eqn{10^{-14}} m\eqn{^2} (unit
 \code{"1e-14 m2"}), so that it can be printed with the at most 6 decimals of a specification. Labels in English,
 Russian and Turkish are in \code{lcqc_labels(lang, "metric")}.

@@ -1,0 +1,94 @@
+{
+  "format_version": 1,
+  "preset": "tanaka",
+  "title": {"en": "Tanaka test", "ru": "Тест Танаки", "tr": "Tanaka testi"},
+  "kind": "characterisation",
+  "reference": "K. Kimata, K. Iwaguchi, S. Onishi, K. Jinno, R. Eksteen, K. Hosoya, M. Araki, N. Tanaka, Chromatographic characterization of silica C18 packing materials, J. Chromatogr. Sci. 27 (1989) 721-728; as extended by M.R. Euerby, P. Petersson, J. Chromatogr. A 994 (2003) 13-36.",
+  "sources": ["Merck, Tanaka test of Purospher phases (application page): probe pairs, 80 % and 30 % methanol, 30 % methanol/70 % phosphate buffer pH 7.6 and 2.7, 1.0 mL/min, UV 254 nm", "P. Petersson, M.R. Euerby, J. Sep. Sci. (2005), robustness of the Tanaka protocol: methanol content, temperature, pH and buffer concentration are the controlled variables"],
+  "notes": "Four runs, so four methods (one per mobile phase). The void marker is uracil by default (thiourea is possible: edit the method). The radar plot shows the six parameters k_PB, alpha_CH2, alpha_T/O, alpha_C/P, alpha_B/P pH 7.6 and alpha_B/P pH 2.7. At pH 2.7 benzylamine elutes close to the void: check the window of uracil. Characterisation test: record its runs with purpose 'other'.",
+  "confirm": [
+    {"item": "column temperature 40 °C (a vendor application of the test uses 30 °C)", "check": "Kimata et al. 1989 and Euerby and Petersson 2003, experimental sections"},
+    {"item": "buffer of runs 3 and 4: 20 mmol/L potassium phosphate (K2HPO4/KH2PO4 pH 7.6; KH2PO4/H3PO4 pH 2.7)", "check": "Euerby and Petersson 2003, experimental section"},
+    {"item": "expected elution order of run 1 (o-terphenyl relative to pentylbenzene)", "check": "Euerby and Petersson 2003, figures"}
+  ],
+  "runs": [
+    {
+      "run": "1",
+      "title": {"en": "Tanaka run 1: hydrophobicity and shape selectivity (methanol/water 80:20)", "ru": "Танака, анализ 1: гидрофобность и стерическая селективность (метанол/вода 80:20)", "tr": "Tanaka 1. analiz: hidrofobiklik ve şekil seçiciliği (metanol/su 80:20)"},
+      "conditions": {"mp": "Methanol/water 80:20 (v/v)", "flow": "1 mL/min (4.6 mm column)", "temp": "40 °C", "wl": "UV 254 nm", "mix": "Tanaka test, run 1"},
+      "confirm": ["temp", "order"],
+      "solutes": [
+        {"key": "uracil", "name": {"en": "uracil", "ru": "урацил", "tr": "urasil"}, "cas": "66-22-8", "role": "void", "order": 1},
+        {"key": "butylbenzene", "name": {"en": "butylbenzene", "ru": "бутилбензол", "tr": "bütilbenzen"}, "cas": "104-51-8", "role": "analyte", "order": 2},
+        {"key": "o_terphenyl", "name": {"en": "o-terphenyl", "ru": "о-терфенил", "tr": "o-terfenil"}, "cas": "84-15-1", "role": "analyte", "order": 3},
+        {"key": "pentylbenzene", "name": {"en": "pentylbenzene", "ru": "пентилбензол", "tr": "pentilbenzen"}, "cas": "538-68-1", "role": "analyte", "order": 4},
+        {"key": "triphenylene", "name": {"en": "triphenylene", "ru": "трифенилен", "tr": "trifenilen"}, "cas": "217-59-4", "role": "analyte", "order": 5}
+      ],
+      "params": [
+        {"key": "k_PB", "metric": "k", "peak": "pentylbenzene", "decimals": 2, "radar": 1,
+         "short": {"en": "kPB", "ru": "kPB", "tr": "kPB"},
+         "label": {"en": "Hydrophobicity k (pentylbenzene)", "ru": "Гидрофобность k (пентилбензол)", "tr": "Hidrofobiklik k (pentilbenzen)"},
+         "meaning": "Amount of alkyl chains (surface coverage)."},
+        {"key": "alpha_CH2", "metric": "k_ratio", "peak": "butylbenzene", "peak2": "pentylbenzene", "decimals": 3, "radar": 2,
+         "short": {"en": "αCH2", "ru": "αCH2", "tr": "αCH2"},
+         "label": {"en": "Hydrophobic selectivity αCH2 (pentylbenzene/butylbenzene)", "ru": "Гидрофобная селективность αCH2 (пентилбензол/бутилбензол)", "tr": "Hidrofobik seçicilik αCH2 (pentilbenzen/bütilbenzen)"},
+         "meaning": "k(pentylbenzene)/k(butylbenzene): surface coverage of the ligands."},
+        {"key": "alpha_TO", "metric": "k_ratio", "peak": "o_terphenyl", "peak2": "triphenylene", "decimals": 3, "radar": 3,
+         "short": {"en": "αT/O", "ru": "αT/O", "tr": "αT/O"},
+         "label": {"en": "Shape selectivity αT/O (triphenylene/o-terphenyl)", "ru": "Стерическая селективность αT/O (трифенилен/о-терфенил)", "tr": "Şekil seçiciliği αT/O (trifenilen/o-terfenil)"},
+         "meaning": "k(triphenylene)/k(o-terphenyl): steric (shape) selectivity."}
+      ]
+    },
+    {
+      "run": "2",
+      "title": {"en": "Tanaka run 2: hydrogen bonding (methanol/water 30:70)", "ru": "Танака, анализ 2: водородные связи (метанол/вода 30:70)", "tr": "Tanaka 2. analiz: hidrojen bağı (metanol/su 30:70)"},
+      "conditions": {"mp": "Methanol/water 30:70 (v/v)", "flow": "1 mL/min (4.6 mm column)", "temp": "40 °C", "wl": "UV 254 nm", "mix": "Tanaka test, run 2"},
+      "confirm": ["temp"],
+      "solutes": [
+        {"key": "uracil", "name": {"en": "uracil", "ru": "урацил", "tr": "urasil"}, "cas": "66-22-8", "role": "void", "order": 1},
+        {"key": "caffeine", "name": {"en": "caffeine", "ru": "кофеин", "tr": "kafein"}, "cas": "58-08-2", "role": "analyte", "order": 2},
+        {"key": "phenol", "name": {"en": "phenol", "ru": "фенол", "tr": "fenol"}, "cas": "108-95-2", "role": "analyte", "order": 3}
+      ],
+      "params": [
+        {"key": "alpha_CP", "metric": "k_ratio", "peak": "phenol", "peak2": "caffeine", "decimals": 3, "radar": 4,
+         "short": {"en": "αC/P", "ru": "αC/P", "tr": "αC/P"},
+         "label": {"en": "Hydrogen-bonding capacity αC/P (caffeine/phenol)", "ru": "Способность к водородным связям αC/P (кофеин/фенол)", "tr": "Hidrojen bağı kapasitesi αC/P (kafein/fenol)"},
+         "meaning": "k(caffeine)/k(phenol): number of accessible silanol groups and end-capping."}
+      ]
+    },
+    {
+      "run": "3",
+      "title": {"en": "Tanaka run 3: ion exchange at pH 7.6 (methanol/phosphate buffer 30:70)", "ru": "Танака, анализ 3: ионный обмен при pH 7,6 (метанол/фосфатный буфер 30:70)", "tr": "Tanaka 3. analiz: pH 7,6'da iyon değişimi (metanol/fosfat tamponu 30:70)"},
+      "conditions": {"mp": "Methanol/20 mmol/L potassium phosphate buffer pH 7.6, 30:70 (v/v)", "flow": "1 mL/min (4.6 mm column)", "temp": "40 °C", "wl": "UV 254 nm", "mix": "Tanaka test, run 3"},
+      "confirm": ["temp", "mp"],
+      "solutes": [
+        {"key": "uracil", "name": {"en": "uracil", "ru": "урацил", "tr": "urasil"}, "cas": "66-22-8", "role": "void", "order": 1},
+        {"key": "benzylamine", "name": {"en": "benzylamine", "ru": "бензиламин", "tr": "benzilamin"}, "cas": "100-46-9", "role": "analyte", "order": 2},
+        {"key": "phenol", "name": {"en": "phenol", "ru": "фенол", "tr": "fenol"}, "cas": "108-95-2", "role": "analyte", "order": 3}
+      ],
+      "params": [
+        {"key": "alpha_BP76", "metric": "k_ratio", "peak": "phenol", "peak2": "benzylamine", "decimals": 3, "radar": 5,
+         "short": {"en": "αB/P 7.6", "ru": "αB/P 7,6", "tr": "αB/P 7,6"},
+         "label": {"en": "Total ion-exchange capacity αB/P pH 7.6 (benzylamine/phenol)", "ru": "Общая ионообменная ёмкость αB/P pH 7,6 (бензиламин/фенол)", "tr": "Toplam iyon değişim kapasitesi αB/P pH 7,6 (benzilamin/fenol)"},
+         "meaning": "k(benzylamine)/k(phenol) at pH 7.6: total silanol (ion-exchange) activity."}
+      ]
+    },
+    {
+      "run": "4",
+      "title": {"en": "Tanaka run 4: ion exchange at pH 2.7 (methanol/phosphate buffer 30:70)", "ru": "Танака, анализ 4: ионный обмен при pH 2,7 (метанол/фосфатный буфер 30:70)", "tr": "Tanaka 4. analiz: pH 2,7'de iyon değişimi (metanol/fosfat tamponu 30:70)"},
+      "conditions": {"mp": "Methanol/20 mmol/L potassium phosphate buffer pH 2.7, 30:70 (v/v)", "flow": "1 mL/min (4.6 mm column)", "temp": "40 °C", "wl": "UV 254 nm", "mix": "Tanaka test, run 4"},
+      "confirm": ["temp", "mp"],
+      "solutes": [
+        {"key": "uracil", "name": {"en": "uracil", "ru": "урацил", "tr": "urasil"}, "cas": "66-22-8", "role": "void", "order": 1},
+        {"key": "benzylamine", "name": {"en": "benzylamine", "ru": "бензиламин", "tr": "benzilamin"}, "cas": "100-46-9", "role": "analyte", "order": 2},
+        {"key": "phenol", "name": {"en": "phenol", "ru": "фенол", "tr": "fenol"}, "cas": "108-95-2", "role": "analyte", "order": 3}
+      ],
+      "params": [
+        {"key": "alpha_BP27", "metric": "k_ratio", "peak": "phenol", "peak2": "benzylamine", "decimals": 3, "radar": 6,
+         "short": {"en": "αB/P 2.7", "ru": "αB/P 2,7", "tr": "αB/P 2,7"},
+         "label": {"en": "Acidic ion-exchange capacity αB/P pH 2.7 (benzylamine/phenol)", "ru": "Кислотная ионообменная ёмкость αB/P pH 2,7 (бензиламин/фенол)", "tr": "Asidik iyon değişim kapasitesi αB/P pH 2,7 (benzilamin/fenol)"},
+         "meaning": "k(benzylamine)/k(phenol) at pH 2.7: acidic silanols (ion exchange at low pH)."}
+      ]
+    }
+  ]
+}

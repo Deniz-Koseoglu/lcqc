@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "preset": "engelhardt",
+  "title": {"en": "Engelhardt test", "ru": "Тест Энгельхардта", "tr": "Engelhardt testi"},
+  "kind": "characterisation",
+  "reference": "H. Engelhardt, M. Jungheim, Comparison and characterization of reversed phases, Chromatographia 29 (1990) 59-68, doi:10.1007/BF02261141.",
+  "sources": ["https://doi.org/10.1007/BF02261141", "Vendor application notes that run this test (Agilent, Merck): methanol/water 55:45, 1.0 mL/min, UV 254 nm"],
+  "notes": "On a good phase (symmetrical peaks of basic solutes) aniline elutes before phenol with an asymmetry below 1.3 (the paper's abstract). Characterisation test: record its runs with purpose 'other'.",
+  "confirm": [
+    {"item": "mobile phase 55:45 by weight (w/w) or by volume (v/v)", "check": "Engelhardt and Jungheim 1990, experimental section (vendor notes give 55:45 without, or as, v/v)"},
+    {"item": "column temperature 40 °C", "check": "Engelhardt and Jungheim 1990, experimental section (some vendor notes run it at ambient temperature)"},
+    {"item": "solute list: o-, m-, p-toluidine (some vendor notes list ethylanilines instead) and the expected elution order", "check": "Engelhardt and Jungheim 1990, test mixture table"}
+  ],
+  "cert": {"asym_metric": "As", "plate_metric": "N_USP", "res_metric": "Rs_USP"},
+  "runs": [
+    {
+      "run": "1",
+      "title": {"en": "Engelhardt: methanol/water (55:45)", "ru": "Энгельхардт: метанол/вода (55:45)", "tr": "Engelhardt: metanol/su (55:45)"},
+      "conditions": {
+        "mp": "Methanol/water 55:45 (w/w)",
+        "flow": "1 mL/min",
+        "temp": "40 °C",
+        "wl": "UV 254 nm",
+        "mix": "Engelhardt test mixture"
+      },
+      "confirm": ["mp", "temp", "order"],
+      "solutes": [
+        {"key": "thiourea", "name": {"en": "thiourea", "ru": "тиомочевина", "tr": "tiyoüre"}, "cas": "62-56-6", "role": "void", "order": 1},
+        {"key": "aniline", "name": {"en": "aniline", "ru": "анилин", "tr": "anilin"}, "cas": "62-53-3", "role": "analyte", "order": 2},
+        {"key": "phenol", "name": {"en": "phenol", "ru": "фенол", "tr": "fenol"}, "cas": "108-95-2", "role": "analyte", "order": 3},
+        {"key": "p_toluidine", "name": {"en": "p-toluidine", "ru": "п-толуидин", "tr": "p-toluidin"}, "cas": "106-49-0", "role": "analyte", "order": 4},
+        {"key": "m_toluidine", "name": {"en": "m-toluidine", "ru": "м-толуидин", "tr": "m-toluidin"}, "cas": "108-44-1", "role": "analyte", "order": 5},
+        {"key": "o_toluidine", "name": {"en": "o-toluidine", "ru": "о-толуидин", "tr": "o-toluidin"}, "cas": "95-53-4", "role": "analyte", "order": 6},
+        {"key": "dimethylaniline", "name": {"en": "N,N-dimethylaniline", "ru": "N,N-диметиланилин", "tr": "N,N-dimetilanilin"}, "cas": "121-69-7", "role": "analyte", "order": 7},
+        {"key": "ethyl_benzoate", "name": {"en": "ethyl benzoate", "ru": "этилбензоат", "tr": "etil benzoat"}, "cas": "93-89-0", "role": "analyte", "order": 8},
+        {"key": "toluene", "name": {"en": "toluene", "ru": "толуол", "tr": "toluen"}, "cas": "108-88-3", "role": "analyte", "order": 9},
+        {"key": "ethylbenzene", "name": {"en": "ethylbenzene", "ru": "этилбензол", "tr": "etilbenzen"}, "cas": "100-41-4", "role": "analyte", "order": 10}
+      ],
+      "params": [
+        {"key": "k_EB", "metric": "k", "peak": "ethylbenzene", "decimals": 2,
+         "label": {"en": "Retention k (ethylbenzene)", "ru": "Удерживание k (этилбензол)", "tr": "Alıkonma k (etilbenzen)"},
+         "meaning": "Hydrophobicity."},
+        {"key": "alpha_EB_T", "metric": "k_ratio", "peak": "toluene", "peak2": "ethylbenzene", "decimals": 3,
+         "label": {"en": "Methylene selectivity α (ethylbenzene/toluene)", "ru": "Метиленовая селективность α (этилбензол/толуол)", "tr": "Metilen seçiciliği α (etilbenzen/toluen)"},
+         "meaning": "k(ethylbenzene)/k(toluene): hydrophobic selectivity."},
+        {"key": "alpha_ANI_PHE", "metric": "k_ratio", "peak": "phenol", "peak2": "aniline", "decimals": 3,
+         "label": {"en": "Silanol activity α (aniline/phenol)", "ru": "Силанольная активность α (анилин/фенол)", "tr": "Silanol aktivitesi α (anilin/fenol)"},
+         "meaning": "k(aniline)/k(phenol): above 1 (aniline after phenol) indicates silanol interaction."},
+        {"key": "As_ANI", "metric": "As", "peak": "aniline", "decimals": 2,
+         "label": {"en": "Asymmetry As (aniline)", "ru": "Асимметрия As (анилин)", "tr": "Asimetri As (anilin)"},
+         "meaning": "Tailing of a basic solute: silanol activity (good phases below 1.3)."},
+        {"key": "As_DMA", "metric": "As", "peak": "dimethylaniline", "decimals": 2,
+         "label": {"en": "Asymmetry As (N,N-dimethylaniline)", "ru": "Асимметрия As (N,N-диметиланилин)", "tr": "Asimetri As (N,N-dimetilanilin)"},
+         "meaning": "Tailing of a basic solute: silanol activity."},
+        {"key": "Rs_PT_MT", "metric": "Rs_USP", "peak": "p_toluidine", "peak2": "m_toluidine", "decimals": 2,
+         "label": {"en": "Resolution Rs (p-/m-toluidine)", "ru": "Разрешение Rs (п-/м-толуидин)", "tr": "Çözünürlük Rs (p-/m-toluidin)"},
+         "meaning": "Informative: separation of the isomeric toluidines (stored only when the two peaks are neighbours)."},
+        {"key": "Rs_MT_OT", "metric": "Rs_USP", "peak": "m_toluidine", "peak2": "o_toluidine", "decimals": 2,
+         "label": {"en": "Resolution Rs (m-/o-toluidine)", "ru": "Разрешение Rs (м-/о-толуидин)", "tr": "Çözünürlük Rs (m-/o-toluidin)"},
+         "meaning": "Informative: separation of the isomeric toluidines (stored only when the two peaks are neighbours)."}
+      ]
+    }
+  ]
+}

@@ -22,12 +22,18 @@ lcqc_db_peak_select(db, ids, peak)
 \item{\code{by = "min"} or \code{"max"}}{\code{metric}: the peak with the smallest or largest value of that metric
 among the peaks with a retention factor \code{k >= k_min} (default 1), or all but the first peak when the analysis
 has no \code{k}; so the void marker (k near 0) does not decide.}
+\item{\code{by = "named"}}{(LCQC 1.4.0) \code{lineage}: the \code{lineage_uid} of a method peak; the detected peak
+the analysis' current evaluation gave to it (\code{v_analysis_peak_named}), whatever the method version, so one
+selector follows the same peak across the versions of a method; \code{lineage2} (optional): the second peak of a
+pair (\code{peak2_no}); \code{label} (optional): a name to show. An analysis without an evaluation, or whose
+evaluation did not find the peak, has none.}
 }}
 }
 \value{
 A \code{data.frame(analysis_id, peak_no, peak2_no, n_match)}: \code{peak_no} is \code{NA} unless exactly one
 peak matched (\code{n_match} is 0 or the number of peaks in the window). For a pair metric chosen by
-\code{"min"}/\code{"max"}, \code{peak_no} and \code{peak2_no} are its two peaks.
+\code{"min"}/\code{"max"}, \code{peak_no} and \code{peak2_no} are its two peaks; with \code{"named"} and
+\code{lineage2}, \code{peak2_no} is the second named peak.
 }
 \description{
 Resolves a \emph{peak selector} in each analysis: which of its peaks a key metric, a comparison or a

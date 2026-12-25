@@ -24,7 +24,10 @@ words of \code{\link{lcqc_batch_report}}) and \code{"batch_save"} (the codes of 
 rules, refusals and the ship gate, with their parameters in braces), \code{"cert_verify"} and
 \code{"template_problem"} (the codes of \code{\link{lcqc_template_validate}}), and \code{"db_rule"} (codes of the
 refusals of class \code{lcqc_db_rule}: a changed specification, a pass set by hand, drafts, and
-\code{four_eyes_edit}; parameters in braces).}
+\code{four_eyes_edit}; parameters in braces), and the words of Phase 6 (LCQC 1.4.0): \code{"spc_rule"} (the eight
+run rules of control charts, numbered as Nelson: \code{"1"} to \code{"8"}), \code{"spc_stat"} (the words of control
+charts and capability: centre line, control limits, sigma within, Cp, Cpk, Pp, Ppk, provisional limits, few points,
+not normal) and \code{"testmix"} (the standard test mixes: preset and run titles, solute names, parameter labels).}
 }
 \value{
 With one group in \code{what}: a named \code{character} vector, code -> label. Otherwise a named

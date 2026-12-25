@@ -1,0 +1,507 @@
+{
+  "schema": "lcqc-results",
+  "schema_version": 1,
+  "exported_at": "<time>",
+  "exported_by": "TESTDOM\\tester",
+  "lcqc_version": "<version>",
+  "database_uid": "<uid>",
+  "units": {
+    "rt": "min",
+    "rt_start": "min",
+    "rt_end": "min",
+    "height": "",
+    "area": "",
+    "area_pct": "%",
+    "n_peaks": "",
+    "t0": "min",
+    "N_USP": "",
+    "Tf": "",
+    "k": "",
+    "Rs_USP": ""
+  },
+  "analyses": [
+    {
+      "analysis_uid": "<uid>",
+      "a_number": "A-000001",
+      "purpose": "column_test",
+      "current": true,
+      "saved_at": "2026-12-20T09:00:00.000Z",
+      "injected_at": "2026-12-20T08:30:00.000Z",
+      "injected_tz_known": null,
+      "sample_name": null,
+      "sample_id": null,
+      "analyst": "Gül Şahin",
+      "instrument": "HPLC-1",
+      "test_mix": {
+        "name": "RP mix",
+        "lot_number": "TM-0457"
+      },
+      "column": {
+        "column_uid": "<uid>",
+        "serial": "C18-0101",
+        "part_number": "TM-150",
+        "product_name": "Колонка C18 150 x 4.6",
+        "lot_number": "L-A",
+        "lot_uid": "<uid>"
+      },
+      "method": {
+        "name": "Test mix method",
+        "version_no": 1,
+        "version_uid": "<uid>",
+        "settings_sha256": "<sha256>"
+      },
+      "batch": null,
+      "group": null,
+      "verdict": "pass",
+      "verdict_source": "auto",
+      "auto_verdict": "pass",
+      "spec_source": "version",
+      "flags": [],
+      "conditions": {
+        "mp": "ACN/water 60:40",
+        "wl": "UV 254 nm"
+      },
+      "column_dimensions": {
+        "len_mm": 150,
+        "id_mm": 4.6,
+        "dp_um": 5
+      },
+      "peaks": [
+        {
+          "peak_no": 1,
+          "vendor_name": null,
+          "named_peak": {
+            "seq": 1,
+            "name": "uracil",
+            "lineage_uid": "L-ura",
+            "role": "void"
+          },
+          "rt": 1,
+          "rt_start": 0.9,
+          "rt_end": 1.15,
+          "height": 391.195090877713,
+          "area": 20,
+          "area_pct": 9.52380952380952,
+          "results": {
+            "N_USP": 15000,
+            "Tf": 1.05,
+            "k": 0
+          }
+        },
+        {
+          "peak_no": 2,
+          "vendor_name": null,
+          "named_peak": {
+            "seq": 2,
+            "name": "toluene",
+            "lineage_uid": "L-tol",
+            "role": "reference"
+          },
+          "rt": 4,
+          "rt_start": 3.9,
+          "rt_end": 4.15,
+          "height": 573.176103681839,
+          "area": 60,
+          "area_pct": 28.5714285714286,
+          "results": {
+            "N_USP": 15000,
+            "Tf": 1.05,
+            "k": 3
+          }
+        },
+        {
+          "peak_no": 3,
+          "vendor_name": null,
+          "named_peak": {
+            "seq": 3,
+            "name": "naphthalene",
+            "lineage_uid": "L-nap",
+            "role": "analyte"
+          },
+          "rt": 6,
+          "rt_start": 5.9,
+          "rt_end": 6.15,
+          "height": 551.49614246991,
+          "area": 80,
+          "area_pct": 38.0952380952381,
+          "results": {
+            "N_USP": 15000,
+            "Tf": 1.05,
+            "k": 5
+          }
+        },
+        {
+          "peak_no": 4,
+          "vendor_name": null,
+          "named_peak": {
+            "seq": 4,
+            "name": "biphenyl",
+            "lineage_uid": "L-bip",
+            "role": "analyte"
+          },
+          "rt": 9,
+          "rt_start": 8.9,
+          "rt_end": 9.15,
+          "height": 251.290071756575,
+          "area": 50,
+          "area_pct": 23.8095238095238,
+          "results": {
+            "N_USP": 15000,
+            "Tf": 1.05,
+            "k": 8
+          }
+        }
+      ],
+      "pairs": [
+        {
+          "peak_no": 2,
+          "peak2_no": 3,
+          "results": {
+            "Rs_USP": 3.2
+          }
+        }
+      ],
+      "column_results": {
+        "n_peaks": 4,
+        "t0": 1
+      },
+      "specs": [
+        {
+          "seq": 1,
+          "metric": "N_USP",
+          "scope": "peak",
+          "peak_lineage": "L-nap",
+          "peak2_lineage": null,
+          "lower": 12000,
+          "upper": null,
+          "lower_incl": true,
+          "upper_incl": true,
+          "unit": "",
+          "decimals": 0,
+          "value": 15000,
+          "value_printed": "15000",
+          "pass": true,
+          "problem": null,
+          "severity": "release",
+          "peak_name": "naphthalene",
+          "peak2_name": null,
+          "peak_no": 3,
+          "peak2_no": null,
+          "limit_rule": "fixed"
+        },
+        {
+          "seq": 2,
+          "metric": "Tf",
+          "scope": "peak",
+          "peak_lineage": "L-nap",
+          "peak2_lineage": null,
+          "lower": 0.9,
+          "upper": 1.3,
+          "lower_incl": true,
+          "upper_incl": true,
+          "unit": "",
+          "decimals": 2,
+          "value": 1.05,
+          "value_printed": "1.05",
+          "pass": true,
+          "problem": null,
+          "severity": "release",
+          "peak_name": "naphthalene",
+          "peak2_name": null,
+          "peak_no": 3,
+          "peak2_no": null,
+          "limit_rule": "fixed"
+        },
+        {
+          "seq": 3,
+          "metric": "k",
+          "scope": "peak",
+          "peak_lineage": "L-nap",
+          "peak2_lineage": null,
+          "lower": 4,
+          "upper": null,
+          "lower_incl": true,
+          "upper_incl": true,
+          "unit": "",
+          "decimals": 1,
+          "value": 5,
+          "value_printed": "5.0",
+          "pass": true,
+          "problem": null,
+          "severity": "release",
+          "peak_name": "naphthalene",
+          "peak2_name": null,
+          "peak_no": 3,
+          "peak2_no": null,
+          "limit_rule": "fixed"
+        },
+        {
+          "seq": 4,
+          "metric": "Rs_USP",
+          "scope": "pair",
+          "peak_lineage": "L-tol",
+          "peak2_lineage": "L-nap",
+          "lower": 2,
+          "upper": null,
+          "lower_incl": true,
+          "upper_incl": true,
+          "unit": "",
+          "decimals": 1,
+          "value": 3.2,
+          "value_printed": "3.2",
+          "pass": true,
+          "problem": null,
+          "severity": "release",
+          "peak_name": "toluene",
+          "peak2_name": "naphthalene",
+          "peak_no": 2,
+          "peak2_no": 3,
+          "limit_rule": "fixed"
+        },
+        {
+          "seq": 5,
+          "metric": "bp",
+          "scope": "column",
+          "peak_lineage": null,
+          "peak2_lineage": null,
+          "lower": null,
+          "upper": 180,
+          "lower_incl": true,
+          "upper_incl": true,
+          "unit": "bar",
+          "decimals": 0,
+          "value": 150,
+          "value_printed": "150",
+          "pass": true,
+          "problem": null,
+          "severity": "release",
+          "peak_name": null,
+          "peak2_name": null,
+          "peak_no": null,
+          "peak2_no": null,
+          "limit_rule": "fixed"
+        },
+        {
+          "seq": 6,
+          "metric": "rt",
+          "scope": "peak",
+          "peak_lineage": "L-ura",
+          "peak2_lineage": null,
+          "lower": 0.95,
+          "upper": 1.05,
+          "lower_incl": true,
+          "upper_incl": true,
+          "unit": "min",
+          "decimals": 2,
+          "value": 1,
+          "value_printed": "1.00",
+          "pass": true,
+          "problem": null,
+          "severity": "info",
+          "peak_name": "uracil",
+          "peak2_name": null,
+          "peak_no": 1,
+          "peak2_no": null,
+          "limit_rule": "fixed"
+        },
+        {
+          "seq": 7,
+          "metric": "area_pct",
+          "scope": "peak",
+          "peak_lineage": "L-bip",
+          "peak2_lineage": null,
+          "lower": 10,
+          "upper": null,
+          "lower_incl": true,
+          "upper_incl": true,
+          "unit": "%",
+          "decimals": 1,
+          "value": 23.8095238095238,
+          "value_printed": "23.8",
+          "pass": true,
+          "problem": null,
+          "severity": "release",
+          "peak_name": "biphenyl",
+          "peak2_name": null,
+          "peak_no": 4,
+          "peak2_no": null,
+          "limit_rule": "fixed"
+        },
+        {
+          "seq": 8,
+          "metric": "n_peaks",
+          "scope": "column",
+          "peak_lineage": null,
+          "peak2_lineage": null,
+          "lower": null,
+          "upper": 6,
+          "lower_incl": true,
+          "upper_incl": true,
+          "unit": "",
+          "decimals": 0,
+          "value": 4,
+          "value_printed": "4",
+          "pass": true,
+          "problem": null,
+          "severity": "release",
+          "peak_name": null,
+          "peak2_name": null,
+          "peak_no": null,
+          "peak2_no": null,
+          "limit_rule": "fixed"
+        }
+      ],
+      "files": [
+        {
+          "name": "<temp file>.lcqc",
+          "sha256": "<sha256>",
+          "role": "analysis"
+        },
+        {
+          "name": "run.csv",
+          "sha256": "<sha256>",
+          "role": "chromatogram"
+        }
+      ],
+      "certificate": null
+    },
+    {
+      "analysis_uid": "<uid>",
+      "a_number": "A-000002",
+      "purpose": "column_test",
+      "current": true,
+      "saved_at": "2026-12-20T10:00:00.000Z",
+      "injected_at": null,
+      "injected_tz_known": null,
+      "sample_name": null,
+      "sample_id": null,
+      "analyst": null,
+      "instrument": null,
+      "test_mix": {
+        "name": null,
+        "lot_number": null
+      },
+      "column": {
+        "column_uid": "<uid>",
+        "serial": "C18-0102",
+        "part_number": "TM-150",
+        "product_name": "Колонка C18 150 x 4.6",
+        "lot_number": "Лот-Ş1",
+        "lot_uid": "<uid>"
+      },
+      "method": null,
+      "batch": null,
+      "group": null,
+      "verdict": null,
+      "verdict_source": null,
+      "auto_verdict": null,
+      "spec_source": null,
+      "flags": [],
+      "conditions": {
+        "flow": "",
+        "inj": "",
+        "mp": "Methanol/water 70:30",
+        "sp": "",
+        "temp": "30"
+      },
+      "column_dimensions": {
+        "len_mm": 150,
+        "id_mm": 4.6,
+        "dp_um": 5
+      },
+      "peaks": [
+        {
+          "peak_no": 1,
+          "vendor_name": null,
+          "named_peak": null,
+          "rt": 1,
+          "rt_start": 0.9,
+          "rt_end": 1.15,
+          "height": 391.195090877713,
+          "area": 20,
+          "area_pct": 9.52380952380952,
+          "results": {
+            "N_USP": 15000,
+            "Tf": 1.05,
+            "k": 0
+          }
+        },
+        {
+          "peak_no": 2,
+          "vendor_name": null,
+          "named_peak": null,
+          "rt": 4,
+          "rt_start": 3.9,
+          "rt_end": 4.15,
+          "height": 573.176103681839,
+          "area": 60,
+          "area_pct": 28.5714285714286,
+          "results": {
+            "N_USP": 15000,
+            "Tf": 1.05,
+            "k": 3
+          }
+        },
+        {
+          "peak_no": 3,
+          "vendor_name": null,
+          "named_peak": null,
+          "rt": 6,
+          "rt_start": 5.9,
+          "rt_end": 6.15,
+          "height": 551.49614246991,
+          "area": 80,
+          "area_pct": 38.0952380952381,
+          "results": {
+            "N_USP": 15000,
+            "Tf": 1.05,
+            "k": 5
+          }
+        },
+        {
+          "peak_no": 4,
+          "vendor_name": null,
+          "named_peak": null,
+          "rt": 9,
+          "rt_start": 8.9,
+          "rt_end": 9.15,
+          "height": 251.290071756575,
+          "area": 50,
+          "area_pct": 23.8095238095238,
+          "results": {
+            "N_USP": 15000,
+            "Tf": 1.05,
+            "k": 8
+          }
+        }
+      ],
+      "pairs": [
+        {
+          "peak_no": 2,
+          "peak2_no": 3,
+          "results": {
+            "Rs_USP": 3.2
+          }
+        }
+      ],
+      "column_results": {
+        "n_peaks": 4,
+        "t0": 1
+      },
+      "specs": [],
+      "files": [
+        {
+          "name": "<temp file>.lcqc",
+          "sha256": "<sha256>",
+          "role": "analysis"
+        },
+        {
+          "name": "run.csv",
+          "sha256": "<sha256>",
+          "role": "chromatogram"
+        }
+      ],
+      "certificate": null
+    }
+  ]
+}

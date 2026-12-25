@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "preset": "srm870",
+  "title": {"en": "NIST SRM 870 column performance test", "ru": "Тест эффективности колонки NIST SRM 870", "tr": "NIST SRM 870 kolon performans testi"},
+  "kind": "release",
+  "reference": "NIST, Certificate of Analysis, Standard Reference Material 870, Column Performance Test Mixture for Liquid Chromatography (L.C. Sander, B.A. Benner Jr.; certificate issue date 3 February 2026).",
+  "sources": ["https://tsapps.nist.gov/srmext/certificates/870.pdf"],
+  "notes": "Mixture of five compounds in methanol, intended mainly for C18 columns, run isocratically under the certificate's conditions. The certified mass fractions are not used (LCQC does not quantify). Quinizarin may elute before, after or with amitriptyline: set the windows from the lab's own run. The certificate prescribes no wavelength: its figures use 254 nm; 210 nm (amitriptyline) and 480 nm (quinizarin only) separate a coelution.",
+  "confirm": [],
+  "cert": {"asym_metric": "As", "plate_metric": "N_USP", "plates_per": "both"},
+  "runs": [
+    {
+      "run": "1",
+      "title": {"en": "SRM 870: methanol/phosphate buffer pH 7.0 (80:20)", "ru": "SRM 870: метанол/фосфатный буфер pH 7,0 (80:20)", "tr": "SRM 870: metanol/fosfat tamponu pH 7,0 (80:20)"},
+      "conditions": {
+        "mp": "Methanol/20 mmol/L potassium phosphate buffer pH 7.0, 80:20 (v/v)",
+        "flow": "1 mL/min",
+        "temp": "23 °C",
+        "wl": "UV 254 nm",
+        "inj": "1-2 µL",
+        "mix": "NIST SRM 870"
+      },
+      "solutes": [
+        {"key": "uracil", "name": {"en": "uracil", "ru": "урацил", "tr": "urasil"}, "cas": "66-22-8", "role": "void", "order": 1},
+        {"key": "toluene", "name": {"en": "toluene", "ru": "толуол", "tr": "toluen"}, "cas": "108-88-3", "role": "analyte", "order": 2},
+        {"key": "ethylbenzene", "name": {"en": "ethylbenzene", "ru": "этилбензол", "tr": "etilbenzen"}, "cas": "100-41-4", "role": "analyte", "order": 3},
+        {"key": "quinizarin", "name": {"en": "quinizarin", "ru": "хинизарин", "tr": "kinizarin"}, "cas": "81-64-1", "role": "analyte", "order": 4},
+        {"key": "amitriptyline", "name": {"en": "amitriptyline", "ru": "амитриптилин", "tr": "amitriptilin"}, "cas": "549-18-8", "cas_note": "added as amitriptyline hydrochloride", "role": "analyte", "order": 5}
+      ],
+      "params": [
+        {"key": "k_EB", "metric": "k", "peak": "ethylbenzene", "decimals": 2,
+         "label": {"en": "Retention k (ethylbenzene)", "ru": "Удерживание k (этилбензол)", "tr": "Alıkonma k (etilbenzen)"},
+         "meaning": "Retentiveness (column strength): absolute retention of a non-polar solute."},
+        {"key": "alpha_EB_T", "metric": "k_ratio", "peak": "toluene", "peak2": "ethylbenzene", "decimals": 3,
+         "label": {"en": "Methylene selectivity α (ethylbenzene/toluene)", "ru": "Метиленовая селективность α (этилбензол/толуол)", "tr": "Metilen seçiciliği α (etilbenzen/toluen)"},
+         "meaning": "k(ethylbenzene)/k(toluene): methylene (hydrophobic) selectivity."},
+        {"key": "N_EB", "metric": "N_USP", "peak": "ethylbenzene", "decimals": 0,
+         "label": {"en": "Plates N (ethylbenzene)", "ru": "Число тарелок N (этилбензол)", "tr": "Plaka sayısı N (etilbenzen)"},
+         "meaning": "Efficiency."},
+        {"key": "Nm_EB", "metric": "Nm_USP", "peak": "ethylbenzene", "decimals": 0,
+         "label": {"en": "Plates per metre N/m (ethylbenzene)", "ru": "Число тарелок на метр N/м (этилбензол)", "tr": "Metre başına plaka N/m (etilbenzen)"},
+         "meaning": "Efficiency per column length."},
+        {"key": "As_AMI", "metric": "As", "peak": "amitriptyline", "decimals": 2,
+         "label": {"en": "Asymmetry As (amitriptyline, silanol activity)", "ru": "Асимметрия As (амитриптилин, силанольная активность)", "tr": "Asimetri As (amitriptilin, silanol aktivitesi)"},
+         "meaning": "Basic solute (pKa 9.4): tailing indicates silanol activity."},
+        {"key": "As_QUI", "metric": "As", "peak": "quinizarin", "decimals": 2,
+         "label": {"en": "Asymmetry As (quinizarin, metal activity)", "ru": "Асимметрия As (хинизарин, активность металлов)", "tr": "Asimetri As (kinizarin, metal aktivitesi)"},
+         "meaning": "Metal-chelating solute: tailing indicates activity toward chelators (metals)."}
+      ]
+    }
+  ]
+}

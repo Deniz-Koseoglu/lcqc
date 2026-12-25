@@ -44,7 +44,9 @@ and compares the rounded value with the limits.
 A required peak that was not found fails its specifications (\code{pass = 0}, \code{missing_peak}); an
 optional one that was not found (\code{optional_absent}), an undecided (\code{ambiguous}) peak, a missing anchor or
 a missing value leave the specification unevaluated (\code{pass = NA}). A \code{replicate} specification (\%RSD)
-cannot be evaluated on a single injection (\code{rsd_n}); a replicate group evaluates it. The comparison is the
+cannot be evaluated on a single injection (\code{rsd_n}); a replicate group evaluates it. \code{k_ratio} is
+\eqn{k(peak2) / k(peak)} from the stored \code{k} of the two identified peaks (no value when either \code{k} is
+missing or the first is 0). The comparison is the
 simple acceptance rule (no guard band) on the rounded value: \code{value_printed} \eqn{\ge} \code{lower} (or >)
 and \eqn{\le} \code{upper} (or <).
 }

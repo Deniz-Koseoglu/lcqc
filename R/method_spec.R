@@ -173,12 +173,16 @@ lcqc_flags <- function() {
 #' \code{source}: \code{"peak_table"} (retention time, area, height, area percent of the named peak),
 #' \code{"result"} (the stored results, see \code{\link{lcqc_metric_map}}), \code{"run_value"} (the back pressure,
 #' given per run), \code{"reference"} (\code{rt_dev_ref}: the deviation of the retention time from the same peak in the
-#' method version's reference analysis, in percent) or \code{"replicate"} (%RSD of a replicate group).
+#' method version's reference analysis, in percent), \code{"derived"} (\code{k_ratio}: computed from the stored
+#' results of two named peaks) or \code{"replicate"} (%RSD of a replicate group).
 #'
 #' @details The codes are those of \code{\link{lcqc_metric_map}} (so that specifications and trends share one
 #' vocabulary) plus \code{rt}, \code{area}, \code{height}, \code{area_pct}, \code{rt_dev_ref} and the replicate codes
 #' \code{rsd_rt}, \code{rsd_area} and \code{rsd_height}. Pair metrics are stored for the earlier and the later peak and
-#' looked up in either order. Plates per metre (\code{Nm_*}) need the column length. The specific permeability
+#' looked up in either order. \code{k_ratio} (LCQC 1.4.0) is the directed ratio of the retention factors of the two
+#' peaks of a pair specification, \eqn{k(peak2) / k(peak)} (the second peak is the numerator), taken from their stored
+#' \code{k} whatever peaks lie between them; it is unitless and gives the selectivities of the standard test mixes
+#' (Tanaka, SRM 870), which compare peaks that are not neighbours. Plates per metre (\code{Nm_*}) need the column length. The specific permeability
 #' (\code{spermeability}), stored in mm\eqn{^2}, is evaluated and printed in \eqn{10^{-14}} m\eqn{^2} (unit
 #' \code{"1e-14 m2"}), so that it can be printed with the at most 6 decimals of a specification. Labels in English,
 #' Russian and Turkish are in \code{lcqc_labels(lang, "metric")}.
@@ -201,6 +205,7 @@ lcqc_spec_metrics <- function() {
     row(c("k", "r", paste0("N_", pm), paste0("Nm_", pm), paste0("h_", pm), "W50", "Tf", "As", "SN"), "peak", "result"),
     row("rt_dev_ref", "peak", "reference"),
     row(c("Rs_USP", "Rs_TAN", "Rs_W50_2", "Rs_W0", "alpha", "pv"), "pair", "result"),
+    row("k_ratio", "pair", "derived"),
     row("bp", "column", "run_value"),
     row(c("t0", "linvel", "porosity", "flowres", "permeability", "spermeability", "n_peaks"), "column", "result"),
     row(c("rsd_rt", "rsd_area", "rsd_height"), "replicate", "replicate")
@@ -677,7 +682,9 @@ lcqc_identify_peaks <- function(peaks, method_peaks, choice = NULL, unassigned_m
 #' @details A required peak that was not found fails its specifications (\code{pass = 0}, \code{missing_peak}); an
 #' optional one that was not found (\code{optional_absent}), an undecided (\code{ambiguous}) peak, a missing anchor or
 #' a missing value leave the specification unevaluated (\code{pass = NA}). A \code{replicate} specification (%RSD)
-#' cannot be evaluated on a single injection (\code{rsd_n}); a replicate group evaluates it. The comparison is the
+#' cannot be evaluated on a single injection (\code{rsd_n}); a replicate group evaluates it. \code{k_ratio} is
+#' \eqn{k(peak2) / k(peak)} from the stored \code{k} of the two identified peaks (no value when either \code{k} is
+#' missing or the first is 0). The comparison is the
 #' simple acceptance rule (no guard band) on the rounded value: \code{value_printed} \eqn{\ge} \code{lower} (or >)
 #' and \eqn{\le} \code{upper} (or <).
 #'
@@ -779,6 +786,9 @@ lcqc_spec_eval <- function(summary, ident, specs, run_values = list(), reference
       if (is.na(a$peak_no) || is.na(b$peak_no)) {
         cand <- Filter(function(z) !is.na(z$problem), list(a, b))
         state <- cand[[order(rank[vapply(cand, function(z) z$problem, "")])[1]]]
+      } else if (s$metric == "k_ratio") {
+        #directed: k of the second peak over k of the first, whatever lies between them (Phase 6, 2.1)
+        value <- result_value("k", b$peak_no) / result_value("k", a$peak_no)
       } else {
         value <- result_value(s$metric, a$peak_no, b$peak_no)
       }

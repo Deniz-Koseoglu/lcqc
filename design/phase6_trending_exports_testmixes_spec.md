@@ -95,6 +95,24 @@ stored `k` of the two named peaks, whatever lies between them. Added to `lcqc_sp
 problems), `lcqc_labels(lang, "metric")` and the trend. Usable in specifications and certificates (e.g. the
 Tanaka and SRM 870 selectivities). No schema change (`method_spec.metric` is text).
 
+*Implementation note (Phase 6 wave 1, 2026-12-25), WP-A.* `lcqc_db_trend()` moved to R/db_trend.R (same export and
+defaults). `per = "analysis"` points gain `flag` (last column; the reason text). `per = "column"` points: `column_id,
+serial, lot_id, lot_number, product_id, part_number, analysis_id, a_number, g_number, n_inj, version_label ("<method>
+v<no>": the group's version, else the evaluation's, else the analysis'), version_uid, saved_at, injected_at, tested_at
+(injected_at, else saved_at), verdict, value, peak_no, peak2_no, n_match, flagged, flag`; untested columns are left out.
+Named selector `list(by = "named", lineage, lineage2 = NULL, label = NULL)` (label for display) also works in
+`lcqc_db_peak_select()` and `lcqc_db_analyses(key_metrics =)`; flags "no evaluation", "peak not found", "no value",
+"needs two named peaks" (k_ratio without lineage2 or with another selector). A pair metric without lineage2 takes the
+pair ending at the named peak. `.lcqc_trend_column_values(con, columns, metric, peak)` returns every given column
+(untested: flag "no test", n_inj 0) with `top_lot_id/number, group_id, version_id`; a valid group gives the mean of its
+current members, none if one has none. k_ratio: `lcqc_spec_metrics()` row (pair, unit "", source "derived"),
+`lcqc_spec_eval()` k(peak2)/k(peak) (non-finite, e.g. k(peak) = 0, -> no value), `.lcqc_metric_step("k_ratio")` =
+"retf" (R/db_methods.R), `.lcqc_metric_scope()` also reads `lcqc_spec_metrics()`. Label hook: `.lcqc_label_table()`
+binds the rows of R/trend_labels.R, R/export_labels.R (empty) and R/testmix_labels.R. Deviations: with
+`per = "analysis"`, `x = "date"` still orders by saved_at (1.3 behaviour, app CSV unchanged); `lot_level` acts only with
+`per = "column"`, `include_invalid` only with `per = "analysis"`; with `per = "column"`, `ids` selects the columns of
+those analyses and each point is the column's deciding analysis.
+
 ### 2.2 Statistics (`lcqc_spc()`, pure, no database)
 
 Individuals and moving-range chart (Shewhart; ISO 7870-2:2023; Montgomery, *Introduction to Statistical Quality
@@ -163,6 +181,31 @@ lcqc_db_trend_charts(db, product, charts = NULL, reason = NULL)   # get, or set 
 lcqc_control_chart_plot(cc, lang = "en")                   # ggplot: I chart over MR chart
 lcqc_trend_report(charts, file, lang = c("en", "ru", "tr"))   # PDF: plots, lot table, capability, rule hits
 ```
+
+*Implementation note (Phase 6 wave 1, 2026-12-25), WP-B.* Built as above with extra arguments `lcqc_spc(exclude,
+lower_incl, upper_incl)`, `lcqc_capability(lower_incl, upper_incl)`, `lcqc_db_control_chart(spec = list(lower, upper,
+decimals), lot_level)`, `lcqc_control_chart_plot(max_points = 5000L)`. `lcqc_spc()` returns `points(i, value, baseline,
+excluded, mr, mr_out, rules, ooc, oos)`, `limits(center, sigma, mr_bar, ucl, lcl, z1_*, z2_*, mr_ucl, mr_lcl, n, n_mr,
+shown, provisional, frozen, d2, D4)`, `capability`, `notes`. Below 8 baseline points the limits are NA (centre and
+sigma kept); sigma 0 checks no rule (note `no_variation`); rules 5/6 mark a point only when it is itself beyond the
+zone; ties break runs. Out of specification: the value rounded half up to the decimals against the limits as they are
+(gate fix: as `lcqc_spec_eval()` gives verdicts; the limits were rounded too). `lcqc_capability()`: indices NA below
+n = 10, "few_points" below 25, Shapiro-Wilk 3..5000. `lcqc_trend_lots()`: `lot_id, lot_number, n_columns, n, mean, sd,
+rsd, min, max, n_failed, first, last` + attr `variance` (g, N, n0, df/ms between/within, sd_within, sd_between,
+sd_total). `lcqc_db_control_chart()` (class `lcqc_control_chart`): point uids are the deciding analyses' uids (columns)
+or lot uids (lots); spec = the release spec of the default method's approved version with the same metric and
+lineage(s) (k_ratio directed; a pair without lineage2: the spec whose peak2 is the named peak); a limit rule other than
+`fixed` -> no limits, note `spec_rule`; `chart = "lots"` computes capability on the column values and marks no OOS;
+`baseline_changed` when a baseline uid is no longer among the product's points with a value (lots: presence only);
+`cc$freeze` is ready to save. `lcqc_db_trend_charts()`: merge by uid in one write transaction, `delete = TRUE`
+removes, set_by/set_at/reason filled when limits change (kept when the same limits are saved again), one
+`database`/`update` event with `{key, charts: [{uid, action, metric, limits set|cleared, center, sigma, mr_bar, n}]}`,
+nothing written when nothing changed, frozen limits from < 8 points refused, read-only refused. Plot: one ggplot, I and
+MR as `facet_grid` rows (no patchwork in Imports), lots as bands, version changes as lines, OOC orange, OOS red,
+provisional dashed. Report: A4 cairo_pdf, family "sans", refuses without cairo (`render_failed`), decimal comma and
+DD.MM.YYYY in RU/TR. Labels: `spc_rule` "1".."8" (Nelson), `spc_stat` 75 codes. Sources: d2 = 1.128, D4 = 3.267
+(Montgomery App. VI; ISO 7870-2:2023 Table 2); Nelson 1984; Bissell 1990; variance components checked against
+`anova(lm())`.
 
 ### 2.5 App: Database > Trends (new page `trends`, after Lots, icon `chart-area`)
 
@@ -246,6 +289,27 @@ lcqc_write_andi(chrom, file, peaks = NULL, meta = list(), precision = c("float",
 lcqc_db_export_andi(db, ids, dir = NULL, zip = NULL, signal = c("raw", "processed"),
                     name = "{a_number}_{serial}.cdf")              # returns an index data.frame
 ```
+
+*Implementation note (Phase 6 wave 1, 2026-12-25), WP-C.* `lcqc_db_export()` returns `invisible(file)` with attr
+`n_analyses`. Internal for E2: `.lcqc_db_export_object()` (the one object), `.lcqc_export_csv()` /
+`.lcqc_export_json()` (raw bytes), `.lcqc_csv_bytes(d, sep, bom)` (RFC 4180, CRLF, quoting only where needed),
+`.lcqc_export_csv_cols` (the 31 v1 columns). Selection: all given conditions together; `current_only` (as
+`lcqc_db_analyses()`) applies to `ids` too; order `saved_at, analysis_id`; dates on saved_at days. Times are written as
+stored: `injected_at` carries `Z` only when the raw file gave a zone (JSON adds `injected_tz_known`). Spec rows give the
+limits actually compared (computed limits, one-off sets applied). Extra optional JSON fields: per spec `peak_name`,
+`peak2_name`, `peak_no`, `peak2_no`, `limit_rule`; per analysis `injected_tz_known`. Replicate-group spec results are not
+exported (members carry the group verdict). JSON pretty-printed, LF, `digits = I(15)`. Schema-1 (1.3.0) databases export
+without evaluation, batch, group, spec or certificate parts (`batch =` selects nothing). `.nc_write_classic()` moved to
+R/netcdf_write.R (CDF-1/CDF-2; size-0 dimension = UNLIMITED), with `.nc_utf8_cut()` and `.nc_andi_stamp()`;
+tests/testthat/helper-netcdf.R calls it. ANDI: `netcdf_revision` "2.3", `languages` "English only",
+`aia_template_revision` "1.0"; uniform sampling when every time is within 5 % of a step of the even grid (else
+`raw_data_retention`, flag N); peak table only with >= 1 peak (`C1+C2`); `peak_name` cut to <= 31 bytes on a UTF-8
+boundary; missing -> NC_FILL_FLOAT; `peak_area_percent` from areas when absent. `lcqc_db_export_andi()` index:
+`analysis_id, a_number, serial, sample_name, file, path, n_points, n_peaks, problem`, attr `zip`; unreadable files get
+`problem`. E1947 check: attribute and variable names confirmed against the open-source chromConverter ANDI writer
+(`R/write_chroms.R`) and LCQC's `read_andi()`; NOT confirmed (E1947 text not reachable): `peak_area_percent`, the
+`_32_byte_string` dimension, `operator_name`, `separation_experiment_type`, `company_method_name`,
+`source_file_reference`, `dataset_origin`, and the mandatory set of C1/C2 (see 11).
 
 ### 3.4 App
 
@@ -335,6 +399,31 @@ lcqc_db_testmix_profile(db, columns, preset)         # one row per column x para
 lcqc_testmix_radar(profile, scale = c("auto", "fixed"), ranges = NULL, lang = "en")   # ggplot
 lcqc_testmix_report(profile, file, lang = c("en", "ru", "tr"))                         # PDF, radar + table
 ```
+
+*Implementation note (Phase 6 wave 1, 2026-12-25), WP-D.* Preset files `format_version 1` with `sources`, `notes`,
+`confirm[] {item, check}` (open literature items) and `cert {asym_metric, plate_metric, plates_per, res_metric}` (the
+certificate choices the method gets, so psym/tplate/res run); runs are "1".."4"; Tanaka params carry `radar` (axis 1-6)
+and `short` labels; checked on load. `lcqc_testmix_presets(lang)` -> `preset, run, title, preset_title, kind,
+n_solutes, n_params, reference, confirm`; `lcqc_testmix_preset(preset, run)` with run: solutes carry `lineage_uid`;
+`lcqc_testmix_lineage()` vectorised over solutes (golden values in the test computed outside R). `lcqc_testmix_peaks()`
+adds `solute, cas, peak_no` and attr `unmatched`. `lcqc_db_method_from_testmix()` has extra `test_mix` (registers the
+mix: composition = the run's solutes; sets condition `mix`) and `change_note`; default name made unique " (2)";
+named peaks are saved only when every solute has a window, else returned for the editor (keep `lineage_uid`); three
+write transactions (method, draft version, definition), peaks checked before the first. `lcqc_testmix_params()`
+evaluates each parameter as a limitless info spec through `lcqc_spec_eval()` (problem `not_in_method` when the method
+lacks the peak). `lcqc_db_testmix_profile()`: any purpose; newest by injected_at else saved_at; valid group -> mean;
+"no analysis" for a missing run; analyses **without an evaluation** whose version holds the run's lineages are
+identified here (`.lcqc_testmix_unevaluated()`, stored peak table + the version's named peaks), because
+`lcqc_db_record()` evaluates only non-draft versions with specifications (see 11). Radar: extra `reference` (dashed);
+an axis missing from fixed `ranges` falls back to auto; Cartesian polygons; data in `attr(, "lcqc_radar")`. Report:
+cairo_pdf A4 "sans", decimal comma and DD.MM.YYYY in RU/TR, extra `reference, scale, ranges`. Labels group `testmix`:
+`preset:`, `run:`, `solute:`, `param:`, `axis:` (from the JSON files) and `term:` (report words). Literature check:
+SRM 870 confirmed against the NIST certificate (issued 3 Feb 2026): solutes and CAS, methanol / 20 mmol/L potassium
+phosphate pH 7.0 80:20 (v/v), 1 mL/min, **23 °C**, 1-2 µL, order uracil, toluene, ethylbenzene, then quinizarin /
+amitriptyline either way, alpha = k(EB)/k(T), As of quinizarin and amitriptyline; no wavelength prescribed (preset
+254 nm). Engelhardt: aniline before phenol with As < 1.3 on a good phase, methanol/water 55:45, 1 mL/min, 254 nm
+(abstract, vendor notes). Tanaka: probe pairs, mobile phases, 1 mL/min, 254 nm (Merck application page; Petersson /
+Euerby robustness study). Open items in each preset's `confirm` list and in 11.
 
 ### 4.4 App
 
@@ -436,3 +525,50 @@ release, one desktop build). The questions as asked:
 * **Large products** (thousands of columns): one query per chart on indexed columns; plot capped at 5,000 points
   with a note.
 * Phase 3 section 11 hooks are being removed; nothing here uses them.
+
+## 11. App wave inputs (from wave 1, 2026-12-25)
+
+Package side (A-D) is built and gated; the app (E1-E3) and help/NEWS (F) follow. Gate: `devtools::document()` added
+22 exports (NAMESPACE otherwise unchanged); full suite (`test_local`, LCQC_FULL_TESTS) 111 files, 1320 tests, 33024
+passed, 0 failed, 0 errors, 15 skipped (browser, vendor data, Python: as before); the four new files also pass under
+`test_file()` (spc 157, db-trend 158, testmix 375, export 6529). Inputs:
+
+* **Decision needed (E1/E3): test-mix analyses have no evaluation.** `lcqc_db_record()` evaluates only non-draft
+  versions with specifications (R/db_analysis.R, the `nrow(def$specs) && status != "draft"` test). Test-mix methods ship
+  without specs, so their analyses store no identification: the named selector (Trends, key metrics) gives "no
+  evaluation" for them; only `lcqc_db_testmix_profile()` works round it. Options: (a) store the identification of a
+  version with named peaks and no specs, without an automatic verdict (record change; the verdict must stay unset, not
+  "pass"); (b) E3's *Add parameters as info specs* makes the version evaluable once approved (an info spec still needs
+  a limit, DDL). Not changed in wave 1 because (a) changes what recording stores and the verdict rules.
+* **E1 Trends** (server_modules/db_analyses_server.R): add `k_ratio` to the metric lists at :641 (Trend dialog) and
+  :840 (Compare); add the named selector (method peaks of the product's versions by lineage; lineage2 for pair metrics)
+  to `tr_by` / `trend_peak()`; the trend CSV (:684) now has a `flag` column. Lots page (db_lots_server.R:220-230) may use
+  `per = "column"` with the named selector. New page `trends`: plotly I chart from `cc$points` (hover: serial,
+  lot_number, a_number, g_number, value, rules); *Set limits* = `lcqc_db_trend_charts(db, product, list(uid, ...,
+  limits = cc$freeze), reason)`, *Clear* = `limits = NULL`, delete = `list(uid, delete = TRUE)`; read-only: trial or saved
+  limits shown, buttons off; notes are `lcqc_labels(lang, "spc_stat")` codes.
+* **E1/E3 arming**: check that tab-8 arming (utils/db_method.R `DB_ARM_PAIR_METRICS`, :193 and :299) turns on retention
+  factors (retf, void marker) for a version with a `k_ratio` spec (the engine does via `.lcqc_metric_step`; k_ratio
+  needs no peak pairs). The method editor's metric picker (db_method_editor_server.R:587) already lists `k_ratio` under
+  pair; `db_metric_label()` / `db_lbl()` label it with no change.
+* **E2 Exports**: dialog on Analyses / Batches / Lots with `.lcqc_db_export_object()` + `.lcqc_export_csv()` /
+  `.lcqc_export_json()` (bytes for downloadHandler) or `lcqc_db_export()`; note `current_only` also filters given ids
+  (pass `current_only = FALSE` for an explicit selection that shows invalidated rows); ANDI zip via
+  `lcqc_db_export_andi(db, ids, zip = )`. Settings card (format, separator, BOM; per PC). Tab 9: `lcqc_write_andi(chrom,
+  file, peaks = <peak table with a name column>, meta = list(sample_name, sample_id, operator_name,
+  injection_date_time_stamp, company_method_name, detector_name, detector_unit, source_file_reference, sample_type))`.
+* **E3 Test mixes**: preset/run picker -> `lcqc_db_method_from_testmix()`; when `peaks_saved` is FALSE open the method
+  editor with the returned `peaks` (keep `lineage_uid`); Save dialog preselects purpose `other` when the version's method
+  came from a characterisation preset (detect by `lcqc_testmix_lineage()` of its method peaks); plotly radar may reuse
+  `attr(g, "lcqc_radar")`; Tanaka run 4: benzylamine elutes near the void, so the automatic void rule may need the
+  editor.
+* **F**: NEWS (1.4.0: named selector, `per = "column"`, `k_ratio`, control charts, LIMS export and
+  `lcqc_export_schema()`, ANDI writer, test-mix presets); help pages; Q9 native review of the RU/TR labels of
+  `k_ratio`, `spc_rule`, `spc_stat` and `testmix`.
+* **Confirm before release (user / literature)**: ANDI: import one exported .cdf into a user's CDS or LIMS (names not
+  confirmed are listed in the 3.3 note). Engelhardt: 55:45 w/w or v/v; 40 °C (some vendor notes: ambient); toluidines
+  or ethylanilines (Agilent lists o-, m-, p-toluidine, a Merck page ethylanilines); the expected elution order.
+  Tanaka: 40 °C (Merck's application uses 30 °C); buffer salts of runs 3/4 (20 mM K2HPO4/KH2PO4 pH 7.6; KH2PO4/H3PO4
+  pH 2.7); o-terphenyl relative to pentylbenzene in run 1 (Kimata 1989 and Euerby 2003 full texts were not reached).
+* **Deferred**: `lcqc_db_lot_stats()` (1.4.1) reuses `.lcqc_trend_column_values()`; replicate-group spec results in
+  the export (optional field later); Allotrope ASM (3.5).

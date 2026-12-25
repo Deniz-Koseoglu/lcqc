@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lcqc-results-1.schema.json",
+  "title": "LCQC results export, schema version 1",
+  "description": "Results of column tests exported by LCQC (lcqc_db_export(format = \"json\")). UTF-8 without BOM. Numbers have 15 significant digits; a missing value is null. Times are ISO 8601: saved_at and exported_at in UTC (Z); injected_at in UTC (Z) when injected_tz_known is true, else the instrument computer's clock time without a zone. Version 1 may gain optional fields and new metric codes; removing, renaming or changing the meaning of a field makes version 2.",
+  "type": "object",
+  "required": ["schema", "schema_version", "exported_at", "exported_by", "lcqc_version", "database_uid", "units", "analyses"],
+  "properties": {
+    "schema": {"const": "lcqc-results"},
+    "schema_version": {"const": 1},
+    "exported_at": {"type": "string", "description": "Time of the export, ISO 8601 UTC (Z)."},
+    "exported_by": {"type": ["string", "null"], "description": "Windows login of the person who exported."},
+    "lcqc_version": {"type": ["string", "null"]},
+    "database_uid": {"type": ["string", "null"], "description": "Unique id of the LCQC database."},
+    "units": {
+      "type": "object",
+      "description": "Unit of each stored metric code and peak field written (empty string: dimensionless or signal units). Specification rows carry their own unit.",
+      "additionalProperties": {"type": "string"}
+    },
+    "analyses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["analysis_uid", "a_number", "purpose", "current", "saved_at", "injected_at", "sample_name",
+                     "sample_id", "analyst", "instrument", "test_mix", "column", "method", "batch", "group", "verdict",
+                     "verdict_source", "auto_verdict", "spec_source", "flags", "conditions", "column_dimensions",
+                     "peaks", "pairs", "column_results", "specs", "files", "certificate"],
+        "properties": {
+          "analysis_uid": {"type": "string"},
+          "a_number": {"type": "string", "description": "The analysis number shown by LCQC, e.g. A-000124."},
+          "purpose": {"type": "string", "description": "column_test | reference | system_check | other"},
+          "current": {"type": "boolean", "description": "true: the analysis counts (not invalidated, not superseded by a re-processing, not repeated by a current retest)."},
+          "saved_at": {"type": "string"},
+          "injected_at": {"type": ["string", "null"]},
+          "injected_tz_known": {"type": ["boolean", "null"]},
+          "sample_name": {"type": ["string", "null"]},
+          "sample_id": {"type": ["string", "null"]},
+          "analyst": {"type": ["string", "null"]},
+          "instrument": {"type": ["string", "null"]},
+          "test_mix": {
+            "type": "object",
+            "required": ["name", "lot_number"],
+            "properties": {"name": {"type": ["string", "null"]}, "lot_number": {"type": ["string", "null"]}}
+          },
+          "column": {
+            "type": "object",
+            "required": ["column_uid", "serial", "part_number", "product_name", "lot_number", "lot_uid"],
+            "properties": {
+              "column_uid": {"type": ["string", "null"]},
+              "serial": {"type": ["string", "null"]},
+              "part_number": {"type": ["string", "null"]},
+              "product_name": {"type": ["string", "null"]},
+              "lot_number": {"type": ["string", "null"]},
+              "lot_uid": {"type": ["string", "null"]}
+            }
+          },
+          "method": {
+            "type": ["object", "null"],
+            "description": "The method version of the current evaluation, else the one the analysis was recorded against.",
+            "required": ["name", "version_no", "version_uid", "settings_sha256"],
+            "properties": {
+              "name": {"type": ["string", "null"]},
+              "version_no": {"type": ["integer", "null"]},
+              "version_uid": {"type": ["string", "null"]},
+              "settings_sha256": {"type": ["string", "null"]}
+            }
+          },
+          "batch": {
+            "type": ["object", "null"],
+            "required": ["b_number", "batch_uid"],
+            "properties": {"b_number": {"type": "string"}, "batch_uid": {"type": ["string", "null"]}}
+          },
+          "group": {
+            "type": ["object", "null"],
+            "required": ["g_number", "group_uid", "injection_no"],
+            "properties": {
+              "g_number": {"type": "string"},
+              "group_uid": {"type": ["string", "null"]},
+              "injection_no": {"type": ["integer", "null"]}
+            }
+          },
+          "verdict": {"type": ["string", "null"], "description": "pass | fail | null (not decided)"},
+          "verdict_source": {"type": ["string", "null"], "description": "auto | manual | override | group"},
+          "auto_verdict": {"type": ["string", "null"], "description": "pass | fail | incomplete (current evaluation)"},
+          "spec_source": {"type": ["string", "null"], "description": "version | one_off | null (no evaluation)"},
+          "flags": {"type": "array", "items": {"type": "string"}},
+          "conditions": {"type": "object", "description": "Test conditions of the method version (mp, flow, temp, inj, sp, wl, mix, bp_unit, bp_corrected), else those saved with the analysis."},
+          "column_dimensions": {
+            "type": "object",
+            "required": ["len_mm", "id_mm", "dp_um"],
+            "properties": {
+              "len_mm": {"type": ["number", "null"]},
+              "id_mm": {"type": ["number", "null"]},
+              "dp_um": {"type": ["number", "null"]}
+            }
+          },
+          "peaks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["peak_no", "vendor_name", "named_peak", "rt", "rt_start", "rt_end", "height", "area",
+                           "area_pct", "results"],
+              "properties": {
+                "peak_no": {"type": "integer"},
+                "vendor_name": {"type": ["string", "null"]},
+                "named_peak": {
+                  "type": ["object", "null"],
+                  "required": ["seq", "name", "lineage_uid", "role"],
+                  "properties": {
+                    "seq": {"type": "integer"},
+                    "name": {"type": "string"},
+                    "lineage_uid": {"type": "string"},
+                    "role": {"type": "string", "description": "void | reference | analyte"}
+                  }
+                },
+                "rt": {"type": ["number", "null"], "description": "min"},
+                "rt_start": {"type": ["number", "null"], "description": "min"},
+                "rt_end": {"type": ["number", "null"], "description": "min"},
+                "height": {"type": ["number", "null"]},
+                "area": {"type": ["number", "null"]},
+                "area_pct": {"type": ["number", "null"], "description": "%"},
+                "results": {"type": "object", "additionalProperties": {"type": ["number", "null"]}}
+              }
+            }
+          },
+          "pairs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["peak_no", "peak2_no", "results"],
+              "properties": {
+                "peak_no": {"type": "integer"},
+                "peak2_no": {"type": "integer"},
+                "results": {"type": "object", "additionalProperties": {"type": ["number", "null"]}}
+              }
+            }
+          },
+          "column_results": {"type": "object", "additionalProperties": {"type": ["number", "null"]}},
+          "specs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["seq", "metric", "scope", "peak_lineage", "peak2_lineage", "lower", "upper", "lower_incl",
+                           "upper_incl", "unit", "decimals", "value", "value_printed", "pass", "problem", "severity"],
+              "properties": {
+                "seq": {"type": "integer"},
+                "metric": {"type": "string"},
+                "scope": {"type": "string", "description": "peak | pair | column | replicate"},
+                "peak_lineage": {"type": ["string", "null"]},
+                "peak2_lineage": {"type": ["string", "null"]},
+                "lower": {"type": ["number", "null"], "description": "Lower limit compared (effective limit for computed rules)."},
+                "upper": {"type": ["number", "null"]},
+                "lower_incl": {"type": ["boolean", "null"]},
+                "upper_incl": {"type": ["boolean", "null"]},
+                "unit": {"type": ["string", "null"]},
+                "decimals": {"type": ["integer", "null"]},
+                "value": {"type": ["number", "null"], "description": "Unrounded value."},
+                "value_printed": {"type": ["string", "null"], "description": "Value rounded to the decimals, as compared; '.' decimal."},
+                "pass": {"type": ["boolean", "null"], "description": "null: not evaluated (see problem)."},
+                "problem": {"type": ["string", "null"]},
+                "severity": {"type": ["string", "null"], "description": "release | info"},
+                "peak_name": {"type": ["string", "null"]},
+                "peak2_name": {"type": ["string", "null"]},
+                "peak_no": {"type": ["integer", "null"]},
+                "peak2_no": {"type": ["integer", "null"]},
+                "limit_rule": {"type": ["string", "null"], "description": "fixed | rsdmax | jp_reduced"}
+              }
+            }
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "sha256", "role"],
+              "properties": {
+                "name": {"type": ["string", "null"]},
+                "sha256": {"type": ["string", "null"]},
+                "role": {"type": ["string", "null"], "description": "analysis (the .lcqc file) | chromatogram | blank | other"}
+              }
+            }
+          },
+          "certificate": {
+            "type": ["object", "null"],
+            "required": ["number", "revision", "status", "verification_code"],
+            "properties": {
+              "number": {"type": ["string", "null"]},
+              "revision": {"type": ["integer", "null"]},
+              "status": {"type": ["string", "null"], "description": "issued | superseded | void"},
+              "verification_code": {"type": ["string", "null"]}
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1437,13 +1437,20 @@ lcqc_db_analyses <- function(db, text = NULL, product = NULL, lot = NULL, serial
          rrt = sprintf("rrt %s", format(signif(peak$rrt, 6))),
          name = paste("name", peak$name),
          no = paste("peak", peak$no),
+         named = paste("named", .lcqc_txt1(peak$label) %|na|%
+                         paste(c(.lcqc_txt1(peak$lineage), if (!is.null(peak$lineage2)) .lcqc_txt1(peak$lineage2)),
+                               collapse = "/")),
          by)
 }
 
-#Scope of a metric: 'column' (peak 0), 'pair' (two peaks) or 'peak', from the map or from the stored rows.
+#Scope of a metric: 'column' (peak 0), 'pair' (two peaks) or 'peak', from the map, the metrics of specifications
+#(k_ratio, rt, area, ...) or the stored rows.
 .lcqc_metric_scope <- function(con, metric) {
   m <- lcqc_metric_map()
   s <- m$scope[m$metric == metric]
+  if (length(s)) return(s[1])
+  sm <- lcqc_spec_metrics()
+  s <- sm$scope[sm$metric == metric]
   if (length(s)) return(s[1])
   r <- .lcqc_q(con, "SELECT MAX(peak_no) AS p1, MAX(peak2_no) AS p2 FROM analysis_result WHERE metric = ?", metric)
   if (!nrow(r) || is.na(r$p1)) return("peak")
@@ -1454,9 +1461,10 @@ lcqc_db_analyses <- function(db, text = NULL, product = NULL, lot = NULL, serial
 #selected peak is the second (later) peak of the pair (peak2_no).
 .lcqc_peak_select_con <- function(con, ids, peak) {
   ids <- unique(as.numeric(ids))
-  by <- match.arg(peak$by %||% "min", c("rt", "rrt", "name", "no", "min", "max"))
+  by <- match.arg(peak$by %||% "min", c("rt", "rrt", "name", "no", "min", "max", "named"))
   empty <- data.frame(analysis_id = ids, peak_no = NA_integer_, peak2_no = 0L, n_match = 0L)
   if (!length(ids)) return(empty[0, ])
+  if (by == "named") return(.lcqc_named_peaks(con, ids, peak)[, names(empty)])
   idl <- .lcqc_id_list(ids)
   pk <- DBI::dbGetQuery(con, paste0("SELECT analysis_id, peak_no, peak_name, rt, area FROM analysis_peak
                                      WHERE analysis_id IN (", idl, ") ORDER BY analysis_id, peak_no"))
@@ -1531,6 +1539,8 @@ lcqc_db_analyses <- function(db, text = NULL, product = NULL, lot = NULL, serial
   ids <- unique(as.numeric(ids))
   if (!length(ids)) return(data.frame(analysis_id = numeric(), value = numeric(), peak_no = integer(),
                                       peak2_no = integer(), n_match = integer(), flag = character()))
+  #Phase 6: the named-peak selector, and k_ratio (two named peaks only), in R/db_trend.R
+  if (identical(peak$by, "named") || identical(metric, "k_ratio")) return(.lcqc_named_values(con, ids, metric, peak))
   scope <- .lcqc_metric_scope(con, metric)
   idl <- .lcqc_id_list(ids)
   vals <- DBI::dbGetQuery(con, paste0("SELECT analysis_id, peak_no, peak2_no, value FROM analysis_result
@@ -1582,11 +1592,17 @@ lcqc_db_analyses <- function(db, text = NULL, product = NULL, lot = NULL, serial
 #'   \item{\code{by = "min"} or \code{"max"}}{\code{metric}: the peak with the smallest or largest value of that metric
 #'   among the peaks with a retention factor \code{k >= k_min} (default 1), or all but the first peak when the analysis
 #'   has no \code{k}; so the void marker (k near 0) does not decide.}
+#'   \item{\code{by = "named"}}{(LCQC 1.4.0) \code{lineage}: the \code{lineage_uid} of a method peak; the detected peak
+#'   the analysis' current evaluation gave to it (\code{v_analysis_peak_named}), whatever the method version, so one
+#'   selector follows the same peak across the versions of a method; \code{lineage2} (optional): the second peak of a
+#'   pair (\code{peak2_no}); \code{label} (optional): a name to show. An analysis without an evaluation, or whose
+#'   evaluation did not find the peak, has none.}
 #' }
 #'
 #' @return A \code{data.frame(analysis_id, peak_no, peak2_no, n_match)}: \code{peak_no} is \code{NA} unless exactly one
 #' peak matched (\code{n_match} is 0 or the number of peaks in the window). For a pair metric chosen by
-#' \code{"min"}/\code{"max"}, \code{peak_no} and \code{peak2_no} are its two peaks.
+#' \code{"min"}/\code{"max"}, \code{peak_no} and \code{peak2_no} are its two peaks; with \code{"named"} and
+#' \code{lineage2}, \code{peak2_no} is the second named peak.
 #'
 #' @export
 lcqc_db_peak_select <- function(db, ids, peak) {
@@ -1686,45 +1702,7 @@ lcqc_db_traces <- function(db, ids, cache_dir = NULL) {
   res
 }
 
-#' @title Trend of a result
-#'
-#' @description One metric with a peak selector over a set of analyses: the analyses of a lot or a product (their
-#' current column tests) or given ones, with summary statistics.
-#'
-#' @param db An open database (\code{\link{lcqc_db_open}}).
-#' @param metric The metric code (e.g. \code{"N_USP"}).
-#' @param peak The peak selector (\code{\link{lcqc_db_peak_select}}).
-#' @param lot A lot (id or number, child lots included), or \code{NULL}.
-#' @param product A product (id or part number), or \code{NULL}.
-#' @param ids Analyses (\code{analysis_id}s), or \code{NULL}.
-#' @param include_invalid \code{TRUE} to include analyses that do not count (invalidated, re-processed, retested over).
-#'
-#' @return A \code{list(points, stats)}: \code{points} is a \code{data.frame(analysis_id, a_number, serial, saved_at,
-#' injected_at, verdict, value, peak_no, n_match, flagged)}, ordered by the time saved (\code{flagged}: no peak or
-#' several peaks in the window; such points have no value); \code{stats} has \code{n}, \code{mean}, \code{sd},
-#' \code{rsd} (percent), \code{min} and \code{max} of the values.
-#' @export
-lcqc_db_trend <- function(db, metric, peak, lot = NULL, product = NULL, ids = NULL, include_invalid = FALSE) {
-  .lcqc_need_db()
-  base <- lcqc_db_analyses(db, lot = lot, product = product, current_only = !isTRUE(include_invalid), limit = 1e6L)
-  if (!is.null(ids)) base <- base[base$analysis_id %in% as.numeric(ids), , drop = FALSE]
-  if (is.null(lot) && is.null(product) && is.null(ids)) base <- base[0, , drop = FALSE]
-  if (is.null(ids)) base <- base[base$purpose == "column_test", , drop = FALSE]
-  vals <- lcqc_db_read(db, function(con) .lcqc_key_metric(con, base$analysis_id, metric, peak))
-  m <- match(base$analysis_id, vals$analysis_id)
-  pts <- data.frame(analysis_id = base$analysis_id, a_number = base$a_number, serial = base$serial,
-                    saved_at = base$saved_at, injected_at = base$injected_at, verdict = base$verdict,
-                    value = vals$value[m], peak_no = vals$peak_no[m], n_match = vals$n_match[m],
-                    flagged = !is.na(vals$flag[m]), stringsAsFactors = FALSE)
-  pts <- pts[order(pts$saved_at, pts$analysis_id), , drop = FALSE]
-  rownames(pts) <- NULL
-  v <- pts$value[!is.na(pts$value)]
-  sd <- if (length(v) > 1) stats::sd(v) else NA_real_
-  stats <- list(n = length(v), mean = if (length(v)) mean(v) else NA_real_, sd = sd,
-                rsd = if (length(v) > 1 && mean(v) != 0) 100 * sd / abs(mean(v)) else NA_real_,
-                min = if (length(v)) min(v) else NA_real_, max = if (length(v)) max(v) else NA_real_)
-  list(points = pts, stats = stats)
-}
+#(lcqc_db_trend() is in R/db_trend.R, Phase 6)
 
 #' @title The archived file of an analysis
 #'

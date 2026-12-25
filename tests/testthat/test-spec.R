@@ -32,7 +32,10 @@ test_that("lcqc_spec_metrics: scopes, sources and the codes of the metric map", 
   expect_setequal(m$scope, c("peak", "pair", "column", "replicate"))
   expect_true(all(c("rt", "area", "height", "area_pct", "k", "r", "N_USP", "Nm_EMG", "h_TAN", "W50", "Tf", "As", "SN",
                     "rt_dev_ref") %in% m$metric[m$scope == "peak"]))
-  expect_setequal(m$metric[m$scope == "pair"], c("Rs_USP", "Rs_TAN", "Rs_W50_2", "Rs_W0", "alpha", "pv"))
+  expect_setequal(m$metric[m$scope == "pair"], c("Rs_USP", "Rs_TAN", "Rs_W50_2", "Rs_W0", "alpha", "pv", "k_ratio"))
+  #(Phase 6: k_ratio is derived from the stored k of two peaks, unitless)
+  expect_identical(unlist(m[m$metric == "k_ratio", c("scope", "unit", "source")], use.names = FALSE),
+                   c("pair", "", "derived"))
   expect_setequal(m$metric[m$scope == "column"], c("bp", "t0", "linvel", "porosity", "flowres", "permeability",
                                                    "spermeability", "n_peaks"))
   expect_setequal(m$metric[m$scope == "replicate"], c("rsd_rt", "rsd_area", "rsd_height"))
@@ -70,6 +73,42 @@ test_that("the impurity shifts peak numbers but the specs still read the named p
   expect_true("unassigned_peak" %in% attr(r, "flags"))
   #the area % of biphenyl now comes from peak 5
   expect_equal(r$value[7], s$peaks$area_pct[5])
+})
+
+test_that("k_ratio (Phase 6): k(peak2) / k(peak), directed, whatever lies between; missing peaks as usual; labels", {
+  #k in the fixture: uracil 0, toluene 3, naphthalene 5, biphenyl 8
+  sp <- data.frame(spec_id = 1:3, metric = "k_ratio", scope = "pair", peak_id = c(2L, 3L, 2L), peak2_id = c(3L, 2L, 4L),
+                   lower = c(1.6, 0.5, 2.0), upper = c(1.7, 0.7, NA), decimals = 2L, stringsAsFactors = FALSE)
+  r <- eval_testmix(specs = sp)
+  expect_equal(r$value, c(5 / 3, 3 / 5, 8 / 3))
+  expect_identical(r$value_printed, c("1.67", "0.60", "2.67"))
+  expect_identical(r$pass, c(1L, 1L, 1L))
+  expect_true(all(is.na(r$problem)))
+  #an impurity between toluene and naphthalene renumbers the peaks: the ratio of the named peaks stays
+  expect_equal(eval_testmix(summary = fake_testmix_summary(impurity = TRUE), specs = sp)$value, r$value)
+  #a required peak missing: fails (missing_peak); an ambiguous one: not evaluated
+  s <- fake_testmix_summary()
+  s$peaks <- s$peaks[s$peaks$peak_no != 4, ]
+  r <- eval_testmix(summary = s, specs = sp)
+  expect_identical(r$problem, c(NA, NA, "missing_peak"))
+  expect_identical(r$pass, c(1L, 1L, 0L))
+  r <- eval_testmix(summary = fake_testmix_summary(split = TRUE), specs = sp)
+  expect_identical(r$problem, c("ambiguous", "ambiguous", NA))
+  expect_identical(r$pass[1:2], c(NA_integer_, NA_integer_))
+  #no k stored (no void marker), or k of the first peak 0: no value
+  s <- fake_testmix_summary()
+  s$results <- s$results[s$results$metric != "k", ]
+  expect_identical(eval_testmix(summary = s, specs = sp)$problem, rep("no_value", 3))
+  sp0 <- data.frame(spec_id = 1, metric = "k_ratio", scope = "pair", peak_id = 1L, peak2_id = 2L, lower = 1,
+                    decimals = 1L)
+  expect_identical(eval_testmix(specs = sp0)$problem, "no_value")
+  #labels in three languages, and the specification text
+  lab <- vapply(c("en", "ru", "tr"), function(l) lcqc_labels(l, "metric")[["k_ratio"]], "")
+  expect_identical(lab[["en"]], "Retention factor ratio (k2/k1)")
+  expect_true(all(grepl("k2/k1", lab, fixed = TRUE)))
+  expect_false(anyDuplicated(lab) > 0)
+  expect_true(all(validUTF8(lab)))
+  expect_type(lcqc_spec_format(list(metric = "k_ratio", lower = 1.6, upper = 1.7, decimals = 2), lang = "ru"), "character")
 })
 
 test_that("inclusive and exclusive bounds are compared on the printed value", {
@@ -265,6 +304,12 @@ test_that("labels: every code of every code list, every metric, flag help and un
   #R/cert_labels.R))
   wp5_groups <- c("db_rule", "cert_state", "method_check")
   groups <- c(groups, wp5_groups)
+  #(Phase 6: the groups of R/trend_labels.R, R/export_labels.R and R/testmix_labels.R, each checked like the
+  #certificate groups)
+  p6_groups <- unique(c(lcqc:::.lcqc_spc_label_rows()$what, lcqc:::.lcqc_export_label_rows()$what,
+                        lcqc:::.lcqc_testmix_label_rows()$what))
+  groups <- c(groups, p6_groups)
+  cert_groups <- c(cert_groups, p6_groups)
   for (lang in c("en", "ru", "tr")) {
     for (g in "db_rule") {
       expect_identical(names(lab_g <- lcqc_labels(lang, g)), names(lcqc_labels("en", g)))

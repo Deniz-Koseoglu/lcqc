@@ -19,7 +19,7 @@
                         "addmets", "visc")
 .lcqc_metric_step <- function(metric) {
   out <- rep(NA_character_, length(metric))
-  out[metric %in% c("k", "r", "t0")] <- "retf"
+  out[metric %in% c("k", "r", "t0", "k_ratio")] <- "retf"
   out[grepl("^(N|Nm|h)_", metric) | metric == "W50"] <- "tplate"
   out[metric %in% c("Tf", "As")] <- "psym"
   out[metric == "SN" | metric == "n_peaks"] <- "detect"

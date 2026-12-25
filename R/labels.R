@@ -1329,6 +1329,11 @@
       paste0("\u041a\u043e\u044d\u0444\u0444\u0438\u0446\u0438\u0435\u043d\u0442 ",
              "\u0440\u0430\u0437\u0434\u0435\u043b\u0435\u043d\u0438\u044f (\u0430\u043b\u044c\u0444\u0430)"),
       "Ay\u0131rma fakt\u00f6r\u00fc (alfa)",
+    "metric", "k_ratio",
+      "Retention factor ratio (k2/k1)",
+      paste0("\u041e\u0442\u043d\u043e\u0448\u0435\u043d\u0438\u0435 \u0444\u0430\u043a\u0442\u043e\u0440\u043e\u0432 ",
+             "\u0443\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u043d\u0438\u044f (k2/k1)"),
+      "Al\u0131konma fakt\u00f6r\u00fc oran\u0131 (k2/k1)",
     "metric", "pv",
       "Peak-to-valley ratio (p/v)",
       paste0("\u041e\u0442\u043d\u043e\u0448\u0435\u043d\u0438\u0435 ",
@@ -1958,8 +1963,12 @@
 #The label table, built once per session.
 .lcqc_labels_cache <- new.env(parent = emptyenv())
 .lcqc_label_table <- function() {
-  #(the certificate words of WP4 are in R/cert_labels.R)
-  if (is.null(.lcqc_labels_cache$rows)) .lcqc_labels_cache$rows <- rbind(.lcqc_label_rows(), .lcqc_cert_label_rows())
+  #(the certificate words of WP4 are in R/cert_labels.R; Phase 6: control charts in R/trend_labels.R, exports in
+  #R/export_labels.R, standard test mixes in R/testmix_labels.R)
+  if (is.null(.lcqc_labels_cache$rows)) {
+    .lcqc_labels_cache$rows <- rbind(.lcqc_label_rows(), .lcqc_cert_label_rows(), .lcqc_spc_label_rows(),
+                                     .lcqc_export_label_rows(), .lcqc_testmix_label_rows())
+  }
   .lcqc_labels_cache$rows
 }
 
@@ -1985,7 +1994,10 @@
 #' rules, refusals and the ship gate, with their parameters in braces), \code{"cert_verify"} and
 #' \code{"template_problem"} (the codes of \code{\link{lcqc_template_validate}}), and \code{"db_rule"} (codes of the
 #' refusals of class \code{lcqc_db_rule}: a changed specification, a pass set by hand, drafts, and
-#' \code{four_eyes_edit}; parameters in braces).
+#' \code{four_eyes_edit}; parameters in braces), and the words of Phase 6 (LCQC 1.4.0): \code{"spc_rule"} (the eight
+#' run rules of control charts, numbered as Nelson: \code{"1"} to \code{"8"}), \code{"spc_stat"} (the words of control
+#' charts and capability: centre line, control limits, sigma within, Cp, Cpk, Pp, Ppk, provisional limits, few points,
+#' not normal) and \code{"testmix"} (the standard test mixes: preset and run titles, solute names, parameter labels).
 #'
 #' @return With one group in \code{what}: a named \code{character} vector, code -> label. Otherwise a named
 #' \code{list} of such vectors, one per group.
