@@ -57,7 +57,12 @@ An object of class \code{lcqc_control_chart}: a list with \code{product} (\code{
 \code{part_number}, \code{name}), \code{metric}, \code{peak}, \code{peak_label} (\code{list(en, ru, tr)} names of
 the named peaks, or \code{NULL}), \code{chart}, \code{x}, \code{rules}, \code{include_failed}, \code{from},
 \code{to}, \code{spec} (\code{list(lower, upper, lower_incl, upper_incl, decimals, limit_rule, source, spec_uid,
-version_uid, version_label)}; \code{source} \code{"method"}, \code{"override"} or \code{"none"}), \code{points}
+version_uid, version_label)}; \code{source} \code{"method"}, \code{"override"} or \code{"none"}),
+\code{spec_target} (the specification of the current approved version with the same metric and peak(s), of any
+severity, a release one first: \code{list(spec_uid, seq, severity, metric, scope, lower, upper, lower_incl,
+upper_incl, decimals, limit_rule, unit, on_certificate, version_id, version_uid, version_label)}, whose limits
+\code{\link{lcqc_spc_propose_limits}} and \code{\link{lcqc_db_method_spec_limits}} can set from the data;
+\code{NULL} when there is none), \code{points}
 (the trend's points of \code{\link{lcqc_db_trend}} with \code{per = "column"}, or one row per lot, plus \code{uid},
 \code{i}, \code{baseline}, \code{excluded}, \code{mr}, \code{mr_out}, \code{rules}, \code{ooc}, \code{oos}),
 \code{spc} (\code{\link{lcqc_spc}}), \code{limits} (its limits), \code{capability} (of the column values; \code{NULL}

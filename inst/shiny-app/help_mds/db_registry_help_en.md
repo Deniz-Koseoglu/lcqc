@@ -40,8 +40,7 @@ Set the product's **default test method** so that LCQC offers its approved versi
 
 #### Lots
 **New lot**: the lot number (checked against the lot pattern of its line), material, date made, supplier and supplier
-lot, and the **properties** from the media certificate (particle size, pore size, surface area, carbon load...; names
-are offered, any name is allowed). A lot is the media lot (the bulk packing material): its number goes on reports and
+lot. A lot is the media lot (the bulk packing material): its number goes on reports and
 certificates. The kind (*media lot* or *packing lot*, a packing batch) and the parent lot are shown only when the
 database already holds two-level lots (packing lots or lots with a parent lot), for example from an import. **Attach CoA** archives the certificate file with the lot. A lot is *open*, *blocked* or *closed*: new columns
 from a blocked lot need a reason and cannot be shipped; a closed lot takes no new columns until it is reopened.

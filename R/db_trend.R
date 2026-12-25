@@ -373,13 +373,15 @@ lcqc_db_trend <- function(db, metric, peak, lot = NULL, product = NULL, ids = NU
 #The release specification of a version matching a metric and a peak selector (inside a read transaction): one row
 #of method_spec with peak_lineage / peak2_lineage, or NULL. Column metrics: the spec without peaks; named selector:
 #the same lineage(s) (a pair in either order except k_ratio, which is directed; without lineage2 the pair that ends at
-#the named peak, as the trend's values).
-.lcqc_cc_spec_row <- function(con, version_id, metric, peak, scope) {
+#the named peak, as the trend's values). any = TRUE: a specification of any severity (a release one first), the one
+#whose limits can be proposed from the chart (spec_target).
+.lcqc_cc_spec_row <- function(con, version_id, metric, peak, scope, any = FALSE) {
   if (is.na(version_id) || !isTRUE(.lcqc_con_schema(con) >= 2L)) return(NULL)
-  s <- .lcqc_q(con, "SELECT s.*, p1.lineage_uid AS peak_lineage, p2.lineage_uid AS peak2_lineage FROM method_spec s
+  s <- .lcqc_q(con, paste0("SELECT s.*, p1.lineage_uid AS peak_lineage, p2.lineage_uid AS peak2_lineage FROM method_spec s
                       LEFT JOIN method_peak p1 ON p1.peak_id = s.peak_id
                       LEFT JOIN method_peak p2 ON p2.peak_id = s.peak2_id
-                     WHERE s.version_id = ? AND s.metric = ? AND s.severity = 'release' ORDER BY s.seq",
+                     WHERE s.version_id = ? AND s.metric = ?", if (!any) " AND s.severity = 'release'",
+                           " ORDER BY s.severity = 'release' DESC, s.seq"),
                version_id, metric)
   if (!nrow(s)) return(NULL)
   pick <- if (scope == "column") which(is.na(s$peak_lineage)) else if (identical(peak$by, "named")) {
@@ -453,7 +455,12 @@ lcqc_db_trend <- function(db, metric, peak, lot = NULL, product = NULL, ids = NU
 #' \code{part_number}, \code{name}), \code{metric}, \code{peak}, \code{peak_label} (\code{list(en, ru, tr)} names of
 #' the named peaks, or \code{NULL}), \code{chart}, \code{x}, \code{rules}, \code{include_failed}, \code{from},
 #' \code{to}, \code{spec} (\code{list(lower, upper, lower_incl, upper_incl, decimals, limit_rule, source, spec_uid,
-#' version_uid, version_label)}; \code{source} \code{"method"}, \code{"override"} or \code{"none"}), \code{points}
+#' version_uid, version_label)}; \code{source} \code{"method"}, \code{"override"} or \code{"none"}),
+#' \code{spec_target} (the specification of the current approved version with the same metric and peak(s), of any
+#' severity, a release one first: \code{list(spec_uid, seq, severity, metric, scope, lower, upper, lower_incl,
+#' upper_incl, decimals, limit_rule, unit, on_certificate, version_id, version_uid, version_label)}, whose limits
+#' \code{\link{lcqc_spc_propose_limits}} and \code{\link{lcqc_db_method_spec_limits}} can set from the data;
+#' \code{NULL} when there is none), \code{points}
 #' (the trend's points of \code{\link{lcqc_db_trend}} with \code{per = "column"}, or one row per lot, plus \code{uid},
 #' \code{i}, \code{baseline}, \code{excluded}, \code{mr}, \code{mr_out}, \code{rules}, \code{ooc}, \code{oos}),
 #' \code{spc} (\code{\link{lcqc_spc}}), \code{limits} (its limits), \code{capability} (of the column values; \code{NULL}
@@ -498,6 +505,9 @@ lcqc_db_control_chart <- function(db, product, metric, peak, chart = c("columns"
     scope <- .lcqc_metric_scope(con, metric)
     list(product = pr, version = ver, scope = scope,
          spec = if (nrow(ver)) .lcqc_cc_spec_row(con, ver$version_id[1], metric, peak, scope),
+         target = if (nrow(ver) && scope %in% c("peak", "pair", "column")) {
+           .lcqc_cc_spec_row(con, ver$version_id[1], metric, peak, scope, any = TRUE)
+         },
          peak_label = .lcqc_cc_peak_label(con, peak))
   })
   pr <- info$product
@@ -547,6 +557,16 @@ lcqc_db_control_chart <- function(db, product, metric, peak, chart = c("columns"
     sp$source <- if (is.na(sp$lower) && is.na(sp$upper)) "none" else "override"
     notes <- setdiff(notes, "spec_rule")
   }
+  #the specification whose limits can be proposed from this chart (Propose specification limits, any severity)
+  tg <- info$target
+  target <- if (!is.null(tg)) {
+    num1 <- function(v) suppressWarnings(as.numeric(v))
+    list(spec_uid = tg$uid, seq = as.integer(tg$seq), severity = tg$severity, metric = tg$metric, scope = tg$scope,
+         lower = num1(tg$lower), upper = num1(tg$upper), lower_incl = isTRUE(as.integer(tg$lower_incl) == 1L),
+         upper_incl = isTRUE(as.integer(tg$upper_incl) == 1L), decimals = as.integer(tg$decimals),
+         limit_rule = tg$limit_rule, unit = .lcqc_txt1(tg$unit), on_certificate = as.integer(tg$on_certificate),
+         version_id = as.numeric(ver$version_id[1]), version_uid = ver$uid[1], version_label = sp$version_label)
+  }
   has_spec <- sp$source != "none"
   if (!has_spec && !"spec_rule" %in% notes) notes <- c(notes, "spec_none")
   #lots and chart points
@@ -588,7 +608,8 @@ lcqc_db_control_chart <- function(db, product, metric, peak, chart = c("columns"
                  baseline_uids = cp$uid[cp$baseline], excluded = ex)
   structure(list(product = list(product_id = pr$product_id, uid = pr$uid, part_number = pr$part_number, name = pr$name),
                  metric = metric, peak = peak, peak_label = info$peak_label, chart = chart, x = x, rules = rules,
-                 include_failed = isTRUE(include_failed), from = d_from, to = d_to, spec = sp, points = cp, spc = sc,
+                 include_failed = isTRUE(include_failed), from = d_from, to = d_to, spec = sp, spec_target = target,
+                 points = cp, spc = sc,
                  limits = sc$limits, capability = cap, lots = lots, variance = attr(lots, "variance"),
                  version_changes = vc, notes = notes, freeze = freeze, n_total = n_total,
                  limits_set = if (frozen) list(set_by = .lcqc_txt1(limits$set_by), set_at = .lcqc_txt1(limits$set_at),

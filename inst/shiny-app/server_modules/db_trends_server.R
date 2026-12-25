@@ -6,7 +6,11 @@
 # trend:<product uid>, no schema change); a chart made here and not saved yet lives in this session only. Set limits
 # fixes the control limits from the baseline points shown (cc$freeze, with points left out and the reason); Clear limits
 # goes back to trial limits; both are logged as a 'database' event by the package. A read-only database shows the
-# charts with trial limits only and its write buttons are off (db_write_button()).
+# charts with their saved (frozen) limits too, trial limits only when none are saved (decided 2026-12-25), and its
+# write buttons are off (db_write_button()). Propose specification limits... (a chart of the columns whose metric and
+# peak(s) match a specification of the product's approved method version, cc$spec_target): limits from the data
+# (lcqc::lcqc_spc_propose_limits(): natural process limits centre +/- 3 sigma within, or the observed range), edited by
+# the user, written as a draft method version with lcqc::lcqc_db_method_spec_limits() (approved in Products & methods).
 #
 # Other pages open a chart here with db_navigate("trends", kind = "product", id = <product_id>) after setting
 #   session$userData$lcqc_db_trend_open <- list(metric, peak_lineage, peak2_lineage, lot)
@@ -23,6 +27,7 @@
 #   db_trend_chart_label(chart, peaks, lang)           "Retention time - naphthalene"
 #   db_trend_cc_figure(cc, lang, hl_lot), db_trend_mr_figure(cc, lang)   the plotly I chart and MR chart
 #   db_trend_csv(cc)                                   the points of a control chart for the CSV
+#   db_trend_spec_text(target, lang)                   the limits of cc$spec_target as printed ("none" when it has none)
 
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
@@ -276,6 +281,18 @@ db_trend_csv <- function(cc) {
   d
 }
 
+# The limits of a chart's specification (cc$spec_target) as printed, or NA when it has none.
+db_trend_spec_text <- function(target, lang = "en") {
+  if (is.null(target)) return(NA_character_)
+  out <- tryCatch(lcqc::lcqc_spec_format(list(lower = target$lower, upper = target$upper,
+                                              lower_incl = as.integer(isTRUE(target$lower_incl)),
+                                              upper_incl = as.integer(isTRUE(target$upper_incl)),
+                                              decimals = target$decimals, metric = target$metric,
+                                              unit = target$unit), lang = lang),
+                  error = function(e) NA_character_)
+  as.character(out)[1]
+}
+
 # ---- the page -----------------------------------------------------------------------------------------------------------
 
 db_trends_server <- function(id, i18n, sync, config, main_input, main_session = NULL, active = reactive(TRUE), ...) {
@@ -447,8 +464,9 @@ db_trends_server <- function(id, i18n, sync, config, main_input, main_session = 
       if (is.null(mv) || !nrow(mv)) return(db_alert(session, title, tr("The product has no approved test method version."), "info"))
       mv <- mv[order(-mv$version_no), , drop = FALSE][1, , drop = FALSE]
       sp <- db_call(lcqc::lcqc_db_method_definition, mv$version_id, session = session, alert = FALSE)$specs
-      if (!is.null(sp)) sp <- sp[sp$severity %in% "release" & sp$scope %in% c("peak", "pair", "column"), , drop = FALSE]
-      if (is.null(sp) || !nrow(sp)) return(db_alert(session, title, tr("The approved method version has no release specifications to chart."), "info"))
+      # release and information specifications (the parameters of a test mix, whose limits are set from these charts)
+      if (!is.null(sp)) sp <- sp[sp$scope %in% c("peak", "pair", "column"), , drop = FALSE]
+      if (is.null(sp) || !nrow(sp)) return(db_alert(session, title, tr("The approved method version has no specifications to chart."), "info"))
       new <- lapply(seq_len(nrow(sp)), function(i) {
         db_trend_new_chart(sp$metric[i], if (sp$scope[i] != "column") sp$peak_lineage[i],
                            if (sp$scope[i] == "pair") sp$peak2_lineage[i])
@@ -489,10 +507,9 @@ db_trends_server <- function(id, i18n, sync, config, main_input, main_session = 
     })
 
     # ---- the control chart ----
-    # (frozen limits only on a writable database and for the kind of chart they were set on; read-only: trial limits)
+    # (saved limits for the kind of chart they were set on, on a read-only database as well; trial limits otherwise)
     make_cc <- function(ch, s, pid, use_limits = TRUE, excluded = NULL) {
-      ro <- !db_writable(session)
-      lim <- if (use_limits && !ro && identical(s$chart, ch$chart)) ch$limits else NULL
+      lim <- if (use_limits && identical(s$chart, ch$chart)) ch$limits else NULL
       if (is.null(lim) && length(excluded)) lim <- list(excluded = excluded)
       err <- NULL
       x <- db_call(lcqc::lcqc_db_control_chart, pid, ch$metric, db_trend_chart_peak(ch), chart = s$chart, from = s$from,
@@ -624,11 +641,13 @@ db_trends_server <- function(id, i18n, sync, config, main_input, main_session = 
     output$actions <- renderUI({
       ch <- cur()
       ud$lcqc_db()
+      x <- tryCatch(cc(), error = function(e) NULL)
       wb <- function(id, label, icon_name, cls = "btn-default btn-sm") db_write_button(ns(id), label, icon_name, session, tr, class = cls)
       div(class = "lcqc-db-toolbar",
           wb("save", tr("Save chart..."), "floppy-disk"),
           wb("set_limits", tr("Set limits..."), "lock", "btn-primary btn-sm"),
           if (!is.null(ch$limits)) wb("clear_limits", tr("Clear limits..."), "lock-open"),
+          if (!is.null(x$spec_target) && identical(x$chart, "columns")) wb("propose", tr("Propose specification limits..."), "ruler-vertical"),
           if (isTRUE(ch$saved)) wb("remove", tr("Remove chart..."), "trash") else
             actionButton(ns("remove"), tr("Remove chart..."), icon = icon("trash"), class = "btn-default btn-sm"),
           downloadButton(ns("csv"), tr("Export CSV"), class = "btn-default btn-sm"),
@@ -751,6 +770,117 @@ db_trends_server <- function(id, i18n, sync, config, main_input, main_session = 
           if (inherits(res, "error")) db_alert(session, tr("PDF report"), conditionMessage(res), "error")
         })
       })
+
+    # ---- Propose specification limits (LCQC 1.4.0): limits from the data -> a draft method version ----
+    pl <- reactiveValues(cc = NULL, draft = NULL, prop = NULL)
+    pl_basis <- function(p) {
+      paste0(if (identical(p$type, "range")) "observed range" else "natural process limits (centre +/- 3 sigma within)",
+             ", ", p$n, " columns", if (isTRUE(p$provisional)) ", provisional")
+    }
+    pl_why <- function(e, x) {
+      if (identical(e$reason, "too_few")) sprintf(tr("Limits need at least %d points (the chart has %d)."), 8L, as.integer(e$n %||% 0L))
+      else if (identical(e$reason, "lots")) tr("Specification limits are proposed from a chart of the columns, not of the lot means.")
+      else conditionMessage(e)
+    }
+    observeEvent(input$propose, {
+      if (refuse_readonly()) return()
+      title <- tr("Propose specification limits")
+      x <- tryCatch(isolate(cc()), error = function(e) NULL)
+      if (is.null(x) || is.null(x$spec_target)) {
+        return(db_alert(session, title, tr("The chart matches no specification of the product's approved method version."), "info"))
+      }
+      p <- tryCatch(lcqc::lcqc_spc_propose_limits(x), error = function(e) e)
+      if (inherits(p, "error")) return(db_alert(session, title, pl_why(p, x), "info"))
+      tg <- x$spec_target
+      L <- isolate(lang())
+      vr <- db_call(lcqc::lcqc_db_get, "method_version", id = tg$version_id, session = session, alert = FALSE)
+      vs <- if (!is.null(vr$method_id)) db_call(lcqc::lcqc_db_list, "method_version", filters = list(method_id = vr$method_id),
+                                               include_inactive = TRUE, session = session, alert = FALSE)
+      dr <- if (NROW(vs)) vs[vs$status %in% "draft", , drop = FALSE] else NULL
+      pl$cc <- x
+      pl$prop <- p
+      pl$draft <- if (NROW(dr)) dr[order(-dr$version_no), , drop = FALSE][1, , drop = FALSE] else NULL
+      cur_txt <- db_trend_spec_text(tg, L)
+      step <- 10^(-p$decimals)
+      db_modal(session, modalDialog(
+        title = title, size = "l", easyClose = FALSE,
+        div(class = "lcqc-db-kv",
+            tags$span(tr("Specification")), tags$span(db_trend_chart_label(isolate(cur()), isolate(peaks()), L)),
+            tags$span(tr("Method version")), tags$span(tg$version_label %||% ""),
+            tags$span(tr("Limits now")), tags$span(if (is.na(cur_txt)) tr("none (information only)") else
+              paste0(cur_txt, " (", db_lbl(L, "spec_severity", tg$severity), ")"))),
+        radioButtons(ns("pl_type"), tr("Limits from"), inline = FALSE, selected = "natural",
+                     choices = stats::setNames(c("natural", "range"),
+                                               c(tr("Natural process limits: centre \u00b1 3 sigma (within) of the chart"),
+                                                 tr("Observed range: the smallest and the largest value")))),
+        radioButtons(ns("pl_sides"), tr("Sides"), inline = TRUE, selected = "both",
+                     choices = stats::setNames(c("both", "lower", "upper"),
+                                               c(tr("Lower and upper"), tr("Lower limit only"), tr("Upper limit only")))),
+        fluidRow(column(6, numericInput(ns("pl_lower"), tr("Lower limit"), value = p$lower, step = step, width = "100%")),
+                 column(6, numericInput(ns("pl_upper"), tr("Upper limit"), value = p$upper, step = step, width = "100%"))),
+        uiOutput(ns("pl_note")),
+        radioButtons(ns("pl_sev"), tr("Use"), inline = FALSE, selected = "release",
+                     choices = stats::setNames(c("release", "info"),
+                                               c(tr("Release: the limits decide pass or fail"),
+                                                 tr("Information: printed and trended only")))),
+        checkboxInput(ns("pl_cert"), tr("On certificate"), value = TRUE),
+        db_reason_ui(ns, "pl_reason", "Reason", tr = tr),
+        tags$p(class = "lcqc-db-muted", style = "font-size: 12px;",
+               tr("Natural process limits describe what the process gives, not what the use of the column needs: check them before you use them for release. The draft version is approved in Products & methods.")),
+        if (!is.null(pl$draft)) tags$p(class = "lcqc-db-warn", icon("triangle-exclamation"), " ",
+                                       sprintf(tr("The method has a draft version (v%s): the limits are written into it."),
+                                               pl$draft$version_no)),
+        footer = tagList(modalButton(tr("Cancel")),
+                         db_write_button(ns("pl_ok"), if (is.null(pl$draft)) tr("Create draft version") else
+                           sprintf(tr("Write into draft v%s"), pl$draft$version_no), "code-branch", session, tr,
+                           class = "btn-primary"))), "trend_propose")
+    })
+    observeEvent(list(input$pl_type, input$pl_sides), {
+      x <- pl$cc
+      req(!is.null(x), !is.null(input$pl_type), !is.null(input$pl_sides))
+      p <- tryCatch(lcqc::lcqc_spc_propose_limits(x, type = input$pl_type, sides = input$pl_sides), error = function(e) e)
+      if (inherits(p, "error")) {
+        pl$prop <- NULL
+        return()
+      }
+      pl$prop <- p
+      # (an empty box for the side not asked)
+      updateNumericInput(session, "pl_lower", value = if (is.na(p$lower)) "" else p$lower)
+      updateNumericInput(session, "pl_upper", value = if (is.na(p$upper)) "" else p$upper)
+    }, ignoreInit = TRUE)
+    output$pl_note <- renderUI({
+      p <- pl$prop
+      if (is.null(p)) return(tags$p(class = "lcqc-db-warn", pl_why(list(reason = "too_few", n = 0L), NULL)))
+      L <- lang()
+      f <- function(v) .db_trend_num(v, L)
+      tags$p(class = "lcqc-db-muted", style = "font-size: 12px;",
+             sprintf(tr("From %d points: centre %s, sigma within %s; rounded to %d decimals."), as.integer(p$n), f(p$center),
+                     f(p$sigma), as.integer(p$decimals)),
+             if (isTRUE(p$provisional)) tags$span(class = "lcqc-db-warn", " ", st("provisional")),
+             if ("no_variation" %in% p$notes) tags$span(class = "lcqc-db-warn", " ", st("no_variation")))
+    })
+    observeEvent(input$pl_ok, {
+      x <- pl$cc
+      p <- pl$prop
+      if (is.null(x) || is.null(p)) return()
+      num <- function(v) { v <- suppressWarnings(as.numeric(v)); if (!length(v)) NA_real_ else v[1] }
+      sides <- input$pl_sides %||% "both"
+      lo <- if (identical(sides, "upper")) NA_real_ else num(input$pl_lower)
+      hi <- if (identical(sides, "lower")) NA_real_ else num(input$pl_upper)
+      sev <- if (identical(input$pl_sev, "info")) "info" else "release"
+      dr <- pl$draft
+      # (into an open draft: the draft's own decimals stay - it may have changed them; the limits are rounded to the
+      # approved version's decimals, which an inclusive limit takes safely)
+      db_call(lcqc::lcqc_db_method_spec_limits, x$spec_target$spec_uid, lower = lo, upper = hi,
+              decimals = if (is.null(dr)) p$decimals,
+              severity = sev, on_certificate = isTRUE(input$pl_cert), reason = input$pl_reason, basis = pl_basis(p),
+              into_draft = !is.null(dr), write = TRUE, session = session, success = function(res) {
+                db_modal_close(session)
+                pl$cc <- NULL
+                notify(sprintf(tr("Draft version v%s of %s has the new limits: approve it in Products & methods."),
+                               res$version_no, res$method_name))
+              })
+    })
 
     # ---- navigation: Products (Trends), Lots (In product trend), Analyses (Open as control chart) ----
     observeEvent(ud$lcqc_db_nav(), {

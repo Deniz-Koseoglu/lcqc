@@ -11,7 +11,7 @@
     { "en": "Only a column test can be certified.", "ru": "Паспорт выдаётся только по испытанию колонки.", "tr": "Yalnızca bir kolon testi için sertifika verilebilir." },
     { "en": "The column cannot get a certificate in its present status.", "ru": "В текущем статусе колонке нельзя выдать паспорт.", "tr": "Kolonun mevcut durumunda sertifika verilemez." },
     { "en": "The column's lot is blocked.", "ru": "Партия колонки заблокирована.", "tr": "Kolonun lotu bloke edilmiş." },
-    { "en": "Every blocking flag needs an acknowledgement (a reason) first.", "ru": "Сначала нужно подтвердить каждую блокирующую отметку (указать причину).", "tr": "Önce her engelleyici işaret için bir onay (neden) gerekir." },
+    { "en": "Every blocking flag needs an acknowledgement (a reason) first.", "ru": "Сначала нужно подтвердить каждую блокирующую отметку (указать причину).", "tr": "Önce her engelleyici işaretin kabul edilmesi (bir nedenle) gerekir." },
     { "en": "The settings differ from the method version", "ru": "Настройки отличаются от версии методики", "tr": "Ayarlar yöntem sürümünden farklı" },
     { "en": "The test mix has expired", "ru": "Срок годности тестовой смеси истёк", "tr": "Test karışımının son kullanma tarihi geçmiş" },
     { "en": "request the certificate from the column card, with a deviation reference.", "ru": "запросите паспорт из карточки колонки, указав номер отклонения.", "tr": "sertifikayı bir sapma referansıyla kolon kartından talep edin." },

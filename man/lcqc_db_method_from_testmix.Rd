@@ -40,18 +40,26 @@ composition is the run's solutes. Its name becomes the version's \code{mix} cond
 \value{
 Invisibly, a \code{list}: \code{method_id}, \code{version_id}, \code{name}, \code{peaks} (the table of
 \code{\link{lcqc_testmix_peaks}}), \code{peaks_saved} (\code{TRUE} when every solute had a window and the peaks
-were saved into the version), \code{unmatched} (the solutes without a window) and \code{test_mix_id}.
+were saved into the version), \code{specs} (the table of \code{\link{lcqc_testmix_specs}}), \code{specs_saved}
+(\code{TRUE} when they were saved with the peaks), \code{unmatched} (the solutes without a window) and
+\code{test_mix_id}.
 }
 \description{
 Creates a test method and its first (draft) version from a run of a preset: the current settings, the
-preset's test conditions, its certificate choices (asymmetry, plate and resolution metrics) and the named peaks
-with their lineages. Specifications are not shipped (their limits are the manufacturer's): add them in the method
-editor.
+preset's test conditions, its certificate choices (asymmetry, plate and resolution metrics), the named peaks with
+their lineages and the preset's parameters as information specifications without limits
+(\code{\link{lcqc_testmix_specs}}): once approved, the version's tests are evaluated (values stored, trended and
+profiled) but never pass automatically until release limits are set from measured data.
 }
 \details{
 The method, its version and its definition are written one after the other (each its own transaction,
-logged as usual). The named peaks are saved only when every solute has a window (all or nothing): otherwise
-\code{peaks} (with the lineages) is returned for the method editor, which saves them with their \code{lineage_uid}.
+logged as usual). The named peaks are saved only when every solute has a window (all or nothing), and the
+specifications with them (they name the peaks): otherwise \code{peaks} (with the lineages) and \code{specs} are
+returned for the method editor, which saves them with their \code{lineage_uid}. The specifications are the preset's
+parameters with \code{severity = "info"} and no limits: limits of a column test can only be determined
+experimentally, so an approved version made here evaluates its tests (identification and values stored: trends,
+\code{\link{lcqc_db_testmix_profile}}) with the automatic verdict \code{"incomplete"} and the flag
+\code{"no_release_spec"}, never a pass, until release limits are set (\code{\link{lcqc_db_method_spec_limits}}).
 Characterisation presets (\code{kind}) are recorded with purpose \code{"other"}, so they never decide a column.
 }
 \examples{

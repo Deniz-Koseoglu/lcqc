@@ -62,10 +62,10 @@ arm_app <- function(e, sync, cur) {
 
 arm_html <- function(x) paste(as.character(x), collapse = " ")
 
-#The settings 's' with the values 'vals' (input id -> value) at their DB_ARM_FIELDS paths
+#The settings 's' with the values 'vals' (input id -> value) at their DB_ARM_FIELDS / DB_ARM_SPEC_FIELDS paths
 arm_set_fields <- function(e, s, vals) {
   for (id in names(vals)) {
-    p <- e$DB_ARM_FIELDS[[id]]$path
+    p <- e$db_arm_field(id)$path
     leaf <- if (identical(p[length(p)], "ref")) "selected" else "value"
     if (p[1] == "rpr") s[[p]] <- vals[[id]] else s[[c(p, leaf)]] <- vals[[id]]
   }
@@ -130,8 +130,59 @@ test_that("the arming fills only peak-number fields, with the engine's values fo
                                                    peak_name = c("naphthalene", "naphthalene", "naphthalene", "toluene", NA, "uracil", "biphenyl", NA))))
   expect_setequal(names(tx), c("USP", "Tf", "K", "RS"))
   expect_match(tx$USP, "000 (naphthalene)", fixed = TRUE)
-  #(the specification fields are part of the settings hash: not written until the method match leaves them out)
-  expect_false(e$db_arm_spec_fill_safe())
+  #(the named method match leaves the specification texts out, decided 2026-12-25: the arming writes them)
+  expect_true(e$db_arm_spec_fill_safe())
+  for (id in names(e$DB_ARM_SPEC_FIELDS)) {
+    expect_identical(e$DB_ARM_SPEC_FIELDS[[id]]$path, c("rpr", sub("^rep-", "", id)), info = id)
+  }
+  expect_true(all(sub("^rep-spec_", "", names(e$DB_ARM_SPEC_FIELDS)) %in% e$DB_ARM_REPORT_METRICS))
+  #written only for a version with named peaks, after an identification (ticked metrics; an unticked one goes to tab
+  #9's stash): one limit per tab-9 peak (the named peaks found: uracil, toluene, naphthalene, biphenyl), "-" for none
+  sp <- transform(fake_method_specs(), peak_name = c("naphthalene", "naphthalene", "naphthalene", "toluene", NA, "uracil", "biphenyl", NA))
+  expect_length(e$db_arm_spec_values(NULL, list(named = TRUE, specs = sp))$write, 0L)
+  w <- e$db_arm_spec_values(NULL, list(named = TRUE, specs = sp), ident = idn$ident, pe = live$pe)
+  expect_setequal(names(w$write), c("rep-spec_USP", "rep-spec_Tf", "rep-spec_K", "rep-spec_RS"))
+  sl <- e$db_arm_spec_slots(list(specs = sp), idn$ident, live$pe)
+  expect_identical(w$write[["rep-spec_USP"]], sl$USP)
+  expect_length(w$stash, 0L)
+  #(tab 9 reads them as one limit per selected peak: the limit on naphthalene, the third; Rs on its second peak)
+  type_of <- function(x, m) vapply(x, function(s) lcqc:::.rpt_spec(s, "en", m %in% lcqc:::.rpt_int_mets)$type, "")
+  want <- list(USP = "ge", Tf = "range", K = "ge", RS = "ge")
+  for (m in names(want)) {
+    r <- lcqc:::.rpt_split_spec(sl[[m]], 4L, lang = "en", m = m)
+    expect_length(r$limits, 4L)
+    expect_identical(unname(type_of(r$limits, m)), c("none", "none", want[[m]], "none"), info = m)
+  }
+  expect_equal(lcqc:::.rpt_spec(lcqc:::.rpt_split_spec(sl$USP, 4L, m = "USP")$limits[3], "en", TRUE)$lo, 12000)
+  expect_equal(lcqc:::.rpt_spec(lcqc:::.rpt_split_spec(sl$Tf, 4L, m = "Tf")$limits[3], "en")$hi, 1.30)
+  #(Russian numbers are read back in Russian; the same limit on every peak is one text; an information
+  #specification without limits gives no text)
+  sl_ru <- e$db_arm_spec_slots(list(specs = sp), idn$ident, live$pe, lang = "ru")
+  expect_equal(lcqc:::.rpt_spec(lcqc:::.rpt_split_spec(sl_ru$USP, 4L, lang = "ru", m = "USP")$limits[3], "ru", TRUE)$lo, 12000)
+  all4 <- data.frame(spec_id = 1:4, seq = 1:4, metric = "Tf", scope = "peak", peak_id = 1:4, peak2_id = NA_integer_,
+                     lower = 0.9, upper = 1.3, lower_incl = 1L, upper_incl = 1L, decimals = 2L, severity = "release",
+                     stringsAsFactors = FALSE)
+  one <- e$db_arm_spec_slots(list(specs = all4), idn$ident, live$pe)$Tf
+  expect_false(grepl(";", one, fixed = TRUE))
+  expect_length(lcqc:::.rpt_split_spec(one, 4L, m = "Tf")$limits, 4L)
+  nolim <- transform(all4, lower = NA_real_, upper = NA_real_, severity = "info")
+  expect_length(e$db_arm_spec_slots(list(specs = nolim), idn$ident, live$pe), 0L)
+  e$fields[["rep-metric_Tf"]] <- FALSE
+  w <- e$db_arm_spec_values(NULL, list(named = TRUE, specs = sp), ident = idn$ident, pe = live$pe)
+  expect_false("rep-spec_Tf" %in% names(w$write))
+  expect_identical(names(w$stash), "Tf")
+  nw <- e$db_arm_spec_values(NULL, list(named = FALSE, specs = sp), ident = idn$ident, pe = live$pe)
+  expect_length(nw$write, 0L)
+  expect_length(nw$stash, 0L)
+  #the notice's names of the fields
+  expect_identical(e$db_arm_field_label("rep-spec_SN"), "Specification S/N (Reporting)")
+  expect_identical(e$db_arm_field_label("performance-res_peaks1_manual"), "Peaks 1 (Resolution)")
+  #a version with named peaks: the filled settings still match it; a version without: the texts count (1.3.0)
+  v <- fake_settings()
+  a <- v
+  a$rpr$spec_USP <- tx$USP
+  expect_identical(lcqc_method_match(a, v, named = TRUE), 1L)
+  expect_identical(lcqc_method_match(a, v), 0L)
 })
 
 # ---- the app: Apply arms, fills after integration, keeps a changed field -----------------------------------------------
@@ -167,7 +218,12 @@ test_that("Apply arms the version: fields filled after integration, a changed fi
     expect_identical(a$steps, lcqc_db_method_definition(db, fx$version)$steps)
     expect_true(is.function(session$userData$lcqc_pe_method_windows))
     filled <- isolate(link$arm_pending)$values
-    expect_true(all(names(filled) %in% names(e$DB_ARM_FIELDS)))
+    expect_true(all(names(filled) %in% c(names(e$DB_ARM_FIELDS), names(e$DB_ARM_SPEC_FIELDS))))
+    #tab 9's specification texts from the version's specifications (decided 2026-12-25), one limit per tab-9 peak
+    tx <- e$db_arm_spec_slots(a, isolate(link$ident)$ident, out$det$results$Peak_Extents)
+    expect_true(length(tx) > 0L)
+    for (m in names(tx)) expect_identical(e$fields[[paste0("rep-spec_", m)]], tx[[m]], info = m)
+    expect_true(all(paste0("rep-spec_", names(tx)) %in% names(filled)))
     expect_identical(e$fields[["performance-res_peaks1_manual"]], "1,2,3,4,2")
     expect_identical(e$fields[["rep-peak_indices"]], "1,2,4,5")
     expect_identical(e$fields[["performance-retf_ref"]], "2")
@@ -184,8 +240,17 @@ test_that("Apply arms the version: fields filled after integration, a changed fi
     expect_match(h, "4/4 peaks named \u00b7 1 unassigned peak", fixed = TRUE)
     #the method match leaves the peak-number fields out: the filled analysis matches the version (1); a mode field not
     s_live <- arm_set_fields(e, mv$settings, filled)
+    expect_identical(s_live$rpr[[paste0("spec_", names(tx)[1])]], tx[[1]])
     expect_identical(lcqc_method_match(s_live, mv$settings, named = TRUE), 1L)
     expect_true(e$db_link_method_match(list(settings = s_live), mv))
+    #...and the Save dialog's check / the record step: the filled analysis is recorded without a deviation
+    f_live <- fake_lcqc_settings(s_live)
+    chk <- lcqc_db_record_check(db, f_live, method_version = fx$version)
+    expect_true(isTRUE(chk$method_match))
+    #a specification text changed by hand afterwards: still the method
+    s_hand <- s_live
+    s_hand$rpr[[paste0("spec_", names(tx)[1])]] <- "typed by hand"
+    expect_true(e$db_link_method_match(list(settings = s_hand), mv))
     s_mode <- s_live
     s_mode$perf$tplate$t0_mode$selected <- "manual"
     expect_false(e$db_link_method_match(list(settings = s_mode), mv))
@@ -209,6 +274,23 @@ test_that("Apply arms the version: fields filled after integration, a changed fi
     session$setInputs(db_chip_act = list(action = "arm_use", n = 1))
     expect_identical(e$fields[["performance-res_peaks1_manual"]], "1,2,3,4,2")
     expect_null(isolate(link$arm_notice))
+    #a specification text changed by hand is kept on the next integration and listed (Use method values / Keep)
+    sid <- paste0("rep-spec_", names(tx)[1])
+    e$fields[[sid]] <- "typed by hand"
+    e$writes <- list()
+    arm_integrate(session, sync, out_b)
+    expect_false(sid %in% vapply(e$writes, `[[`, "", "id"))
+    expect_identical(isolate(link$arm_notice)$kept, sid)
+    h <- arm_html(output$db_chip$html)
+    expect_match(h, "Fields changed by hand were kept (not filled from the method):", fixed = TRUE)
+    expect_match(h, paste0("Specification ", e$DB_ARM_SPEC_LABELS[[names(tx)[1]]], " (Reporting)"), fixed = TRUE)
+    expect_match(h, "arm_use", fixed = TRUE)
+    session$setInputs(db_chip_act = list(action = "arm_keep", n = 2))
+    expect_null(isolate(link$arm_notice))
+    expect_identical(e$fields[[sid]], "typed by hand")
+    session$setInputs(db_chip_act = list(action = "arm_use", n = 3))   #(nothing kept any more: nothing written)
+    expect_identical(e$fields[[sid]], "typed by hand")
+    e$fields[[sid]] <- tx[[1]]
     #a missing peak: the chip line names it
     out_c <- arm_outputs(impurity = TRUE)
     keep <- out_c$peaks$name != "naphthalene"
@@ -252,11 +334,22 @@ test_that("arm_version arms without loading settings; the fill times out; edited
     p3_open(e, session, db)
     link <- session$userData$lcqc_db_link
     e$db_link_set(session, fx$columns[["TM-0001"]], how = "card")
+    #before any integration nothing is filled: the specification texts too wait for the identification (one limit per
+    #tab-9 peak)
+    expect_true(session$userData$lcqc_db_actions$arm_version(fx$version))
+    listed <- e$db_arm_spec_texts(isolate(link$armed))
+    expect_true(length(listed) > 0L)
+    for (m in names(listed)) expect_null(e$fields[[paste0("rep-spec_", m)]], info = m)
+    expect_null(e$fields[["rep-pnms"]])
+    session$flushReact()
     arm_integrate(session, sync, arm_outputs())
     e$lcqc_apply_method <- function(...) stop("arm_version must not load settings")
     expect_true(session$userData$lcqc_db_actions$arm_version(fx$version))
     expect_identical(isolate(link$armed)$version_id, as.numeric(fx$version))
     expect_identical(e$fields[["rep-pnms"]], "uracil; toluene; naphthalene; biphenyl")
+    tx <- e$db_arm_spec_slots(isolate(link$armed), isolate(link$ident)$ident, arm_outputs()$det$results$Peak_Extents)
+    expect_identical(sort(names(tx)), sort(names(listed)))
+    for (m in names(tx)) expect_identical(e$fields[[paste0("rep-spec_", m)]], tx[[m]], info = m)
     #(the browser never answers: fill_pending ends after lcqc.arm_fill_timeout seconds)
     session$flushReact()
     expect_false(isolate(link$fill_pending))
@@ -346,13 +439,21 @@ test_that("tab 9: the armed version's specifications are listed; Preview certifi
     link$method <- list(version_id = as.numeric(fx$version), label = "Test mix method v1")
     session$flushReact()
     expect_match(arm_html(output$arm_preview_ui$html), "Preview certificate", fixed = TRUE)
-    #armed: its specifications beside the fields (not written: part of the settings hash)
+    #armed with named peaks: its specifications are listed and filled into the fields (by the arming, db_arm_fill)
     link$armed <- e$db_arm_definition(fx$version, root)
+    session$flushReact()
+    h <- arm_html(output$arm_spec_note$html)
+    expect_match(h, "Specification texts filled from method Test mix method v1:", fixed = TRUE)
+    expect_match(h, "data-filled=\"1\"", fixed = TRUE)
+    expect_match(h, "(naphthalene)", fixed = TRUE)
+    #a version without named peaks: listed only (its texts count for the method match, as in LCQC 1.3.0)
+    link$armed <- modifyList(isolate(link$armed), list(named = FALSE))
     session$flushReact()
     h <- arm_html(output$arm_spec_note$html)
     expect_match(h, "Specifications from method Test mix method v1:", fixed = TRUE)
     expect_match(h, "data-filled=\"0\"", fixed = TRUE)
-    expect_match(h, "(naphthalene)", fixed = TRUE)
+    link$armed <- e$db_arm_definition(fx$version, root)
+    session$flushReact()
     #Preview certificate: the payload of the unsaved analysis, drawn as a preview (watermark), never numbered
     session$setInputs(arm_cert_preview = 1)
     f <- root$userData$lcqc_arm_preview_file

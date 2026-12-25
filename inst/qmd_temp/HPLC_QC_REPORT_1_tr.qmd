@@ -191,7 +191,7 @@ prodtbl <- tribble(~col1, ~col2,
                "Seri Numarası:", tval("sn"),
                "Parça Numarası:", tval("pn"),
                "Açıklama:", tval("desc"),
-               "Parti Numarası:", tval("bn"))
+               "Lot Numarası:", tval("bn"))
 flextable(prodtbl) |>
   delete_part("header") |>
   border_remove() |>

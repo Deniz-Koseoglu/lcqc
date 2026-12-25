@@ -41,7 +41,9 @@ types.
 **Load Example Data:** next to the **Data Source** list, a second list offers example files shipped with LCQC
 (simulated and real HPLC chromatograms as CSV files, or Shimadzu ASCII exports of GC-FID, GC-MS and HPLC runs for
 **Instrument File**). Pick one and click **Load**: the data source is switched to match and the example is read like an
-uploaded file (the status bar marks it as an example). Uploading a file afterwards replaces it.
+uploaded file (the status bar marks it as an example). Uploading a file afterwards replaces it. The
+**Instrument File** list also has ANDI files (.cdf) of the SRM 870 and Tanaka test mixes: the example files of the
+demo database (Database tab, *Open the demo database...*).
 <br/><br/>
 #### CSV File import
 

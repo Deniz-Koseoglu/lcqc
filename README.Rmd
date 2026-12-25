@@ -72,6 +72,17 @@ The app can also keep records of products, lots, column serial numbers and saved
 
 A desktop version of the app for Windows 11, or Windows 10 version 1903 or later (64-bit), needs neither R nor anything else to be installed. Download the installer (`LCQC-<version>-win64-setup.exe`) or the portable zip file from the [releases page](https://github.com/Deniz-Koseoglu/lcqc/releases/latest); see [desktop/README.md](desktop/README.md) for details.
 
+## Try it
+
+LCQC comes with synthetic example data (no customer data) that show the whole workflow. In the app, the *Database* tab offers *Open the demo database...* when no database is open: it builds a demo database in a folder of its own in about a minute, with a product and its NIST SRM 870 release method, three tested lots with certificates and a control chart, Tanaka profiles, and a new lot of 10 columns to test with the example files (*Use the example files* in the batch wizard). Its help page walks you through it. From R:
+
+```{r, eval = FALSE}
+lcqc_examples()                                         # the example sets
+f <- list.files(lcqc_example_path("srm870-lot-A"), full.names = TRUE)
+x <- read_chrom(f[1])                                   # an SRM 870 test of one column (ANDI .cdf)
+d <- lcqc_db_demo(file.path(tempdir(), "LCQC demo"))    # the demo database
+```
+
 ## Main functions
 
 The main workflow of `lcqc` is supported by the following key functions:

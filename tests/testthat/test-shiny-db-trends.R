@@ -116,7 +116,7 @@ test_that("Trends: charts from the specifications; the rt chart of naphthalene w
   })
 })
 
-test_that("Trends: Set limits (a point left out, reason) and Clear limits write the saved chart with a database event; read-only shows trial limits and refuses", {
+test_that("Trends: Set limits (a point left out, reason) and Clear limits write the saved chart with a database event; read-only shows the saved limits and refuses", {
   skip_if_no_db()
   skip_if_not_installed("plotly")
   e <- db_app_test_env()
@@ -181,7 +181,7 @@ test_that("Trends: Set limits (a point left out, reason) and Clear limits write 
     expect_length(lcqc_db_trend_charts(db, "P-150")$charts, 0L)
     expect_length(charts(), 0L)
   })
-  #a read-only database: the saved limits are not used (trial limits), the write buttons are off and refuse
+  #a read-only database: the saved (frozen) limits are shown (user decision 2026-12-25), the write buttons are off and refuse
   cc0 <- lcqc_db_control_chart(db, "P-150", "rt", list(by = "named", lineage = "L-nap"))
   lcqc_db_trend_charts(db, "P-150", list(metric = "rt", peak_lineage = "L-nap", limits = cc0$freeze), reason = "set")
   ro <- lcqc_db_open(db$path, readonly = TRUE, actor = test_db_actor())
@@ -190,8 +190,13 @@ test_that("Trends: Set limits (a point left out, reason) and Clear limits write 
     alerts <- db_test_alerts(session)
     session$setInputs(product = as.character(f$pid))
     expect_false(is.null(charts()[[1]]$limits))
-    expect_false(isTRUE(cc()$limits$frozen))
-    expect_match(html_of(output$head), "Trial limits", fixed = TRUE)
+    expect_true(isTRUE(cc()$limits$frozen))
+    expect_equal(cc()$limits$center, cc0$freeze$center)
+    expect_match(html_of(output$head), "Fixed limits", fixed = TRUE)
+    #(Propose specification limits is a write: off, and refused)
+    expect_match(html_of(output$actions), 'disabled="disabled" id="[^"]*propose"')
+    session$setInputs(propose = 1)
+    expect_null(session$userData$lcqc_db_modal)
     a <- html_of(output$actions)
     expect_match(a, 'disabled="disabled" id="[^"]*set_limits"')
     n_ev <- nrow(tr_events(db))
@@ -313,4 +318,67 @@ test_that("the Trends page is in the Database tab after Lots; its words are in z
   }
   #(the help page is registered in helpfiles.json, as the Phase 3 help pages are)
   expect_true("db_trends_help_en" %in% vapply(read_tr(file.path(i18n, "helpfiles.json")), function(x) x$en, ""))
+})
+
+test_that("Trends: Propose specification limits: natural limits or the observed range, edited, a draft version; the open draft next time", {
+  skip_if_no_db()
+  skip_if_not_installed("plotly")
+  e <- db_app_test_env()
+  db_test_local()
+  db <- local_test_db()
+  f <- trends_fixture(db)
+  shiny::testServer(e$db_trends_server, args = p3_page_args(), {
+    p3_open(e, session, db)
+    alerts <- db_test_alerts(session)
+    ud <- session$userData
+    session$setInputs(product = as.character(f$pid))
+    session$setInputs(add = 1)
+    session$setInputs(add_metric = "rt", add_peak = "L-nap", add_peak2 = "", add_ok = 1)
+    x <- cc()
+    expect_identical(x$spec_target$severity, "release")
+    expect_match(html_of(output$actions), 'id="[^"]*propose"')
+    session$setInputs(propose = 1)
+    expect_identical(ud$lcqc_db_modal, "trend_propose")
+    p <- pl$prop
+    expect_identical(p$type, "natural")
+    expect_equal(p$lower, lcqc_round_half_up(x$limits$center - 3 * x$limits$sigma, 2))
+    expect_match(html_of(output$pl_note), "From 10 points", fixed = TRUE)
+    expect_null(pl$draft)
+    #the observed range, the lower side only
+    session$setInputs(pl_type = "range", pl_sides = "lower")
+    expect_identical(pl$prop$type, "range")
+    expect_equal(pl$prop$lower, lcqc_round_half_up(min(f$values), 2))
+    expect_true(is.na(pl$prop$upper))
+    #no reason: refused by the package, nothing written
+    n_v <- nrow(lcqc_db_list(db, "method_version", include_inactive = TRUE))
+    session$setInputs(pl_lower = 5.92, pl_upper = 6.2, pl_sev = "release", pl_cert = TRUE, pl_reason = "", pl_ok = 1)
+    expect_identical(nrow(lcqc_db_list(db, "method_version", include_inactive = TRUE)), n_v)
+    expect_gt(length(alerts()), 0L)
+    session$setInputs(pl_reason = "limits from ten columns", pl_ok = 2)
+    vs <- lcqc_db_list(db, "method_version", include_inactive = TRUE)
+    expect_identical(nrow(vs), n_v + 1L)
+    nv <- vs[vs$status == "draft", , drop = FALSE]
+    expect_identical(nrow(nv), 1L)
+    d <- lcqc_db_method_definition(db, nv$version_id)
+    s <- d$specs[d$specs$metric == "rt" & d$specs$peak_name %in% "naphthalene", ]
+    #(lower side only: the upper box is ignored)
+    expect_equal(c(s$lower, s$upper), c(5.92, NA))
+    expect_identical(s$severity, "release")
+    expect_match(d$version$change_note, "observed range, 10 columns, provisional", fixed = TRUE)
+    expect_null(ud$lcqc_db_modal)
+    expect_match(ud$lcqc_db_last_note, "approve it in Products & methods", fixed = TRUE)
+    #again: the method's open draft gets the limits
+    session$setInputs(propose = 2)
+    expect_false(is.null(pl$draft))
+    expect_identical(as.numeric(pl$draft$version_id), as.numeric(nv$version_id))
+    session$setInputs(pl_type = "natural", pl_sides = "both")
+    session$setInputs(pl_lower = 5.9, pl_upper = 6.12, pl_sev = "release", pl_reason = "both sides", pl_ok = 3)
+    expect_identical(nrow(lcqc_db_list(db, "method_version", include_inactive = TRUE)), n_v + 1L)
+    d <- lcqc_db_method_definition(db, nv$version_id)
+    s <- d$specs[d$specs$metric == "rt" & d$specs$peak_name %in% "naphthalene", ]
+    expect_equal(c(s$lower, s$upper), c(5.9, 6.12))
+    #a lot chart has no Propose button
+    session$setInputs(kind = "lots")
+    expect_false(grepl('id="[^"]*propose"', html_of(output$actions)))
+  })
 })

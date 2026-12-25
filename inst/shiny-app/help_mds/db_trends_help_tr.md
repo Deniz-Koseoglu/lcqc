@@ -6,7 +6,7 @@ Eğilimler sayfası bir ürünün kontrol kartlarını gösterir: tek bir sonucu
 
 * **Ürün** seçin. Kaydedilmiş kartları solda listelenir; *kaydedilmedi* işaretli bir kart, siz kaydedene kadar yalnızca bu bilgisayarda bulunur.
 * **Kart ekle**: ölçütü (pik, pik çifti ve kolon ölçütleri olarak gruplanmış) ve piki seçin. Pikler, ürünün test yönteminin adlandırılmış pikleridir ve yöntemin tüm sürümlerinde izlenir; böylece yeni bir yöntem sürümü kartı bölmez. Bir pik çifti ölçütü ikinci bir pik alır; k_ratio için bu, oranın payıdır: k(ikinci pik) / k(pik).
-* **Spesifikasyonlardan kartlar**: ürünün onaylı yöntem sürümündeki her serbest bırakma spesifikasyonu için bir kart.
+* **Spesifikasyonlardan kartlar**: ürünün onaylı yöntem sürümündeki her spesifikasyon için bir kart (bilgi spesifikasyonları dahil).
 * Buraya diğer yollar: bir üründe **Eğilimler** (Ürünler ve yöntemler), bir lotta **Ürün eğiliminde** (lot sarı ile vurgulanır) ve Analizler sayfasındaki Eğilim penceresinde **Kontrol kartı olarak aç**.
 
 #### Kartı okumak
@@ -24,7 +24,8 @@ Eğilimler sayfası bir ürünün kontrol kartlarını gösterir: tek bir sonucu
 * Sınırlar sabitlenene kadar kart, ilk 25 noktasından hesaplanan **deneme sınırlarını** kullanır.
 * **Sınırları sabitle...** sınırları gösterilen temel noktalardan sabitler. Noktaları temel noktalardan çıkarabilirsiniz (örneğin bilinen bir kusuru olan kolon); gerekçeyi yazın. Sonraki noktalar bu sabit sınırlara göre değerlendirilir. Temel noktalardaki bir analiz sonradan geçersiz sayılırsa sınırlar olduğu gibi kalır ve bir not temel noktaların değiştiğini bildirir: gerekirse sınırları yeniden sabitleyin.
 * **Sınırları kaldır...** deneme sınırlarına döner. **Kartı kaydet...** kartın ayarlarını kaydeder; **Kartı kaldır...** kaydedilmiş bir kartı kaldırır. Her değişiklik bir gerekçe ister ve veritabanının geçmişine kaydedilir.
-* Salt okunur açılmış bir veritabanında kartlar yalnızca deneme sınırlarını gösterir ve hiçbir şey kaydedilemez.
+* **Spesifikasyon sınırları öner...** (ölçütü ve pikleri ürünün onaylı yöntem sürümündeki bir spesifikasyona, örneğin sınır içermeyen bir test karışımı parametresine karşılık gelen kolonların kartında) verilerden sınır önerir: doğal süreç sınırları (merkez ± 3 grup içi sigma; en az 8 nokta, 20 noktanın altında geçici) veya gözlenen aralık, spesifikasyonun ondalık basamaklarına yuvarlanır. Sınırları düzenleyin, serbest bırakma veya bilgi seçin ve gerekçe yazın: *Taslak sürüm oluştur* bu sınırlarla yöntemin bir taslağını oluşturur (yöntemin zaten bir taslağı varsa *vN taslağına yaz*); taslağı Ürünler ve yöntemler bölümünde onaylayın. Doğal süreç sınırları kolonun kullanımını değil süreci anlatır: serbest bırakma için kullanmadan önce kontrol edin.
+* Salt okunur açılmış bir veritabanında kartlar sabitlenmiş sınırlarını, sabitlenmiş sınırı olmayan bir kart ise deneme sınırlarını gösterir; hiçbir şey kaydedilemez.
 
 #### Süreç yeterliliği ve lotlar
 

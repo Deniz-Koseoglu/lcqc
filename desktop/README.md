@@ -71,6 +71,10 @@ run LCQC 1.3.0 can only look at the database, not save to it, so update every PC
 * **Exports for a LIMS.** *Export for LIMS...* on the Analyses, Batches and Lots pages (CSV, JSON or ANDI .cdf files);
   *Save chromatogram as ANDI (.cdf)* in the report tab.
 * **Standard test mixes.** *New method from a test mix...* on *Products & methods* (NIST SRM 870, Engelhardt, Tanaka).
+* **Try it with the demo database.** On the Database tab with no database open, *Open the demo database...* builds a
+  demo database with synthetic data in its own folder (*Documents\LCQC demo*, about a minute) and opens it: tested
+  lots with certificates and control charts, and a new lot to test with the example files (*Use the example files* in
+  the batch wizard). Your own database is not touched; its help page walks you through it.
 
 Each page has a help button (?) with the details.
 

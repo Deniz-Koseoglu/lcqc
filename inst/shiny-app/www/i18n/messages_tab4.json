@@ -157,17 +157,17 @@
     },
     {
       "en": "The blank injection could not be read:",
-      "ru": "Не удалось прочитать холостую инжекцию:",
+      "ru": "Не удалось прочитать холостой ввод:",
       "tr": "Kör enjeksiyon okunamadı:"
     },
     {
       "en": "Blank injection loaded. Apply peak detection again to use it for the S/N ratios.",
-      "ru": "Холостая инжекция загружена. Примените обнаружение пиков снова, чтобы использовать её для отношений S/N.",
+      "ru": "Холостой ввод загружен. Примените обнаружение пиков снова, чтобы использовать его для отношений S/N.",
       "tr": "Kör enjeksiyon yüklendi. S/N oranlarında kullanmak için pik tespitini yeniden uygulayın."
     },
     {
       "en": "Blank injection removed. Apply peak detection again to measure the noise on the sample.",
-      "ru": "Холостая инжекция удалена. Примените обнаружение пиков снова, чтобы измерить шум на образце.",
+      "ru": "Холостой ввод удалён. Примените обнаружение пиков снова, чтобы измерить шум на образце.",
       "tr": "Kör enjeksiyon kaldırıldı. Gürültüyü numune üzerinde ölçmek için pik tespitini yeniden uygulayın."
     },
     {

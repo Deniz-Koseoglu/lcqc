@@ -359,3 +359,47 @@ test_that("the PDF trend report is written in English, Russian and Turkish", {
   local_mocked_bindings(.cert_cairo_ok = function() FALSE)
   expect_error(lcqc:::lcqc_trend_report(cc, withr::local_tempfile(fileext = ".pdf")), class = "lcqc_trend_report")
 })
+
+test_that("spec_target of a control chart and specification limits proposed from it (LCQC 1.4.0)", {
+  db <- local_test_db()
+  f <- cc_fixture(db)
+  cc <- lcqc:::lcqc_db_control_chart(db, "P-150", "rt", named("L-nap"))
+  tg <- cc$spec_target
+  expect_identical(c(tg$severity, tg$metric, tg$scope), c("release", "rt", "peak"))
+  expect_equal(c(tg$lower, tg$upper), c(5.90, 6.10))
+  expect_identical(tg$decimals, 2L)
+  expect_identical(tg$spec_uid, cc$spec$spec_uid)
+  expect_identical(tg$version_label, "Test mix method v2")
+  #the information specification of the void marker (rt 0.95-1.05) is a target too, but not the chart's limits
+  cu <- lcqc:::lcqc_db_control_chart(db, "P-150", "rt", named("L-ura"))
+  expect_identical(cu$spec$source, "none")
+  expect_identical(cu$spec_target$severity, "info")
+  #a column metric; a peak without any specification has none
+  expect_identical(lcqc:::lcqc_db_control_chart(db, "P-150", "bp", named("L-nap"))$spec_target$scope, "column")
+  expect_null(lcqc:::lcqc_db_control_chart(db, "P-150", "rt", named("L-tol"))$spec_target)
+  #natural process limits of the chart, both sides, one side, the observed range
+  p <- lcqc_spc_propose_limits(cc)
+  expect_equal(p$raw_lower, cc$limits$center - 3 * cc$limits$sigma)
+  expect_equal(c(p$lower, p$upper), lcqc_round_half_up(c(p$raw_lower, p$raw_upper), 2))
+  expect_identical(p$n, 10L)
+  expect_true(p$provisional)
+  expect_true(is.na(lcqc_spc_propose_limits(cc, sides = "lower")$upper))
+  expect_true(is.na(lcqc_spc_propose_limits(cc, sides = "upper")$lower))
+  r <- lcqc_spc_propose_limits(cc, type = "range")
+  expect_equal(c(r$lower, r$upper), lcqc_round_half_up(range(f$values), 2))
+  #frozen limits: the proposal follows the chart's (frozen) limits
+  fr <- cc$freeze
+  fr$center <- 6
+  fz <- lcqc:::lcqc_db_control_chart(db, "P-150", "rt", named("L-nap"), limits = fr)
+  expect_equal(lcqc_spc_propose_limits(fz)$raw_upper, 6 + 3 * fr$sigma)
+  #pure: too few points refused; decimals from sigma when the chart has no specification; no variation noted
+  e <- tryCatch(lcqc_spc_propose_limits(lcqc_spc(c(1, 2, 3))), lcqc_spc_propose = function(e) e)
+  expect_identical(c(e$reason, as.character(e$n)), c("too_few", "3"))
+  x <- c(10.21, 9.83, 10.12, 10.04, 9.91, 10.33, 10.12, 9.74, 10.05, 10.2)
+  p2 <- lcqc_spc_propose_limits(lcqc_spc(x))
+  expect_identical(p2$decimals, as.integer(1 - floor(log10(lcqc_spc(x)$limits$sigma))))
+  p3 <- lcqc_spc_propose_limits(lcqc_spc(rep(5, 10)), type = "range", decimals = 1)
+  expect_true("no_variation" %in% p3$notes)
+  expect_equal(c(p3$lower, p3$upper), c(5, 5))
+  expect_error(lcqc_spc_propose_limits(list()), "control chart")
+})

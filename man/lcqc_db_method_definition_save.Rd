@@ -40,7 +40,9 @@ in place, or \code{NA}), \code{seq}, \code{metric} (a code of \code{\link{lcqc_s
 \code{decimals} (0-6; default: the decimals of the limits, 2 for the \%RSD rules), \code{limit_rule}
 (\code{"fixed"}, \code{"rsdmax"}, \code{"jp_reduced"}), \code{rule_b}, \code{label}, \code{label_ru},
 \code{label_tr}, \code{unit}, \code{severity} (\code{"release"}, the default, or \code{"info"}) and
-\code{on_certificate}.}
+\code{on_certificate}. A release specification with the \code{fixed} rule needs a lower or an upper limit; an
+information specification may have none (its value is stored and trended, never judged: a test-mix parameter
+whose limits are not known yet; give \code{decimals} then).}
 
 \item{cert}{\code{NULL}, or a named \code{list} of certificate choices to set: \code{steps}, \code{asym_metric}
 (\code{"Tf"}, \code{"As"}), \code{plate_metric} (\code{"N_USP"}, ...), \code{plates_per} (\code{"column"},

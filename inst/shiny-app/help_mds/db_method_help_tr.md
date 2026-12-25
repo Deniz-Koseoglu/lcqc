@@ -9,7 +9,7 @@ gösterilir (değiştirmek için yeni bir sürüm oluşturun).
 #### Çalışma penceresinden yöntem oluşturma
 1. İyi bir test kromatogramını 1-8. sekmelerde işleyin ve pik adlarını 9. sekmeye yazın.
 2. *Geçerli ayarlardan yeni sürüm*. En yeni önceki sürümün adlandırılmış pikleri, spesifikasyonları ve sertifika
-   seçenekleri aynı pik soy bağıyla kopyalanır; böylece parti istatistikleri bir piki sürümler boyunca izler.
+   seçenekleri aynı pik soy bağıyla kopyalanır; böylece lot istatistikleri bir piki sürümler boyunca izler.
 3. **Pikler** > *Pikleri yüklü kromatogramdan al*.
 4. **Spesifikasyonlar** > *Spesifikasyonları 9. sekmeden al*, ardından eksik türler için eklenen satırları doldurun veya
    silin.
@@ -19,9 +19,11 @@ gösterilir (değiştirmek için yeni bir sürüm oluşturun).
 
 Standart bir test karışımı (NIST SRM 870, Engelhardt, Tanaka) için Ürünler ve yöntemler sayfasındaki **Test
 karışımından yeni yöntem...**, adlandırılmış pikleri ve koşulları doldurulmuş taslağı oluşturur; taslak burada açılır.
-Ardından **Parametreleri bilgi spesifikasyonu olarak ekle** (Spesifikasyonlar), test karışımı parametrelerini (örneğin
-Tanaka'nın hidrofobikliği ve seçicilikleri) girdiğiniz limitlerle bilgi spesifikasyonları olarak ekler; böylece onaylı
-sürümün analizleri değerlendirilir. Test karışımı iletişim kutusunun yardımına bakın.
+Karışımın parametreleri (örneğin Tanaka'nın hidrofobikliği ve seçicilikleri) sınır içermeyen bilgi spesifikasyonları
+olarak gelir; böylece onaylı sürümün analizleri değerlendirilir (değerler kaydedilir ve trendlerde izlenir, hiçbir
+zaman geçmez). **Test karışımının parametrelerini ekle** (Spesifikasyonlar) kaldırılmış parametreleri yeniden ekler
+(sınırlar isteğe bağlıdır). Sınırları daha sonra ölçülen verilerden belirleyin (Veritabanı > Eğilimler, *Spesifikasyon
+sınırları öner...*). Test karışımı iletişim kutusunun yardımına bakın.
 
 #### Pikler
 Her adlandırılmış pik için bir satır: numara, adlar (EN, RU, TR), **rol** (ölü hacim işaretçisi, referans pik veya

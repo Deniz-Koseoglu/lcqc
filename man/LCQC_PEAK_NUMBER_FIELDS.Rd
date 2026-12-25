@@ -23,6 +23,11 @@ version has a named peak table, these fields are therefore filled at run time fr
 named peaks (\code{\link{lcqc_identify_peaks}}), never taken from the version, and \code{\link{lcqc_method_match}}
 leaves them out of the comparison. Mode fields (dead-time mode, pair mode) are not peak numbers and stay part of the
 method. \code{\link{lcqc_settings_hash}} itself is unchanged, so every stored settings hash stays valid.
+
+The specification texts of tab 9 (\code{rpr$spec_*}, report texts only) are not peak numbers and are not in this
+list, but a version with a named peak table fills them from its own specifications as well, so
+\code{\link{lcqc_method_match}} (\code{named = TRUE}) leaves them out too. Without a named peak table they count, as
+in LCQC 1.3.0.
 }
 \seealso{
 \code{\link{lcqc_method_match}}

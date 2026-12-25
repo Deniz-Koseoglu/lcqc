@@ -130,7 +130,10 @@ When the column of the chromatogram is linked to the database and its product's 
 on the column chip loads the method and arms its peak table: after each integration the peaks are identified by their
 retention-time windows, and the report's **Enter Peak Indices**, **Enter Peak Names** and **Enter Peak Concentrations**
 are filled with the named peaks found (a field you changed yourself is kept, and the chip says so). The specifications of
-the method are listed above the metrics as **Specifications from method ...**; they are report texts and are not typed into
-the fields for you. **Preview certificate** (below **Generate Report**, shown when the method has specifications and a
+the method are written into the specification fields of the ticked metrics, one limit per reported peak after each
+integration (- for a peak without one), and listed above the metrics as
+**Specification texts filled from method ...**; a text you change yourself is kept, and the chip says so. These texts do
+not count when LCQC checks that the settings match the method. A method version without named peaks only lists them
+(**Specifications from method ...**). **Preview certificate** (below **Generate Report**, shown when the method has specifications and a
 certificate template) draws the certificate this analysis would get once saved: watermarked, not numbered, and nothing is
 saved. The PDF report itself is unchanged: it never shows manual peak edits or certificate marks.

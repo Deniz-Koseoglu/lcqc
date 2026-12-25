@@ -6,7 +6,7 @@ The Trends page shows control charts of a product: how one result (for example t
 
 * Choose the **Product**. Its saved charts are listed on the left; a chart marked *not saved* exists only on this computer until you save it.
 * **Add chart**: choose the metric (grouped as peak, pair of peaks and column metrics) and the peak. Peaks are the named peaks of the product's test method and are followed across its versions, so a new method version does not break the chart. A pair metric takes a second peak; for k_ratio it is the numerator, k(second peak) / k(peak).
-* **Charts from the specifications**: one chart for each release specification of the product's approved method version.
+* **Charts from the specifications**: one chart for each specification of the product's approved method version (information specifications included).
 * Other ways in: **Trends** on a product (Products & methods), **In product trend** on a lot (the lot is highlighted in yellow), and **Open as control chart** in the Trend dialog of the Analyses page.
 
 #### Reading a chart
@@ -24,7 +24,8 @@ The Trends page shows control charts of a product: how one result (for example t
 * Until limits are set, the chart uses **trial limits** from its first 25 points.
 * **Set limits...** fixes the limits from the baseline points shown. You can leave points out of the baseline (for example a column with a known fault); give the reason. Later points are then judged against these fixed limits. If a baseline analysis is later invalidated, the limits stay as set and a note says the baseline has changed: set the limits again if needed.
 * **Clear limits...** returns to trial limits. **Save chart...** saves the chart's settings; **Remove chart...** removes a saved chart. Each change needs a reason and is recorded in the database's history.
-* On a database opened read-only the charts show trial limits only and nothing can be saved.
+* **Propose specification limits...** (on a chart of the columns whose metric and peaks match a specification of the product's approved method version, for example a test-mix parameter without limits) proposes limits from the data: the natural process limits (centre ± 3 sigma within; at least 8 points, provisional below 20) or the observed range, rounded to the specification's decimals. Edit them, choose release or information and give a reason: *Create draft version* makes a draft of the method with these limits (*Write into draft vN* when the method has a draft already); approve it in Products & methods. Natural process limits describe the process, not the use of the column: check them before you use them for release.
+* On a database opened read-only the charts show their saved (fixed) limits, trial limits only for a chart without them; nothing can be saved.
 
 #### Capability and lots
 

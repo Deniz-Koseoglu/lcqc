@@ -26,6 +26,11 @@
 #' leaves them out of the comparison. Mode fields (dead-time mode, pair mode) are not peak numbers and stay part of the
 #' method. \code{\link{lcqc_settings_hash}} itself is unchanged, so every stored settings hash stays valid.
 #'
+#' The specification texts of tab 9 (\code{rpr$spec_*}, report texts only) are not peak numbers and are not in this
+#' list, but a version with a named peak table fills them from its own specifications as well, so
+#' \code{\link{lcqc_method_match}} (\code{named = TRUE}) leaves them out too. Without a named peak table they count, as
+#' in LCQC 1.3.0.
+#'
 #' @seealso \code{\link{lcqc_method_match}}
 #' @export
 LCQC_PEAK_NUMBER_FIELDS <- list(
@@ -40,9 +45,22 @@ LCQC_PEAK_NUMBER_FIELDS <- list(
   c("perf", "retf", "peaks_manual"), c("perf", "res", "ks_peak_index"), c("perf", "sepf", "ks_peak_index")
 )
 
-#The settings hash without the peak-number fields: what a version with a named peak table is compared by.
+#The settings hash without the peak-number fields and without tab 9's specification texts (rpr$spec_*: report texts
+#that the arming fills from the version's specifications; decided 2026-12-25, Phase 3 spec 6.5): what a version with
+#a named peak table is compared by. Both sides of every named comparison (lcqc_method_match(named = TRUE), the
+#engine's match_sha256) use this one function. lcqc_settings_hash() (the 1.3.0 comparison) is unchanged.
 .lcqc_settings_hash_core <- function(settings) {
-  if (is.list(settings)) for (p in LCQC_PEAK_NUMBER_FIELDS) settings <- .lcqc_path_drop(settings, p)
+  if (is.list(settings)) {
+    for (p in LCQC_PEAK_NUMBER_FIELDS) settings <- .lcqc_path_drop(settings, p)
+    #(the fields lcqc_settings_hash() leaves out are dropped here first, so that an rpr left empty by both - say
+    #only spec texts and the font size - goes as a whole on either side, as if it had never been there)
+    for (p in LCQC_SETTINGS_HASH_EXCLUDE) settings <- .lcqc_path_drop(settings, p)
+    r <- settings$rpr
+    if (is.list(r)) {
+      if (!is.null(names(r))) r <- r[!startsWith(names(r), "spec_") & !startsWith(names(r), "tpars_")]
+      settings$rpr <- if (length(r)) r else NULL
+    }
+  }
   lcqc_settings_hash(settings)
 }
 
@@ -57,14 +75,16 @@ LCQC_PEAK_NUMBER_FIELDS <- list(
 #' be given instead; any other text (for example the \code{settings_json} itself) is an error.
 #' @param named \code{TRUE} when the version has a named peak table: the fields of
 #' \code{\link{LCQC_PEAK_NUMBER_FIELDS}} are then left out on both sides, because they are filled from the
-#' identification at run time.
+#' identification at run time, and so are the specification texts of tab 9 (\code{rpr$spec_*}), which the app fills
+#' from the version's specifications.
 #'
 #' @return \code{1L} when the settings match, \code{0L} when they differ (the settings were adjusted), \code{NA} when
 #' either side is missing.
 #'
 #' @details Without a named peak table the comparison is that of LCQC 1.3.0: \code{\link{lcqc_settings_hash}} of both
-#' (report texts, the LCQC version and the column dimensions are not part of a method). A mismatch does not stop an
-#' evaluation; a certificate then needs a deviation reference and a second person's approval.
+#' (the tab-9 report texts \code{rpr$tpars_*}, the LCQC version and the column dimensions are not part of a method; the
+#' specification texts \code{rpr$spec_*} are). A mismatch does not stop an evaluation; a certificate then needs a
+#' deviation reference.
 #'
 #' @seealso \code{\link{LCQC_PEAK_NUMBER_FIELDS}}, \code{\link{lcqc_settings_hash}}
 #' @export
@@ -75,6 +95,8 @@ LCQC_PEAK_NUMBER_FIELDS <- list(
 #' a$perf$res$peaks1_manual$value <- "3"     # an impurity moved the peak numbers
 #' lcqc_method_match(a, v)                   # 0: the numbers differ
 #' lcqc_method_match(a, v, named = TRUE)     # 1: the method is the same
+#' a$rpr$spec_USP <- ">= 12 000"             # a specification text filled from the method
+#' lcqc_method_match(a, v, named = TRUE)     # 1: still the same method
 lcqc_method_match <- function(settings, version_settings, named = FALSE) {
   if (is.null(settings) || is.null(version_settings)) return(NA_integer_)
   if (is.character(version_settings)) {
@@ -118,6 +140,9 @@ lcqc_method_match <- function(settings, version_settings, named = FALSE) {
     f("serial_unknown", TRUE, "", "plan"),
     f("mixed_acq_method", FALSE, "", "plan"),
     f("no_bp", FALSE, "", "evaluation"),
+    #no release specification: the test is evaluated for information only and never passes automatically (LCQC
+    #1.4.0: a method made from a test-mix preset carries its parameters as information specifications without limits)
+    f("no_release_spec", FALSE, "", "evaluation"),
     f("error", TRUE, "step", "processing")
   )
 }
@@ -145,8 +170,10 @@ lcqc_method_match <- function(settings, version_settings, named = FALSE) {
 #' excluded); \code{error} items are not saved. \code{peak_edit} is raised for an analysis whose peaks were edited by
 #' hand (\code{\link{lcqc_peak_edit}}); \code{peaks_excluded} (information) for one with peaks excluded by hand, and
 #' \code{peaks_excluded_unclaimed} (blocking) when an excluded peak has an area share of at least the method version's
-#' \code{unassigned_max_pct} and no window of the method claims it. The labels and help texts are in
-#' \code{\link{lcqc_labels}}.
+#' \code{unassigned_max_pct} and no window of the method claims it. \code{no_release_spec} (information) is raised
+#' for a test evaluated against a method version without any release specification (for example one made from a
+#' test-mix preset whose parameters have no limits yet): its automatic verdict stays \code{"incomplete"}. The labels
+#' and help texts are in \code{\link{lcqc_labels}}.
 #'
 #' @seealso \code{\link{lcqc_identify_peaks}}, \code{\link{lcqc_spec_eval}}, \code{\link{lcqc_labels}}
 #' @export
@@ -677,7 +704,9 @@ lcqc_identify_peaks <- function(peaks, method_peaks, choice = NULL, unassigned_m
 #' \code{limit_upper}, \code{pass} (1, 0, or \code{NA} when not evaluated), \code{problem} (\code{NA},
 #' \code{"missing_peak"}, \code{"optional_absent"}, \code{"ambiguous"}, \code{"no_value"}, \code{"rsd_n"} or
 #' \code{"no_reference"}) and \code{detail} (JSON or \code{NA}). Attribute \code{flags}: the review flags of the
-#' identification (see \code{\link{lcqc_flags}}), and \code{"no_bp"} when a back-pressure specification has no value.
+#' identification (see \code{\link{lcqc_flags}}), \code{"no_bp"} when a back-pressure specification has no value,
+#' and \code{"no_release_spec"} when none of the specifications is a release one (the test is evaluated for
+#' information only and gets no automatic pass, \code{\link{lcqc_spec_verdict}}).
 #'
 #' @details A required peak that was not found fails its specifications (\code{pass = 0}, \code{missing_peak}); an
 #' optional one that was not found (\code{optional_absent}), an undecided (\code{ambiguous}) peak, a missing anchor or
@@ -686,7 +715,9 @@ lcqc_identify_peaks <- function(peaks, method_peaks, choice = NULL, unassigned_m
 #' \eqn{k(peak2) / k(peak)} from the stored \code{k} of the two identified peaks (no value when either \code{k} is
 #' missing or the first is 0). The comparison is the
 #' simple acceptance rule (no guard band) on the rounded value: \code{value_printed} \eqn{\ge} \code{lower} (or >)
-#' and \eqn{\le} \code{upper} (or <).
+#' and \eqn{\le} \code{upper} (or <). A \code{fixed} specification without any limit (allowed for an information
+#' specification only: a test-mix parameter whose limits are still to be determined from measured data) stores its
+#' value and \code{value_printed} with \code{pass = NA} and no problem: it is neither passed nor failed.
 #'
 #' @seealso \code{\link{lcqc_spec_verdict}}, \code{\link{lcqc_identify_peaks}}, \code{\link{lcqc_round_half_up}},
 #' \code{\link{lcqc_spec_metrics}}
@@ -801,13 +832,18 @@ lcqc_spec_eval <- function(summary, ident, specs, run_values = list(), reference
       ok_lo <- is.na(s$lower) || (if (s$lower_incl == 1L) pv >= s$lower else pv > s$lower)
       ok_hi <- is.na(s$upper) || (if (s$upper_incl == 1L) pv <= s$upper else pv < s$upper)
       out$value_printed[k] <- printed
-      out$pass[k] <- as.integer(ok_lo && ok_hi)
+      #a fixed specification without limits (an information one: a test-mix parameter) stores its value and is not
+      #judged: neither pass nor fail
+      no_limit <- s$limit_rule == "fixed" && is.na(s$lower) && is.na(s$upper)
+      out$pass[k] <- if (no_limit) NA_integer_ else as.integer(ok_lo && ok_hi)
     } else {
       out$problem[k] <- if (is.na(state$problem)) "no_value" else state$problem
       out$pass[k] <- state$pass
     }
     if (!is.null(state$detail) && length(state$detail)) out$detail[k] <- json(state$detail)
   }
+  #no release specification at all: evaluated for information only, no automatic pass (lcqc_spec_verdict())
+  if (n && !any(sp$severity == "release")) flags <- c(flags, "no_release_spec")
   attr(out, "flags") <- unique(flags)
   out
 }
@@ -828,7 +864,11 @@ lcqc_spec_eval <- function(summary, ident, specs, run_values = list(), reference
 #' @details Only release specifications decide, and not those of an optional peak that is absent
 #' (\code{optional_absent}). Any \code{pass = 0} gives \code{"fail"}; else any unevaluated one (\code{pass = NA})
 #' gives \code{"incomplete"}; else \code{"pass"}. With no deciding specification at all the verdict is
-#' \code{"incomplete"}: nothing was checked, so nothing can pass.
+#' \code{"incomplete"}: nothing was checked, so nothing can pass. This is the case of a method version with
+#' information specifications only (a method made from a test-mix preset, whose parameters carry no limits until
+#' they are set from measured data): its tests are evaluated (values stored, trended and profiled) and raise the
+#' flag \code{"no_release_spec"} (\code{\link{lcqc_spec_eval}}), but never pass automatically, so no conforming
+#' certificate can be requested from them.
 #'
 #' @seealso \code{\link{lcqc_spec_eval}}
 #' @export

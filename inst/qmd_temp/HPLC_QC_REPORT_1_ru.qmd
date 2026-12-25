@@ -216,7 +216,7 @@ mtbl <- tribble(~col1, ~col2,
                "Обратное давление:", tval("bp"),
                "Скорость потока:", tval("flow"),
                "Температура:", tval("temp"),
-               "Объём инжекции:", tval("inj"),
+               "Объём пробы:", tval("inj"),
                "Тестовая смесь:", tpars[["tmix"]])
 mflex <- flextable(mtbl) |>
   delete_part("header") |>

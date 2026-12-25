@@ -284,7 +284,11 @@ infile_read_server <- function(id, sync, config, i18n) {
           "HPLC 1" = "exlc_shim1.txt",
           "HPLC 2" = "exlc_shim2.txt",
           "HPLC 3" = "exlc_shim3.txt",
-          "HPLC 4" = "exlc_shim4.txt"
+          "HPLC 4" = "exlc_shim4.txt",
+          # (the example sets of inst/examples, ANDI files of the demo database; lcqc::lcqc_examples())
+          "SRM 870 (ANDI)" = "examples/srm870-lot-A/DC18-0101.cdf",
+          "SRM 870 tailing (ANDI)" = "examples/srm870-lot-A/DC18-0107.cdf",
+          "Tanaka 1 (ANDI)" = "examples/tanaka/DC18-0004-tanaka-run1.cdf"
         )
         selected <- "exlc_shim1.txt"
       } else {
@@ -1288,7 +1292,9 @@ infile_read_server <- function(id, sync, config, i18n) {
         )
         return()
       }
-      src <- system.file("extdata", selected_example, package = "lcqc")
+      # (an example set file is "examples/<set>/<file>.cdf"; the others are in extdata)
+      src <- if (startsWith(selected_example, "examples/")) system.file(selected_example, package = "lcqc") else
+        system.file("extdata", selected_example, package = "lcqc")
       if (!nzchar(src) || !file.exists(src)) {
         showNotification(
           i18n_r()$t("Example file is not available in this installation."),
@@ -1297,11 +1303,11 @@ infile_read_server <- function(id, sync, config, i18n) {
         return()
       }
 
-      # Determine file type based on extension
-      is_shimadzu <- grepl("\\.txt$", selected_example, ignore.case = TRUE)
+      # Determine file type based on extension (an ANDI .cdf file is an instrument file too)
+      is_shimadzu <- grepl("\\.(txt|cdf)$", selected_example, ignore.case = TRUE)
 
-      # Stage a copy in a tempfile
-      file_ext <- if (is_shimadzu) ".txt" else ".csv"
+      # Stage a copy in a tempfile (with the example's own extension)
+      file_ext <- paste0(".", tolower(tools::file_ext(selected_example)))
       tmp <- tempfile(pattern = "lcqc_example_", fileext = file_ext)
       ok <- tryCatch({ file.copy(src, tmp, overwrite = TRUE); TRUE },
                      error = function(e) FALSE)
@@ -1316,9 +1322,9 @@ infile_read_server <- function(id, sync, config, i18n) {
       if (is_shimadzu) {
         # Load as Shimadzu TXT
         example_shim_file(list(
-          name = selected_example,
+          name = basename(selected_example),
           size = file.info(src)$size,
-          type = "text/plain",
+          type = if (identical(file_ext, ".cdf")) "application/x-netcdf" else "text/plain",
           datapath = tmp
         ))
         shim_src("example")

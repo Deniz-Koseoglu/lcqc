@@ -711,7 +711,9 @@ lcqc_db_method_for <- function(db, product) {
         }
       }
     }
-    if (out$limit_rule[i] == "fixed" && is.na(out$lower[i]) && is.na(out$upper[i])) {
+    #an information specification may have no limit (a test-mix parameter whose limits are not known yet: its value
+    #is stored and trended, never judged); a release one always needs one
+    if (out$limit_rule[i] == "fixed" && is.na(out$lower[i]) && is.na(out$upper[i]) && !identical(out$severity[i], "info")) {
       p <- c(p, paste0(lab, ": needs a lower or an upper limit"))
     }
     if (!is.na(out$lower[i]) && !is.na(out$upper[i]) && out$lower[i] > out$upper[i]) p <- c(p, paste0(lab, ": lower > upper"))
@@ -818,7 +820,9 @@ lcqc_db_method_for <- function(db, product) {
 #' \code{decimals} (0-6; default: the decimals of the limits, 2 for the %RSD rules), \code{limit_rule}
 #' (\code{"fixed"}, \code{"rsdmax"}, \code{"jp_reduced"}), \code{rule_b}, \code{label}, \code{label_ru},
 #' \code{label_tr}, \code{unit}, \code{severity} (\code{"release"}, the default, or \code{"info"}) and
-#' \code{on_certificate}.
+#' \code{on_certificate}. A release specification with the \code{fixed} rule needs a lower or an upper limit; an
+#' information specification may have none (its value is stored and trended, never judged: a test-mix parameter
+#' whose limits are not known yet; give \code{decimals} then).
 #' @param cert \code{NULL}, or a named \code{list} of certificate choices to set: \code{steps}, \code{asym_metric}
 #' (\code{"Tf"}, \code{"As"}), \code{plate_metric} (\code{"N_USP"}, ...), \code{plates_per} (\code{"column"},
 #' \code{"m"}, \code{"both"}), \code{res_metric}, \code{replicates} (1-20), \code{replicate_stat} (\code{"mean"},
@@ -1033,4 +1037,152 @@ lcqc_db_method_definition <- function(db, version_id) {
          peaks = def$peaks, specs = def$specs, cert = def$cert, steps_derived = .lcqc_blank(def$version$steps),
          problems = .lcqc_method_problems(def))
   })
+}
+
+#' @title Set the limits of a specification as a new draft method version
+#'
+#' @description Makes a draft version of a method from its approved version with the limits of one specification
+#' changed: the way limits measured on real columns (Database > Trends, \emph{Propose specification limits},
+#' \code{\link{lcqc_spc_propose_limits}}) become a method version. Everything else of the approved version is copied
+#' (settings, conditions, certificate choices, named peaks with their lineages, the other specifications). The draft is
+#' approved in Products & methods as any other.
+#'
+#' @param db An open, writable database (\code{\link{lcqc_db_open}}).
+#' @param spec The specification: its \code{uid} (as \code{\link{lcqc_db_method_definition}} or
+#' \code{cc$spec_target$spec_uid} of \code{\link{lcqc_db_control_chart}} give it), of the method's approved version.
+#' @param lower,upper The new limits (\code{NA}: none on that side). A release specification needs at least one.
+#' @param lower_incl,upper_incl Whether a value equal to the limit is inside (default \code{TRUE}).
+#' @param decimals The decimals printed and compared (0 to 6); \code{NULL}: the specification's.
+#' @param severity \code{"release"} (the limits decide the verdict) or \code{"info"} (printed and trended only);
+#' \code{NULL}: the specification's.
+#' @param on_certificate 1/0 (or \code{TRUE}/\code{FALSE}); \code{NULL}: printed on certificates when the
+#' specification becomes a release one with limits, else unchanged.
+#' @param reason The reason (required, \code{lcqc_db_reason_needed}); it becomes part of the change note.
+#' @param basis What the limits were computed from, for the change note and the event (e.g. "natural process limits,
+#' 24 columns"); optional.
+#' @param into_draft \code{FALSE} (default): refused while the method has a draft (code \code{"draft_exists"}, with
+#' \code{draft_id} and \code{draft_no}), since approving either draft later would drop the other's changes.
+#' \code{TRUE}: the limits are written into that draft instead (its specification with the same metric and peak
+#' lineages; code \code{"spec_not_in_draft"} when it has none). The draft's own row is then what changes: its
+#' decimals, severity and \code{on_certificate} stay unless given, and \code{changes} lists its old values.
+#'
+#' @return Invisibly, a \code{list}: \code{version_id}, \code{version_no} (the draft), \code{method_name},
+#' \code{created} (\code{TRUE}: a new draft; \code{FALSE}: the open draft was changed), \code{spec_uid} (the
+#' specification in the draft) and \code{changes} (field -> \code{list(old, new)}).
+#'
+#' @details One write transaction. Refused (\code{lcqc_db_rule}): a specification of a version that is not the
+#' method's approved one (\code{"version_not_current"}), a rule other than \code{fixed} (\code{"spec_rule"}), limits
+#' the method editor would refuse (\code{"definition"}: e.g. a release specification without a limit, lower above
+#' upper, an exclusive limit with more decimals than printed) and nothing changed (\code{"spec_unchanged"}). The new
+#' draft's change note is "Specification limits from measured data (basis): reason"; an \code{update} event of the
+#' draft records the change, the basis and the reason. Natural process limits describe the process, not the use:
+#' they are a proposal to check, and the approval stays a separate step.
+#'
+#' @seealso \code{\link{lcqc_spc_propose_limits}}, \code{\link{lcqc_db_control_chart}},
+#' \code{\link{lcqc_db_method_version_status}}, \code{\link{lcqc_testmix_specs}}
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' cc <- lcqc_db_control_chart(db, "P-150", "k_ratio", list(by = "named", lineage = l1, lineage2 = l2))
+#' p <- lcqc_spc_propose_limits(cc)
+#' lcqc_db_method_spec_limits(db, cc$spec_target$spec_uid, lower = p$lower, upper = p$upper, severity = "release",
+#'                            reason = "Limits from the first 30 production columns", basis = "natural process limits")
+#' }
+lcqc_db_method_spec_limits <- function(db, spec, lower = NA, upper = NA, lower_incl = TRUE, upper_incl = TRUE,
+                                       decimals = NULL, severity = NULL, on_certificate = NULL, reason, basis = NULL,
+                                       into_draft = FALSE) {
+  .lcqc_need_db()
+  if (missing(reason)) reason <- NULL
+  reason <- .lcqc_need_reason(reason, "spec_limits", "Setting specification limits needs a reason (it becomes the change note).")
+  basis <- if (.lcqc_blank(basis)) NA_character_ else .lcqc_clean_text(basis)[1]
+  num1 <- function(v) if (is.null(v) || !length(v)) NA_real_ else suppressWarnings(as.numeric(v[1]))
+  out <- lcqc_db_write(db, function(con, ctx) {
+    s0 <- DBI::dbGetQuery(con, "SELECT version_id FROM method_spec WHERE uid = ?", params = list(tolower(as.character(spec)[1])))
+    if (!nrow(s0)) .lcqc_abort("lcqc_db_not_found", paste0("Specification ", spec, " does not exist."),
+                               entity = "method_spec", id = spec)
+    def <- .lcqc_method_def_con(con, s0$version_id[1])
+    v <- def$version
+    if (!identical(v$status, "approved")) {
+      .lcqc_abort("lcqc_db_rule", paste0("Version ", v$version_no, " of ", v$method_name, " is ", v$status, ": limits ",
+                                         "are set from the method's approved version only."),
+                  code = "version_not_current", version_id = .lcqc_id(v$version_id))
+    }
+    j <- match(tolower(as.character(spec)[1]), def$specs$uid)
+    s <- def$specs[j, , drop = FALSE]
+    if (!identical(s$limit_rule, "fixed")) {
+      .lcqc_abort("lcqc_db_rule", paste0("The specification uses the rule ", s$limit_rule, ": its limits are not set ",
+                                         "from a control chart."), code = "spec_rule")
+    }
+    mid <- .lcqc_id(v$method_id)
+    dr <- DBI::dbGetQuery(con, "SELECT version_id, version_no FROM method_version WHERE method_id = ? AND status = 'draft'
+                                ORDER BY version_no DESC", params = list(mid))
+    label <- paste0(s$metric, if (!is.na(s$peak_name)) paste0(" ", s$peak_name), if (!is.na(s$peak2_name)) paste0("/", s$peak2_name))
+    if (nrow(dr) && !isTRUE(into_draft)) {
+      .lcqc_abort("lcqc_db_rule", paste0("Version ", paste(dr$version_no, collapse = ", "), " of ", v$method_name,
+                                         " is a draft: approving either draft later would drop the other's changes. ",
+                                         "Write the limits into that draft, or approve or retire it first."),
+                  code = "draft_exists", draft_id = as.integer(dr$version_id[1]), draft_no = as.integer(dr$version_no[1]))
+    }
+    created <- !nrow(dr)
+    #the row the new values replace: the approved version's (copied into a new draft), or the open draft's own one
+    #(its specification with the same metric and peak lineages), so that the draft's own changes (decimals, severity,
+    #on certificate) are the defaults and the change list says what the draft had
+    b <- s
+    if (!created) {
+      tid <- .lcqc_id(dr$version_id[1])
+      td <- .lcqc_method_def_con(con, tid)
+      same <- function(a, b) (is.na(a) & is.na(b)) | (!is.na(a) & !is.na(b) & a == b)
+      k <- which(td$specs$metric == s$metric & same(td$specs$peak_lineage, s$peak_lineage) &
+                   same(td$specs$peak2_lineage, s$peak2_lineage))
+      if (!length(k)) {
+        .lcqc_abort("lcqc_db_rule", paste0("The draft version ", dr$version_no[1], " has no specification ", label, "."),
+                    code = "spec_not_in_draft", draft_id = as.integer(tid))
+      }
+      b <- td$specs[k[1], , drop = FALSE]
+      if (!identical(b$limit_rule, "fixed")) {
+        .lcqc_abort("lcqc_db_rule", "The draft's specification uses another rule.", code = "spec_rule")
+      }
+    }
+    #the new values, checked as the method editor checks them
+    new <- list(lower = num1(lower), upper = num1(upper), lower_incl = .lcqc_bool01(if (is.null(lower_incl)) 1L else lower_incl, "lower_incl"),
+                upper_incl = .lcqc_bool01(if (is.null(upper_incl)) 1L else upper_incl, "upper_incl"),
+                decimals = if (is.null(decimals)) as.integer(b$decimals) else suppressWarnings(as.integer(num1(decimals))),
+                severity = if (is.null(severity)) b$severity else as.character(severity)[1])
+    new$on_certificate <- if (!is.null(on_certificate)) .lcqc_bool01(on_certificate, "on_certificate") else
+      if (identical(new$severity, "release") && (!is.na(new$lower) || !is.na(new$upper))) 1L else as.integer(b$on_certificate)
+    chk <- data.frame(seq = b$seq, metric = b$metric, scope = b$scope, peak = b$peak_name, peak2 = b$peak2_name,
+                      lower = new$lower, upper = new$upper, lower_incl = new$lower_incl, upper_incl = new$upper_incl,
+                      decimals = new$decimals, limit_rule = "fixed", severity = new$severity,
+                      on_certificate = new$on_certificate, stringsAsFactors = FALSE)
+    .lcqc_def_specs_in(chk)                                             #lcqc_db_rule, code "definition"
+    fields <- c("lower", "upper", "lower_incl", "upper_incl", "decimals", "severity", "on_certificate")
+    changes <- list()
+    for (f in fields) if (!.lcqc_same(.lcqc_param(b[[f]]), .lcqc_param(new[[f]]))) changes[[f]] <- list(b[[f]], new[[f]])
+    if (!length(changes)) {
+      .lcqc_abort("lcqc_db_rule", "These are the specification's limits already: nothing to change.", code = "spec_unchanged")
+    }
+    if (created) {
+      note <- paste0("Specification limits from measured data (", label, if (!is.na(basis)) paste0("; ", basis), "): ",
+                     reason)
+      tid <- .lcqc_method_version_new_con(con, ctx, mid, v$settings_json, v$settings_sha256, def$conditions, note,
+                                          .lcqc_chr(v$steps), copy_from = .lcqc_id(v$version_id))
+      tsp <- DBI::dbGetQuery(con, "SELECT spec_id, uid FROM method_spec WHERE version_id = ? AND seq = ?",
+                             params = list(tid, s$seq))
+    } else {
+      tsp <- b[, c("spec_id", "uid"), drop = FALSE]
+    }
+    DBI::dbExecute(con, paste0("UPDATE method_spec SET ", paste0(fields, " = ?", collapse = ", "), " WHERE spec_id = ?"),
+                   params = c(unname(lapply(new[fields], .lcqc_param)), list(tsp$spec_id[1])))
+    DBI::dbExecute(con, "UPDATE method_version SET updated_at = ?, updated_by = ?, row_version = row_version + 1
+                         WHERE version_id = ?", params = list(ctx$at, ctx$login, tid))
+    .lcqc_db_log(con, ctx, "method_version", tid, "update", reason = reason,
+                 detail = list(definition = TRUE, spec_limits = list(uid = tsp$uid[1], metric = s$metric,
+                                                                     changes = lapply(changes, function(x) lapply(x, .lcqc_param))),
+                               source_version_id = .lcqc_id(v$version_id), basis = if (!is.na(basis)) basis))
+    no <- DBI::dbGetQuery(con, "SELECT version_no FROM method_version WHERE version_id = ?", params = list(tid))$version_no
+    list(version_id = tid, version_no = as.integer(no), method_name = v$method_name, created = created,
+         spec_uid = tsp$uid[1], changes = changes)
+  }, reason = reason)
+  invisible(out)
 }

@@ -180,11 +180,25 @@ are in `inst/templates/`, the export layout documents in `inst/schemas/`. `label
 code labels in English, Russian and Turkish. App strings are in `inst/shiny-app/www/i18n/zz_p3_*.json`,
 `zz_p6_*.json` and `zz_peak_editor.json`; the help pages in `inst/shiny-app/help_mds/`.
 
+**Example data and the demo database** (`R/examples.R`): `lcqc_examples()`, `lcqc_example_path()` and
+`lcqc_db_demo()`. The example files are synthetic ANDI files in `inst/examples/` (three sets, about 350 kB:
+`srm870-lot-A`, `srm870-replicates`, `tanaka`), made by `data-raw/examples.R` with the internal generator
+(`.lcqc_ex_design()`, `.lcqc_ex_chrom()`) that `lcqc_db_demo()` also uses for the history of the demo database, so
+the two always belong together; `test-examples.R` checks that the shipped files are what the generator makes. They
+are part of the installed package, so the bundle carries them with no change to `build_desktop.R`. In the app:
+*Open the demo database...* on the Database tab without a database (built with `db_bg_task()`, about 45 s; folder
+*Documents\LCQC demo*, the file `LCQC-DEMO.txt` marks it so that only a demo database is ever replaced; built only in a new or empty
+folder, and a rebuild removes only the demo's own files: `.lcqc_demo_where()`), *Use the example files* in the batch
+wizard (the set lot-A or replicates, a copy in `<data folder>/examples`), and three ANDI files in tab 1's example
+list; strings in `zz_examples.json`, help page `examples_help_*.md`. Tests: `test-examples.R`,
+`test-shiny-examples.R`.
+
 **Tests.** The Phase 3 package tests (`test-spec.R`, `test-rsd.R`, `test-ident.R`, `test-engine*.R`,
 `test-db-methods.R`, `test-db-eval.R`, `test-db-group.R`, `test-db-batch.R`, `test-db-cert*.R`, `test-cert-pdf.R`,
 `test-db-peak-edits.R`, ...), the app tests by screen (`test-shiny-db-*.R`, `test-shiny-p3-*.R`, `test-shiny-run-all.R`,
 `test-peak-editor-tab4.R`), the Phase 6 tests (`test-spc.R`, `test-db-trend.R`, `test-export.R`, `test-testmix.R`,
-`test-shiny-db-trends.R`, `test-shiny-db-export.R`, `test-shiny-db-testmix.R`, `test-shiny-db-p6-hooks.R`) and
+`test-shiny-db-trends.R`, `test-shiny-db-export.R`, `test-shiny-db-testmix.R`, `test-shiny-db-p6-hooks.R`), the
+example data (`test-examples.R`, `test-shiny-examples.R`) and
 `test-i18n-consistency.R` (machine checks of the Russian and Turkish texts: none empty, placeholders kept, fixed
 terms used consistently). The 1.3.0 database fixture `tests/testthat/fixtures/db/db-1.3.0.sqlite` checks the
 upgrade.

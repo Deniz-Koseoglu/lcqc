@@ -1,7 +1,8 @@
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #STANDARD TEST MIXES (Phase 6 part 3, design/phase6_trending_exports_testmixes_spec.md 4): built-in presets (NIST
 #SRM 870, the Engelhardt test, the Tanaka test) as data files inst/testmixes/<preset>.json, deterministic lineages of
-#their solutes, a test method made from a preset (named peaks, conditions; no specifications), the preset's parameters
+#their solutes, a test method made from a preset (named peaks, conditions, the preset's parameters as information
+#specifications without limits: evaluated, never a pass, until limits are set from measured data), the parameters
 #of one analysis (through the derived pair metric k_ratio for the selectivities), the profile of columns from the
 #database (per run the newest current analysis that holds the run's lineages; replicate group means), the Tanaka
 #radar plot and a PDF profile report in English, Russian and Turkish. No schema change: the lineage of a solute is
@@ -297,12 +298,62 @@ lcqc_testmix_peaks <- function(preset, run, summary = NULL) {
   out
 }
 
+#' @title Specifications of a standard test mix (its parameters, without limits)
+#'
+#' @description The parameters of one run of a preset (retention factor, selectivities as \code{k_ratio}, plates,
+#' asymmetry, resolution) as information specifications without limits, ready for
+#' \code{\link{lcqc_db_method_definition_save}}: a method version that carries them is evaluated (each value is
+#' stored, trended and profiled) but never decides pass or fail. The limits are the manufacturer's and can only be
+#' determined experimentally: set them later from measured data (Database > Trends, \emph{Propose specification
+#' limits}, \code{\link{lcqc_spc_propose_limits}}, \code{\link{lcqc_db_method_spec_limits}}).
+#'
+#' @param preset,run The preset and its run (see \code{\link{lcqc_testmix_presets}}).
+#'
+#' @return A \code{data.frame}, one row per parameter of the run in the preset's order: \code{seq}, \code{param} (the
+#' parameter key), \code{metric}, \code{scope} (\code{"peak"} or \code{"pair"}), \code{peak} and \code{peak2} (the
+#' English names of the solutes, as \code{\link{lcqc_testmix_peaks}} names the method peaks; \code{NA} for a peak
+#' metric), \code{lower} and \code{upper} (\code{NA}), \code{decimals} (the preset's), \code{limit_rule}
+#' (\code{"fixed"}), \code{severity} (\code{"info"}), \code{label}, \code{label_ru}, \code{label_tr} (the parameter's
+#' names) and \code{on_certificate} (0: a value without a limit is not printed on certificates until it gets one).
+#'
+#' @seealso \code{\link{lcqc_db_method_from_testmix}}, \code{\link{lcqc_testmix_params}}
+#' @export
+#'
+#' @examples
+#' lcqc_testmix_specs("srm870", "1")[, c("param", "metric", "peak", "peak2", "decimals", "severity")]
+lcqc_testmix_specs <- function(preset, run) {
+  x <- .lcqc_testmix_run(preset, run)
+  q <- x$r$params
+  s <- .lcqc_testmix_solutes(x$p, x$r)
+  nm <- function(key) s$name[match(key, s$solute)]
+  q_txt <- function(f) vapply(q, f, "")
+  n <- length(q)
+  if (!n) {
+    return(data.frame(seq = integer(), param = character(), metric = character(), scope = character(),
+                      peak = character(), peak2 = character(), lower = numeric(), upper = numeric(),
+                      decimals = integer(), limit_rule = character(), severity = character(), label = character(),
+                      label_ru = character(), label_tr = character(), on_certificate = integer(),
+                      stringsAsFactors = FALSE))
+  }
+  sm <- lcqc_spec_metrics()
+  metric <- q_txt(function(z) as.character(z$metric))
+  data.frame(seq = seq_len(n), param = q_txt(function(z) as.character(z$key)), metric = metric,
+             scope = sm$scope[match(metric, sm$metric)], peak = nm(q_txt(function(z) as.character(z$peak))),
+             peak2 = nm(q_txt(function(z) .lcqc_tm_txt(z$peak2))), lower = NA_real_, upper = NA_real_,
+             decimals = vapply(q, function(z) as.integer(z$decimals %||% 3L), 0L), limit_rule = "fixed",
+             severity = "info", label = q_txt(function(z) .lcqc_tm_txt(z$label$en)),
+             label_ru = q_txt(function(z) .lcqc_tm_txt(z$label$ru %||% z$label$en)),
+             label_tr = q_txt(function(z) .lcqc_tm_txt(z$label$tr %||% z$label$en)), on_certificate = 0L,
+             stringsAsFactors = FALSE)
+}
+
 #' @title A test method from a standard test mix
 #'
 #' @description Creates a test method and its first (draft) version from a run of a preset: the current settings, the
-#' preset's test conditions, its certificate choices (asymmetry, plate and resolution metrics) and the named peaks
-#' with their lineages. Specifications are not shipped (their limits are the manufacturer's): add them in the method
-#' editor.
+#' preset's test conditions, its certificate choices (asymmetry, plate and resolution metrics), the named peaks with
+#' their lineages and the preset's parameters as information specifications without limits
+#' (\code{\link{lcqc_testmix_specs}}): once approved, the version's tests are evaluated (values stored, trended and
+#' profiled) but never pass automatically until release limits are set from measured data.
 #'
 #' @param db An open, writable database (\code{\link{lcqc_db_open}}).
 #' @param preset,run The preset and its run (see \code{\link{lcqc_testmix_presets}}).
@@ -319,11 +370,18 @@ lcqc_testmix_peaks <- function(preset, run, summary = NULL) {
 #'
 #' @return Invisibly, a \code{list}: \code{method_id}, \code{version_id}, \code{name}, \code{peaks} (the table of
 #' \code{\link{lcqc_testmix_peaks}}), \code{peaks_saved} (\code{TRUE} when every solute had a window and the peaks
-#' were saved into the version), \code{unmatched} (the solutes without a window) and \code{test_mix_id}.
+#' were saved into the version), \code{specs} (the table of \code{\link{lcqc_testmix_specs}}), \code{specs_saved}
+#' (\code{TRUE} when they were saved with the peaks), \code{unmatched} (the solutes without a window) and
+#' \code{test_mix_id}.
 #'
 #' @details The method, its version and its definition are written one after the other (each its own transaction,
-#' logged as usual). The named peaks are saved only when every solute has a window (all or nothing): otherwise
-#' \code{peaks} (with the lineages) is returned for the method editor, which saves them with their \code{lineage_uid}.
+#' logged as usual). The named peaks are saved only when every solute has a window (all or nothing), and the
+#' specifications with them (they name the peaks): otherwise \code{peaks} (with the lineages) and \code{specs} are
+#' returned for the method editor, which saves them with their \code{lineage_uid}. The specifications are the preset's
+#' parameters with \code{severity = "info"} and no limits: limits of a column test can only be determined
+#' experimentally, so an approved version made here evaluates its tests (identification and values stored: trends,
+#' \code{\link{lcqc_db_testmix_profile}}) with the automatic verdict \code{"incomplete"} and the flag
+#' \code{"no_release_spec"}, never a pass, until release limits are set (\code{\link{lcqc_db_method_spec_limits}}).
 #' Characterisation presets (\code{kind}) are recorded with purpose \code{"other"}, so they never decide a column.
 #'
 #' @seealso \code{\link{lcqc_db_method_definition_save}}, \code{\link{lcqc_db_method_version_status}}
@@ -343,7 +401,11 @@ lcqc_db_method_from_testmix <- function(db, preset, run, name = NULL, settings, 
   r <- x$r
   pk <- lcqc_testmix_peaks(p$preset, r$run, summary)
   saved <- !anyNA(pk$target)
-  if (saved) .lcqc_def_peaks_in(pk)                                     #refused here, before anything is written
+  sp <- lcqc_testmix_specs(p$preset, r$run)
+  if (saved) {
+    .lcqc_def_peaks_in(pk)                                              #refused here, before anything is written
+    if (nrow(sp)) .lcqc_def_specs_in(sp)
+  }
   cond <- lapply(r$conditions, function(v) .lcqc_tm_txt(v))
   if (!is.null(conditions)) {
     conditions <- as.list(conditions)
@@ -379,11 +441,15 @@ lcqc_db_method_from_testmix <- function(db, preset, run, name = NULL, settings, 
   cert <- if (length(p$cert)) lapply(p$cert, .lcqc_tm_txt) else NULL
   cols <- c("seq", "name", "name_ru", "name_tr", "role", "id_by", "target", "lo", "hi", "pick", "required",
             "on_certificate", "lineage_uid")
+  sp_cols <- c("seq", "metric", "scope", "peak", "peak2", "lower", "upper", "decimals", "limit_rule", "severity",
+               "label", "label_ru", "label_tr", "on_certificate")
+  sp_save <- saved && nrow(sp) > 0L
   if (saved || !is.null(cert)) {
-    lcqc_db_method_definition_save(db, vid, peaks = if (saved) pk[, cols] else NULL, cert = cert, row_version = NULL)
+    lcqc_db_method_definition_save(db, vid, peaks = if (saved) pk[, cols] else NULL,
+                                   specs = if (sp_save) sp[, sp_cols] else NULL, cert = cert, row_version = NULL)
   }
-  invisible(list(method_id = mid, version_id = vid, name = nm, peaks = pk, peaks_saved = saved,
-                 unmatched = attr(pk, "unmatched"), test_mix_id = tm_id))
+  invisible(list(method_id = mid, version_id = vid, name = nm, peaks = pk, peaks_saved = saved, specs = sp,
+                 specs_saved = sp_save, unmatched = attr(pk, "unmatched"), test_mix_id = tm_id))
 }
 
 #' @title Parameters of a standard test mix from one analysis

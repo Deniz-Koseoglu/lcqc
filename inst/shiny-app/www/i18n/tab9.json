@@ -183,7 +183,7 @@
     {
       "en": "Batch Number",
       "ru": "Номер партии",
-      "tr": "Parti Numarası"
+      "tr": "Lot Numarası"
     },
     {
       "en": "Analytical Method",
@@ -217,7 +217,7 @@
     },
     {
       "en": "Injection Volume (µL)",
-      "ru": "Объём инжекции (мкл)",
+      "ru": "Объём пробы (мкл)",
       "tr": "Enjeksiyon Hacmi (µL)"
     },
     {
@@ -442,7 +442,7 @@
     },
     {
       "en": "As (10%) — asymmetry factor at 10% of peak height: b / a. Often quoted on column test certificates.",
-      "ru": "As (10%) — коэффициент асимметрии на 10% высоты пика: b / a. Часто приводится в сертификатах испытаний колонок.",
+      "ru": "As (10%) — коэффициент асимметрии на 10% высоты пика: b / a. Часто приводится в паспортах колонок.",
       "tr": "As (%10) — pik yüksekliğinin %10'undaki asimetri faktörü: b / a. Kolon test sertifikalarında sıkça verilir."
     },
     {
@@ -457,7 +457,7 @@
     },
     {
       "en": "S/N — signal-to-noise ratio of USP <621> and Ph. Eur. 2.2.46: S/N = 2H/h, with H the peak height and h the peak-to-peak noise. h is measured on the blank injection over the noise window (Peak Detection), or on the sample outside the peaks when no blank injection was given.",
-      "ru": "S/N — отношение сигнал/шум USP <621> и Ph. Eur. 2.2.46: S/N = 2H/h, где H — высота пика, h — размах шума. h измеряется на холостой инжекции в окне шума (Обнаружение пиков) или на образце вне пиков, если холостая инжекция не задана.",
+      "ru": "S/N — отношение сигнал/шум USP <621> и Ph. Eur. 2.2.46: S/N = 2H/h, где H — высота пика, h — размах шума. h измеряется на холостом вводе в окне шума (Обнаружение пиков) или на образце вне пиков, если холостой ввод не задан.",
       "tr": "S/N — USP <621> ve Ph. Eur. 2.2.46'nın sinyal/gürültü oranı: S/N = 2H/h; H pik yüksekliği, h tepeden tepeye gürültüdür. h, kör enjeksiyonda gürültü penceresi üzerinde (Pik Algılama) ya da kör enjeksiyon verilmediyse numunede, piklerin dışında ölçülür."
     },
     {

@@ -38,7 +38,7 @@
 #' relative retention without an anchor), \code{anchor_not_found}, \code{anchor_not_rrt} (an anchor given to a peak
 #' identified by retention time), \code{role}, \code{id_by}, \code{pick}, \code{uid_duplicate}; for specifications
 #' \code{metric}, \code{scope}, \code{limit_decimals} (an exclusive fixed limit with more decimals than are printed:
-#' it would print as another limit), \code{limits} (none given, or lower > upper), \code{decimals}, \code{rule},
+#' it would print as another limit), \code{limits} (none given for a release specification, or lower > upper), \code{decimals}, \code{rule},
 #' \code{severity}, \code{peaks_spec} (the number of peaks a scope names) and \code{peak_unknown} (a peak not in the
 #' peak table); \code{peaks}, \code{specs} and \code{cert} for any other problem of a table or of the certificate
 #' choices. Codes of the approval checks (\code{\link{lcqc_db_method_version_status}}):

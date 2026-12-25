@@ -652,7 +652,7 @@ lcqc_db_certificate_requests <- function(db, status = "pending", column = NULL, 
                                        JOIN cert_template_version v ON v.tversion_id = r.tversion_id
                                        JOIN cert_template t ON t.template_id = v.template_id",
                                     if (length(w)) paste("WHERE", paste(w, collapse = " AND ")),
-                                    "ORDER BY r.requested_at, r.request_id"), params = p)
+                                    "ORDER BY r.requested_at, r.request_id"), params = if (length(p)) p)
     if (!is.null(batch)) {
       bid <- .lcqc_batch_ref(con, batch)
       uids <- .lcqc_q(con, "SELECT a.uid FROM batch_item bi JOIN analysis a ON a.analysis_id = bi.analysis_id
@@ -786,7 +786,8 @@ lcqc_db_certificates <- function(db, column = NULL, lot = NULL, status = NULL, f
                                        LEFT JOIN lc_column c ON c.column_id = d.column_id
                                        LEFT JOIN product p ON p.product_id = c.product_id
                                        LEFT JOIN lot l ON l.lot_id = c.lot_id
-                                      WHERE", paste(w, collapse = " AND "), "ORDER BY d.issued_at, d.document_id"), params = p)
+                                      WHERE", paste(w, collapse = " AND "), "ORDER BY d.issued_at, d.document_id"),
+                         params = if (length(p)) p)
     tz <- .lcqc_cert_meta(con)$company_tz
     day <- vapply(d$issued_at, .lcqc_cert_day, "", tz = tz, USE.NAMES = FALSE)
     keep <- rep(TRUE, nrow(d))

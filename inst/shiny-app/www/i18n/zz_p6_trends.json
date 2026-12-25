@@ -11,7 +11,6 @@
     { "en": "Choose a peak.", "ru": "Выберите пик.", "tr": "Bir pik seçin." },
     { "en": "k_ratio needs a second peak.", "ru": "Для k_ratio нужен второй пик.", "tr": "k_ratio için ikinci bir pik gerekir." },
     { "en": "The product has no approved test method version.", "ru": "У продукта нет утверждённой версии методики испытания.", "tr": "Ürünün onaylı bir test yöntemi sürümü yok." },
-    { "en": "The approved method version has no release specifications to chart.", "ru": "В утверждённой версии методики нет спецификаций для выпуска, по которым можно построить карты.", "tr": "Onaylı yöntem sürümünde kart çizilecek serbest bırakma spesifikasyonu yok." },
     { "en": "%d charts added from the specifications of %s.", "ru": "Добавлено карт: %d (по спецификациям %s).", "tr": "%d kart eklendi (%s spesifikasyonlarından)." },
     { "en": "Order", "ru": "Порядок", "tr": "Sıra" },
     { "en": "Test date", "ru": "Дата испытания", "tr": "Test tarihi" },

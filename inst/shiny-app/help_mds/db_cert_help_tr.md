@@ -27,7 +27,7 @@ referansı (kendi numaranız, ör. DV-0042) ve gerekçe gerekir. Sertifika bu du
 
 **Önizleme**, PDF'i basılacağı haliyle, "Önizleme – sertifika değildir" işaretiyle ve numarasız gösterir.
 
-**Sertifika talep et (birden fazla kolon)**
+**Sertifikaları talep et (birden fazla kolon)**
 : Kolonlar sayfasından: listede görünen, uygun bulunmuş ve sertifikası olmayan her kolon için kontrol sonucuyla bir
 satır. Talep edilebilen kolonlar birlikte talep edilir; diğerleri
 nedeniyle listede kalır.

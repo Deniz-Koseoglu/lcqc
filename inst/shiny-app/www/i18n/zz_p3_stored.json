@@ -16,6 +16,6 @@
     { "en": "Run all steps did not complete: the results were not compared with the saved ones.", "ru": "«Выполнить все шаги» не завершено: результаты не сравнивались с сохранёнными.", "tr": "'Tüm adımları çalıştır' tamamlanmadı: sonuçlar kaydedilenlerle karşılaştırılmadı." },
     { "en": "The analysis was processed again in the workbench: this LCQC computes the saved results.", "ru": "Анализ заново обработан в рабочей области: эта версия LCQC рассчитывает сохранённые результаты.", "tr": "Analiz çalışma alanında yeniden işlendi: bu LCQC kaydedilmiş sonuçları hesaplıyor." },
     { "en": "The saved results are kept.", "ru": "Сохранённые результаты не изменяются.", "tr": "Kaydedilmiş sonuçlar korunur." },
-    { "en": "The blank injection was given to the batch as data: it is not loaded in tab 4.", "ru": "Холостая инжекция была передана пакету как данные: на вкладку 4 она не загружается.", "tr": "Kör enjeksiyon toplu işe veri olarak verilmişti: 4. sekmeye yüklenmez." }
+    { "en": "The blank injection was given to the batch as data: it is not loaded in tab 4.", "ru": "Холостой ввод был передан пакету как данные: на вкладку 4 он не загружается.", "tr": "Kör enjeksiyon toplu işe veri olarak verilmişti: 4. sekmeye yüklenmez." }
   ]
 }

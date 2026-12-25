@@ -38,7 +38,10 @@ upgrades a database to schema 2.
   files of one serial count as replicate injections. You review one row per column with every specification and
   every doubtful point flagged, then save all columns in one click, with the certificate requests if you wish. A
   stopped batch resumes where it stopped.
-* **Run all steps.** After *Apply method* in the main window, one button runs tabs 2-8 for the loaded file.
+* **Run all steps.** After *Apply method* in the main window, one button runs tabs 2-8 for the loaded file. *Apply
+  method* also fills the specification fields of tab 9 from the method version, one limit per reported peak once the
+  peaks are identified; with a version that names its peaks these texts do not count when a run is compared with the
+  version, so a text changed by hand there (it is kept, and the method chip says so) is no deviation.
 * **Certificates need approval by a registered signatory.** A certificate is first *requested* (one column, many
   columns, or a whole batch), then *approved* on the new Approvals page by a person registered as a signatory with
   their Windows login (Database > Settings > Certificates). Only then is the numbered column test certificate (PDF)
@@ -91,9 +94,16 @@ upgrades a database to schema 2.
   the number of columns out of specification). A chart can also show one point per lot.
 * The limits are trial limits from the points shown until you press *Set limits...* (with a reason, from at least 8
   points; points can be left out). Saved charts and fixed limits are kept in the database for everyone and logged in
-  the history; *Clear limits...* goes back to trial limits. A read-only database shows trial limits. *Charts from the
-  specifications* makes one chart per release specification of the approved method version. A chart exports to CSV,
-  and all charts of a product print to one PDF trend report in English, Russian or Turkish.
+  the history; *Clear limits...* goes back to trial limits. A database opened read-only shows the saved (fixed)
+  limits, and trial limits only for a chart without them. *Charts from the specifications* makes one chart per
+  specification of the approved method version (information specifications included). A chart exports to CSV, and
+  all charts of a product print to one PDF trend report in English, Russian or Turkish.
+* **Limits from measured data.** *Propose specification limits...* on a chart of the columns whose result matches a
+  specification of the approved method version (for example a test-mix parameter without limits) proposes limits
+  from the data: the natural process limits (centre +/- 3 sigma within columns, from at least 8 points, marked
+  provisional below 20) or the observed range, rounded to the specification's decimals. Edit them, choose release or
+  information and give a reason: *Create draft version* makes a draft of the method with these limits (or writes into
+  the open draft), which is approved in Products & methods as usual.
 * Links: *Trends* in the product detail (Products & methods); *In product trend* in the lot header, with the lot
   highlighted; the Analyses page Trend dialog can follow a named peak of the method, offers `k_ratio` and opens the
   result as a control chart; the Lots page Results can show a named peak with one point per column.
@@ -118,16 +128,43 @@ upgrades a database to schema 2.
 * *New method from a test mix...* on the Products & methods page makes a test method from a built-in recipe: NIST
   SRM 870, the Engelhardt test, or one of the four runs of the Tanaka test. The peak names (English, Russian,
   Turkish), the void marker and the conditions are filled in; the peak windows come from the loaded chromatogram when
-  you choose so, and the limits are yours. Tanaka and Engelhardt describe a column's surface: their analyses are saved
-  with purpose *Other* and never decide a column's release.
-* Method editor: *Add parameters as info specs* adds the test-mix parameters (for example Tanaka's hydrophobicity and
-  selectivities) as information specifications with the limits you type, so the analyses of the approved version are
-  evaluated.
+  you choose so. Tanaka and Engelhardt describe a column's surface: their analyses are saved with purpose *Other* and
+  never decide a column's release.
+* **The mix's parameters come with the method** (retention factor, selectivities, plates, asymmetry, resolution), as
+  information specifications without limits: the limits of a column test can only be determined experimentally. An
+  approved version made this way evaluates every analysis (the values are in Trends, the test-mix profile and the key
+  metrics) but gives no automatic verdict (flag *No release specification*): no column passes and no certificate is
+  issued until release limits are set, for example with *Propose specification limits...* on the Trends page. In the
+  method editor, *Add the preset's parameters* adds back a parameter that was removed; its limits are optional.
+  Information specifications may now be saved without limits.
 * *Test-mix parameters* on the Analyses page shows the parameters of the selected analyses as a table (with CSV) and,
   for Tanaka, a radar plot of up to 8 columns. The column card shows a *Test-mix profile* with the Tanaka radar.
 * Package: new `lcqc_testmix_presets()`, `lcqc_testmix_preset()`, `lcqc_testmix_peaks()`, `lcqc_testmix_lineage()`,
-  `lcqc_testmix_params()`, `lcqc_testmix_radar()`, `lcqc_testmix_report()`, `lcqc_db_method_from_testmix()` and
-  `lcqc_db_testmix_profile()`.
+  `lcqc_testmix_params()`, `lcqc_testmix_radar()`, `lcqc_testmix_report()`, `lcqc_db_method_from_testmix()`,
+  `lcqc_testmix_specs()`, `lcqc_db_testmix_profile()`, `lcqc_spc_propose_limits()` and
+  `lcqc_db_method_spec_limits()`.
+
+## Example data and the demo database
+
+* **Try LCQC without touching your data.** *Open the demo database...* on the Database tab (when no database is open)
+  builds a demo database in a folder of its own (*Documents\LCQC demo* unless you choose another new or empty folder;
+  about a minute) and opens it: product DEMO-C18-150 with its NIST SRM 870 release method (version 2 with limits set
+  as if from measured data) and the four Tanaka methods, a certificate template with you as signatory, three lots tested from July to
+  November 2026 with certificates (two still waiting on the Approvals page), a lot that drifts on the saved control
+  chart, Tanaka profiles of three columns, and a new lot DEMO-A of 10 columns waiting to be tested. Everything is
+  synthetic. Its help page walks through testing the new lot, approving certificates, trends, exports and test-mix
+  profiles. *Build again* replaces only the demo's own files; a folder holding anything else is never used.
+* **Example files.** Synthetic ANDI (.cdf) chromatograms that belong to the demo database: SRM 870 on the 10 columns
+  of lot DEMO-A (one of them fails on the tailing of amitriptyline), 5 replicate injections of one column, and the four
+  Tanaka runs of 3 columns. *Use the example files* in the first step of the batch wizard takes the DEMO-A files or
+  the replicate injections (a replicate group of lot DEMO-3); tab 1's *Load Example Data* offers SRM 870 and Tanaka
+  files too.
+* Russian: the paging buttons *Previous* and *Last* of the tables had each other's names; fixed. *Back* and *Next* of
+  the guided tours and of the batch wizard now read as a step back and forward (Russian and Turkish), not as pages.
+* Batch wizard: a lot or product chosen in the first step was looked up by its number instead of its id, so the plan
+  was refused ("not found"); fixed.
+* Package: new `lcqc_examples()`, `lcqc_example_path()` and `lcqc_db_demo()`; the files are in `inst/examples`, made
+  by `data-raw/examples.R`.
 
 # lcqc 1.3.0
 

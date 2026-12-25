@@ -621,16 +621,15 @@ db_chip_ui <- function(session, i18n) {
   }
   an <- link$arm_notice
   if (!is.null(an)) {
-    labels <- vapply(an$kept, function(id) {
-      f <- DB_ARM_FIELDS[[id]]
-      if (is.null(f)) return(id)
-      paste0(tr(f$label), if (!is.null(f$section)) paste0(" (", tr(f$section), ")"))
-    }, character(1))
+    # (the peak-number fields and tab 9's specification texts: utils/db_method.R db_arm_field_label())
+    labels <- vapply(an$kept, function(id) db_arm_field_label(id, tr), character(1))
+    only_peaks <- all(an$kept %in% names(DB_ARM_FIELDS))
     parts[[length(parts) + 1]] <- tags$div(
       class = "lcqc-db-chip-arm-notice",
       style = "display: block; margin-top: 3px; padding: 2px 8px; background: #fff8e1; border: 1px solid #ffe08a; border-radius: 4px; font-weight: normal;",
       icon("triangle-exclamation", style = "color: #f0a500;"), " ",
-      tr("Peak fields changed by hand were kept (not filled from the method):"), " ", paste(labels, collapse = ", "),
+      if (only_peaks) tr("Peak fields changed by hand were kept (not filled from the method):")
+      else tr("Fields changed by hand were kept (not filled from the method):"), " ", paste(labels, collapse = ", "),
       .db_chip_btn(tr("Use method values"), "arm_use", cls = "btn btn-primary btn-xs"),
       .db_chip_btn(tr("Keep"), "arm_keep"))
   }

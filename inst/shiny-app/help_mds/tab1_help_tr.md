@@ -42,7 +42,8 @@ listelenir.
 (CSV dosyası olarak simüle edilmiş ve gerçek HPLC kromatogramları veya **Cihaz Dosyası** için GC-FID, GC-MS ve HPLC
 analizlerinin Shimadzu ASCII çıktıları). Birini seçip **Yükle** düğmesine tıklayın: veri kaynağı buna göre değiştirilir
 ve örnek, yüklenmiş bir dosya gibi okunur (durum çubuğunda örnek olarak işaretlenir). Ardından bir dosya yüklemek
-örneğin yerini alır.
+örneğin yerini alır. **Cihaz Dosyası** listesinde SRM 870 ve Tanaka test karışımlarının ANDI dosyaları (.cdf) da
+vardır: demo veritabanının örnek dosyaları (Veritabanı sekmesi, *Demo veritabanını aç...*).
 <br/><br/>
 #### CSV Dosyası içe aktarma
 

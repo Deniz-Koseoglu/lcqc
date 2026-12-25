@@ -13,8 +13,9 @@ tayini yapmaz.
    için bir yöntem oluşturun.
 3. Test karışımının adını kullanmak için adı boş bırakın veya kendi adınızı yazın.
 4. İsterseniz karışım şişesini kaydedin (lot numarası, son kullanma tarihi).
-5. *Yöntemi oluştur*. LCQC yöntemi ve geçerli ayarlar, karışımın test koşulları, sertifika seçimleri ve adlandırılmış
-   piklerle (İngilizce, Rusça ve Türkçe adlar, ölü hacim işaretleyicisi) bir **taslak** sürüm oluşturur.
+5. *Yöntemi oluştur*. LCQC yöntemi ve geçerli ayarlar, karışımın test koşulları, sertifika seçimleri, adlandırılmış
+   pikler (İngilizce, Rusça ve Türkçe adlar, ölü hacim işaretleyicisi) ve sınır içermeyen bilgi spesifikasyonları olarak
+   karışımın parametreleriyle bir **taslak** sürüm oluşturur.
 
 Yüklü bir analizle, ölü hacim işaretleyicisi k < 0,3 olan ilk piktir ve diğer bileşikler ondan sonraki en büyük
 piklerdir, beklenen sıralarıyla; her pencere tR +/- %3'tür. Analiz yoksa veya bir bileşiğin piki yoksa, adlandırılmış
@@ -27,13 +28,18 @@ benzilaminin doğru piklere sahip olduğundan emin olun.
 Bazı koşullar orijinal makalelerle karşılaştırılamadı (örneğin Tanaka sıcaklığı ve tampon tuzları, Engelhardt çözücü
 oranı). İletişim kutusu bunları listeler: kendi prosedürünüzle doğrulayın.
 
-#### Spesifikasyonlar: Parametreleri bilgi spesifikasyonu olarak ekle
-Test karışımlarıyla hiçbir sınır gelmez: sınırları siz belirlersiniz. Yöntem düzenleyicisinde *Spesifikasyonlar >
-Parametreleri bilgi spesifikasyonu olarak ekle* karışımın parametrelerini listeler (örneğin pentilbenzenin k değeri,
-alfa CH2, alfa T/O). İstediğiniz her biri için bir sınır yazın (>= 1.5, <= 1.30, 0.8-1.2); boş olanlar eklenmez. Bunlar
-bilgi spesifikasyonları olur: yazdırılır ve trendlerde izlenir, ancak hiçbir zaman geçti/kaldı kararı vermez. Sürüm
-onaylandıktan sonra onunla kaydedilen her analiz değerlendirilir, böylece parametreleri Trendlerde ve temel
-metriklerde görünür.
+#### Spesifikasyonlar: karışımın parametreleri
+Bir test karışımından oluşturulan yöntem, karışımın parametrelerini (örneğin pentilbenzenin k değeri, alfa CH2, alfa
+T/O, N, As) **sınır içermeyen bilgi spesifikasyonları** olarak alır: bir test karışımının sınırları yalnızca deneysel
+olarak, kendi kolonlarınızda belirlenebilir. Sürüm onaylandıktan sonra onunla kaydedilen her analiz değerlendirilir:
+değerleri kaydedilir ve Eğilimlerde, kolon kartının profilinde ve temel metriklerde görünür; ancak serbest bırakma
+sınırı olmadan test otomatik karar almaz (*Serbest bırakma spesifikasyonu yok* işareti), bu yüzden hiçbir kolon geçmez
+ve ondan sertifika düzenlenmez.
+
+Sınırları ölçülen verilerden belirlemek için: Veritabanı > Eğilimler, parametrenin kartı, *Spesifikasyon sınırları
+öner...* (doğal süreç sınırları veya gözlenen aralık). Sınırlarla bir taslak sürüm oluşturulur; onu Ürünler ve
+yöntemler bölümünde onaylarsınız. Yöntem düzenleyicisinde *Spesifikasyonlar > Test karışımının parametrelerini ekle*
+kaldırılmış parametreleri yeniden ekler; orada yazılan sınır isteğe bağlıdır.
 
 Seçicilikler alıkonma faktörlerinin oranlarıdır (*k oranı* metriği): sürüm, ölü süre olarak ölü hacim
 işaretleyicisiyle alıkonma faktörlerini hesaplar.

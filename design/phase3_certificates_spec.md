@@ -344,7 +344,7 @@ CREATE TABLE method_spec (                 -- specifications of a method version
   severity       TEXT NOT NULL DEFAULT 'release',  -- release (decides the verdict) | info (printed only)
   on_certificate INTEGER NOT NULL DEFAULT 1 CHECK (on_certificate IN (0,1)),
   UNIQUE (version_id, seq),
-  CHECK (lower IS NOT NULL OR upper IS NOT NULL OR limit_rule <> 'fixed'),
+  CHECK (lower IS NOT NULL OR upper IS NOT NULL OR limit_rule <> 'fixed' OR severity = 'info'),  -- info: limits optional (2026-12-25)
   CHECK (lower IS NULL OR upper IS NULL OR lower <= upper),
   CHECK (limit_rule <> 'rsdmax' OR rule_b IS NOT NULL),
   CHECK (limit_rule <> 'jp_reduced' OR upper IS NOT NULL),
@@ -1050,7 +1050,8 @@ peak table:
 * the engine and the app's arming **override** these fields from the identification at run time; mode fields (t0
   mode, pair mode) come from the version and are never changed by arming;
 * `method_match` compares `.lcqc_settings_hash_core(settings)` (the settings hash with `LCQC_SETTINGS_HASH_EXCLUDE`
-  **and** `LCQC_PEAK_NUMBER_FIELDS` removed) of the analysis and of the version. `lcqc_settings_hash()` and the stored
+  **and** `LCQC_PEAK_NUMBER_FIELDS` removed; since 2026-12-25 also tab 9's specification texts `rpr$spec_*`, see the
+  WP5 arming note in 6.5) of the analysis and of the version. `lcqc_settings_hash()` and the stored
   `settings_sha256` values are unchanged, so Phase 2 hashes stay valid. Without a peak table, `method_match` is
   computed as in 1.3.0.
 * the record step, the batch save and the Save dialog all use `lcqc_method_match(settings, version)`, so the batch and
@@ -2556,7 +2557,8 @@ statements are stored for every language, and numbers as values plus printed str
   rule throughout. Payload strings always use a decimal point; formatting happens only when drawing.
 * **Terms** (defaults, confirmed by the native-speaker QC review in WP6, editable per template):
   * column: "Column Test Certificate" / "Паспорт хроматографической колонки" / "Kolon Test Sertifikası";
-  * lot (column tests of a lot, 5.2): "Lot Certificate" / "Сертификат партии колонок" / "Kolon Partisi Sertifikası";
+  * lot (column tests of a lot, 5.2): "Lot Certificate" / "Паспорт партии колонок" / "Kolon Lotu Sertifikası"
+    (user decision 2026-12-25: LCQC's certificate is "паспорт" in Russian everywhere, Turkish lot is "lot");
   * overall and per row: "Conforms" / "Соответствует" / "Uygun"; "Does not conform" / "Не соответствует" / "Uygun
     değil";
   * asymmetry: "Symmetry factor, 5 % height (USP T, Ph. Eur. As)" and "Asymmetry factor b/a, 10 % height", with a
@@ -2924,11 +2926,31 @@ minimum number of columns; *Approve* / *Retire*; *New version*.
   kept and listed on the chip with *Use method values* / *Keep*. After an editor Apply (renumbering) a fill writes
   nothing. `fill_pending` is TRUE until every written value came back as an input (or 5 s), and Run all steps waits for
   it. The peak editor gets the armed windows (`ud$lcqc_pe_method_windows(det)`).
-* **Deviation: tab 9's specification fields are not written.** `rpr$spec_*` are part of the settings hash
-  (`.lcqc_settings_hash_core()` drops only `LCQC_PEAK_NUMBER_FIELDS`), so writing them would turn the method match to 0
-  and record a deviation (F1). Tab 9 lists them instead ("Specifications from method …"). The write path exists and
-  switches itself on (`db_arm_spec_fill_safe()`) once the package leaves `rpr$spec_*` out of the named-version
-  comparison.
+* ~~Deviation: tab 9's specification fields are not written.~~ **Decided 2026-12-25 (user): tab 9's specification
+  fields are filled from the armed method so that they match it.** `.lcqc_settings_hash_core()` now leaves
+  `rpr$spec_*` (every `rpr` name starting `spec_`; an `rpr` left empty by that goes as a whole) out as well as
+  `LCQC_PEAK_NUMBER_FIELDS`, so the **named-version** comparison (`lcqc_method_match(named = TRUE)`, the record step,
+  `lcqc_db_record_check()`, the Save dialog, the chip's `db_link_method_match()`, the engine's `match_sha256`) ignores
+  them on both sides; the 1.3.0 comparison (`lcqc_settings_hash()`, versions without named peaks, stored
+  `settings_sha256` values) is unchanged and still counts them. `db_arm_spec_fill_safe()` is therefore TRUE and the
+  arming (`db_arm_fill()`) writes `rep-spec_<metric>` (`DB_ARM_SPEC_FIELDS`, the texts of `db_arm_spec_texts()` in the
+  session language) for a version **with** named peaks, also before the first integration, with the tracking of the
+  other fields: a text changed by hand is kept and listed on the chip ("Fields changed by hand were kept …",
+  *Use method values* / *Keep*). A metric unticked in tab 9 gets its text in tab 9's stash only (filled when the metric
+  is ticked; not waited for by Run all steps). Tab 9 lists the texts as "Specification texts filled from method …"
+  (named) or "Specifications from method …" (without named peaks: listed only, never written). No stored hash changes
+  (the core hash is never stored; the batch resume key uses the full `lcqc_settings_hash()`). Tests:
+  `test-spec.R`, `test-shiny-db-arm.R`, `test-db-record.R`.
+  *Gate (2026-12-25), review findings.* (1) The texts written are not the listing of `db_arm_spec_texts()` (with
+  peak names, which tab 9's `.rpt_spec()` cannot read and `.rpt_split_spec()` copied to every peak or refused as a
+  count mismatch) but `db_arm_spec_slots()`: one limit per tab-9 peak (the named peaks found, in peak order, as
+  `rep-peak_indices`), `; `-separated, `-` for a peak without a limit (an empty last slot would be dropped), one text
+  when every peak has the same limit; only limits `.rpt_spec()` reads (>, >=, <, <=, range); a pair specification
+  (Rs) on its second peak. So the texts are written after an identification (not before the first integration);
+  the note above the metrics keeps the listing. (2) `.lcqc_settings_hash_core()` also drops the fields of
+  `LCQC_SETTINGS_HASH_EXCLUDE` and `rpr$tpars_*` before it removes an empty `rpr`, so an `rpr` holding only spec
+  texts plus the font size no longer compares as different from one without (false deviation, never a false pass).
+  Tests: `test-shiny-db-arm.R` (slots read back by `.rpt_split_spec()`, EN and RU), `test-spec.R`.
 * Tab 9's **Preview certificate** (shown for a linked column whose version has peaks, specifications and a template)
   is a button and a dialog with *Download*: snapshot -> `lcqc_cert_payload_file(run_values = list(bp = tab 9),
   method_version =)` -> `lcqc_db_certificate_preview(payload =)`. `lcqc_cert_payload_file()` evaluates the unsaved
@@ -3125,7 +3147,7 @@ parameterised, every database function behind `.lcqc_need_db()`.
 
 ```
 LCQC_PEAK_NUMBER_FIELDS                   # 2.1
-lcqc_method_match(settings, version_settings, named = FALSE)   # 1/0; named = TRUE drops LCQC_PEAK_NUMBER_FIELDS too
+lcqc_method_match(settings, version_settings, named = FALSE)   # 1/0; named = TRUE drops LCQC_PEAK_NUMBER_FIELDS and rpr$spec_* too
 .lcqc_settings_hash_core(settings)        # internal
 lcqc_labels(lang = "en", what = NULL)     # 8: metrics, units, roles, problems, flags, rules, verdicts, sections, codes
 lcqc_spec_metrics()                       # data.frame(metric, scope, unit, source); labels via lcqc_labels()
@@ -3410,6 +3432,19 @@ Approve = "Утвердить" / "Onayla"; rendition = "языковая вер�
 help states the user's decisions: every column ships with a certificate, templates ship with placeholders only, no
 second person is required (`cert_four_eyes` optional, off), hand peak edits never appear on the PDF report or the
 certificate, column QC only.
+
+*Terms decided by the user, 2026-12-25 (manual_checks_1.4.0.md check 1; enforced by `test-i18n-consistency.R`):*
+
+| EN | RU | TR |
+|---|---|---|
+| Certificate (LCQC's own, column and lot) | паспорт everywhere: "Паспорт хроматографической колонки", "Паспорт партии колонок", "Паспорт №", watermark "Не является паспортом" | sertifika: "Kolon Test Sertifikası", "Kolon Lotu Sertifikası" |
+| A supplier's certificate (CoA) of a lot or of the media | сертификат (the only use left) | sertifika |
+| Injection, blank injection, injection volume | ввод (ввод пробы), холостой ввод, повторные вводы, число вводов, объём пробы; never "инжекция" | enjeksiyon |
+| Acknowledge (a flag) | подтвердить | kabul et (Kabul et..., İşaretleri kabul et, kabul edildi, kabul edilmedi) |
+| Approve (a certificate, a method or template version) | утвердить | onayla ("teyit" for the method-approval confirmations) |
+| Lot | партия | lot (lot numarası, lotun, lota, lottan); never "parti" |
+| Release (certificate section, release test, release specification) | выпуск | serbest bırakma |
+| Request certificates (several columns) | Запросить паспорта | Sertifikaları talep et |
 
 
 ---
@@ -3721,9 +3756,10 @@ The hooks for Phase 4 (electronic signatures, compliance mode) were removed on 2
 * **Q8. Lot certificate basis.** DECIDED 2026-12-23 (the default): all tested columns, at least 3, n tested / passed / failed printed, one
   method version unless declared equivalent. Per lot specification. Affects WP4 (1.4.1 part).
 * **Q9. Russian (and Turkish) wording.** Default: "Паспорт хроматографической колонки" (column certificate),
-  "Сертификат партии колонок" (lot certificate: column tests of a lot; the earlier "партии сорбента", sorbent, was
-  wrong: LCQC is for column QC only, 2026-12-23), "Соответствует / Не соответствует"; "Kolon Test Sertifikası",
-  "Kolon Partisi Sertifikası", "Uygun / Uygun değil"; decimal comma on RU and TR renditions. Confirmed by a QC-literate native speaker in WP6; editable per
+  "Паспорт партии колонок" (lot certificate: column tests of a lot; the earlier "партии сорбента", sorbent, was
+  wrong: LCQC is for column QC only, 2026-12-23; "Сертификат партии колонок" replaced by the user's decision of
+  2026-12-25: "паспорт" everywhere), "Соответствует / Не соответствует"; "Kolon Test Sertifikası",
+  "Kolon Lotu Sertifikası", "Uygun / Uygun değil"; decimal comma on RU and TR renditions. Confirmed by a QC-literate native speaker in WP6; editable per
   template. Affects WP4 (labels) and WP6.
 * **Q10. Instrument qualification.** DECIDED 2026-12-23: optional and off. `qualified_until` is an optional field
   that is only printed when filled; no warning when empty, no refusal (rule 6 checks only the test mix expiry);

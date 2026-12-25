@@ -43,7 +43,7 @@
     {
       "en": "The column's registry values (serial, part and batch numbers, dimensions) were written again after the method was loaded.",
       "ru": "После загрузки методики значения колонки из реестра (серийный номер, артикул, номер партии, размеры) записаны снова.",
-      "tr": "Yöntem yüklendikten sonra kolonun kayıttaki değerleri (seri, parça ve parti numaraları, boyutlar) yeniden yazıldı."
+      "tr": "Yöntem yüklendikten sonra kolonun kayıttaki değerleri (seri, parça ve lot numaraları, boyutlar) yeniden yazıldı."
     },
     {
       "en": "The next chromatogram file you load is linked to this column.",

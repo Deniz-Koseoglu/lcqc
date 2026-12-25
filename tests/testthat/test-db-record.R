@@ -542,3 +542,37 @@ test_that("the record check takes the method version given (the one armed in the
   expect_identical(rec$auto_verdict, a$evaluation$auto_verdict)
   expect_identical(arow(db, rec$analysis_id)$method_version_id, as.integer(fm$version))
 })
+
+test_that("tab 9's specification texts filled from a version with named peaks: recorded as the method (decided 2026-12-25)", {
+  db <- local_test_db()
+  r <- db_registry_fixture(db)
+  fm <- fake_method(db)
+  lcqc_db_product_save(db, list(default_method = fm$method), id = r$products[["P150"]], reason = "test mix method")
+  rv <- list(bp = 150)
+  #the arming filled the specification texts and the peak numbers; one text was then changed by hand
+  s <- fake_settings()
+  s$rpr$spec_USP <- ">= 12 000 (naphthalene)"
+  s$rpr$spec_Tf <- "typed by hand"
+  s$rpr$peak_indices <- "1,2,4,5"
+  s$rpr$pnms <- "uracil; toluene; naphthalene; biphenyl"
+  f <- fake_lcqc_settings(s)
+  sm <- .lcqc_read_for_record(f)$summary
+  tm <- fake_testmix_summary()
+  sm$peaks <- tm$peaks
+  sm$results <- tm$results
+  chk <- lcqc_db_record_check(db, f, column = "C18-0001", summary = sm, run_values = rv, method_version = fm$version)
+  expect_true(chk$method_match)
+  expect_identical(chk$evaluation$auto_verdict, "pass")
+  rec <- lcqc_db_record(db, f, column = "C18-0001", summary = sm, run_values = rv, method_version = fm$version,
+                        verdict = "pass")
+  a <- arow(db, rec$analysis_id)
+  expect_identical(a$method_match, 1L)
+  #no deviation: the certificate's method match of the analysis against its version is 1
+  expect_identical(lcqc_db_read(db, function(con) .lcqc_cert_method_match(con, a, fm$version)), 1L)
+  #a version without named peaks (r$version) counts the texts, as LCQC 1.3.0 did: only the texts differ -> 0
+  s0 <- fake_settings()
+  s0$rpr$spec_USP <- ">= 12 000"
+  expect_false(lcqc_db_record_check(db, fake_lcqc_settings(s0), column = "C18-0002", method_version = r$version)$method_match)
+  expect_true(lcqc_db_record_check(db, fake_lcqc_settings(fake_settings()), column = "C18-0002",
+                                   method_version = r$version)$method_match)
+})

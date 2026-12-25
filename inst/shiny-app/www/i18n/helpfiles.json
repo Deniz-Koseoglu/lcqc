@@ -129,6 +129,11 @@
       "en": "db_testmix_help_en",
       "ru": "db_testmix_help_ru",
       "tr": "db_testmix_help_tr"
+    },
+    {
+      "en": "examples_help_en",
+      "ru": "examples_help_ru",
+      "tr": "examples_help_tr"
     }
   ]
 }

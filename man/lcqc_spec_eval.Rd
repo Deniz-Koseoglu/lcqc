@@ -33,7 +33,9 @@ A \code{data.frame}, one row per specification: \code{spec_id}, \code{value} (un
 \code{limit_upper}, \code{pass} (1, 0, or \code{NA} when not evaluated), \code{problem} (\code{NA},
 \code{"missing_peak"}, \code{"optional_absent"}, \code{"ambiguous"}, \code{"no_value"}, \code{"rsd_n"} or
 \code{"no_reference"}) and \code{detail} (JSON or \code{NA}). Attribute \code{flags}: the review flags of the
-identification (see \code{\link{lcqc_flags}}), and \code{"no_bp"} when a back-pressure specification has no value.
+identification (see \code{\link{lcqc_flags}}), \code{"no_bp"} when a back-pressure specification has no value,
+and \code{"no_release_spec"} when none of the specifications is a release one (the test is evaluated for
+information only and gets no automatic pass, \code{\link{lcqc_spec_verdict}}).
 }
 \description{
 Evaluates each specification of a method version against the results of one analysis: takes the
@@ -48,7 +50,9 @@ cannot be evaluated on a single injection (\code{rsd_n}); a replicate group eval
 \eqn{k(peak2) / k(peak)} from the stored \code{k} of the two identified peaks (no value when either \code{k} is
 missing or the first is 0). The comparison is the
 simple acceptance rule (no guard band) on the rounded value: \code{value_printed} \eqn{\ge} \code{lower} (or >)
-and \eqn{\le} \code{upper} (or <).
+and \eqn{\le} \code{upper} (or <). A \code{fixed} specification without any limit (allowed for an information
+specification only: a test-mix parameter whose limits are still to be determined from measured data) stores its
+value and \code{value_printed} with \code{pass = NA} and no problem: it is neither passed nor failed.
 }
 \seealso{
 \code{\link{lcqc_spec_verdict}}, \code{\link{lcqc_identify_peaks}}, \code{\link{lcqc_round_half_up}},

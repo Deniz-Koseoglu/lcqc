@@ -15,7 +15,8 @@ be given instead; any other text (for example the \code{settings_json} itself) i
 
 \item{named}{\code{TRUE} when the version has a named peak table: the fields of
 \code{\link{LCQC_PEAK_NUMBER_FIELDS}} are then left out on both sides, because they are filled from the
-identification at run time.}
+identification at run time, and so are the specification texts of tab 9 (\code{rpr$spec_*}), which the app fills
+from the version's specifications.}
 }
 \value{
 \code{1L} when the settings match, \code{0L} when they differ (the settings were adjusted), \code{NA} when
@@ -27,8 +28,9 @@ the record step, the batch save and the app's Save dialog do, so that all three 
 }
 \details{
 Without a named peak table the comparison is that of LCQC 1.3.0: \code{\link{lcqc_settings_hash}} of both
-(report texts, the LCQC version and the column dimensions are not part of a method). A mismatch does not stop an
-evaluation; a certificate then needs a deviation reference and a second person's approval.
+(the tab-9 report texts \code{rpr$tpars_*}, the LCQC version and the column dimensions are not part of a method; the
+specification texts \code{rpr$spec_*} are). A mismatch does not stop an evaluation; a certificate then needs a
+deviation reference.
 }
 \examples{
 v <- list(perf = list(res = list(method = list(selected = "USP"), peaks1_manual = list(value = "2"))))
@@ -36,6 +38,8 @@ a <- v
 a$perf$res$peaks1_manual$value <- "3"     # an impurity moved the peak numbers
 lcqc_method_match(a, v)                   # 0: the numbers differ
 lcqc_method_match(a, v, named = TRUE)     # 1: the method is the same
+a$rpr$spec_USP <- ">= 12 000"             # a specification text filled from the method
+lcqc_method_match(a, v, named = TRUE)     # 1: still the same method
 }
 \seealso{
 \code{\link{LCQC_PEAK_NUMBER_FIELDS}}, \code{\link{lcqc_settings_hash}}

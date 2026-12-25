@@ -230,11 +230,36 @@ chart; a click on a plot point does nothing), lot table with SD within / between
 and `db_call(lcqc_db_trend_charts, ..., reason, write = TRUE)`: *Save chart...*, *Set limits...* (refused below 8
 baseline points; the points left out of the baseline share the one change reason), *Clear limits...*, *Remove
 chart...* (`delete = TRUE`; an unsaved chart is just dropped). Fixed limits apply only to the chart kind they were set
-on. Read-only database: trial limits only (as 2.3), write buttons off. *Export CSV* (`db_trend_csv()`), *PDF report*
+on. Read-only database: trial limits only (as 2.3; superseded below), write buttons off. *Export CSV* (`db_trend_csv()`), *PDF report*
 (every listed chart). Links arrive as `session$userData$lcqc_db_trend_open` + `db_navigate("trends", kind = "product")`:
 Products (*Trends* in the product detail header), Lots (*In product trend* per product of the lot; Results gain *Named
 peak of the method* with `per = "column"`, and `k_ratio`), Analyses (Trend dialog: named peak, `k_ratio`, *Open as
 control chart*; the Key metrics dialog has no `k_ratio`, as it has no named-peak selector).
+
+*Implementation note (user decisions of 2026-12-25, unit U-TESTMIX).* **Read-only database (answer 6, "switch"):** the
+page shows a chart's saved (frozen) limits on a read-only database too (`make_cc()` no longer drops them), trial limits
+only when none are saved; this supersedes the read-only sentences of 2.3 and of the note above. The write buttons stay
+off and refuse. **Limits from measured data (answer 5):** `lcqc_db_control_chart()` gains `spec_target`: the
+specification of the product's current approved version with the chart's metric and lineage(s), of any severity (a
+release one first; `.lcqc_cc_spec_row(any = TRUE)`), with `spec_uid, seq, severity, metric, scope, lower, upper,
+lower_incl, upper_incl, decimals, limit_rule, unit, on_certificate, version_id, version_uid, version_label`; `cc$spec`
+(the chart's LSL/USL) stays the release one only. *Charts from the specifications* now takes information
+specifications too (the test-mix parameters are what is charted to set limits). A chart of the columns with a
+`spec_target` shows *Propose specification limits...* (`db_write_button`; refused on a read-only database). The dialog
+proposes `lcqc_spc_propose_limits(cc, type, sides)`: `"natural"` (default) = centre ± 3 sigma within of the chart's
+limits (trial from the baseline, or the frozen ones), refused below 8 points (condition `lcqc_spc_propose`, reason
+`too_few`; lot charts: reason `lots`), `provisional` below 20; `"range"` = smallest / largest value of the points not
+excluded; `sides` both / lower / upper; rounded half up to the specification's decimals (else 2 significant digits of
+sigma). The user edits the lower / upper boxes, chooses Release or Information and On certificate, gives a reason;
+*Create draft version* calls `lcqc_db_method_spec_limits(db, spec_uid, lower, upper, decimals, severity,
+on_certificate, reason, basis, into_draft)`: one write transaction, a new draft copied from the approved version
+(`.lcqc_method_version_new_con(copy_from)`) with that specification's limits changed, change note "Specification limits
+from measured data (<metric peaks>; <basis>): <reason>", an `update` event with `spec_limits` and the basis. When the
+method already has a draft the dialog says so and writes into it (*Write into draft vN*, `into_draft = TRUE`: the
+specification with the same metric and lineages; without it `draft_exists` is refused, as approving either draft
+would drop the other's change). Refusals: `version_not_current`, `spec_rule` (not `fixed`), `definition` (the
+editor's rules, e.g. a release spec without a limit), `spec_unchanged`, `spec_not_in_draft`. Approval stays in
+Products & methods. New keys in `www/i18n/zz_p6_limits.json`.
 
 ## 3. Part 2 — exports for a LIMS
 
@@ -417,6 +442,27 @@ tR ± 3 % (Phase 3 2.5); the user confirms in the method editor. Specifications:
 needs a limit, and limits are the manufacturer's); the editor's *Add parameters as info specs* adds the preset's
 parameters with limits the user types. Optionally registers the test mix (`test_mix`: name, lot, expiry).
 
+*Implementation note (user decision of 2026-12-25, answer 5; unit U-TESTMIX).* "Test mix methods should have universal
+specification parameters; limits such as plate count can only be determined experimentally." So the preset's
+parameters **are shipped as specifications, without limits**: `lcqc_testmix_specs(preset, run)` (exported) gives one
+row per `params[]` entry (k, `k_ratio` selectivities, N, N/m, As, Rs ...) with `severity = "info"`, `lower = upper =
+NA`, the preset's decimals, EN/RU/TR labels and `on_certificate = 0` (a value without a limit is not printed until it
+gets one); `lcqc_db_method_from_testmix()` saves them with the named peaks (returns `specs`, `specs_saved`; when the
+peaks are not saved, both go to the editor, which seeds the specifications with the peaks). **DDL (migration 0002
+amended in place; 1.4.0 is not released):** `method_spec` `CHECK (lower IS NOT NULL OR upper IS NOT NULL OR limit_rule
+<> 'fixed' OR severity = 'info')`; `.lcqc_def_specs_in()` (editor and `lcqc_db_method_definition_save()`) asks a limit of
+release specifications only. **Evaluation:** `lcqc_spec_eval()` stores the value and `value_printed` of a fixed
+specification without limits with `pass = NA` and no problem (neither pass nor fail); when none of the specifications
+is a release one it raises the information flag `no_release_spec` (stage evaluation, not blocking; recomputed on
+re-evaluation). **Verdict rule:** `lcqc_spec_verdict()` already gave `"incomplete"` when no release specification
+decides; an approved preset version therefore evaluates its tests (identification, values: trends, profiles, Test-mix
+parameters) with auto verdict `"incomplete"` + `no_release_spec`, never a pass, and the certificate request refuses
+(`cert_rule` `incomplete`). The Products page's Approve dialog says so for a version with information specifications
+only. Option (a) of 11 is not needed: the approved version is evaluated. The method editor's button is now *Add the
+preset's parameters*: it adds the parameters that are not specifications yet, limits optional (empty: no limit, not on
+the certificate). Limits are then set from measured data on the Trends page (2.5 note, `lcqc_spc_propose_limits()`,
+`lcqc_db_method_spec_limits()`).
+
 ### 4.3 Package API (R/testmix.R)
 
 ```
@@ -483,7 +529,9 @@ computed").
 
 ## 5. Data model
 
-None in the schema; migration 0002 untouched. Additions are codes and data only: metric code `k_ratio`
+One schema change (2026-12-25, answer 5): migration 0002 amended in place (1.4.0 is not released), `method_spec`
+CHECK `lower IS NOT NULL OR upper IS NOT NULL OR limit_rule <> 'fixed' OR severity = 'info'`, so that an information
+specification may have no limit; development databases made before must be recreated. Otherwise codes and data only: metric code `k_ratio`
 (`lcqc_spec_metrics()`, labels), meta keys `trend:<product uid>`, preset files with deterministic lineages,
 label groups. Phase 6 ships in 1.4.0 together with Phase 3 (decided 2026-12-25), so no released LCQC ever meets
 `k_ratio` unknown.
@@ -494,7 +542,10 @@ label groups. Phase 6 ships in 1.4.0 together with Phase 3 (decided 2026-12-25),
   (centre, UCL, LCL, sigma within, Cp, Cpk, Pp, Ppk, provisional, few points, not normal), `testmix` (preset and
   run titles, solute names, parameter labels). RU: "контрольная карта", "индекс воспроизводимости Cpk"; TR: "kontrol
   kartı", "süreç yeterlilik indeksi (Cpk)"; reviewed by a QC-literate native speaker with Phase 3's Q9. PDFs use
-  the decimal comma on RU/TR, as certificates.
+  the decimal comma on RU/TR, as certificates. The user's term decisions of 2026-12-25 (Phase 3 spec section 8, table)
+  hold here too: replicate group "группа повторных вводов" / "tekrar enjeksiyon grubu" (RU injection is "ввод", never
+  "инжекция"); lot "партия" / "lot" (never "parti"); release "выпуск" / "serbest bırakma" ("Release test" =
+  "Выпускное испытание" / "Serbest bırakma testi"); LCQC's certificate "паспорт" / "sertifika".
 * App: `www/i18n/zz_p6_trends.json`, `zz_p6_export.json`, `zz_p6_testmix.json` (no key repeated across files);
   help `db_trends_help`, `db_export_help`, `db_testmix_help` in `help_mds/*_{en,ru,tr}.md`, registered in
   helpfiles.json.
@@ -600,9 +651,46 @@ passed, 0 failed, 0 errors, 15 skipped (browser, vendor data, Python: as before)
   evaluation" for its analyses; `lcqc_db_testmix_profile()` and *Test-mix parameters* work round it. Built: option (b),
   *Add parameters as info specs* (the version is evaluated once approved; an info spec needs a limit, DDL). Not built:
   option (a), storing the identification of a version with named peaks and no specs with the verdict left unset; it
-  changes what recording stores and the verdict rules.
+  changes what recording stores and the verdict rules. **DECIDED 2026-12-25 (answer 5), built:** a method from a preset
+  carries the preset's parameters as information specifications without limits (DDL amended: an info spec may have
+  none); an approved preset version evaluates its analyses (values stored; auto verdict `incomplete` with the flag
+  `no_release_spec`, never a pass, no certificate); limits come later from measured data (Trends, *Propose
+  specification limits...* -> a draft version). Option (a) is not needed. See the notes in 4.2 and 2.5.
 * **Decision for the user: saved limits on a read-only database.** Built as 2.3 (trial limits only); showing the saved
-  limits is one `if` in `make_cc()` (server_modules/db_trends_server.R).
+  limits is one `if` in `make_cc()` (server_modules/db_trends_server.R). **DECIDED 2026-12-25 (answer 6, "switch"),
+  built:** a read-only database shows the saved (frozen) limits; trial limits only when none are saved.
+* ~~Left from the 2026-12-25 decisions (U-TESTMIX)~~ **done at the gate (2026-12-25):** the labels of the flag
+  `no_release_spec` (R/labels.R, `flag` and `flag_help`); the help pages `db_trends_help` (charts from every
+  specification, *Propose specification limits...*, read-only shows the saved limits), `db_testmix_help` and
+  `db_method_help` (the preset's parameters as information specifications without limits, *Add the preset's
+  parameters*); `lcqc_replicate_eval()` gives a limitless specification `pass = NA` under mean and each (each gave
+  0, mean 1), as `lcqc_spec_eval()`; `lcqc_db_method_spec_limits(into_draft = TRUE)` takes the draft's own row as
+  the base (its decimals, severity, on_certificate stay unless given; the change list and `spec_unchanged` compare
+  with the draft), and the Trends dialog no longer passes the approved version's decimals into a draft; the
+  unused keys of `zz_p6_testmix.json` (5) and `zz_p6_trends.json` (1) removed; the CHECK text of the Phase 3 spec
+  and section 5 here updated; `R/method_check.R` roxygen. Gate of the 2026-12-25 decisions: `devtools::document()`
+  added 6 exports (`lcqc_testmix_specs`, `lcqc_spc_propose_limits`, `lcqc_db_method_spec_limits`, `lcqc_examples`,
+  `lcqc_example_path`, `lcqc_db_demo`); translation.json rebuilt; full suite (`test_local`, LCQC_FULL_TESTS) 119
+  files, 1365 tests, 34351 passed, 0 failed, 0 errors, 15 skipped (as before: browser, vendor data, Python); the
+  changed files also pass under `test_file()` (shiny-db-arm 211, examples 325 + 1 skip without LCQC_FULL_TESTS,
+  shiny-examples 77, rsd 98, spec 704, testmix 435).
+* *Implementation note (user request of 2026-12-25, unit U-EXAMPLES and gate): example data and a demo database.*
+  `R/examples.R`: a seeded generator of EMG chromatograms (`.lcqc_ex_*`), three ANDI example sets in
+  `inst/examples` (srm870-lot-A: 10 columns of lot DEMO-A, DC18-0107 fails on As; srm870-replicates: 5 injections
+  of DC18-0025; tanaka: 4 runs x 3 columns; about 350 kB, made by `data-raw/examples.R`, checked against the
+  generator by `test-examples.R`), `lcqc_examples()`, `lcqc_example_path()` and `lcqc_db_demo()` (public functions
+  only: SRM 870 method from the preset, version 2 with four release limits set by `lcqc_db_method_spec_limits()`,
+  four Tanaka methods, template and signatory, lots DEMO-1..3 tested as batches with 21 certificates and 2 pending
+  requests, 5 shipped, Tanaka runs, two saved charts, lot DEMO-A untested; about 45 s). App: *Open the demo
+  database...* (Database tab without a database; background build, opened and remembered), *Use the example files*
+  in the batch wizard with the set chosen (lot-A or replicates, which picks lot DEMO-A or DEMO-3), three ANDI files in
+  tab 1's example list; help page `examples_help`. Gate review fixes: the demo is built only in a new or empty folder
+  (`.lcqc_demo_where()`, state `not_empty`, class `lcqc_demo_not_empty`) and a rebuild removes only what a demo
+  made (database file and journals, `lcqc-archive`, `lcqc-backups`), never another file of the folder, nor a demo
+  beside another database (they share the archive folders); the replicate set is reachable from the wizard;
+  `lcqc_db_certificates()` / `lcqc_db_certificate_requests()` without a filter no longer pass an empty parameter
+  list to RSQLite. Pre-existing fix found by the unit: the wizard passed the lot/product id as text to
+  `lcqc_batch_plan()` ("not found").
 * **Check once in the app** (no browser tests here): *New method from a test mix...* opens the new draft in the method
   editor (DT row selection); the Trends plotly charts and hover; the LIMS dialog's downloads.
 * **Q9 native review** of the RU/TR texts: the `zz_p6_*` keys, the help pages `db_trends_help`, `db_export_help`,

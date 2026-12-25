@@ -154,8 +154,11 @@ db_apply_method_version <- function(version_id, session = shiny::getDefaultReact
 # (lcqc::LCQC_PEAK_NUMBER_FIELDS) are filled, with the values the engine uses for an identification (lcqc_step_args):
 # tab 8's dead-time peaks = the void marker, the reference peak of relative retention, the peak lists (every peak) and
 # pairs (consecutive peaks plus every pair a specification names); tab 9's peaks, names and concentrations = the named
-# peaks found. Mode fields are never touched, so the method match (named = TRUE) stays 1. Each field is tracked: a field
-# the user changed since (not blank, not what the arming or the app itself writes) is kept and listed in a notice.
+# peaks found. Tab 9's specification texts (rpr$spec_*, DB_ARM_SPEC_FIELDS) are filled from the version's
+# specifications, one limit per tab-9 peak (db_arm_spec_slots()): the named method match leaves them out (decided
+# 2026-12-25).
+# Mode fields are never touched, so the method match (named = TRUE) stays 1. Each field is tracked: a field the user
+# changed since (not blank, not what the arming or the app itself writes) is kept and listed in a notice.
 #
 # Session contract (session$userData$lcqc_db_link, utils/db_link.R):
 #   armed         NULL or list(version_id, uid, label, version_no, method_name, peaks, specs, cert, steps,
@@ -331,7 +334,7 @@ db_arm_values <- function(armed, ident, pe, excluded = integer(0), lang = "en") 
 # own setting (Apply loaded it)?
 db_arm_auto <- function(id, cur, armed, kept = integer(0)) {
   if (.db_blank(cur)) return(TRUE)
-  f <- DB_ARM_FIELDS[[id]]
+  f <- db_arm_field(id)
   own <- if (!is.null(f)) db_arm_setting(armed$settings, f$path)
   if (!is.null(own) && .db_same(cur, own)) return(TRUE)
   if (id %in% DB_ARM_T0_FIELDS) return(.db_same(cur, 1))
@@ -357,21 +360,23 @@ db_arm_write <- function(session, id, value) {
 # The fill after an integration (or at Apply: force). Identifies the peaks (link$ident) and writes the fields; after an
 # Apply in the peak editor (session$userData$lcqc_pe_renumber set: tab 8 and tab 9 carried the fields over to the new
 # peak numbers) nothing is written - the renumber wins - and the fields' new values are tracked as the arming's.
-# Returns invisible list(written, kept, renumbered).
+# Tab 9's specification texts are filled with the same tracking, one limit per tab-9 peak (db_arm_spec_slots()), so
+# they too wait for an identification. Returns invisible list(written, kept, renumbered).
 db_arm_fill <- function(session, force = FALSE) {
   link <- db_link_init(session)
   ud <- session$userData
   armed <- shiny::isolate(link$armed)
   none <- list(written = character(0), kept = character(0), renumbered = FALSE)
   if (is.null(armed)) return(invisible(none))
+  lang <- if (exists("db_lang", mode = "function")) db_lang(session) else "en"
   sync <- ud$lcqc_sync
   live <- if (!is.null(sync) && isTRUE(shiny::isolate(sync$integration$completed))) db_arm_live(sync) else NULL
-  if (is.null(live)) { link$ident <- NULL; return(invisible(none)) }
-  idn <- db_arm_ident(armed, live$peaks)
-  link$ident <- if (!is.null(idn)) idn
+  idn <- if (!is.null(live)) db_arm_ident(armed, live$peaks)
+  link$ident <- idn
   if (is.null(idn)) return(invisible(none))
-  lang <- if (exists("db_lang", mode = "function")) db_lang(session) else "en"
-  vals <- db_arm_values(armed, idn$ident, live$pe, live$excluded, lang)
+  spec <- db_arm_spec_values(session, armed, lang, idn$ident, live$pe, live$excluded)
+  db_arm_spec_stash(session, armed, spec$stash)
+  vals <- c(db_arm_values(armed, idn$ident, live$pe, live$excluded, lang), spec$write)
   filled <- shiny::isolate(link$arm_filled) %||% list()
   rn <- ud$lcqc_pe_renumber
   if (!isTRUE(force) && is.list(rn) && !is.null(rn$map)) {
@@ -382,8 +387,11 @@ db_arm_fill <- function(session, force = FALSE) {
     link$arm_filled <- filled
     return(invisible(list(written = character(0), kept = character(0), renumbered = TRUE)))
   }
-  ids <- if ("peak" %in% names(live$pe)) as.integer(live$pe$peak) else seq_len(nrow(live$pe))
-  kept_ids <- ids[!ids %in% live$excluded]
+  kept_ids <- integer(0)
+  if (!is.null(live)) {
+    ids <- if ("peak" %in% names(live$pe)) as.integer(live$pe$peak) else seq_len(nrow(live$pe))
+    kept_ids <- ids[!ids %in% live$excluded]
+  }
   written <- list()
   kept <- list()
   for (id in names(vals)) {
@@ -504,12 +512,102 @@ db_arm_spec_texts <- function(armed, lang = "en") {
 
 # May the tab-9 specification fields be written from the version? Only when the method match of a version with named
 # peaks leaves them out: they are part of the settings hash (LCQC_SETTINGS_HASH_EXCLUDE does not list rpr spec_*), so
-# writing them would change the method match to 0 (spec 6.5, F1). Until the package leaves them out, the texts are
-# shown beside the fields instead (design/wp5_notes/U-ARM.md).
+# without that, writing them would change the method match to 0 (spec 6.5, F1). lcqc 1.4.0 leaves them out of the
+# named comparison (.lcqc_settings_hash_core(), decided 2026-12-25); the check stays so that an older package never
+# turns a match into a deviation. A version without named peaks compares them (as LCQC 1.3.0): never filled.
 db_arm_spec_fill_safe <- function() {
   a <- list(rpr = list(spec_USP = ""))
   b <- list(rpr = list(spec_USP = ">= 1"))
   isTRUE(tryCatch(lcqc::lcqc_method_match(a, b, named = TRUE) == 1L, error = function(e) FALSE))
+}
+
+# The tab-9 specification fields the arming fills (input id -> settings path, the metric and the notice's label);
+# DB_ARM_SPEC_LABELS: the metric as tab 9 names it.
+DB_ARM_SPEC_LABELS <- c(USP = "USP", TAN = "TAN", AH = "AH", S5 = "S5", EMG = "EMG", As = "As", Tf = "Tf", SN = "S/N",
+                        NM = "N/m", RRT = "RRT", K = "k", RS = "Rs")
+DB_ARM_SPEC_FIELDS <- stats::setNames(
+  lapply(names(DB_ARM_SPEC_LABELS), function(m) list(path = c("rpr", paste0("spec_", m)), metric = m,
+                                                     label = "Specification", section = "Reporting")),
+  paste0("rep-spec_", names(DB_ARM_SPEC_LABELS)))
+
+# A field of the arming (a peak-number field or a specification field), NULL for another id
+db_arm_field <- function(id) DB_ARM_FIELDS[[id]] %||% DB_ARM_SPEC_FIELDS[[id]]
+
+# The notice's name of a field: "Peaks 1 (Resolution)", "Specification USP (Reporting)" ('tr' translates)
+db_arm_field_label <- function(id, tr = identity) {
+  f <- db_arm_field(id)
+  if (is.null(f)) return(id)
+  lbl <- tr(f$label)
+  if (!is.null(f$metric)) lbl <- paste(lbl, DB_ARM_SPEC_LABELS[[f$metric]])
+  paste0(lbl, if (!is.null(f$section)) paste0(" (", tr(f$section), ")"))
+}
+
+# The specification texts the arming writes into tab 9's fields: list(metric -> text) with one limit per tab-9 peak
+# (the named peaks found, in peak order, as db_arm_values() writes rep-peak_indices), separated by "; ", "-" for a peak
+# without a limit (so that .rpt_split_spec() of R/report_pdf.R reads exactly one slot per peak; an empty last slot
+# would be dropped), or one text when every peak has the same limit. Only limits tab 9 can read and judge
+# (.rpt_spec(): >, >=, <, <= or a range; an information specification without limits gives none). A pair
+# specification (Rs) sits on its second peak: tab 9's Rs of a peak is its resolution to the peak before it. Empty
+# without an identification (the texts depend on which named peaks were found). db_arm_spec_texts() is the listing
+# shown above the fields.
+db_arm_spec_slots <- function(armed, ident, pe, excluded = integer(0), lang = "en") {
+  sp <- armed$specs
+  if (!is.data.frame(sp) || !nrow(sp) || !is.data.frame(ident) || !nrow(ident) || !is.data.frame(pe) || !nrow(pe)) {
+    return(list())
+  }
+  ids <- if ("peak" %in% names(pe)) as.integer(pe$peak) else seq_len(nrow(pe))
+  kept <- ids[!ids %in% excluded]
+  f <- ident[!is.na(ident$peak_no) & ident$peak_no %in% kept, , drop = FALSE]
+  f <- f[order(f$peak_no), , drop = FALSE]
+  if (!nrow(f)) return(list())
+  sp <- sp[sp$metric %in% names(DB_ARM_REPORT_METRICS) & !(sp$severity %in% "off") & sp$scope %in% c("peak", "pair"), ,
+           drop = FALSE]
+  out <- list()
+  for (m in unique(sp$metric)) {
+    rows <- sp[sp$metric == m, , drop = FALSE]
+    key <- DB_ARM_REPORT_METRICS[[m]]
+    at <- ifelse(rows$scope == "pair", rows$peak2_id, rows$peak_id)
+    slot <- vapply(f$peak_id, function(pid) {
+      i <- which(!is.na(at) & at == pid)
+      if (!length(i)) return("-")
+      i <- i[order(rows$severity[i] != "release")][1]          #(a release specification before an information one)
+      txt <- tryCatch(as.character(lcqc::lcqc_spec_format(rows[i, , drop = FALSE], lang = lang))[1],
+                      error = function(e) NA_character_)
+      if (is.na(txt) || !nzchar(txt)) return("-")
+      ty <- tryCatch(lcqc:::.rpt_spec(txt, lang, key %in% lcqc:::.rpt_int_mets)$type, error = function(e) "text")
+      if (ty %in% c("gt", "ge", "lt", "le", "range")) txt else "-"
+    }, character(1))
+    if (all(slot == "-")) next
+    out[[key]] <- if (length(unique(slot)) == 1L) slot[1] else paste(slot, collapse = "; ")
+  }
+  out
+}
+
+# The specification texts the arming fills (a version with named peaks, when db_arm_spec_fill_safe(), after an
+# identification: db_arm_spec_slots()): list(write = input id -> text for the metrics ticked in tab 9 (or not known),
+# stash = metric -> text for the unticked ones: an unticked metric's field is blank and disabled, so its text goes to
+# tab 9's stash, which fills the field when the metric is ticked).
+db_arm_spec_values <- function(session, armed, lang = "en", ident = NULL, pe = NULL, excluded = integer(0)) {
+  out <- list(write = list(), stash = list())
+  if (is.null(armed) || !isTRUE(armed$named) || !isTRUE(db_arm_spec_fill_safe())) return(out)
+  tx <- db_arm_spec_slots(armed, ident, pe, excluded, lang)
+  for (m in names(tx)) {
+    on <- suppressWarnings(as.logical(unlist(db_link_get(session, paste0("rep-metric_", m))))[1])
+    if (isFALSE(on)) out$stash[[m]] <- tx[[m]] else out$write[[paste0("rep-spec_", m)]] <- tx[[m]]
+  }
+  out
+}
+
+# The texts of unticked metrics into tab 9's stash (session$userData$rpr_set_spec_stash), once per version and text
+# (so that a text stashed by the user is not overwritten at every integration)
+db_arm_spec_stash <- function(session, armed, stash) {
+  ud <- session$userData
+  if (!length(stash) || !is.function(ud$rpr_set_spec_stash)) return(invisible(FALSE))
+  key <- list(version_id = armed$version_id, uid = armed$uid, stash = stash)
+  if (identical(ud$lcqc_arm_spec_stashed, key)) return(invisible(FALSE))
+  ud$lcqc_arm_spec_stashed <- key
+  ud$rpr_set_spec_stash(stash)
+  invisible(TRUE)
 }
 
 # The method version of the linked column for the certificate preview: the armed one, else the product's approved one

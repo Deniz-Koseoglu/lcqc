@@ -782,12 +782,12 @@
     },
     {
       "en": "S/N ratios were calculated as 2H/h (H: peak height; h: noise), with h the peak-to-peak range of the blank injection over %s widths at half height centred on each peak (USP <621>, Ph. Eur. 2.2.46).",
-      "ru": "Отношения S/N рассчитаны как 2H/h (H: высота пика; h: шум), где h — размах сигнала холостой инжекции в окне из %s ширин на полувысоте с центром на каждом пике (USP <621>, Ph. Eur. 2.2.46).",
+      "ru": "Отношения S/N рассчитаны как 2H/h (H: высота пика; h: шум), где h — размах сигнала холостого ввода в окне из %s ширин на полувысоте с центром на каждом пике (USP <621>, Ph. Eur. 2.2.46).",
       "tr": "S/N oranları 2H/h olarak hesaplandı (H: pik yüksekliği; h: gürültü); h, her pike ortalanmış %s yarı yükseklik genişliği üzerinde kör enjeksiyonun tepeden tepeye aralığıdır (USP <621>, Ph. Eur. 2.2.46)."
     },
     {
       "en": "S/N ratios were calculated as 2H/h (H: peak height; h: noise), with h the peak-to-peak range of the blank injection over %s widths at half height centred on each peak (USP <621>, Ph. Eur. 2.2.46); the blank does not cover the peaks (or is flat there), so the S/N ratios are left empty (NA) and the S/N filter is not applied.",
-      "ru": "Отношения S/N рассчитаны как 2H/h (H: высота пика; h: шум), где h — размах сигнала холостой инжекции в окне из %s ширин на полувысоте с центром на каждом пике (USP <621>, Ph. Eur. 2.2.46); холостая проба не охватывает пики (или там плоская), поэтому отношения S/N оставлены пустыми (NA), а фильтр S/N не применяется.",
+      "ru": "Отношения S/N рассчитаны как 2H/h (H: высота пика; h: шум), где h — размах сигнала холостого ввода в окне из %s ширин на полувысоте с центром на каждом пике (USP <621>, Ph. Eur. 2.2.46); холостая проба не охватывает пики (или там плоская), поэтому отношения S/N оставлены пустыми (NA), а фильтр S/N не применяется.",
       "tr": "S/N oranları 2H/h olarak hesaplandı (H: pik yüksekliği; h: gürültü); h, her pike ortalanmış %s yarı yükseklik genişliği üzerinde kör enjeksiyonun tepeden tepeye aralığıdır (USP <621>, Ph. Eur. 2.2.46); kör numune pikleri kapsamıyor (veya orada düz), bu nedenle S/N oranları boş (NA) bırakıldı ve S/N filtresi uygulanmadı."
     },
     {

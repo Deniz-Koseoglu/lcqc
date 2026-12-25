@@ -388,7 +388,7 @@
     {
       "en": "The version takes the settings LCQC uses now (all modules, as Save/load saves a method). Serial, part and batch numbers, description, operator, document number, back pressure and the column dimensions are never stored in a method version.",
       "ru": "Версия берёт настройки, которые LCQC использует сейчас (все модули, как при сохранении методики через «Сохранить/загрузить»). Серийный номер, артикул, номер партии, описание, оператор, номер документа, противодавление и размеры колонки никогда не сохраняются в версии методики.",
-      "tr": "Sürüm, LCQC'nin şu anda kullandığı ayarları alır (Kaydet/yükle'nin bir yöntemi kaydettiği gibi tüm modüller). Seri, parça ve parti numaraları, açıklama, operatör, belge numarası, karşı basınç ve kolon boyutları bir yöntem sürümünde asla saklanmaz."
+      "tr": "Sürüm, LCQC'nin şu anda kullandığı ayarları alır (Kaydet/yükle'nin bir yöntemi kaydettiği gibi tüm modüller). Seri, parça ve lot numaraları, açıklama, operatör, belge numarası, karşı basınç ve kolon boyutları bir yöntem sürümünde asla saklanmaz."
     },
     {
       "en": "The current settings cannot be read:",

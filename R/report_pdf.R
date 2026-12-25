@@ -34,7 +34,7 @@
            bp = "\u0414\u0430\u0432\u043b\u0435\u043d\u0438\u0435:",                                                         #Davlenie
            flow = "\u0421\u043a\u043e\u0440\u043e\u0441\u0442\u044c \u043f\u043e\u0442\u043e\u043a\u0430:",
            temp = "\u0422\u0435\u043c\u043f\u0435\u0440\u0430\u0442\u0443\u0440\u0430:",
-           inj = "\u041e\u0431\u044a\u0451\u043c \u0438\u043d\u0436\u0435\u043a\u0446\u0438\u0438:",
+           inj = "\u041e\u0431\u044a\u0451\u043c \u043f\u0440\u043e\u0431\u044b:",
            detect = "\u0414\u0435\u0442\u0435\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435:",                #Detektirovanie
            instr = "\u041f\u0440\u0438\u0431\u043e\u0440:",                                                                  #Pribor
            tmix = "\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u0441\u043c\u0435\u0441\u044c:",
@@ -51,7 +51,7 @@
     tr = c(title1 = "LC Kolonu", title2 = "Performans Raporu", oper = "Operat\u00f6r:",
            shipped = "Bu kolon \u015fu ortamda g\u00f6nderilmektedir:", docnum = "Belge Numaras\u0131:",
            prod = "\u00dcr\u00fcn Bilgileri", method = "Analitik Y\u00f6ntem", sn = "Seri Numaras\u0131:",
-           pn = "\u00dcr\u00fcn Kodu:", desc = "A\u00e7\u0131klama:", bn = "Parti Numaras\u0131:",
+           pn = "\u00dcr\u00fcn Kodu:", desc = "A\u00e7\u0131klama:", bn = "Lot Numaras\u0131:",
            mp = "Mobil Faz:", bp = "Bas\u0131n\u00e7:", flow = "Ak\u0131\u015f H\u0131z\u0131:",
            temp = "S\u0131cakl\u0131k:", inj = "Enjeksiyon Hacmi:", detect = "Dedeksiyon:", instr = "Cihaz:",
            tmix = "Test Kar\u0131\u015f\u0131m\u0131:", obs = "G\u00f6zlemlenen De\u011ferler",

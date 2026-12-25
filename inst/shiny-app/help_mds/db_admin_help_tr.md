@@ -13,6 +13,8 @@ bir veritabanı için uyarır.
 yerine *\\\\server\\share\\LCQC\\lcqc.sqlite* gibi sunucu yolunu kullanın). **Burada yeni veritabanı oluştur...** yeni,
 boş bir veritabanı yapar. LCQC sormadan asla veritabanı oluşturmaz: dosya yoksa bunu söyler. **Bağlantıyı kes**
 seçeneğiyle LCQC bu bilgisayarda veritabanısız çalışır; veritabanının kendisi değişmez.
+Kurulum kartındaki **Demo veritabanını aç...**, LCQC'yi örnek dosyalarla denemek için kendi klasöründe
+(*Belgeler\LCQC demo*) sentetik verilerle bir demo veritabanı oluşturur; yardımına bakın.
 
 #### Birkaç bilgisayar arasında paylaşım
 Veritabanı klasörünü bir **Windows dosya paylaşımına** (ya da SMB 2 veya 3 konuşan bir NAS'a) koyun ve her
@@ -95,9 +97,9 @@ klasöre yazma iznini yalnızca ihtiyacı olanlara verin ve bir ikinci yedek tut
 
 #### Sertifikalar (LCQC 1.4.0)
 **Sertifikalar** kartı, veritabanının genel sertifika ayarlarını içerir; her değişiklik bir gerekçe ister ve kaydedilir.
-* Kolon ve parti sertifikalarının **numara biçimleri**: {YYYY} veya {YY} yer tutucuları (sayaç, firma saat diliminde
+* Kolon ve lot sertifikalarının **numara biçimleri**: {YYYY} veya {YY} yer tutucuları (sayaç, firma saat diliminde
   her takvim yılında yeniden başlar) ve {#####} gibi bir sayaç. Kart, biçimin vereceği sonraki numarayı gösterir;
-  kullanılmış bir numara verecek biçim kırmızı gösterilir. Kolon ve parti sertifikaları farklı biçimler gerektirir.
+  kullanılmış bir numara verecek biçim kırmızı gösterilir. Kolon ve lot sertifikaları farklı biçimler gerektirir.
   Biçimi değiştirmek mevcut numaraları değiştirmez.
 * **Firma saat dilimi**: numaranın yılı ve sertifikalarda yazan tarihler bu dilime göredir.
 * **Her zaman ikinci kişi**: onaylayan, talep edenden ve testleri kaydedenden farklı olmalıdır (varsayılan olarak

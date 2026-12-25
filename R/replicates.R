@@ -287,8 +287,10 @@ lcqc_replicate_eval <- function(summaries, idents, specs, stat = c("mean", "each
   out <- data.frame(spec_id = sp$spec_id, value = rep(NA_real_, n), value_printed = rep(NA_character_, n),
                     limit_lower = sp$lower, limit_upper = sp$upper, pass = rep(NA_integer_, n),
                     problem = rep(NA_character_, n), detail = rep(NA_character_, n), stringsAsFactors = FALSE)
-  #compare a printed value with limits (as lcqc_spec_eval does)
+  #compare a printed value with limits (as lcqc_spec_eval does; no limit at all - an information specification of a
+  #test-mix parameter whose limits are not set yet - is neither a pass nor a fail: NA)
   within <- function(pv, lo, hi, lo_incl, hi_incl) {
+    if (is.na(lo) && is.na(hi)) return(NA_integer_)
     ok_lo <- is.na(lo) || (if (lo_incl == 1L) pv >= lo else pv > lo)
     ok_hi <- is.na(hi) || (if (hi_incl == 1L) pv <= hi else pv < hi)
     as.integer(ok_lo && ok_hi)
@@ -346,8 +348,13 @@ lcqc_replicate_eval <- function(summaries, idents, specs, stat = c("mean", "each
         w <- if (all(is.infinite(margin))) 1L else which.min(margin)
         out$value[k] <- r$value[w]
         out$value_printed[k] <- r$value_printed[w]
-        out$pass[k] <- as.integer(all(r$pass %in% 1L))
-        detail <- list(stat = "each", n = m, injection = w, all_within = all(r$pass %in% 1L))
+        if (is.na(s$lower) && is.na(s$upper)) {
+          #(no limit: nothing to be within, neither a pass nor a fail)
+          detail <- list(stat = "each", n = m, injection = w)
+        } else {
+          out$pass[k] <- as.integer(all(r$pass %in% 1L))
+          detail <- list(stat = "each", n = m, injection = w, all_within = all(r$pass %in% 1L))
+        }
       }
     }
     if (!is.null(detail) && length(detail)) out$detail[k] <- json(detail)

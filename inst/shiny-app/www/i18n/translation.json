@@ -297,6 +297,11 @@
       "tr": "db_testmix_help_tr"
     },
     {
+      "en": "examples_help_en",
+      "ru": "examples_help_ru",
+      "tr": "examples_help_tr"
+    },
+    {
       "en": "The chromatogram was truncated between RT thresholds: %s, %s.",
       "ru": "Хроматограмма была обрезана между RT порогами: %s, %s.",
       "tr": "Kromatogram RT eşikleri arasında kırpıldı: %s, %s."
@@ -1073,12 +1078,12 @@
     },
     {
       "en": "S/N ratios were calculated as 2H/h (H: peak height; h: noise), with h the peak-to-peak range of the blank injection over %s widths at half height centred on each peak (USP <621>, Ph. Eur. 2.2.46).",
-      "ru": "Отношения S/N рассчитаны как 2H/h (H: высота пика; h: шум), где h — размах сигнала холостой инжекции в окне из %s ширин на полувысоте с центром на каждом пике (USP <621>, Ph. Eur. 2.2.46).",
+      "ru": "Отношения S/N рассчитаны как 2H/h (H: высота пика; h: шум), где h — размах сигнала холостого ввода в окне из %s ширин на полувысоте с центром на каждом пике (USP <621>, Ph. Eur. 2.2.46).",
       "tr": "S/N oranları 2H/h olarak hesaplandı (H: pik yüksekliği; h: gürültü); h, her pike ortalanmış %s yarı yükseklik genişliği üzerinde kör enjeksiyonun tepeden tepeye aralığıdır (USP <621>, Ph. Eur. 2.2.46)."
     },
     {
       "en": "S/N ratios were calculated as 2H/h (H: peak height; h: noise), with h the peak-to-peak range of the blank injection over %s widths at half height centred on each peak (USP <621>, Ph. Eur. 2.2.46); the blank does not cover the peaks (or is flat there), so the S/N ratios are left empty (NA) and the S/N filter is not applied.",
-      "ru": "Отношения S/N рассчитаны как 2H/h (H: высота пика; h: шум), где h — размах сигнала холостой инжекции в окне из %s ширин на полувысоте с центром на каждом пике (USP <621>, Ph. Eur. 2.2.46); холостая проба не охватывает пики (или там плоская), поэтому отношения S/N оставлены пустыми (NA), а фильтр S/N не применяется.",
+      "ru": "Отношения S/N рассчитаны как 2H/h (H: высота пика; h: шум), где h — размах сигнала холостого ввода в окне из %s ширин на полувысоте с центром на каждом пике (USP <621>, Ph. Eur. 2.2.46); холостая проба не охватывает пики (или там плоская), поэтому отношения S/N оставлены пустыми (NA), а фильтр S/N не применяется.",
       "tr": "S/N oranları 2H/h olarak hesaplandı (H: pik yüksekliği; h: gürültü); h, her pike ortalanmış %s yarı yükseklik genişliği üzerinde kör enjeksiyonun tepeden tepeye aralığıdır (USP <621>, Ph. Eur. 2.2.46); kör numune pikleri kapsamıyor (veya orada düz), bu nedenle S/N oranları boş (NA) bırakıldı ve S/N filtresi uygulanmadı."
     },
     {
@@ -1899,7 +1904,7 @@
     {
       "en": "Enter the batch number.",
       "ru": "Введите номер партии.",
-      "tr": "Parti numarasını girin."
+      "tr": "Lot numarasını girin."
     },
     {
       "en": "Enter the column part number.",
@@ -1938,7 +1943,7 @@
     },
     {
       "en": "Enter the injection volume.",
-      "ru": "Введите объём инжекции.",
+      "ru": "Введите объём пробы.",
       "tr": "Enjeksiyon hacmini girin."
     },
     {
@@ -2028,8 +2033,8 @@
     },
     {
       "en": "Back",
-      "ru": "Предыдущая",
-      "tr": "Önceki"
+      "ru": "Назад",
+      "tr": "Geri"
     },
     {
       "en": "Done",
@@ -3788,17 +3793,17 @@
     },
     {
       "en": "The blank injection could not be read:",
-      "ru": "Не удалось прочитать холостую инжекцию:",
+      "ru": "Не удалось прочитать холостой ввод:",
       "tr": "Kör enjeksiyon okunamadı:"
     },
     {
       "en": "Blank injection loaded. Apply peak detection again to use it for the S/N ratios.",
-      "ru": "Холостая инжекция загружена. Примените обнаружение пиков снова, чтобы использовать её для отношений S/N.",
+      "ru": "Холостой ввод загружен. Примените обнаружение пиков снова, чтобы использовать его для отношений S/N.",
       "tr": "Kör enjeksiyon yüklendi. S/N oranlarında kullanmak için pik tespitini yeniden uygulayın."
     },
     {
       "en": "Blank injection removed. Apply peak detection again to measure the noise on the sample.",
-      "ru": "Холостая инжекция удалена. Примените обнаружение пиков снова, чтобы измерить шум на образце.",
+      "ru": "Холостой ввод удалён. Примените обнаружение пиков снова, чтобы измерить шум на образце.",
       "tr": "Kör enjeksiyon kaldırıldı. Gürültüyü numune üzerinde ölçmek için pik tespitini yeniden uygulayın."
     },
     {
@@ -6768,12 +6773,12 @@
     },
     {
       "en": "Blank Injection (optional)",
-      "ru": "Холостая инжекция (необязательно)",
+      "ru": "Холостой ввод (необязательно)",
       "tr": "Kör Enjeksiyon (isteğe bağlı)"
     },
     {
       "en": "A chromatogram of a blank injection, recorded like the sample. When given, the noise h of each peak is the peak-to-peak range of the blank over the noise window centred where the peak elutes, as USP <621> and Ph. Eur. 2.2.46 define it.",
-      "ru": "Хроматограмма холостой инжекции, записанная так же, как образец. Если она задана, шум h каждого пика — это размах сигнала холостой пробы в окне шума с центром в месте элюирования пика, как это определяют USP <621> и Ph. Eur. 2.2.46.",
+      "ru": "Хроматограмма холостого ввода, записанная так же, как образец. Если она задана, шум h каждого пика — это размах сигнала холостой пробы в окне шума с центром в месте элюирования пика, как это определяют USP <621> и Ph. Eur. 2.2.46.",
       "tr": "Numuneyle aynı şekilde kaydedilmiş bir kör enjeksiyon kromatogramı. Verildiğinde, her pikin gürültüsü h, USP <621> ve Ph. Eur. 2.2.46'nın tanımladığı gibi, pikin çıktığı yere ortalanmış gürültü penceresi üzerinde kör numunenin tepeden tepeye aralığıdır."
     },
     {
@@ -6783,7 +6788,7 @@
     },
     {
       "en": "No blank injection: the noise is measured on the sample, outside its peaks.",
-      "ru": "Холостая инжекция не задана: шум измеряется на образце вне его пиков.",
+      "ru": "Холостой ввод не задан: шум измеряется на образце вне его пиков.",
       "tr": "Kör enjeksiyon yok: gürültü numune üzerinde, piklerin dışında ölçülür."
     },
     {
@@ -6808,7 +6813,7 @@
     },
     {
       "en": "Manual settings: the peaks are found with the amplitude threshold, the derivative methods and the peak filters set on this tab. Target number of peaks: enter how many peaks the chromatogram holds (e.g. the compounds of a column test mixture); the detection settings are set automatically, and the largest candidate peaks are kept. The settings of the Manual mode are hidden then, but kept. The S/N noise window, the blank injection, the Advanced settings of the peak boundaries and Manual Peak Filtering work in both modes.",
-      "ru": "Ручные настройки: пики находятся с порогом амплитуды, методами производных и фильтрами пиков, заданными на этой вкладке. Целевое число пиков: укажите, сколько пиков содержит хроматограмма (например, число компонентов тестовой смеси для проверки колонки); настройки обнаружения задаются автоматически, и сохраняются наибольшие кандидаты в пики. Настройки ручного режима при этом скрываются, но сохраняются. Окно шума для S/N, холостая инжекция, расширенные настройки границ пиков и ручной отбор пиков работают в обоих режимах.",
+      "ru": "Ручные настройки: пики находятся с порогом амплитуды, методами производных и фильтрами пиков, заданными на этой вкладке. Целевое число пиков: укажите, сколько пиков содержит хроматограмма (например, число компонентов тестовой смеси для проверки колонки); настройки обнаружения задаются автоматически, и сохраняются наибольшие кандидаты в пики. Настройки ручного режима при этом скрываются, но сохраняются. Окно шума для S/N, холостой ввод, расширенные настройки границ пиков и ручной отбор пиков работают в обоих режимах.",
       "tr": "Manuel ayarlar: pikler, bu sekmede ayarlanan genlik eşiği, türev yöntemleri ve pik filtreleriyle bulunur. Hedef pik sayısı: kromatogramın kaç pik içerdiğini girin (ör. bir kolon test karışımının bileşenleri); tespit ayarları otomatik olarak belirlenir ve en büyük pik adayları tutulur. Bu durumda manuel modun ayarları gizlenir ancak korunur. S/N gürültü penceresi, kör enjeksiyon, pik sınırlarının gelişmiş ayarları ve Manuel Pik Filtreleme her iki modda da çalışır."
     },
     {
@@ -8144,7 +8149,7 @@
     {
       "en": "Batch Number",
       "ru": "Номер партии",
-      "tr": "Parti Numarası"
+      "tr": "Lot Numarası"
     },
     {
       "en": "Analytical Method",
@@ -8168,7 +8173,7 @@
     },
     {
       "en": "Injection Volume (µL)",
-      "ru": "Объём инжекции (мкл)",
+      "ru": "Объём пробы (мкл)",
       "tr": "Enjeksiyon Hacmi (µL)"
     },
     {
@@ -8363,7 +8368,7 @@
     },
     {
       "en": "As (10%) — asymmetry factor at 10% of peak height: b / a. Often quoted on column test certificates.",
-      "ru": "As (10%) — коэффициент асимметрии на 10% высоты пика: b / a. Часто приводится в сертификатах испытаний колонок.",
+      "ru": "As (10%) — коэффициент асимметрии на 10% высоты пика: b / a. Часто приводится в паспортах колонок.",
       "tr": "As (%10) — pik yüksekliğinin %10'undaki asimetri faktörü: b / a. Kolon test sertifikalarında sıkça verilir."
     },
     {
@@ -8378,7 +8383,7 @@
     },
     {
       "en": "S/N — signal-to-noise ratio of USP <621> and Ph. Eur. 2.2.46: S/N = 2H/h, with H the peak height and h the peak-to-peak noise. h is measured on the blank injection over the noise window (Peak Detection), or on the sample outside the peaks when no blank injection was given.",
-      "ru": "S/N — отношение сигнал/шум USP <621> и Ph. Eur. 2.2.46: S/N = 2H/h, где H — высота пика, h — размах шума. h измеряется на холостой инжекции в окне шума (Обнаружение пиков) или на образце вне пиков, если холостая инжекция не задана.",
+      "ru": "S/N — отношение сигнал/шум USP <621> и Ph. Eur. 2.2.46: S/N = 2H/h, где H — высота пика, h — размах шума. h измеряется на холостом вводе в окне шума (Обнаружение пиков) или на образце вне пиков, если холостой ввод не задан.",
       "tr": "S/N — USP <621> ve Ph. Eur. 2.2.46'nın sinyal/gürültü oranı: S/N = 2H/h; H pik yüksekliği, h tepeden tepeye gürültüdür. h, kör enjeksiyonda gürültü penceresi üzerinde (Pik Algılama) ya da kör enjeksiyon verilmediyse numunede, piklerin dışında ölçülür."
     },
     {
@@ -8494,17 +8499,17 @@
     {
       "en": "Last",
       "tr": "Son",
-      "ru": "Предыдущая"
+      "ru": "Последняя"
     },
     {
       "en": "Next",
       "tr": "Sonraki",
-      "ru": "Следующая"
+      "ru": "Далее"
     },
     {
       "en": "Previous",
       "tr": "Önceki",
-      "ru": "Последняя"
+      "ru": "Назад"
     },
     {
       "en": ": activate to sort column ascending",
@@ -11199,7 +11204,7 @@
     {
       "en": "The version takes the settings LCQC uses now (all modules, as Save/load saves a method). Serial, part and batch numbers, description, operator, document number, back pressure and the column dimensions are never stored in a method version.",
       "ru": "Версия берёт настройки, которые LCQC использует сейчас (все модули, как при сохранении методики через «Сохранить/загрузить»). Серийный номер, артикул, номер партии, описание, оператор, номер документа, противодавление и размеры колонки никогда не сохраняются в версии методики.",
-      "tr": "Sürüm, LCQC'nin şu anda kullandığı ayarları alır (Kaydet/yükle'nin bir yöntemi kaydettiği gibi tüm modüller). Seri, parça ve parti numaraları, açıklama, operatör, belge numarası, karşı basınç ve kolon boyutları bir yöntem sürümünde asla saklanmaz."
+      "tr": "Sürüm, LCQC'nin şu anda kullandığı ayarları alır (Kaydet/yükle'nin bir yöntemi kaydettiği gibi tüm modüller). Seri, parça ve lot numaraları, açıklama, operatör, belge numarası, karşı basınç ve kolon boyutları bir yöntem sürümünde asla saklanmaz."
     },
     {
       "en": "The current settings cannot be read:",
@@ -11779,7 +11784,7 @@
     {
       "en": "The column's registry values (serial, part and batch numbers, dimensions) were written again after the method was loaded.",
       "ru": "После загрузки методики значения колонки из реестра (серийный номер, артикул, номер партии, размеры) записаны снова.",
-      "tr": "Yöntem yüklendikten sonra kolonun kayıttaki değerleri (seri, parça ve parti numaraları, boyutlar) yeniden yazıldı."
+      "tr": "Yöntem yüklendikten sonra kolonun kayıttaki değerleri (seri, parça ve lot numaraları, boyutlar) yeniden yazıldı."
     },
     {
       "en": "The next chromatogram file you load is linked to this column.",
@@ -13697,6 +13702,86 @@
       "tr": "Pik sayısı"
     },
     {
+      "en": "Try LCQC with the demo database",
+      "ru": "Попробовать LCQC с демонстрационной базой данных",
+      "tr": "LCQC'yi demo veritabanıyla deneyin"
+    },
+    {
+      "en": "A database with a product, its test methods, three tested lots with certificates and control charts, and a new lot to test with the example files. All data are synthetic; your own database is not touched.",
+      "ru": "База данных с продуктом, его методиками испытаний, тремя испытанными партиями с паспортами и контрольными картами и новой партией для испытания на файлах-примерах. Все данные синтетические; ваша собственная база данных не затрагивается.",
+      "tr": "Bir ürün, test yöntemleri, sertifikaları ve kontrol kartlarıyla test edilmiş üç lot ve örnek dosyalarla test edilecek yeni bir lot içeren bir veritabanı. Tüm veriler sentetiktir; kendi veritabanınıza dokunulmaz."
+    },
+    {
+      "en": "Open the demo database...",
+      "ru": "Открыть демонстрационную базу данных...",
+      "tr": "Demo veritabanını aç..."
+    },
+    {
+      "en": "Open the demo database",
+      "ru": "Открыть демонстрационную базу данных",
+      "tr": "Demo veritabanını aç"
+    },
+    {
+      "en": "LCQC builds the demo database in this folder and opens it (synthetic data; it takes about a minute). Its help (?) walks you through it: test a new lot with the example files, request and approve certificates, trends and exports.",
+      "ru": "LCQC создаёт демонстрационную базу данных в этой папке и открывает её (синтетические данные; это занимает около минуты). Её справка (?) проведёт вас по шагам: испытание новой партии на файлах-примерах, запрос и утверждение паспортов, тренды и экспорт.",
+      "tr": "LCQC demo veritabanını bu klasörde oluşturur ve açar (sentetik veriler; yaklaşık bir dakika sürer). Yardımı (?) size adım adım yol gösterir: örnek dosyalarla yeni bir lotu test etme, sertifika talep etme ve onaylama, eğilimler ve dışa aktarma."
+    },
+    {
+      "en": "Folder of the demo database",
+      "ru": "Папка демонстрационной базы данных",
+      "tr": "Demo veritabanının klasörü"
+    },
+    {
+      "en": "A demo database is already in this folder: open it, or build it again to start afresh (the demo database there is replaced).",
+      "ru": "В этой папке уже есть демонстрационная база данных: откройте её или создайте заново, чтобы начать сначала (демонстрационная база данных в папке будет заменена).",
+      "tr": "Bu klasörde zaten bir demo veritabanı var: açın ya da baştan başlamak için yeniden oluşturun (oradaki demo veritabanı değiştirilir)."
+    },
+    {
+      "en": "This folder holds a database that is not a demo database: choose another folder.",
+      "ru": "В этой папке находится база данных, которая не является демонстрационной: выберите другую папку.",
+      "tr": "Bu klasörde demo olmayan bir veritabanı var: başka bir klasör seçin."
+    },
+    {
+      "en": "Open it",
+      "ru": "Открыть её",
+      "tr": "Mevcut olanı aç"
+    },
+    {
+      "en": "Build again",
+      "ru": "Создать заново",
+      "tr": "Yeniden oluştur"
+    },
+    {
+      "en": "Build and open",
+      "ru": "Создать и открыть",
+      "tr": "Oluştur ve aç"
+    },
+    {
+      "en": "Building the demo database (about a minute)...",
+      "ru": "Создание демонстрационной базы данных (около минуты)...",
+      "tr": "Demo veritabanı oluşturuluyor (yaklaşık bir dakika)..."
+    },
+    {
+      "en": "Use the example files",
+      "ru": "Использовать файлы-примеры",
+      "tr": "Örnek dosyaları kullan"
+    },
+    {
+      "en": "Example files of the demo database",
+      "ru": "Файлы-примеры демонстрационной базы данных",
+      "tr": "Demo veritabanının örnek dosyaları"
+    },
+    {
+      "en": "Copies the chosen example set (synthetic data) to a folder of yours and uses it",
+      "ru": "Копирует выбранный набор примеров (синтетические данные) в вашу папку и использует его",
+      "tr": "Seçilen örnek setini (sentetik veriler) kendi klasörlerinizden birine kopyalar ve kullanır"
+    },
+    {
+      "en": "This folder is not empty: the demo database is built only in a new or empty folder. Choose another folder.",
+      "ru": "Эта папка не пуста: демонстрационная база данных создаётся только в новой или пустой папке. Выберите другую папку.",
+      "tr": "Bu klasör boş değil: demo veritabanı yalnızca yeni veya boş bir klasörde oluşturulur. Başka bir klasör seçin."
+    },
+    {
       "en": "applied version",
       "ru": "применённая версия",
       "tr": "uygulanan sürüm"
@@ -13740,6 +13825,11 @@
       "en": "Peak fields changed by hand were kept (not filled from the method):",
       "ru": "Поля пиков, изменённые вручную, сохранены (не заполнены по методике):",
       "tr": "Elle değiştirilen pik alanları korundu (yöntemden doldurulmadı):"
+    },
+    {
+      "en": "Fields changed by hand were kept (not filled from the method):",
+      "ru": "Поля, изменённые вручную, сохранены (не заполнены по методике):",
+      "tr": "Elle değiştirilen alanlar korundu (yöntemden doldurulmadı):"
     },
     {
       "en": "Use method values",
@@ -13794,7 +13884,7 @@
     {
       "en": "%d columns have blocking flags not acknowledged: they get no certificate request.",
       "ru": "У %d колонок есть блокирующие отметки без подтверждения: запрос паспорта для них не создаётся.",
-      "tr": "%d kolonda onaylanmamış engelleyici işaret var: bunlar için sertifika talebi oluşturulmaz."
+      "tr": "%d kolonda kabul edilmemiş engelleyici işaret var: bunlar için sertifika talebi oluşturulmaz."
     },
     {
       "en": "%d columns: %d pass, %d fail, %d incomplete, %d not processed.",
@@ -13813,12 +13903,12 @@
     },
     {
       "en": "%d files: %d test injections, %d blanks, %d refused, %d excluded.",
-      "ru": "Файлов: %d; испытательных инжекций: %d, холостых: %d, отклонено: %d, исключено: %d.",
+      "ru": "Файлов: %d; испытательных вводов: %d, холостых: %d, отклонено: %d, исключено: %d.",
       "tr": "%d dosya: %d test enjeksiyonu, %d kör, %d reddedildi, %d hariç tutuldu."
     },
     {
       "en": "%d test injections. Estimated time: %s.",
-      "ru": "Испытательных инжекций: %d. Ожидаемое время: %s.",
+      "ru": "Испытательных вводов: %d. Ожидаемое время: %s.",
       "tr": "%d test enjeksiyonu. Tahmini süre: %s."
     },
     {
@@ -13844,11 +13934,11 @@
     {
       "en": "Acknowledge...",
       "ru": "Подтвердить...",
-      "tr": "Onayla..."
+      "tr": "Kabul et..."
     },
     {
       "en": "Back pressures (one per test injection, or serial and value per line)",
-      "ru": "Обратное давление (по одному значению на испытательную инжекцию или серийный номер и значение в строке)",
+      "ru": "Обратное давление (по одному значению на испытательный ввод или серийный номер и значение в строке)",
       "tr": "Geri basınçlar (her test enjeksiyonu için bir değer ya da her satırda seri numarası ve değer)"
     },
     {
@@ -13863,18 +13953,18 @@
     },
     {
       "en": "Blank injection",
-      "ru": "Холостая инжекция",
+      "ru": "Холостой ввод",
       "tr": "Kör enjeksiyon"
     },
     {
       "en": "Blank injections:",
-      "ru": "Холостые инжекции:",
+      "ru": "Холостые вводы:",
       "tr": "Kör enjeksiyonlar:"
     },
     {
       "en": "Blocking flags not acknowledged",
       "ru": "Блокирующие отметки не подтверждены",
-      "tr": "Engelleyici işaretler onaylanmadı"
+      "tr": "Engelleyici işaretler kabul edilmedi"
     },
     {
       "en": "Certificate languages",
@@ -13963,7 +14053,7 @@
     },
     {
       "en": "Group / injection",
-      "ru": "Группа / инжекция",
+      "ru": "Группа / ввод",
       "tr": "Grup / enjeksiyon"
     },
     {
@@ -13973,7 +14063,7 @@
     },
     {
       "en": "Injections",
-      "ru": "Инжекции",
+      "ru": "Вводы",
       "tr": "Enjeksiyonlar"
     },
     {
@@ -13998,7 +14088,7 @@
     },
     {
       "en": "No test injection to run.",
-      "ru": "Нет испытательных инжекций для обработки.",
+      "ru": "Нет испытательных вводов для обработки.",
       "tr": "İşlenecek test enjeksiyonu yok."
     },
     {
@@ -14124,7 +14214,7 @@
     {
       "en": "Save and request certificates",
       "ru": "Сохранить и запросить паспорта",
-      "tr": "Kaydet ve sertifika talep et"
+      "tr": "Kaydet ve sertifikaları talep et"
     },
     {
       "en": "Save started",
@@ -14143,7 +14233,7 @@
     },
     {
       "en": "Serial numbers, one per line, in the order of the test injections",
-      "ru": "Серийные номера, по одному в строке, в порядке испытательных инжекций",
+      "ru": "Серийные номера, по одному в строке, в порядке испытательных вводов",
       "tr": "Seri numaraları, her satıra bir tane, test enjeksiyonlarının sırasıyla"
     },
     {
@@ -14334,7 +14424,7 @@
     {
       "en": "Request certificates",
       "ru": "Запросить паспорта",
-      "tr": "Sertifika talep et (toplu)"
+      "tr": "Sertifikaları talep et"
     },
     {
       "en": "Request {n} certificates",
@@ -14439,12 +14529,12 @@
     {
       "en": "Acknowledged:",
       "ru": "Подтверждено:",
-      "tr": "Onaylandı:"
+      "tr": "Kabul edildi:"
     },
     {
       "en": "Not acknowledged",
       "ru": "Не подтверждено",
-      "tr": "Onaylanmadı"
+      "tr": "Kabul edilmedi"
     },
     {
       "en": "No blocking flags.",
@@ -14669,7 +14759,7 @@
     {
       "en": "acknowledged",
       "ru": "подтверждено",
-      "tr": "onaylandı"
+      "tr": "kabul edildi"
     },
     {
       "en": "Second person needed",
@@ -14774,7 +14864,7 @@
     {
       "en": "Lot certificate of analysis",
       "ru": "Паспорт партии колонок",
-      "tr": "Kolon partisi sertifikası"
+      "tr": "Kolon lotu sertifikası"
     },
     {
       "en": "Batch report",
@@ -14819,7 +14909,7 @@
     {
       "en": "Flags to acknowledge",
       "ru": "Отметки, требующие подтверждения",
-      "tr": "Onaylanması gereken işaretler"
+      "tr": "Kabul edilmesi gereken işaretler"
     },
     {
       "en": "Give a reason for each flag.",
@@ -15359,7 +15449,7 @@
     {
       "en": "Acknowledge flags",
       "ru": "Подтвердить отметки",
-      "tr": "İşaretleri onayla"
+      "tr": "İşaretleri kabul et"
     },
     {
       "en": "Invalidate group",
@@ -15534,7 +15624,7 @@
     {
       "en": "No flag of this evaluation needs an acknowledgement.",
       "ru": "Ни одна отметка этой оценки не требует подтверждения.",
-      "tr": "Bu değerlendirmenin onay gerektiren işareti yok."
+      "tr": "Bu değerlendirmenin kabul gerektiren işareti yok."
     },
     {
       "en": "The method version has no specifications.",
@@ -15794,7 +15884,7 @@
     {
       "en": "Every blocking flag needs an acknowledgement (a reason) first.",
       "ru": "Сначала нужно подтвердить каждую блокирующую отметку (указать причину).",
-      "tr": "Önce her engelleyici işaret için bir onay (neden) gerekir."
+      "tr": "Önce her engelleyici işaretin kabul edilmesi (bir nedenle) gerekir."
     },
     {
       "en": "The settings differ from the method version",
@@ -16158,7 +16248,7 @@
     },
     {
       "en": "The blank injection was given to the batch as data: it is not loaded in tab 4.",
-      "ru": "Холостая инжекция была передана пакету как данные: на вкладку 4 она не загружается.",
+      "ru": "Холостой ввод был передан пакету как данные: на вкладку 4 он не загружается.",
       "tr": "Kör enjeksiyon toplu işe veri olarak verilmişti: 4. sekmeye yüklenmez."
     },
     {
@@ -16189,7 +16279,7 @@
     {
       "en": "Lot certificate",
       "ru": "Паспорт партии колонок",
-      "tr": "Kolon partisi sertifikası"
+      "tr": "Kolon lotu sertifikası"
     },
     {
       "en": "Column certificate",
@@ -16664,7 +16754,7 @@
     {
       "en": "Number format of lot certificates",
       "ru": "Формат номера паспортов партий",
-      "tr": "Parti sertifikalarının numara biçimi"
+      "tr": "Lot sertifikalarının numara biçimi"
     },
     {
       "en": "Tokens: {YYYY} or {YY} (the year; the counter restarts each year) and one counter such as {#####}. Changing a format renumbers nothing.",
@@ -16934,7 +17024,7 @@
     {
       "en": "Columns of the lot",
       "ru": "Колонки партии",
-      "tr": "Partinin kolonları"
+      "tr": "Lotun kolonları"
     },
     {
       "en": "Text",
@@ -16984,7 +17074,7 @@
     {
       "en": "Lot property",
       "ru": "Свойство партии",
-      "tr": "Parti özelliği"
+      "tr": "Lot özelliği"
     },
     {
       "en": "Test mixture",
@@ -17392,6 +17482,156 @@
       "tr": "Hiçbir kromatogram yazılamadı."
     },
     {
+      "en": "Propose specification limits...",
+      "ru": "Предложить пределы спецификации...",
+      "tr": "Spesifikasyon sınırları öner..."
+    },
+    {
+      "en": "Propose specification limits",
+      "ru": "Предложить пределы спецификации",
+      "tr": "Spesifikasyon sınırları öner"
+    },
+    {
+      "en": "The chart matches no specification of the product's approved method version.",
+      "ru": "Карте не соответствует ни одна спецификация утверждённой версии методики продукта.",
+      "tr": "Kart, ürünün onaylı yöntem sürümünün hiçbir spesifikasyonuna karşılık gelmiyor."
+    },
+    {
+      "en": "Limits need at least %d points (the chart has %d).",
+      "ru": "Для пределов нужно не менее %d точек (на карте %d).",
+      "tr": "Sınırlar için en az %d nokta gerekir (kartta %d var)."
+    },
+    {
+      "en": "Specification limits are proposed from a chart of the columns, not of the lot means.",
+      "ru": "Пределы спецификации предлагаются по карте колонок, а не по средним партий.",
+      "tr": "Spesifikasyon sınırları lot ortalamalarının değil, kolonların kartından önerilir."
+    },
+    {
+      "en": "Limits now",
+      "ru": "Текущие пределы",
+      "tr": "Şu anki sınırlar"
+    },
+    {
+      "en": "none (information only)",
+      "ru": "нет (только для сведения)",
+      "tr": "yok (yalnızca bilgi)"
+    },
+    {
+      "en": "Limits from",
+      "ru": "Пределы по",
+      "tr": "Sınırların kaynağı"
+    },
+    {
+      "en": "Natural process limits: centre ± 3 sigma (within) of the chart",
+      "ru": "Естественные границы процесса: центр ± 3 внутригрупповые сигмы карты",
+      "tr": "Doğal süreç sınırları: kartın merkezi ± 3 grup içi sigma"
+    },
+    {
+      "en": "Observed range: the smallest and the largest value",
+      "ru": "Наблюдаемый диапазон: наименьшее и наибольшее значение",
+      "tr": "Gözlenen aralık: en küçük ve en büyük değer"
+    },
+    {
+      "en": "Sides",
+      "ru": "Стороны",
+      "tr": "Taraflar"
+    },
+    {
+      "en": "Lower and upper",
+      "ru": "Нижний и верхний",
+      "tr": "Alt ve üst"
+    },
+    {
+      "en": "Lower limit only",
+      "ru": "Только нижний предел",
+      "tr": "Yalnızca alt sınır"
+    },
+    {
+      "en": "Upper limit only",
+      "ru": "Только верхний предел",
+      "tr": "Yalnızca üst sınır"
+    },
+    {
+      "en": "Release: the limits decide pass or fail",
+      "ru": "Для выпуска: пределы решают «соответствует / не соответствует»",
+      "tr": "Serbest bırakma: sınırlar uygun / uygun değil kararını verir"
+    },
+    {
+      "en": "Information: printed and trended only",
+      "ru": "Для сведения: только печатается и отслеживается в трендах",
+      "tr": "Bilgi: yalnızca yazdırılır ve trendlerde izlenir"
+    },
+    {
+      "en": "Natural process limits describe what the process gives, not what the use of the column needs: check them before you use them for release. The draft version is approved in Products & methods.",
+      "ru": "Естественные границы процесса описывают то, что даёт процесс, а не то, что требуется для применения колонки: проверьте их, прежде чем использовать для выпуска. Черновая версия утверждается в разделе «Продукты и методики».",
+      "tr": "Doğal süreç sınırları sürecin ne verdiğini anlatır, kolonun kullanımının neye ihtiyaç duyduğunu değil: serbest bırakma için kullanmadan önce kontrol edin. Taslak sürüm Ürünler ve yöntemler bölümünde onaylanır."
+    },
+    {
+      "en": "The method has a draft version (v%s): the limits are written into it.",
+      "ru": "У методики есть черновая версия (v%s): пределы записываются в неё.",
+      "tr": "Yöntemin bir taslak sürümü var (v%s): sınırlar ona yazılır."
+    },
+    {
+      "en": "Create draft version",
+      "ru": "Создать черновую версию",
+      "tr": "Taslak sürüm oluştur"
+    },
+    {
+      "en": "Write into draft v%s",
+      "ru": "Записать в черновик v%s",
+      "tr": "v%s taslağına yaz"
+    },
+    {
+      "en": "From %d points: centre %s, sigma within %s; rounded to %d decimals.",
+      "ru": "По %d точкам: центр %s, внутригрупповая сигма %s; округлено до %d знаков после запятой.",
+      "tr": "%d noktadan: merkez %s, grup içi sigma %s; %d ondalık basamağa yuvarlandı."
+    },
+    {
+      "en": "Draft version v%s of %s has the new limits: approve it in Products & methods.",
+      "ru": "Черновая версия v%s методики %s получила новые пределы: утвердите её в разделе «Продукты и методики».",
+      "tr": "%2$s yönteminin v%1$s taslak sürümü yeni sınırları aldı: Ürünler ve yöntemler bölümünde onaylayın."
+    },
+    {
+      "en": "The approved method version has no specifications to chart.",
+      "ru": "В утверждённой версии методики нет спецификаций, по которым можно построить карты.",
+      "tr": "Onaylı yöntem sürümünde kart çizilecek spesifikasyon yok."
+    },
+    {
+      "en": "This version has information specifications only: its tests are evaluated (values stored and trended) but get no automatic verdict, so no column passes and no certificate can be issued from them. Set release limits from measured data later (Database > Trends, Propose specification limits).",
+      "ru": "В этой версии только информационные спецификации: её испытания оцениваются (значения сохраняются и отслеживаются в трендах), но не получают автоматического заключения, поэтому ни одна колонка не проходит и паспорт по ним выдать нельзя. Задайте пределы для выпуска позже по измеренным данным («База данных» > «Тренды», «Предложить пределы спецификации»).",
+      "tr": "Bu sürümde yalnızca bilgi spesifikasyonları var: testleri değerlendirilir (değerler kaydedilir ve trendlerde izlenir) ancak otomatik karar almaz; bu yüzden hiçbir kolon geçmez ve bunlardan sertifika düzenlenemez. Serbest bırakma sınırlarını daha sonra ölçülen verilerden belirleyin (Veritabanı > Eğilimler, Spesifikasyon sınırları öner)."
+    },
+    {
+      "en": "The method gets a draft version with the current settings, the conditions of the test mix, its named peaks and its parameters as information specifications without limits: once approved, its tests are evaluated and trended but never pass. Limits can only be determined experimentally: set them later from measured data (Database > Trends, Propose specification limits).",
+      "ru": "Методика получает черновую версию с текущими настройками, условиями тестовой смеси, её именованными пиками и её параметрами как информационными спецификациями без пределов: после утверждения её испытания оцениваются и отслеживаются в трендах, но никогда не проходят. Пределы можно определить только экспериментально: задайте их позже по измеренным данным («База данных» > «Тренды», «Предложить пределы спецификации»).",
+      "tr": "Yöntem; geçerli ayarlar, test karışımının koşulları, adlandırılmış pikleri ve sınır içermeyen bilgi spesifikasyonları olarak parametreleriyle bir taslak sürüm alır: onaylandıktan sonra testleri değerlendirilir ve trendlerde izlenir, ancak hiçbir zaman geçmez. Sınırlar yalnızca deneysel olarak belirlenebilir: daha sonra ölçülen verilerden belirleyin (Veritabanı > Eğilimler, Spesifikasyon sınırları öner)."
+    },
+    {
+      "en": "Method %s made with a draft version and the parameters of the test mix as information specifications: check the named peaks, then approve.",
+      "ru": "Методика %s создана с черновой версией и параметрами тестовой смеси как информационными спецификациями: проверьте именованные пики, затем утвердите.",
+      "tr": "%s yöntemi bir taslak sürümle ve test karışımının parametreleri bilgi spesifikasyonları olarak oluşturuldu: adlandırılmış pikleri kontrol edin, sonra onaylayın."
+    },
+    {
+      "en": "Add the preset's parameters",
+      "ru": "Добавить параметры тестовой смеси",
+      "tr": "Test karışımının parametrelerini ekle"
+    },
+    {
+      "en": "Every parameter that is not a specification yet is added as an information specification: its value is stored and trended, it never decides pass or fail. Limits are optional (for example >= 1.5, <= 1.30 or 0.8-1.2): they can only be determined experimentally, so leave them empty and set them later from measured data (Database > Trends, Propose specification limits).",
+      "ru": "Каждый параметр, который ещё не является спецификацией, добавляется как информационная спецификация: его значение сохраняется и отслеживается в трендах, но никогда не решает «соответствует / не соответствует». Пределы необязательны (например, >= 1.5, <= 1.30 или 0.8-1.2): их можно определить только экспериментально, поэтому оставьте их пустыми и задайте позже по измеренным данным («База данных» > «Тренды», «Предложить пределы спецификации»).",
+      "tr": "Henüz spesifikasyon olmayan her parametre bilgi spesifikasyonu olarak eklenir: değeri kaydedilir ve trendlerde izlenir, hiçbir zaman uygun / uygun değil kararı vermez. Sınırlar isteğe bağlıdır (örneğin >= 1.5, <= 1.30 veya 0.8-1.2): yalnızca deneysel olarak belirlenebilirler; bu yüzden boş bırakıp daha sonra ölçülen verilerden belirleyin (Veritabanı > Eğilimler, Spesifikasyon sınırları öner)."
+    },
+    {
+      "en": "no limit",
+      "ru": "без предела",
+      "tr": "sınır yok"
+    },
+    {
+      "en": "Every parameter of the test mix is a specification already.",
+      "ru": "Все параметры тестовой смеси уже являются спецификациями.",
+      "tr": "Test karışımının tüm parametreleri zaten spesifikasyon."
+    },
+    {
       "en": "New method from a test mix...",
       "ru": "Новая методика из тестовой смеси...",
       "tr": "Test karışımından yeni yöntem..."
@@ -17425,11 +17665,6 @@
       "en": "Register the test mix (optional)",
       "ru": "Зарегистрировать тестовую смесь (необязательно)",
       "tr": "Test karışımını kaydet (isteğe bağlı)"
-    },
-    {
-      "en": "The method gets a draft version with the current settings, the conditions of the test mix and its named peaks. No specifications are added: their limits are yours (method editor, Add parameters as info specs).",
-      "ru": "Методика получает черновую версию с текущими настройками, условиями тестовой смеси и её именованными пиками. Спецификации не добавляются: их пределы задаёте вы (редактор методики, «Добавить параметры как информационные спецификации»).",
-      "tr": "Yöntem, geçerli ayarlar, test karışımının koşulları ve adlandırılmış pikleriyle bir taslak sürüm alır. Spesifikasyon eklenmez: sınırlarını siz belirlersiniz (yöntem düzenleyicisi, Parametreleri bilgi spesifikasyonu olarak ekle)."
     },
     {
       "en": "Make the method",
@@ -17482,11 +17717,6 @@
       "tr": "Bir test karışımı ve analiz seçin."
     },
     {
-      "en": "Method %s made with a draft version: check the named peaks, add the specifications, then approve.",
-      "ru": "Методика %s создана с черновой версией: проверьте именованные пики, добавьте спецификации, затем утвердите.",
-      "tr": "%s yöntemi taslak sürümle oluşturuldu: adlandırılmış pikleri kontrol edin, spesifikasyonları ekleyin, ardından onaylayın."
-    },
-    {
       "en": "No peak was found for:",
       "ru": "Не найден пик для:",
       "tr": "Şunlar için pik bulunamadı:"
@@ -17497,29 +17727,14 @@
       "tr": "Pencereleri yöntem düzenleyicisinde ayarlayın ve tanımı kaydedin."
     },
     {
-      "en": "Add parameters as info specs",
-      "ru": "Добавить параметры как информационные спецификации",
-      "tr": "Parametreleri bilgi spesifikasyonu olarak ekle"
-    },
-    {
       "en": "Already a specification",
       "ru": "Уже есть спецификация",
       "tr": "Zaten bir spesifikasyon var"
     },
     {
-      "en": "Type the limits you accept for each parameter (for example >= 1.5, <= 1.30 or 0.8-1.2). Parameters left empty are not added. The rows are information specifications: they are printed and trended, but never decide pass or fail.",
-      "ru": "Введите допустимые пределы для каждого параметра (например, >= 1.5, <= 1.30 или 0.8-1.2). Пустые параметры не добавляются. Строки — информационные спецификации: они печатаются и отслеживаются в трендах, но никогда не решают «годен/не годен».",
-      "tr": "Her parametre için kabul ettiğiniz sınırları yazın (örneğin >= 1.5, <= 1.30 veya 0.8-1.2). Boş bırakılan parametreler eklenmez. Satırlar bilgi spesifikasyonlarıdır: yazdırılır ve trendlerde izlenir, ancak hiçbir zaman geçti/kaldı kararı vermez."
-    },
-    {
       "en": "The named peaks hold no parameters of a test-mix preset.",
       "ru": "Именованные пики не содержат параметров предустановленной тестовой смеси.",
       "tr": "Adlandırılmış pikler hazır bir test karışımının parametrelerini içermiyor."
-    },
-    {
-      "en": "Type a limit for at least one parameter: an information specification needs a limit.",
-      "ru": "Введите предел хотя бы для одного параметра: информационной спецификации нужен предел.",
-      "tr": "En az bir parametre için sınır yazın: bir bilgi spesifikasyonu sınır gerektirir."
     },
     {
       "en": "Run not measured",
@@ -17635,11 +17850,6 @@
       "en": "The product has no approved test method version.",
       "ru": "У продукта нет утверждённой версии методики испытания.",
       "tr": "Ürünün onaylı bir test yöntemi sürümü yok."
-    },
-    {
-      "en": "The approved method version has no release specifications to chart.",
-      "ru": "В утверждённой версии методики нет спецификаций для выпуска, по которым можно построить карты.",
-      "tr": "Onaylı yöntem sürümünde kart çizilecek serbest bırakma spesifikasyonu yok."
     },
     {
       "en": "%d charts added from the specifications of %s.",

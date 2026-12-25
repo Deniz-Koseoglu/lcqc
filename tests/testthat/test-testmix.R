@@ -159,7 +159,7 @@ test_that("parameters of SRM 870 and of the Engelhardt test", {
   expect_identical(pr$problem, c(rep(NA, 6), "no_value"))
 })
 
-test_that("a method from a preset: draft version, conditions, named peaks with lineages, test mix, no specs", {
+test_that("a method from a preset: draft version, conditions, named peaks with lineages, test mix, the parameters as info specs", {
   skip_if_no_db()
   db <- local_test_db()
   s <- tm_summary(c(0, 2.0, 3.1, 5.2, 6.5), area = c(5, 40, 35, 20, 30))
@@ -175,7 +175,16 @@ test_that("a method from a preset: draft version, conditions, named peaks with l
   expect_identical(d$peaks$lineage_uid, lcqc_testmix_lineage("srm870", "1", d$peaks$name))
   expect_equal(d$peaks$target, c(1, 3, 4.1, 6.2, 7.5))
   expect_equal(d$peaks$hi, d$peaks$target * 1.03)
-  expect_identical(nrow(d$specs), 0L)
+  #the preset's parameters as information specifications without limits, not on the certificate (LCQC 1.4.0)
+  expect_identical(d$specs$metric, c("k", "k_ratio", "N_USP", "Nm_USP", "As", "As"))
+  expect_identical(d$specs$peak_name, c("ethylbenzene", "toluene", "ethylbenzene", "ethylbenzene", "amitriptyline", "quinizarin"))
+  expect_identical(d$specs$peak2_name, c(NA, "ethylbenzene", NA, NA, NA, NA))
+  expect_true(all(d$specs$severity == "info") && all(is.na(d$specs$lower)) && all(is.na(d$specs$upper)))
+  expect_identical(d$specs$decimals, c(2L, 3L, 0L, 0L, 2L, 2L))
+  expect_identical(d$specs$on_certificate, rep(0L, 6))
+  expect_identical(d$specs$label[2], "Methylene selectivity \u03b1 (ethylbenzene/toluene)")
+  expect_true(m$specs_saved)
+  expect_identical(nrow(d$problems), 0L)
   expect_identical(d$conditions$temp, "23 \u00b0C")
   expect_match(d$conditions$mp, "pH 7.0, 80:20", fixed = TRUE)
   expect_identical(d$conditions$wl, "UV 254 nm")
@@ -194,6 +203,10 @@ test_that("a method from a preset: draft version, conditions, named peaks with l
   expect_length(m2$unmatched, 5L)
   d2 <- lcqc_db_method_definition(db, m2$version_id)
   expect_identical(nrow(d2$peaks), 0L)
+  #(the specifications name the peaks: returned for the editor with them)
+  expect_false(m2$specs_saved)
+  expect_identical(nrow(d2$specs), 0L)
+  expect_identical(m2$specs$param, c("k_EB", "alpha_EB_T", "N_EB", "Nm_EB", "As_AMI", "As_QUI"))
   expect_identical(d2$conditions$temp, "30 \u00b0C")
   expect_identical(d2$version$asym_metric, "As")
   #a Tanaka run gets ", run n" in its name; the version can be approved (the definition is complete)
@@ -286,4 +299,147 @@ test_that("Tanaka profile from the database: four analyses, a missing run, newes
   txt <- paste(pdftools::pdf_text(f), collapse = "\n")
   expect_match(txt, "3,06", fixed = TRUE)
   expect_match(txt, "\u041f\u0440\u043e\u0444\u0438\u043b\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u043e\u0439 \u0441\u043c\u0435\u0441\u0438", fixed = TRUE)
+})
+
+#~~ LCQC 1.4.0 (user decision 2026-12-25): the preset's parameters as information specifications without limits; the
+#limits are set later from measured data ~~
+
+#SRM 870 run 1 with k of ethylbenzene f * 3.1 (alpha = 1.55 f / 1) on product P-150, whose default method is the preset's
+srm_k <- function(f = 1) c(0, 2.0, 3.1 * f, 5.2, 6.5)
+srm_fixture <- function(db) {
+  r <- db_registry_fixture(db)
+  m <- lcqc_db_method_from_testmix(db, "srm870", "1", settings = fake_settings(), summary = tm_summary(srm_k(), area = c(5, 40, 35, 20, 30)))
+  lcqc_db_method_version_status(db, m$version_id, "approved")
+  lcqc_db_product_save(db, list(default_method = m$method_id), id = r$products[["P150"]], reason = "SRM 870 test")
+  rec <- function(serial, k, f = 1, version = m$version_id) {
+    sm <- tm_summary(srm_k(f), area = c(5, 40, 35, 20, 30))
+    file <- fake_lcqc(saved_at = at(k))
+    s0 <- lcqc:::.lcqc_read_for_record(file)$summary
+    s0$peaks <- sm$peaks
+    s0$results <- sm$results
+    s0$meta$injected_at <- inj(k)
+    lcqc_db_record(db, file, column = serial, method_version = version, summary = s0)
+  }
+  list(r = r, m = m, rec = rec, lin = lcqc_testmix_lineage("srm870", "1", c("toluene", "ethylbenzene")))
+}
+
+test_that("an approved preset version is evaluated: values stored, no_release_spec, never a pass; profile and trends use the evaluation", {
+  skip_if_no_db()
+  db <- local_test_db()
+  f <- srm_fixture(db)
+  a <- f$rec("C18-0001", 1)
+  ev <- lcqc_db_read(db, function(con) DBI::dbGetQuery(con, "SELECT e.flags, a.auto_verdict, a.verdict FROM analysis a
+                                                             JOIN evaluation e ON e.eval_id = a.eval_id
+                                                             WHERE a.analysis_id = ?", params = list(a$analysis_id)))
+  expect_identical(nrow(ev), 1L)
+  expect_identical(ev$auto_verdict, "incomplete")
+  expect_true(is.na(ev$verdict))
+  expect_match(ev$flags, "no_release_spec", fixed = TRUE)
+  res <- lcqc_db_read(db, function(con) DBI::dbGetQuery(con, "SELECT s.metric, r.value, r.value_printed, r.pass, r.problem
+                                                              FROM analysis_spec_result r JOIN method_spec s ON s.spec_id = r.spec_id
+                                                              WHERE r.eval_id = ? ORDER BY s.seq", params = list(a$eval_id)))
+  expect_equal(res$value[1:2], c(3.1, 1.55))
+  expect_identical(res$value_printed[1:2], c("3.10", "1.550"))
+  expect_true(all(is.na(res$pass)))
+  #no certificate from it: the automatic verdict is not pass
+  ck <- lcqc_db_certificate_check(db, "C18-0001")
+  expect_false(attr(ck, "ok"))
+  expect_true("incomplete" %in% ck$code[ck$state == "refuse"])
+  #the profile and the named trend selector read the evaluation (the fallback for unevaluated analyses is not used)
+  testthat::local_mocked_bindings(.lcqc_testmix_unevaluated = function(...) stop("fallback used"), .package = "lcqc")
+  pr <- lcqc_db_testmix_profile(db, "C18-0001", "srm870")
+  expect_equal(pr$value[pr$param %in% c("k_EB", "alpha_EB_T")], c(3.1, 1.55))
+  expect_true(all(is.na(pr$flag[pr$param %in% c("k_EB", "alpha_EB_T")])))
+  tr <- lcqc_db_trend(db, "k_ratio", list(by = "named", lineage = f$lin[1], lineage2 = f$lin[2]), ids = a$analysis_id)
+  expect_equal(tr$points$value, 1.55)
+  expect_true(is.na(tr$points$flag))
+})
+
+test_that("limits from measured data: control chart, proposal, a draft version with the limits, then pass and fail", {
+  skip_if_no_db()
+  db <- local_test_db()
+  f <- srm_fixture(db)
+  fs <- c(1, 1.01, 0.99, 1.005, 1, 0.995, 1.01, 0.985, 1.0, 1.015)
+  lcqc_db_columns_add(db, sprintf("C18-%04d", 10:16), product = f$r$products[["P150"]], lot = f$r$lots[["A"]])
+  serials <- c(sprintf("C18-%04d", 1:3), sprintf("C18-%04d", 10:16))
+  for (k in seq_along(serials)) f$rec(serials[k], k, fs[k])
+  sel <- list(by = "named", lineage = f$lin[1], lineage2 = f$lin[2])
+  cc <- lcqc_db_control_chart(db, "P-150", "k_ratio", sel)
+  expect_equal(cc$points$value, 1.55 * fs)
+  #the release limits are none (spec_none), the information specification is the target
+  expect_identical(cc$spec$source, "none")
+  tg <- cc$spec_target
+  expect_identical(c(tg$severity, tg$metric), c("info", "k_ratio"))
+  expect_true(is.na(tg$lower) && is.na(tg$upper))
+  expect_identical(tg$decimals, 3L)
+  #the proposal: centre +/- 3 sigma within, rounded to the specification's 3 decimals; provisional (10 points)
+  p <- lcqc_spc_propose_limits(cc)
+  expect_equal(p$lower, lcqc_round_half_up(cc$limits$center - 3 * cc$limits$sigma, 3))
+  expect_equal(p$upper, lcqc_round_half_up(cc$limits$center + 3 * cc$limits$sigma, 3))
+  expect_identical(p$decimals, 3L)
+  expect_true(p$provisional && "provisional" %in% p$notes)
+  pr <- lcqc_spc_propose_limits(cc, type = "range", sides = "lower")
+  expect_equal(pr$lower, lcqc_round_half_up(min(1.55 * fs), 3))
+  expect_true(is.na(pr$upper))
+  #lot means are refused
+  cl <- lcqc_db_control_chart(db, "P-150", "k_ratio", sel, chart = "lots")
+  expect_error(lcqc_spc_propose_limits(cl), class = "lcqc_spc_propose")
+  #a draft version with the limits; the approved one is unchanged
+  expect_error(lcqc_db_method_spec_limits(db, tg$spec_uid, lower = p$lower, upper = p$upper, severity = "release"),
+               class = "lcqc_db_reason_needed")
+  d <- lcqc_db_method_spec_limits(db, tg$spec_uid, lower = p$lower, upper = p$upper, severity = "release",
+                                  reason = "first ten production columns", basis = "natural process limits, 10 columns")
+  expect_true(d$created)
+  expect_identical(d$version_no, 2L)
+  dd <- lcqc_db_method_definition(db, d$version_id)
+  expect_identical(dd$version$status, "draft")
+  s2 <- dd$specs[dd$specs$metric == "k_ratio", ]
+  expect_equal(c(s2$lower, s2$upper), c(p$lower, p$upper))
+  expect_identical(c(s2$severity, as.character(s2$on_certificate)), c("release", "1"))
+  expect_identical(dd$peaks$lineage_uid, lcqc_db_method_definition(db, f$m$version_id)$peaks$lineage_uid)
+  expect_match(dd$version$change_note, "Specification limits from measured data (k_ratio toluene/ethylbenzene; natural process limits, 10 columns): first ten production columns", fixed = TRUE)
+  expect_true(is.na(lcqc_db_method_definition(db, f$m$version_id)$specs$lower[2]))
+  ev <- lcqc_db_read(db, function(con) DBI::dbGetQuery(con, "SELECT entity, action, reason, detail FROM event ORDER BY event_id DESC LIMIT 1"))
+  expect_identical(c(ev$entity, ev$action, ev$reason), c("method_version", "update", "first ten production columns"))
+  expect_match(ev$detail, '"spec_limits"', fixed = TRUE)
+  #a second proposal while the draft is open: refused, or written into the draft
+  e <- tryCatch(lcqc_db_method_spec_limits(db, tg$spec_uid, lower = 1.5, reason = "x"), lcqc_db_rule = function(e) e)
+  expect_identical(c(e$code, as.character(e$draft_no)), c("draft_exists", "2"))
+  k <- lcqc_db_method_definition(db, f$m$version_id)$specs
+  d2 <- lcqc_db_method_spec_limits(db, k$uid[k$metric == "k"], lower = 3.0, severity = "release", reason = "k too",
+                                   into_draft = TRUE)
+  expect_false(d2$created)
+  expect_identical(d2$version_id, d$version_id)
+  dd <- lcqc_db_method_definition(db, d$version_id)
+  expect_equal(dd$specs$lower[dd$specs$metric == "k"], 3.0)
+  #written into the draft again: the draft's own row is the base (its severity "release" stays although none is
+  #given and the approved version's is "info"; the change list has only what changed from the draft)
+  d3 <- lcqc_db_method_spec_limits(db, k$uid[k$metric == "k"], lower = 3.0, upper = 5.0, reason = "k upper too",
+                                   into_draft = TRUE)
+  expect_identical(names(d3$changes), "upper")
+  dd <- lcqc_db_method_definition(db, d$version_id)
+  expect_identical(dd$specs$severity[dd$specs$metric == "k"], "release")
+  expect_equal(dd$specs$upper[dd$specs$metric == "k"], 5.0)
+  #refused: a release specification without a limit, a version that is not the approved one, nothing changed
+  e <- tryCatch(lcqc_db_method_spec_limits(db, k$uid[k$metric == "As"][1], severity = "release", reason = "x",
+                                           into_draft = TRUE), lcqc_db_rule = function(e) e)
+  expect_identical(e$code, "definition")
+  e <- tryCatch(lcqc_db_method_spec_limits(db, s2$uid, lower = 1, reason = "x"), lcqc_db_rule = function(e) e)
+  expect_identical(e$code, "version_not_current")
+  e <- tryCatch(lcqc_db_method_spec_limits(db, k$uid[k$metric == "N_USP"], reason = "x", into_draft = TRUE),
+                lcqc_db_rule = function(e) e)
+  expect_identical(e$code, "spec_unchanged")
+  #approved: the next column passes or fails on the release limits
+  lcqc_db_method_version_status(db, d$version_id, "approved")
+  lcqc_db_columns_add(db, c("C18-0020", "C18-0021"), product = f$r$products[["P150"]], lot = f$r$lots[["A"]])
+  ok <- f$rec("C18-0020", 20, 1, version = d$version_id)
+  bad <- f$rec("C18-0021", 21, 1.2, version = d$version_id)
+  v <- lcqc_db_read(db, function(con) DBI::dbGetQuery(con, paste0("SELECT analysis_id, auto_verdict, eval_id FROM analysis WHERE analysis_id IN (",
+                                                                   ok$analysis_id, ",", bad$analysis_id, ") ORDER BY analysis_id")))
+  expect_identical(v$auto_verdict, c("pass", "fail"))
+  fl <- lcqc_db_read(db, function(con) DBI::dbGetQuery(con, "SELECT flags FROM evaluation WHERE eval_id = ?", params = list(v$eval_id[1]))$flags)
+  expect_false(grepl("no_release_spec", if (is.na(fl)) "" else fl, fixed = TRUE))
+  #read-only: refused
+  ro <- lcqc_db_open(db$path, readonly = TRUE, actor = test_db_actor())
+  expect_error(lcqc_db_method_spec_limits(ro, tg$spec_uid, lower = 1, reason = "x"), class = "lcqc_db_readonly")
 })

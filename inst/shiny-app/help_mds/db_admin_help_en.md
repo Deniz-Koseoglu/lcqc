@@ -12,6 +12,8 @@ LCQC never creates a database there and warns when one is opened there.
 *\\\\server\\share\\LCQC\\lcqc.sqlite* rather than a mapped drive letter). **Create new database here...** makes a new,
 empty one. LCQC never creates a database without asking: when the file is missing, it says so.
 **Disconnect** makes LCQC work without a database on this computer; the database itself is not changed.
+**Open the demo database...** on the setup card builds a demo database with synthetic data in a folder of its own
+(*Documents\LCQC demo*), to try LCQC with the example files; see its help.
 
 #### Sharing between a few computers
 Put the database folder on a **Windows file share** (or a NAS speaking SMB 2 or 3) and point each computer at it

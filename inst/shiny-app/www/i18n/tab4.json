@@ -1112,12 +1112,12 @@
     },
     {
       "en": "Blank Injection (optional)",
-      "ru": "Холостая инжекция (необязательно)",
+      "ru": "Холостой ввод (необязательно)",
       "tr": "Kör Enjeksiyon (isteğe bağlı)"
     },
     {
       "en": "A chromatogram of a blank injection, recorded like the sample. When given, the noise h of each peak is the peak-to-peak range of the blank over the noise window centred where the peak elutes, as USP <621> and Ph. Eur. 2.2.46 define it.",
-      "ru": "Хроматограмма холостой инжекции, записанная так же, как образец. Если она задана, шум h каждого пика — это размах сигнала холостой пробы в окне шума с центром в месте элюирования пика, как это определяют USP <621> и Ph. Eur. 2.2.46.",
+      "ru": "Хроматограмма холостого ввода, записанная так же, как образец. Если она задана, шум h каждого пика — это размах сигнала холостой пробы в окне шума с центром в месте элюирования пика, как это определяют USP <621> и Ph. Eur. 2.2.46.",
       "tr": "Numuneyle aynı şekilde kaydedilmiş bir kör enjeksiyon kromatogramı. Verildiğinde, her pikin gürültüsü h, USP <621> ve Ph. Eur. 2.2.46'nın tanımladığı gibi, pikin çıktığı yere ortalanmış gürültü penceresi üzerinde kör numunenin tepeden tepeye aralığıdır."
     },
     {
@@ -1127,7 +1127,7 @@
     },
     {
       "en": "No blank injection: the noise is measured on the sample, outside its peaks.",
-      "ru": "Холостая инжекция не задана: шум измеряется на образце вне его пиков.",
+      "ru": "Холостой ввод не задан: шум измеряется на образце вне его пиков.",
       "tr": "Kör enjeksiyon yok: gürültü numune üzerinde, piklerin dışında ölçülür."
     },
     {
@@ -1152,7 +1152,7 @@
     },
     {
       "en": "Manual settings: the peaks are found with the amplitude threshold, the derivative methods and the peak filters set on this tab. Target number of peaks: enter how many peaks the chromatogram holds (e.g. the compounds of a column test mixture); the detection settings are set automatically, and the largest candidate peaks are kept. The settings of the Manual mode are hidden then, but kept. The S/N noise window, the blank injection, the Advanced settings of the peak boundaries and Manual Peak Filtering work in both modes.",
-      "ru": "Ручные настройки: пики находятся с порогом амплитуды, методами производных и фильтрами пиков, заданными на этой вкладке. Целевое число пиков: укажите, сколько пиков содержит хроматограмма (например, число компонентов тестовой смеси для проверки колонки); настройки обнаружения задаются автоматически, и сохраняются наибольшие кандидаты в пики. Настройки ручного режима при этом скрываются, но сохраняются. Окно шума для S/N, холостая инжекция, расширенные настройки границ пиков и ручной отбор пиков работают в обоих режимах.",
+      "ru": "Ручные настройки: пики находятся с порогом амплитуды, методами производных и фильтрами пиков, заданными на этой вкладке. Целевое число пиков: укажите, сколько пиков содержит хроматограмма (например, число компонентов тестовой смеси для проверки колонки); настройки обнаружения задаются автоматически, и сохраняются наибольшие кандидаты в пики. Настройки ручного режима при этом скрываются, но сохраняются. Окно шума для S/N, холостой ввод, расширенные настройки границ пиков и ручной отбор пиков работают в обоих режимах.",
       "tr": "Manuel ayarlar: pikler, bu sekmede ayarlanan genlik eşiği, türev yöntemleri ve pik filtreleriyle bulunur. Hedef pik sayısı: kromatogramın kaç pik içerdiğini girin (ör. bir kolon test karışımının bileşenleri); tespit ayarları otomatik olarak belirlenir ve en büyük pik adayları tutulur. Bu durumda manuel modun ayarları gizlenir ancak korunur. S/N gürültü penceresi, kör enjeksiyon, pik sınırlarının gelişmiş ayarları ve Manuel Pik Filtreleme her iki modda da çalışır."
     },
     {

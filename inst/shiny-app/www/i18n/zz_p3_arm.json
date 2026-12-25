@@ -36,6 +36,11 @@
       "tr": "Elle değiştirilen pik alanları korundu (yöntemden doldurulmadı):"
     },
     {
+      "en": "Fields changed by hand were kept (not filled from the method):",
+      "ru": "Поля, изменённые вручную, сохранены (не заполнены по методике):",
+      "tr": "Elle değiştirilen alanlar korundu (yöntemden doldurulmadı):"
+    },
+    {
       "en": "Use method values",
       "ru": "Взять значения методики",
       "tr": "Yöntem değerlerini kullan"

@@ -25,6 +25,8 @@
 # decisions.
 #
 #   db_batw_root()                    the folder of the working folders of this PC
+#   db_batw_example_root()            where "Use the example files" copies the chosen example set
+#   db_batw_example_choices(lang)     the example sets a batch can run (DB_BATW_EXAMPLE_LOTS: set -> demo lot)
 #   db_batw_folders(root)             the unsaved working folders (data.frame)
 #   db_batw_thumb(traces)             a small SVG of one or more down-sampled traces
 #   db_batw_server(id, i18n)          the wizard (a module of the Batches page). Registers the actions batch_wizard and
@@ -48,6 +50,23 @@ db_batw_root <- function() {
   if (length(p) && !is.na(p[1]) && nzchar(trimws(p[1]))) return(gsub("\\\\", "/", trimws(p[1])))
   d <- lcqc_data_dir()
   if (is.na(d)) file.path(gsub("\\\\", "/", tempdir()), "lcqc-batches") else file.path(d, "batches")
+}
+
+# Where "Use the example files" copies the chosen example set (a writable place, outside the working folders:
+# <data folder>/examples, else the session's temporary folder).
+db_batw_example_root <- function() {
+  d <- lcqc_data_dir()
+  if (is.na(d)) file.path(gsub("\\\\", "/", tempdir()), "lcqc-examples") else file.path(d, "examples")
+}
+
+# The example sets a batch can run (set -> its lot in the demo database) and their choices, titled in 'lang'
+# (lcqc::lcqc_examples(); the tanaka set is not a batch: four runs of one column would be one replicate group)
+DB_BATW_EXAMPLE_LOTS <- list("srm870-lot-A" = "DEMO-A", "srm870-replicates" = "DEMO-3")
+db_batw_example_choices <- function(lang = "en") {
+  ex <- tryCatch(lcqc::lcqc_examples(lang), error = function(e) NULL)
+  sets <- names(DB_BATW_EXAMPLE_LOTS)
+  if (!is.data.frame(ex)) return(stats::setNames(sets, sets))
+  stats::setNames(sets, ex$title[match(sets, ex$name)])
 }
 
 db_batw_new_workdir <- function(dry = FALSE) {
@@ -378,8 +397,14 @@ db_batw_server <- function(id, i18n) {
         if (is.null(w$files)) tagList(
           div(style = "display: flex; gap: 8px; align-items: flex-end;",
               div(style = "flex: 1;", textInput(ns("folder"), tr("Folder of the chromatogram files"), width = "100%")),
-              div(style = "margin-bottom: 15px;",
+              div(style = "margin-bottom: 15px; display: flex; gap: 6px;",
                   shinyFiles::shinyDirButton(ns("browse"), tr("Browse..."), tr("Choose the folder")))),
+          div(style = "display: flex; gap: 8px; align-items: flex-end;",
+              div(style = "flex: 1;", selectInput(ns("example_set"), tr("Example files of the demo database"),
+                                                  choices = db_batw_example_choices(lang()), width = "100%")),
+              div(style = "margin-bottom: 15px;",
+                  actionButton(ns("use_examples"), tr("Use the example files"), icon = icon("flask"),
+                               title = tr("Copies the chosen example set (synthetic data) to a folder of yours and uses it")))),
           fileInput(ns("upload"), tr("Or upload the files"), multiple = TRUE, width = "100%")),
         uiOutput(ns("files_info"))
       )
@@ -388,6 +413,21 @@ db_batw_server <- function(id, i18n) {
     observeEvent(input$browse, {
       p <- tryCatch(shinyFiles::parseDirPath(lcqc_roots(), input$browse), error = function(e) character(0))
       if (length(p) && nzchar(p[1])) updateTextInput(session, "folder", value = as.character(p[1]))
+    })
+    # The example files (inst/examples, lcqc::lcqc_example_path()): the chosen set (srm870-lot-A, the default, or
+    # srm870-replicates) as a writable copy, so that nothing is written next to the installed package; the set's lot of
+    # the demo database (DEMO-A, DEMO-3) is chosen when there is one and no lot is chosen yet.
+    observeEvent(input$use_examples, {
+      set <- input$example_set %||% "srm870-lot-A"
+      if (!set %in% names(DB_BATW_EXAMPLE_LOTS)) set <- "srm870-lot-A"
+      dest <- tryCatch(lcqc::lcqc_example_path(set, copy_to = db_batw_example_root()), error = function(e) e)
+      if (inherits(dest, "condition")) return(note(conditionMessage(dest)))
+      w$upload_dir <- NULL
+      updateTextInput(session, "folder", value = gsub("\\\\", "/", dest))
+      if (is.null(w$lot)) {
+        lot <- db_call(lcqc::lcqc_db_get, "lot", key = DB_BATW_EXAMPLE_LOTS[[set]], alert = FALSE, session = session)
+        if (NROW(lot)) updateSelectInput(session, "lot", selected = as.character(lot$lot_id[1]))
+      }
     })
     observeEvent(input$upload, {
       u <- input$upload
@@ -441,8 +481,11 @@ db_batw_server <- function(id, i18n) {
     })
     make_plan <- function(files, serials = NULL) {
       d <- db()
-      p <- db_call(lcqc::lcqc_batch_plan, files, serials = serials, db = d, lot = isolate(w$lot),
-                   product = isolate(w$product), version = as.numeric(isolate(w$version)), use_db = FALSE,
+      # (the lot and product are ids kept as text, as the select inputs give them: passed as numbers, since a text is
+      # looked up as a lot or part number)
+      id <- function(x) if (is.null(x) || !length(x) || is.na(x[1]) || !nzchar(x[1])) NULL else as.numeric(x[1])
+      p <- db_call(lcqc::lcqc_batch_plan, files, serials = serials, db = d, lot = id(isolate(w$lot)),
+                   product = id(isolate(w$product)), version = as.numeric(isolate(w$version)), use_db = FALSE,
                    session = session)
       if (is.null(p)) return(FALSE)
       w$plan <- p

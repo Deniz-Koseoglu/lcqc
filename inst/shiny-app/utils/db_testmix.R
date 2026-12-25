@@ -23,10 +23,14 @@
 #                                           an on_created() for the products page: selects the new method and its
 #                                           draft version in the tables, so that the method editor opens on it
 #     db_testmix_pk_model(peaks, keys)      the method editor's peak model from lcqc_testmix_peaks() rows
-#   Method editor: "Add parameters as info specs" (option (b) of spec 11)
+#   Method editor: "Add the preset's parameters" (LCQC 1.4.0: a method from a preset gets them at once, as information
+#   specifications without limits; the button adds the missing ones, limits optional)
 #     db_testmix_info_rows(pk, sp, lang)    the preset parameters the editor's named peaks can compute, with the editor's
 #                                           peak names, labels EN/RU/TR, decimals and whether a row already exists
-#     db_testmix_info_modal(ns, rows, gen, tr, lang)   the dialog: one limits box per parameter
+#     db_testmix_info_modal(ns, rows, gen, tr, lang)   the dialog: one optional limits box per parameter
+#     db_testmix_param_sp(rows, keys, s0, limits = NULL)   the editor's specification rows (db_meth_sp_row()) of the
+#                                           parameters: severity info, the preset's decimals and labels, the limits
+#                                           typed (none: no limit, not on the certificate)
 #   Analyses: "Test-mix parameters" on a selection
 #     db_testmix_analysis_params(db, ids)   one row per analysis and parameter of the preset runs its method holds
 #     db_testmix_params_wide(long, lang, tr)   the table shown (a row per parameter, a column per analysis)
@@ -162,7 +166,7 @@ db_testmix_method_server <- function(input, output, session, i18n, settings_fun,
       shiny::fluidRow(shiny::column(6, shiny::textInput(ns("tm_lot"), trp("Lot number"), width = "100%")),
                       shiny::column(6, shiny::textInput(ns("tm_expires"), trp("Expires on"), width = "100%",
                                                         placeholder = "YYYY-MM-DD"))),
-      tags$p(class = "lcqc-db-muted", trp("The method gets a draft version with the current settings, the conditions of the test mix and its named peaks. No specifications are added: their limits are yours (method editor, Add parameters as info specs).")),
+      tags$p(class = "lcqc-db-muted", trp("The method gets a draft version with the current settings, the conditions of the test mix, its named peaks and its parameters as information specifications without limits: once approved, its tests are evaluated and trended but never pass. Limits can only be determined experimentally: set them later from measured data (Database > Trends, Propose specification limits).")),
       footer = tagList(shiny::modalButton(trp("Cancel")),
                        db_write_button(ns("tm_ok"), trp("Make the method"), "flask", session, trp, class = "btn-primary"))),
       "testmix_new")
@@ -225,7 +229,7 @@ db_testmix_method_server <- function(input, output, session, i18n, settings_fun,
               db_modal_close(session)
               last(res)
               if (!isTRUE(res$peaks_saved) && is.list(editor) && is.function(editor$seed)) editor$seed(res$version_id, res$peaks)
-              msg <- sprintf(trp("Method %s made with a draft version: check the named peaks, add the specifications, then approve."),
+              msg <- sprintf(trp("Method %s made with a draft version and the parameters of the test mix as information specifications: check the named peaks, then approve."),
                              res$name)
               um <- as.character(res$unmatched %||% character(0))
               if (!isTRUE(res$peaks_saved)) {
@@ -273,7 +277,7 @@ db_testmix_select_new <- function(session, methods, m_sel, versions) {
   }
 }
 
-# ---- method editor: Add parameters as info specs ----------------------------------------------------------------------
+# ---- method editor: Add the preset's parameters -----------------------------------------------------------------------
 
 db_testmix_info_rows <- function(pk, sp = NULL, lang = "en") {
   empty <- data.frame(preset = character(), run = character(), param = character(), metric = character(),
@@ -320,13 +324,33 @@ db_testmix_info_modal <- function(ns, rows, gen, tr, lang = "en") {
       tags$td(if (nzchar(rows$peak2[i])) paste0(rows$peak[i], " / ", rows$peak2[i]) else rows$peak[i]),
       tags$td(class = "lcqc-meth-txt",
               if (isTRUE(rows$exists[i])) tags$span(class = "lcqc-db-muted", tr("Already a specification")) else
-                shiny::textInput(ns(paste0("tm_lim_", gen, "_", i)), NULL, placeholder = ">= 1.0 / 0.8-1.2"))))))
+                shiny::textInput(ns(paste0("tm_lim_", gen, "_", i)), NULL, placeholder = tr("no limit")))))))
   shiny::modalDialog(
-    title = tr("Add parameters as info specs"), size = "l", easyClose = FALSE,
-    tags$p(tr("Type the limits you accept for each parameter (for example >= 1.5, <= 1.30 or 0.8-1.2). Parameters left empty are not added. The rows are information specifications: they are printed and trended, but never decide pass or fail.")),
+    title = tr("Add the preset's parameters"), size = "l", easyClose = FALSE,
+    tags$p(tr("Every parameter that is not a specification yet is added as an information specification: its value is stored and trended, it never decides pass or fail. Limits are optional (for example >= 1.5, <= 1.30 or 0.8-1.2): they can only be determined experimentally, so leave them empty and set them later from measured data (Database > Trends, Propose specification limits).")),
     div(class = "lcqc-meth-scroll", body),
     footer = tagList(shiny::modalButton(tr("Cancel")),
                      shiny::actionButton(ns("sp_tm_ok"), tr("Add"), class = "btn-primary")))
+}
+
+# The editor's specification rows of preset parameters (rows of db_testmix_info_rows()): one per row, keys 'keys',
+# numbered from s0, severity info, the preset's decimals and labels; 'limits' the texts typed (NULL or "": no limit,
+# and then not on the certificate).
+db_testmix_param_sp <- function(rows, keys, s0, limits = NULL) {
+  if (!NROW(rows)) return(db_meth_sp_empty())
+  lim <- if (is.null(limits)) rep("", nrow(rows)) else as.character(limits)
+  lim[is.na(lim)] <- ""
+  out <- lapply(seq_len(nrow(rows)), function(i) {
+    r <- db_meth_sp_row(keys[i], s0 + i - 1, rows$metric[i], rows$peak[i], rows$peak2[i], lim[i])
+    r$decimals <- rows$decimals[i]
+    r$severity <- "info"
+    r$label <- rows$label[i]
+    r$label_ru <- rows$label_ru[i]
+    r$label_tr <- rows$label_tr[i]
+    r$on_certificate <- nzchar(trimws(lim[i]))
+    r
+  })
+  do.call(rbind, out)
 }
 
 # ---- analyses: Test-mix parameters ------------------------------------------------------------------------------------

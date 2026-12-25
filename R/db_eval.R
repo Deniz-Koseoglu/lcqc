@@ -161,7 +161,7 @@
   base <- sub(":.*$", "", prev_flags)
   #(the flags of manual peak edits are raised again from the flag detail of the previous evaluation, .lcqc_edit_carry)
   recomputed <- base %in% c("missing", "optional_absent", "ambiguous", "contested", "anchor_missing",
-                            "unassigned_peak", "no_bp", .lcqc_edit_flags)
+                            "unassigned_peak", "no_bp", "no_release_spec", .lcqc_edit_flags)
   keep <- prev_flags[!recomputed]
   if (identical(cause, "resolve")) keep <- keep[keep != "ident_mismatch"]
   keep

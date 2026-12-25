@@ -3,7 +3,9 @@
 #over the label table of lcqc_labels(): no empty Russian or Turkish text; no Russian or Turkish text identical to a long
 #English one (names, units and codes are allowed below); the same {placeholders} and sprintf conversions in every
 #language; no Cyrillic in Turkish and no Turkish letters in Russian (also in the help pages); and the fixed terms of 8
-#(certificate, batch, approve, Incomplete, rendition, ...) translated the same way wherever the English term is used.
+#(certificate, batch, approve, acknowledge, lot, Incomplete, rendition, ...) translated the same way wherever the
+#English term is used; and the words the user ruled out are nowhere (Russian "inzhektsiya", Russian "sertifikat" for
+#LCQC's own certificate, Turkish "parti").
 #These checks do not replace the review by a QC-literate native speaker (inst/validation/manual_checks_1.4.0.md).
 #The file is ASCII: a non-ASCII character is written as <hhhh> (its Unicode code point) and turned into the character
 #by i18n_u().
@@ -106,9 +108,9 @@ test_that("Turkish has no Cyrillic and Russian has no Turkish letters (texts, la
 i18n_cons_terms <- list(
   list(term = "certificate", en = "\\bcertificates?\\b", ru = "<043f><0430><0441><043f><043e><0440><0442>",
        tr = "sertifika",
-       #a lot's or a media's certificate (CoA), certificates of other makers, and the lot report wording (the Russian
-       #lot certificate title is the user's decision) keep "sertifikat"
-       skip = "(?i)\\b(lot|media|CoA|of analysis)\\b|^As [(]10%[)]|^The certificate was attached|^Not a certificate$"),
+       #LCQC's own certificate is "pasport" in Russian everywhere (column and lot); only a supplier's certificate
+       #(CoA) of a lot or of the media keeps "sertifikat" (i18n_cons_ru_cert_ok)
+       skip = "(?i)\\b(media|CoA)\\b|^Attach a certificate|^The certificate was attached"),
   list(term = "request certificate", en = "\\brequest (a |the )?certificates?\\b",
        ru = "<0437><0430><043f><0440><043e><0441>", tr = "talep"),
   list(term = "batch", en = "\\bbatch(es)?\\b", ru = "<043f><0430><043a><0435><0442>", tr = "toplu",
@@ -119,9 +121,11 @@ i18n_cons_terms <- list(
        ru = "<043d><0435> ?<0437><0430><0432><0435><0440><0448>", tr = "eksik"),
   list(term = "rendition", en = "\\brenditions?\\b", ru = "<044f><0437><044b><043a>", tr = "kopya"),
   list(term = "one-off specification", en = "\\bone-off\\b", ru = "<0440><0430><0437><043e><0432>", tr = "tek seferlik"),
-  list(term = "release", en = "\\brelease\\b", ru = "<0432><044b><043f><0443><0441><043a>", tr = "serbest",
-       #the certificate section "Release" (the approval block) is "Onay" in Turkish: listed for the native review
-       skip_tr = "^Release$"),
+  list(term = "release", en = "\\brelease\\b", ru = "<0432><044b><043f><0443><0441><043a>", tr = "serbest"),
+  #Acknowledge (a flag) is not Approve (a certificate or a method version): Turkish "kabul et", never "onayla"
+  list(term = "acknowledge", en = "\\backnowledg", ru = "<043f><043e><0434><0442><0432><0435><0440>", tr = "kabul",
+       tr_not = "onay"),
+  list(term = "lot", en = "\\blots?\\b", ru = "<043f><0430><0440><0442><0438>", tr = "\\blot"),
   list(term = "signatory", en = "\\bsignator", ru = "<043f><043e><0434><043f><0438><0441><0430><043d><0442>",
        tr = "mza yetkili"),
   list(term = "verdict", en = "\\bverdicts?\\b", ru = "<0437><0430><043a><043b><044e><0447><0435><043d><0438>",
@@ -153,10 +157,47 @@ test_that("the fixed terms are translated the same way wherever they are used", 
     r <- rows[hit, ]
     bad_ru <- r[!grepl(low(i18n_u(t$ru)), low(r$ru), perl = TRUE), ]
     ok_tr <- if (is.null(t$skip_tr)) FALSE else grepl(t$skip_tr, r$en, perl = TRUE)
-    bad_tr <- r[!grepl(low(i18n_u(t$tr)), low(r$tr), perl = TRUE) & !ok_tr, ]
+    not_tr <- if (is.null(t$tr_not)) FALSE else grepl(t$tr_not, low(r$tr), perl = TRUE)
+    bad_tr <- r[(!grepl(low(i18n_u(t$tr)), low(r$tr), perl = TRUE) & !ok_tr) | not_tr, ]
     expect_identical(nrow(bad_ru), 0L, info = paste0(t$term, " (ru): ", paste(bad_ru$src, bad_ru$en, bad_ru$ru, sep = " = ",
                                                                              collapse = " | ")))
     expect_identical(nrow(bad_tr), 0L, info = paste0(t$term, " (tr): ", paste(bad_tr$src, bad_tr$en, bad_tr$tr, sep = " = ",
                                                                              collapse = " | ")))
+  }
+})
+
+#Words that must not be used (the user's decisions for 1.4.0, inst/validation/manual_checks_1.4.0.md check 1):
+#Russian injection is "vvod" (never "inzhektsiya" or "inektsiya"); LCQC's certificate is "pasport" in Russian, and
+#"sertifikat" is left only for a supplier's certificate (CoA) of a lot or of the media; Turkish lot is "lot" (never
+#"parti"; "partikul" is the particle).
+i18n_cons_ru_inject <- i18n_u("<0438><043d><0436><0435><043a><0446>|<0438><043d><044a><0435><043a><0446>")
+i18n_cons_ru_cert <- i18n_u("<0441><0435><0440><0442><0438><0444><0438><043a><0430><0442>")
+i18n_cons_ru_cert_ok <- "(?i)\\bCoA\\b|\\bmedia\\b|^Attach a certificate|^The certificate was attached"
+i18n_cons_tr_parti <- i18n_u("\\bparti(?!k<00fc>l)")
+#the help sentence on attaching a supplier's CoA to a lot (db_registry_help_ru.md)
+i18n_cons_ru_help_coa <- i18n_u("[*][*]<041f><0440><0438><043a><0440><0435><043f><0438><0442><044c> <0441><0435><0440><0442><0438><0444><0438><043a><0430><0442>[*][*][^.]*[.]")
+
+test_that("Russian never says inzhektsiya and keeps sertifikat for a supplier's CoA; Turkish never says parti", {
+  skip_if(shiny_app_dir == "", "Shiny app directory not found")
+  expect_true(grepl(i18n_cons_tr_parti, i18n_u("Parti numaras<0131>"), ignore.case = TRUE, perl = TRUE))
+  expect_false(grepl(i18n_cons_tr_parti, i18n_u("partik<00fc>l boyutu"), ignore.case = TRUE, perl = TRUE))
+  rows <- i18n_cons_rows()
+  low <- function(x) tolower(enc2utf8(x))
+  inj <- rows[!is.na(rows$ru) & grepl(i18n_cons_ru_inject, low(rows$ru), perl = TRUE), ]
+  expect_identical(nrow(inj), 0L, info = paste(inj$src, inj$ru, collapse = " | "))
+  cert <- rows[!is.na(rows$ru) & grepl(i18n_cons_ru_cert, low(rows$ru), perl = TRUE) &
+                 !grepl(i18n_cons_ru_cert_ok, rows$en, perl = TRUE), ]
+  expect_identical(nrow(cert), 0L, info = paste(cert$src, cert$en, cert$ru, collapse = " | "))
+  parti <- rows[!is.na(rows$tr) & grepl(i18n_cons_tr_parti, rows$tr, ignore.case = TRUE, perl = TRUE), ]
+  expect_identical(nrow(parti), 0L, info = paste(parti$src, parti$tr, collapse = " | "))
+  help <- file.path(shiny_app_dir, "help_mds")
+  read <- function(f) paste(readLines(f, encoding = "UTF-8", warn = FALSE), collapse = "\n")
+  for (f in list.files(help, "_ru[.]md$", full.names = TRUE)) {
+    txt <- low(gsub(i18n_cons_ru_help_coa, "", read(f), perl = TRUE))
+    expect_false(grepl(i18n_cons_ru_inject, txt, perl = TRUE), label = paste(basename(f), "injection"))
+    expect_false(grepl(i18n_cons_ru_cert, txt, perl = TRUE), label = paste(basename(f), "certificate"))
+  }
+  for (f in list.files(help, "_tr[.]md$", full.names = TRUE)) {
+    expect_false(grepl(i18n_cons_tr_parti, read(f), ignore.case = TRUE, perl = TRUE), label = basename(f))
   }
 })

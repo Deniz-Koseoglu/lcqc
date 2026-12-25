@@ -194,6 +194,17 @@ test_that("mean vs each: the mean passes where one injection fails; each shows t
   m <- lcqc_replicate_eval(g$summaries, g$idents, rep_specs()[1:8, ],
                            run_values = list(list(bp = 160), list(bp = 179), list(bp = 170)))
   expect_identical(m$value_printed[5], "170")
+  #an information specification without limits (a test-mix parameter whose limits are not set yet): the value is
+  #stored, neither a pass nor a fail, under mean and each (as lcqc_spec_eval() for one injection)
+  nl <- transform(rep_specs()[2, ], lower = NA_real_, upper = NA_real_, severity = "info")
+  for (stat in c("mean", "each")) {
+    r <- lcqc_replicate_eval(g$summaries, g$idents, nl, stat = stat)
+    expect_true(is.na(r$pass), info = stat)
+    expect_true(is.na(r$problem), info = stat)
+    expect_false(is.na(r$value_printed), info = stat)
+  }
+  one <-lcqc_spec_eval(g$summaries[[1]], g$idents[[1]], nl)
+  expect_true(is.na(one$pass))
 })
 
 test_that("group evaluation: missing, optional and ambiguous peaks in some injections", {

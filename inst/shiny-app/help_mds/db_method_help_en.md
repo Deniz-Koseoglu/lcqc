@@ -17,10 +17,11 @@ version to change it).
 7. *Approve*.
 
 For a standard test mix (NIST SRM 870, Engelhardt, Tanaka), **New method from a test mix...** on the Products & methods
-page makes the draft with the named peaks and conditions filled in; it opens here. **Add parameters as info specs**
-(Specifications) then adds the test-mix parameters (for example Tanaka's hydrophobicity and selectivities) as
-information specifications with the limits you type, so that the analyses of the approved version are evaluated. See
-the help of the test-mix dialog.
+page makes the draft with the named peaks and conditions filled in; it opens here. The parameters of the mix (for
+example Tanaka's hydrophobicity and selectivities) come with it as information specifications without limits, so that
+the analyses of the approved version are evaluated (values stored and trended, never a pass). **Add the preset's
+parameters** (Specifications) adds back any that were removed (limits optional). Set limits later from measured data
+(Database > Trends, *Propose specification limits...*). See the help of the test-mix dialog.
 
 #### Peaks
 One row per named peak: number, names (EN, RU, TR), **role** (void marker, reference peak or analyte), how it is

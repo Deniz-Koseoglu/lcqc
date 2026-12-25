@@ -374,3 +374,31 @@ test_that("i18n: the method editor's texts have EN/RU/TR, no English key repeate
   hf <- jsonlite::read_json(file.path(i18n_dir, "helpfiles.json"))$translation
   expect_length(Filter(function(x) identical(x$en, "db_method_help_en"), hf), 1)
 })
+
+test_that("Approve of a version with information specifications only says that its tests never pass (LCQC 1.4.0)", {
+  skip_if_no_db()
+  e <- meth_env()
+  db_test_local()
+  db <- local_test_db()
+  s <- list(peaks = data.frame(peak_no = 1:5, rt = c(1, 3, 4.1, 6.2, 7.5), area = c(5, 40, 35, 20, 30)),
+            results = data.frame(metric = "k", peak_no = 1:5, peak2_no = 0L, value = c(0, 2, 3.1, 5.2, 6.5)))
+  m <- lcqc_db_method_from_testmix(db, "srm870", "1", settings = fake_settings(), summary = s)
+  shown <- new.env()
+  shown$ui <- list()
+  e$showModal <- function(ui, ...) { shown$ui[[length(shown$ui) + 1L]] <- ui; invisible() }
+  args <- p3_page_args()
+  args$settings_fun <- function() fake_settings()
+  args$current_fun <- function() meth_current()
+  shiny::testServer(e$db_products_server, args = args, {
+    alerts <- db_test_alerts(session)
+    p3_open(e, session, db)
+    ud <- session$userData
+    session$setInputs(tab = "methods", m_table_rows_selected = 1)
+    session$setInputs(v_table_rows_selected = 1)
+    session$setInputs(v_approve = 1)
+    expect_identical(ud$lcqc_db_modal, "version_approve")
+    expect_match(meth_html(shown$ui[[length(shown$ui)]]), "information specifications only", fixed = TRUE)
+    session$setInputs(v_approve_ok = 1)
+    expect_identical(lcqc_db_get(db, "method_version", m$version_id)$status, "approved")
+  })
+})

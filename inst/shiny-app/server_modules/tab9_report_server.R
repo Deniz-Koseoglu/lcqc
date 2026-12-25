@@ -1687,24 +1687,16 @@ report_server <- function(id, sync, config, i18n) {
     arm_lang <- function() if (exists("db_lang", mode = "function")) db_lang(session) else "en"
     arm_metric_labels <- c(USP = "USP", TAN = "TAN", AH = "AH", S5 = "S5", EMG = "EMG", As = "As", Tf = "Tf", SN = "S/N",
                            NM = "N/m", RRT = "RRT", K = "k", RS = "Rs")
-    # The specification texts of the armed version: written into the fields only when the method match leaves them out
-    # (db_arm_spec_fill_safe(); they are report texts, but part of the settings hash), else listed beside the fields
+    # The specification texts of the armed version, listed above the fields. A version with named peaks also fills them
+    # into the fields (the arming, db_arm_fill() in utils/db_method.R, with its tracking: a text changed by hand is kept
+    # and listed on the chip): the named method match leaves them out (db_arm_spec_fill_safe()). A version without
+    # named peaks compares them as LCQC 1.3.0 did, so they are only listed.
     arm_spec_texts <- reactive({
       l <- arm_link()
       a <- if (!is.null(l)) l$armed
       if (is.null(a) || !exists("db_arm_spec_texts", mode = "function")) return(NULL)
       list(armed = a, texts = db_arm_spec_texts(a, arm_lang()),
-           fill = exists("db_arm_spec_fill_safe", mode = "function") && isTRUE(db_arm_spec_fill_safe()))
-    })
-    arm_spec_mem <- new.env(parent = emptyenv())
-    observeEvent(arm_spec_texts(), {
-      x <- arm_spec_texts()
-      if (is.null(x) || !isTRUE(x$fill) || identical(arm_spec_mem$vid, x$armed$version_id)) return()
-      arm_spec_mem$vid <- x$armed$version_id
-      for (m in names(x$texts)) {
-        spec_stash[[paste0("metric_", m)]] <- x$texts[[m]]
-        if (isTRUE(input[[paste0("metric_", m)]])) updateTextInput(session, paste0("spec_", m), value = x$texts[[m]])
-      }
+           fill = isTRUE(a$named) && exists("db_arm_spec_fill_safe", mode = "function") && isTRUE(db_arm_spec_fill_safe()))
     })
     output$arm_spec_note <- renderUI({
       x <- arm_spec_texts()

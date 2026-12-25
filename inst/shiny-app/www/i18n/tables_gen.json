@@ -63,17 +63,17 @@
     {
       "en": "Last",
       "tr": "Son",
-      "ru": "Предыдущая"
+      "ru": "Последняя"
     },
     {
       "en": "Next",
       "tr": "Sonraki",
-      "ru": "Следующая"
+      "ru": "Далее"
     },
     {
       "en": "Previous",
       "tr": "Önceki",
-      "ru": "Последняя"
+      "ru": "Назад"
     },
     {
       "en": ": activate to sort column ascending",

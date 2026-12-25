@@ -354,3 +354,101 @@ lcqc_trend_lots <- function(points) {
   attr(out, "variance") <- vc
   out
 }
+
+#' @title Specification limits proposed from a control chart
+#'
+#' @description Proposes specification limits for a result from measured data: the natural process limits of the
+#' individuals chart (centre \eqn{\pm} 3 sigma within, from the chart's baseline) or the range observed, rounded to
+#' the decimals of the specification. Meant for the parameters of a test mix (or any information specification)
+#' whose limits can only be determined experimentally; the user edits the proposal before it becomes a draft method
+#' version (\code{\link{lcqc_db_method_spec_limits}}).
+#'
+#' @param cc A control chart of the columns (\code{\link{lcqc_db_control_chart}} with \code{chart = "columns"}), or
+#' the statistics of \code{\link{lcqc_spc}}.
+#' @param type \code{"natural"} (default): centre \eqn{\pm} 3 sigma within of the chart, as its control limits (the
+#' trial limits from the baseline, or the frozen ones); \code{"range"}: the smallest and largest value of the points
+#' that are not excluded from the baseline.
+#' @param sides \code{"both"} (default), \code{"lower"} (a lower limit only: e.g. plates or resolution) or
+#' \code{"upper"} (an upper limit only: e.g. asymmetry).
+#' @param decimals The decimals of the limits (0 to 6). \code{NULL}: those of the specification the chart matches
+#' (\code{cc$spec_target}, else \code{cc$spec}); without one, two significant digits of sigma.
+#' @param min_points No proposal from fewer points (default 8, as the chart shows no control limits below it).
+#' @param provisional_below A proposal from fewer points is marked provisional (default 20, as the chart).
+#'
+#' @return A \code{list}: \code{lower}, \code{upper} (rounded half up to \code{decimals}; \code{NA} for the side
+#' not asked), \code{lower_incl}, \code{upper_incl} (\code{TRUE}), \code{decimals}, \code{type}, \code{sides},
+#' \code{center}, \code{sigma} (sigma within of the chart), \code{n} (the points the proposal is computed from: the
+#' baseline for \code{"natural"}, the points with a value for \code{"range"}), \code{raw_lower}, \code{raw_upper}
+#' (before rounding), \code{provisional} and \code{notes} (codes of \code{lcqc_labels(lang, "spc_stat")}:
+#' \code{"provisional"}, \code{"no_variation"}).
+#'
+#' @details Refused (condition of class \code{lcqc_spc_propose}, with \code{reason}) for a chart of the lot means
+#' (\code{"lots"}: limits apply to single columns) and below \code{min_points} points (\code{"too_few"}). Natural
+#' process limits describe what the process gives, not what the customer needs: check them against the column's
+#' purpose before they are used for release. Rounding half up to the specification's decimals keeps the limits
+#' consistent with the evaluation, which compares the value rounded to the same decimals.
+#'
+#' @seealso \code{\link{lcqc_db_control_chart}}, \code{\link{lcqc_spc}}, \code{\link{lcqc_db_method_spec_limits}}
+#' @export
+#'
+#' @examples
+#' x <- c(10.2, 9.8, 10.1, 10.0, 9.9, 10.3, 10.1, 9.7, 10.0, 10.2)
+#' lcqc_spc_propose_limits(lcqc_spc(x), decimals = 1)[c("lower", "upper", "provisional")]
+#' lcqc_spc_propose_limits(lcqc_spc(x), type = "range", sides = "lower", decimals = 1)$lower
+lcqc_spc_propose_limits <- function(cc, type = c("natural", "range"), sides = c("both", "lower", "upper"),
+                                    decimals = NULL, min_points = 8L, provisional_below = 20L) {
+  type <- match.arg(type)
+  sides <- match.arg(sides)
+  num <- function(v) suppressWarnings(as.numeric(unlist(v))[1]) %|na|% NA_real_
+  if (inherits(cc, "lcqc_control_chart")) {
+    if (identical(cc$chart, "lots")) {
+      .lcqc_abort("lcqc_spc_propose", paste0("Specification limits are proposed from a chart of the columns (one point ",
+                                             "per column), not from the lot means."), reason = "lots")
+    }
+    sc <- cc$spc
+    d0 <- num(cc$spec_target$decimals)
+    if (is.na(d0)) d0 <- num(cc$spec$decimals)
+  } else if (inherits(cc, "lcqc_spc")) {
+    sc <- cc
+    d0 <- NA_real_
+  } else {
+    stop("'cc' must be a control chart (lcqc_db_control_chart()) or the result of lcqc_spc().", call. = FALSE)
+  }
+  lim <- sc$limits
+  pts <- sc$points
+  sigma <- num(lim$sigma)
+  if (type == "natural") {
+    n <- as.integer(num(lim$n) %|na|% 0)
+    center <- num(lim$center)
+    if (!isTRUE(lim$shown) || n < min_points || !is.finite(center) || !is.finite(sigma)) {
+      .lcqc_abort("lcqc_spc_propose", paste0("Natural process limits need at least ", min_points,
+                                             " baseline points (the chart has ", n, ")."), reason = "too_few", n = n)
+    }
+    lo <- center - 3 * sigma
+    hi <- center + 3 * sigma
+  } else {
+    v <- suppressWarnings(as.numeric(pts$value))
+    v <- v[is.finite(v) & !(pts$excluded %in% TRUE)]
+    n <- length(v)
+    if (n < min_points) {
+      .lcqc_abort("lcqc_spc_propose", paste0("The observed range needs at least ", min_points, " points (the chart has ",
+                                             n, ")."), reason = "too_few", n = n)
+    }
+    center <- mean(v)
+    lo <- min(v)
+    hi <- max(v)
+  }
+  d <- if (!is.null(decimals)) num(decimals) else d0
+  if (is.na(d)) {
+    s <- if (is.finite(sigma) && sigma > 0) sigma else abs(hi - lo) / 6
+    d <- if (is.finite(s) && s > 0) 1 - floor(log10(s)) else 2
+  }
+  d <- as.integer(min(6, max(0, round(d))))
+  lower <- if (sides == "upper") NA_real_ else lcqc_round_half_up(lo, d)
+  upper <- if (sides == "lower") NA_real_ else lcqc_round_half_up(hi, d)
+  provisional <- n < provisional_below
+  novar <- if (type == "natural") isTRUE(sigma == 0) else isTRUE(hi == lo)
+  list(lower = lower, upper = upper, lower_incl = TRUE, upper_incl = TRUE, decimals = d, type = type, sides = sides,
+       center = center, sigma = sigma, n = n, raw_lower = lo, raw_upper = hi, provisional = provisional,
+       notes = c(if (provisional) "provisional", if (novar) "no_variation"))
+}

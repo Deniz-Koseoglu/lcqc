@@ -275,8 +275,53 @@ test_that("method match: without a peak table as in 1.3.0; with one, the peak-nu
   expect_false(identical(.lcqc_settings_hash_core(v), lcqc_settings_hash(v)))
   w <- v
   for (p in LCQC_PEAK_NUMBER_FIELDS) w <- .lcqc_path_drop(w, p)
+  w$rpr <- w$rpr[!startsWith(names(w$rpr), "spec_")]
   expect_identical(.lcqc_settings_hash_core(v), lcqc_settings_hash(w))
   expect_true(all(vapply(LCQC_PEAK_NUMBER_FIELDS, is.character, logical(1))))
+})
+
+test_that("method match: tab 9's specification texts do not count for a version with named peaks (decided 2026-12-25)", {
+  v <- fake_settings()
+  expect_true(all(c("spec_USP", "spec_Tf", "metric_USP") %in% names(v$rpr)))
+  #the arming filled the texts from the method's specifications (and the peak numbers from the identification)
+  a <- v
+  a$rpr$spec_USP <- "\u2265 12\u00a0000 (naphthalene)"
+  a$rpr$spec_Tf <- "\u2264 1.5"
+  a$rpr$peak_indices <- "1,2,4,5"
+  expect_identical(lcqc_method_match(a, v, named = TRUE), 1L)
+  #a text the user changed by hand afterwards: still the method
+  b <- a
+  b$rpr$spec_USP <- "my own text"
+  expect_identical(lcqc_method_match(b, v, named = TRUE), 1L)
+  #...in either direction (the version's own texts do not count either)
+  expect_identical(lcqc_method_match(v, b, named = TRUE), 1L)
+  #the 1.3.0 comparison (a version without named peaks, the stored settings_sha256) counts them, unchanged
+  s <- v
+  s$rpr$spec_USP <- ">10000"
+  expect_identical(lcqc_method_match(s, v), 0L)
+  expect_identical(lcqc_method_match(s, lcqc_settings_hash(v)), 0L)
+  expect_identical(lcqc_method_match(s, lcqc_settings_hash(s)), 1L)
+  expect_false(identical(lcqc_settings_hash(s), lcqc_settings_hash(v)))
+  #only the texts: the metric choices of tab 9 and the other report fields still count for a named version
+  m <- v
+  m$rpr$metric_TAN <- !isTRUE(v$rpr$metric_TAN)
+  expect_identical(lcqc_method_match(m, v, named = TRUE), 0L)
+  m <- v
+  m$rpr$which_chart$selected <- "other"
+  expect_identical(lcqc_method_match(m, v, named = TRUE), 0L)
+  #an rpr that held only specification texts is as no rpr at all
+  expect_identical(.lcqc_settings_hash_core(list(integ = list(a = 1), rpr = list(spec_USP = "x"))),
+                   .lcqc_settings_hash_core(list(integ = list(a = 1))))
+  #...and so is an rpr left with only fields the settings hash leaves out anyway (the font size, report texts), or
+  #an empty one (gate review: these gave a false deviation)
+  expect_identical(lcqc_method_match(list(x = 1, rpr = list(spec_USP = ">= 1")),
+                                     list(x = 1, rpr = list(spec_USP = "", fontsize = 12)), named = TRUE), 1L)
+  expect_identical(lcqc_method_match(list(x = 1, rpr = list(tpars_sn = "C-1", spec_As = "<= 2")),
+                                     list(x = 1, rpr = setNames(list(), character())), named = TRUE), 1L)
+  expect_identical(lcqc_method_match(list(x = 1, rpr = list(fontsize = 9)), list(x = 1), named = TRUE), 1L)
+  expect_identical(lcqc_method_match(list(x = 1, rpr = list(metric_USP = TRUE)), list(x = 1), named = TRUE), 0L)
+  #both sides of every named comparison are this one function: the engine's match_sha256 and lcqc_method_match()
+  expect_identical(.lcqc_settings_hash_core(a), .lcqc_settings_hash_core(v))
 })
 
 test_that("flags: the list of 4.3 with blocking and help keys; flag codes are a code list", {
@@ -515,4 +560,50 @@ test_that("review of WP1: a large value genuinely below the half is not rounded 
   expect_identical(lcqc_round_half_up(4.35, 1), 4.4)
   expect_identical(lcqc_round_half_up(1.2499999999, 1), 1.3)
   expect_identical(lcqc_round_half_up(12000.49999, 0), 12000)
+})
+
+test_that("an information specification without limits stores its value and is never judged; info only gives no pass", {
+  #(LCQC 1.4.0, user decision 2026-12-25: test-mix methods carry the preset's parameters as information specifications;
+  #their limits can only be determined experimentally)
+  mp <- data.frame(peak_id = 1:2, uid = c("u1", "u2"), lineage_uid = c("l1", "l2"), seq = 1:2, name = c("void", "tol"),
+                   role = c("void", "analyte"), lo = c(0.9, 2.8), hi = c(1.1, 3.2))
+  s <- list(peaks = data.frame(peak_no = 1:2, rt = c(1, 3), area = c(5, 50)),
+            results = data.frame(metric = "k", peak_no = 1:2, peak2_no = 0L, value = c(0, 2.004)))
+  ident <- lcqc_identify_peaks(s$peaks, mp)
+  sp <- data.frame(spec_id = 1:3, metric = "k", scope = "peak", peak_id = 2L, peak2_id = NA_integer_,
+                   lower = c(NA, 1.5, NA), upper = c(NA, NA, NA), decimals = 2L,
+                   severity = c("info", "info", "info"), stringsAsFactors = FALSE)
+  ev <- lcqc_spec_eval(s, ident, sp)
+  expect_equal(ev$value, rep(2.004, 3))
+  expect_identical(ev$value_printed, rep("2.00", 3))
+  expect_identical(ev$pass, c(NA, 1L, NA))
+  expect_true(all(is.na(ev$problem)))
+  #no release specification at all: the flag, and the verdict is incomplete (never pass)
+  expect_identical(attr(ev, "flags"), "no_release_spec")
+  expect_identical(lcqc_spec_verdict(ev, sp), "incomplete")
+  #a limitless fixed specification called release (not storable: the database refuses it) is not passed either
+  sp2 <- sp
+  sp2$severity <- c("release", "info", "info")
+  ev2 <- lcqc_spec_eval(s, ident, sp2)
+  expect_true(is.na(ev2$pass[1]))
+  expect_identical(lcqc_spec_verdict(ev2, sp2), "incomplete")
+  expect_false("no_release_spec" %in% attr(ev2, "flags"))
+  #a release specification with a limit decides as before, the info ones do not
+  sp3 <- sp
+  sp3$severity <- c("info", "release", "info")
+  ev3 <- lcqc_spec_eval(s, ident, sp3)
+  expect_identical(lcqc_spec_verdict(ev3, sp3), "pass")
+  expect_length(attr(ev3, "flags"), 0L)
+  #the flag: information, raised at evaluation, a code of the code list
+  f <- lcqc_flags()
+  expect_false(f$blocking[f$flag == "no_release_spec"])
+  expect_identical(f$stage[f$flag == "no_release_spec"], "evaluation")
+  expect_true("no_release_spec" %in% lcqc_db_codes()$flag)
+  #the method editor's rules: an info specification may have no limit, a release one may not
+  ok <- lcqc_method_check(data.frame(name = c("void", "tol"), role = c("void", "analyte"), target = c(1, 3)),
+                          data.frame(metric = "k", peak = "tol", decimals = 2L, severity = "info"))
+  expect_false("limits" %in% ok$code)
+  bad <- lcqc_method_check(data.frame(name = c("void", "tol"), role = c("void", "analyte"), target = c(1, 3)),
+                           data.frame(metric = "k", peak = "tol", decimals = 2L, severity = "release"))
+  expect_true("limits" %in% bad$code)
 })

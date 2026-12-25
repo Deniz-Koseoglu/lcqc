@@ -694,7 +694,8 @@ BEGIN SELECT RAISE(ABORT, 'lcqc:status_change: status change not allowed'); END;
   severity       TEXT NOT NULL DEFAULT 'release',  -- release (decides the verdict) | info (printed only)
   on_certificate INTEGER NOT NULL DEFAULT 1 CHECK (on_certificate IN (0,1)),
   UNIQUE (version_id, seq),
-  CHECK (lower IS NOT NULL OR upper IS NOT NULL OR limit_rule <> 'fixed'),
+  -- a release spec needs a limit; an info spec may have none (a test-mix parameter: value stored, no pass or fail)
+  CHECK (lower IS NOT NULL OR upper IS NOT NULL OR limit_rule <> 'fixed' OR severity = 'info'),
   CHECK (lower IS NULL OR upper IS NULL OR lower <= upper),
   CHECK (limit_rule <> 'rsdmax' OR rule_b IS NOT NULL),
   CHECK (limit_rule <> 'jp_reduced' OR upper IS NOT NULL),

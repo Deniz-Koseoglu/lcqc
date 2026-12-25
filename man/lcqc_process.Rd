@@ -83,7 +83,8 @@ detected peaks no window took; \code{NULL} without named peaks.}
 time from the void marker, ...) and messages, the warnings (\code{NA} when none); the message of an error is in
 \code{notes} as \code{"error: ..."}.}
 \item{settings_sha256, match_sha256}{\code{\link{lcqc_settings_hash}} of the settings given, and the hash
-\code{\link{lcqc_method_match}} compares (without the peak-number fields when the method has named peaks).}
+\code{\link{lcqc_method_match}} compares (without the peak-number fields and the tab-9 specification texts
+\code{rpr$spec_*} when the method has named peaks).}
 \item{results_digest}{\code{\link{lcqc_results_digest}} of the summary (\code{NA} without one).}
 \item{settings, settings_used}{the settings as given and as processed (upgraded and completed).}
 \item{method, column, conditions, blank, steps, format, inputs}{what the run was made with.}

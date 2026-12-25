@@ -31,24 +31,30 @@ language and marks every term that a QC person in their country would say differ
 5. The reader goes through the app in their language: Save dialog, Batches wizard, Approvals page, column card
    (certificates), Trends page, *Export for LIMS...*, *New method from a test mix...*, and the help pages
    `db_cert`, `db_batch`, `db_method`, `db_template`, `db_trends`, `db_export`, `db_testmix`.
-6. The reader decides the terms below that are open for review (write the chosen word in *Result*).
+6. The reader confirms the terms below (decided by the user on 2026-12-25, applied in the labels, the app texts and
+   the help, and enforced by `tests/testthat/test-i18n-consistency.R`) or marks the ones a QC person in their country
+   would say differently (write it in *Result*).
 
-**Terms open for the native review**
+**Terms (decided 2026-12-25; the native read stays this manual check)**
 
-| # | Term (EN) | Now (RU) | Now (TR) | Question |
+| # | Term (EN) | RU (applied) | TR (applied) | Was |
 |---|---|---|---|---|
-| 1 | Acknowledge / Approve | Подтвердить / Утвердить | Onayla / Onayla | TR uses one verb for both (pending user decision); e.g. "Kabul et" or "Gördüm" for Acknowledge? |
-| 2 | Lot certificate (title) | Сертификат партии колонок (certificate) / Паспорт партии колонок (app) | Kolon Partisi Sertifikası | RU title is a pending user decision; the two RU forms differ |
-| 3 | Certificate section "Release" | Выпуск | Onay | TR "Onay" (approval) vs "Serbest bırakma" used elsewhere for release |
-| 4 | Lot (in certificate words and the template editor) | партия | parti (certificates, template editor) / lot (Database pages) | TR uses two words for one thing |
-| 5 | Injection | инжекция (batch wizard, tab 4) / ввод (replicate groups, %RSD) | enjeksiyon | RU uses two words |
-| 6 | Release test | Выпускное испытание | Serbest bırakma testi (changed from "Sevk testi", which reads as "shipment test") | Is "serbest bırakma" the usual QC word? |
-| 7 | Request certificates (several) | Запросить паспорта | Sertifika talep et (toplu) | TR "(toplu)" as plural marker |
-| 8 | Not a certificate (watermark, lot report) | Не является сертификатом | Sertifika değildir | RU uses "сертификат" while a column certificate is "паспорт" |
-| 9 | Theoretical plates | теоретические тарелки | teorik tabaka | TR "tabaka" (used everywhere) vs "tabak" |
+| 1 | Acknowledge / Approve | Подтвердить / Утвердить | Kabul et / Onayla (Kabul et..., İşaretleri kabul et, kabul edildi, kabul edilmedi; "teyit" stays for the method-approval confirmations) | TR used "Onayla" for both |
+| 2 | Lot certificate (title) | Паспорт партии колонок (certificate and app) | Kolon Lotu Sertifikası | RU "Сертификат партии колонок" on the certificate; TR "Kolon Partisi Sertifikası" |
+| 3 | Certificate section "Release" | Выпуск | Serbest bırakma | TR "Onay" |
+| 4 | Lot (certificate words, template editor, Database pages, tab 9 report field) | партия | lot (lot numarası, lotun, lota, lottan) everywhere | TR used "parti" and "lot" |
+| 5 | Injection | ввод everywhere (ввод пробы, холостой ввод, повторные вводы, число вводов; injection volume "объём пробы") | enjeksiyon | RU used "инжекция" in the batch wizard and tab 4 |
+| 6 | Release test | Выпускное испытание | Serbest bırakma testi | (kept) |
+| 7 | Request certificates (several) | Запросить паспорта | Sertifikaları talep et (also *Kaydet ve sertifikaları talep et*) | TR "Sertifika talep et (toplu)" |
+| 8 | Not a certificate (watermark, lot report) | Не является паспортом | Sertifika değildir | RU "Не является сертификатом" |
+| 9 | Theoretical plates | теоретические тарелки | teorik tabaka | open for the reader: TR "tabaka" (used everywhere) vs "tabak" |
 | 10 | Capability, control chart | воспроизводимость процесса, контрольная карта | süreç yeterliliği, kontrol kartı | as Phase 6 spec 6 |
 
-**Expected result**: no term marked wrong on the printed certificates; the readers' choices for 1-10 written down.
+LCQC's own certificate is "паспорт" in every Russian text (certificate, buttons, dialogs, search, verification, help,
+refusal texts). "Сертификат" is left only for a supplier's certificate (CoA) of a lot or of the media (*Attach CoA*,
+document kinds *Lot certificate (CoA)* and *Media certificate (CoA)*).
+
+**Expected result**: no term marked wrong on the printed certificates; the readers' confirmation of 1-10 written down.
 
 | Language | Date | Reader (name, role) | Result (pass / changes listed) | Notes |
 |---|---|---|---|---|

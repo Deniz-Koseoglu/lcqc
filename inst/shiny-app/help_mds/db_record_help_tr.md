@@ -24,7 +24,7 @@ numarası **Kaydet ...** olarak önerilir; birden fazla kolon eşleşirse etiket
 
 **Bağlantının doldurduğu alanlar**
 : Bağlantı kayıtta bilinenleri yazar: 9. sekmedeki seri numarası, parça numarası, açıklama (ürün adı ve boyutları) ve
-parti (lot) numarası, operatör (görünen adınız, yalnızca alan boşsa) ile 8. sekmedeki kolon uzunluğu, iç çap ve
+lot numarası, operatör (görünen adınız, yalnızca alan boşsa) ile 8. sekmedeki kolon uzunluğu, iç çap ve
 partikül boyutu. Bu alanlar izlenir: bir sonraki dosya başka bir kolona bağlandığında, hâlâ bağlantının yazdığı değeri
 taşıyan bir alan yeni kolonun değeriyle değiştirilir (hiçbir şey bağlı değilse temizlenir). Sizin yazdığınız bir alan
 korunur ve bir bildirimde listelenir: **Önceki dosyadan kalan rapor alanları**, **Temizle**, **Koru** ve kayıtta başka
@@ -33,7 +33,7 @@ değerler varsa **Kayıttaki değerleri kullan** düğmeleriyle.
 #### Yöntemi uygula
 Kolonun ürününün onaylı bir test yöntemi varsa ve geçerli ayarlar ondan farklıysa etiket **Yöntem: ... Uygula**
 önerir. Uygula, yöntemin ayarlarını ve test koşullarını (hareketli faz, akış, sıcaklık, enjeksiyon hacmi, sevkiyat
-fazı) yükler; çalıştırmaya özgü alanları (seri, parça ve parti numaraları, açıklama, operatör, belge numarası, karşı
+fazı) yükler; çalıştırmaya özgü alanları (seri, parça ve lot numaraları, açıklama, operatör, belge numarası, karşı
 basınç, kolon boyutları) asla yüklemez. Kaydet/yükle ile elle yüklenenler dahil herhangi bir yöntem yüklendikten sonra
 bağlı kolonun değerleri yeniden yazılır.
 

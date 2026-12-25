@@ -381,3 +381,31 @@ test_that("method match: arming the peak-number fields keeps 1 with a named peak
   rec2 <- rec_testmix(db, "C18-0002", method_version = r$version, settings = s)
   expect_identical(lcqc_db_get(db, "analysis", rec2$analysis_id)$method_match, 0L)
 })
+
+test_that("an information specification may have no limit (editor and database); a release one may not", {
+  #(LCQC 1.4.0: migration 0002 amended in place, method_spec CHECK; user decision 2026-12-25)
+  db <- local_test_db()
+  r <- db_registry_fixture(db)
+  fm <- fake_method(db)
+  v <- lcqc_db_method_version_new(db, fm$method, fake_settings(), change_note = "info specs", copy_from = fm$version)
+  d <- lcqc_db_method_definition(db, v)
+  sp <- d$specs[, c("uid", "seq", "metric", "scope", "peak_uid", "peak2_uid", "lower", "upper", "decimals", "severity")]
+  names(sp)[5:6] <- c("peak", "peak2")
+  add <- data.frame(uid = NA, seq = 20L, metric = "k", scope = "peak", peak = "toluene", peak2 = NA, lower = NA,
+                    upper = NA, decimals = 2L, severity = "info")
+  lcqc_db_method_definition_save(db, v, specs = rbind(sp, add), row_version = d$version$row_version)
+  d2 <- lcqc_db_method_definition(db, v)
+  s <- d2$specs[d2$specs$seq == 20L, ]
+  expect_true(is.na(s$lower) && is.na(s$upper) && s$severity == "info")
+  #a release one without a limit: refused by the editor's rules and by the database
+  add$severity <- "release"
+  add$seq <- 21L
+  expect_db_error(lcqc_db_method_definition_save(db, v, specs = rbind(sp, add), row_version = NULL), "lcqc_db_rule",
+                  "definition")
+  expect_error(lcqc_db_write(db, function(con, ctx) DBI::dbExecute(con, "UPDATE method_spec SET severity = 'release'
+                                                                      WHERE spec_id = ?", params = list(s$spec_id))),
+               "CHECK constraint failed")
+  #the approval checks have nothing against it; approved, it is frozen as any other
+  lcqc_db_method_version_status(db, v, "approved")
+  expect_identical(lcqc_db_method_definition(db, v)$version$status, "approved")
+})

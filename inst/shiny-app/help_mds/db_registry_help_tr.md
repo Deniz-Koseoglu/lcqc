@@ -34,17 +34,15 @@ tüm lotları** kolon sayılarıyla listeler. Kolonu olan bir ürünü düzenlem
 
 Bir **test yönteminin** **sürümleri** vardır. *Mevcut ayarlardan yeni sürüm*, LCQC'nin şu anda kullandığı ayarları
 (Kaydet/yükle'nin bir yöntem dosyasını kaydettiği gibi) sekme 9'daki test koşulları (hareketli faz, akış hızı, sıcaklık,
-enjeksiyon hacmi, sevkiyat fazı) ve bir değişiklik notuyla birlikte saklar. Seri, parça ve parti numaraları, açıklama,
+enjeksiyon hacmi, sevkiyat fazı) ve bir değişiklik notuyla birlikte saklar. Seri, parça ve lot numaraları, açıklama,
 operatör, belge numarası, karşı basınç ve kolon boyutları bir yöntem sürümünde asla saklanmaz; böylece başka bir
 kolonun raporuna geçemezler. Bir sürüm **onaylanana** kadar **taslaktır**; bir sürümü onaylamak önceki onaylı sürümü
 kullanımdan kaldırır ve onaylı bir sürüm değiştirilemez. *Uygulamaya yükle* bir sürümün ayarlarını ve test koşullarını
 uygular. Ürünün **varsayılan test yöntemini** belirleyin; LCQC o ürünün her kolonu için onaylı sürümünü önerir.
 
 #### Lotlar
-**Yeni lot**: lot numarası (serisinin lot şablonuyla denetlenir), malzeme, üretim tarihi, tedarikçi ve tedarikçi lotu ile
-dolgu malzemesi sertifikasındaki **özellikler** (partikül boyutu, gözenek boyutu, yüzey alanı, karbon yükü...; adlar
-önerilir, her ad kullanılabilir). Lot, dolgu malzemesi lotudur (dökme dolgu malzemesi): numarası raporlara ve
-sertifikalara yazılır. Tür (*dolgu malzemesi lotu* veya *dolum lotu* = bir dolum partisi) ve üst lot yalnızca
+**Yeni lot**: lot numarası (serisinin lot şablonuyla denetlenir), malzeme, üretim tarihi, tedarikçi ve tedarikçi lotu. Lot, dolgu malzemesi lotudur (dökme dolgu malzemesi): numarası raporlara ve
+sertifikalara yazılır. Tür (*dolgu malzemesi lotu* veya *dolum lotu* = dolgulu kolonlardan oluşan bir lot) ve üst lot yalnızca
 veritabanında zaten iki düzeyli lotlar, yani dolum lotları veya üst lotu olan lotlar varsa (örneğin bir içe aktarmadan sonra) gösterilir. **Sertifika ekle**, sertifika dosyasını lotla birlikte arşivler. Bir lot *açık*, *bloke* veya *kapalı*
 olur: bloke bir lottan yeni kolonlar bir neden gerektirir ve sevk edilemez; kapalı bir lota yeniden açılana kadar yeni
 kolon eklenemez.

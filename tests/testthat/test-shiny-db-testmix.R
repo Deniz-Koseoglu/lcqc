@@ -1,6 +1,7 @@
 #Standard test mixes in the app (Phase 6 wave 2, unit E3; design/phase6_trending_exports_testmixes_spec.md 4.4, 11):
 #New method from a test mix (method and draft version with the preset lineages; the method editor gets the peaks when
-#they are not saved), Add parameters as info specs (option (b) of spec 11: the approved version evaluates its analyses),
+#they are not saved), the preset's parameters as information specifications without limits (LCQC 1.4.0) and Add the
+#preset's parameters (limits optional; the approved version evaluates its analyses),
 #k_ratio arming, the column card's Test-mix profile with the Tanaka radar, the Analyses action's table, and the Save
 #dialog's purpose preselection. shiny::testServer only (no browser). Synthetic runs: rt = 1 + k (t0 = 1 min).
 
@@ -73,9 +74,11 @@ test_that("New method from a test mix: preset and run picker, method and draft v
                                                                                  "pentylbenzene", "triphenylene")))
     expect_identical(d$peaks$role[1], "void")
     expect_equal(d$peaks$target, 1 + tmx_k[["1"]])
-    expect_identical(nrow(d$specs), 0L)
+    #the parameters as information specifications without limits (LCQC 1.4.0)
+    expect_identical(d$specs$metric, c("k", "k_ratio", "k_ratio"))
+    expect_true(all(d$specs$severity == "info") && all(is.na(d$specs$lower)) && all(is.na(d$specs$upper)))
     expect_false(is.na(res$test_mix_id))
-    expect_match(ud$lcqc_db_last_note, "Method Tanaka test, run 1 made with a draft version", fixed = TRUE)
+    expect_match(ud$lcqc_db_last_note, "Method Tanaka test, run 1 made with a draft version and the parameters", fixed = TRUE)
     #the editor shows the saved peaks (nothing to save)
     expect_identical(nrow(shiny::isolate(ud$lcqc_meth$peaks())), 5L)
     expect_false(shiny::isolate(ud$lcqc_meth$dirty()))
@@ -98,6 +101,10 @@ test_that("New method from a test mix: preset and run picker, method and draft v
     expect_true(nzchar(pk$name_ru[2]))
     expect_true(shiny::isolate(ud$lcqc_meth$dirty()))
     expect_identical(e$db_meth_pk_table(pk)$lineage_uid, pk$lineage_uid)
+    #... with the preset's parameter as an information specification without a limit
+    sp4 <- shiny::isolate(ud$lcqc_meth$specs())
+    expect_identical(c(sp4$metric, sp4$peak, sp4$peak2, sp4$severity, sp4$limits), c("k_ratio", "phenol", "benzylamine", "info", ""))
+    expect_false(sp4$on_certificate)
     expect_match(ud$lcqc_db_last_note, "Set the windows in the method editor", fixed = TRUE)
     #the windows typed in the editor and saved: the lineages are kept
     for (i in seq_len(nrow(pk))) {
@@ -111,11 +118,13 @@ test_that("New method from a test mix: preset and run picker, method and draft v
     d4 <- lcqc_db_method_definition(db, r4$version_id)
     expect_identical(d4$peaks$lineage_uid, pk$lineage_uid)
     expect_equal(d4$peaks$target, c(1, 1.35, 2.5))
+    expect_identical(c(d4$specs$metric, d4$specs$severity), c("k_ratio", "info"))
+    expect_true(is.na(d4$specs$lower) && is.na(d4$specs$upper))
     expect_length(alerts(), 0L)
   })
 })
 
-test_that("Add parameters as info specs: limits typed, info rows with labels; the approved version evaluates; k_ratio arming", {
+test_that("Add the preset's parameters: the missing ones, limits optional, info rows with labels; the approved version evaluates; k_ratio arming", {
   skip_if_no_db()
   e <- db_app_test_env()
   db_test_local()
@@ -130,45 +139,55 @@ test_that("Add parameters as info specs: limits typed, info rows with labels; th
     p3_open(e, session, db)
     ud <- session$userData
     mt <- ud$lcqc_meth
-    expect_match(tmx_html(output$sp_tm_btn), "Add parameters as info specs", fixed = TRUE)
+    expect_match(tmx_html(output$sp_tm_btn), "Add the preset's parameters", fixed = TRUE)
+    #the version made from the preset has every parameter already
+    expect_identical(shiny::isolate(mt$specs())$metric, c("k", "k_ratio", "k_ratio"))
     session$setInputs(sp_tm = 1)
-    expect_identical(ud$lcqc_db_modal, "method_testmix_specs")
-    rows <- e$db_testmix_info_rows(shiny::isolate(mt$peaks()))
+    expect_null(ud$lcqc_db_modal)
+    expect_match(alerts()[[1]]$text, "is a specification already", fixed = TRUE)
+    #two removed in the editor: offered again, limits optional
+    k0 <- shiny::isolate(mt$specs())$key
+    session$setInputs(sp_del = k0[1])
+    session$setInputs(sp_del = k0[2])
+    rows <- e$db_testmix_info_rows(shiny::isolate(mt$peaks()), shiny::isolate(mt$specs()))
     expect_identical(rows$param, c("k_PB", "alpha_CH2", "alpha_TO"))
     expect_identical(rows$metric, c("k", "k_ratio", "k_ratio"))
     expect_identical(rows$peak2, c("", "pentylbenzene", "triphenylene"))
-    #nothing typed: refused
-    session$setInputs(sp_tm_ok = 1)
-    expect_match(alerts()[[1]]$text, "needs a limit", fixed = TRUE)
-    session$setInputs(tm_lim_1_1 = ">= 2", tm_lim_1_2 = "1.2-2.0", tm_lim_1_3 = "")
-    session$setInputs(sp_tm_ok = 2)
-    sp <- shiny::isolate(mt$specs())
-    expect_identical(sp$metric, c("k", "k_ratio"))
-    expect_identical(sp$peak, c("pentylbenzene", "butylbenzene"))
-    expect_identical(sp$peak2, c("", "pentylbenzene"))
-    expect_identical(sp$severity, c("info", "info"))
-    expect_identical(sp$limits, c(">= 2", "1.2-2.0"))
-    expect_true(all(nzchar(sp$label_ru)) && all(nzchar(sp$label_tr)))
-    expect_match(sp$label[2], "CH2", fixed = TRUE)
-    #the live values on the loaded run: k(PB) = 3, alpha_CH2 = 3 / 2 = 1.5
-    lv <- shiny::isolate(mt$live())
-    expect_equal(lv$eval$value, c(3, 1.5))
-    #a second time the rows already there are not offered again
+    expect_identical(rows$exists, c(FALSE, FALSE, TRUE))
     session$setInputs(sp_tm = 2)
-    expect_identical(e$db_testmix_info_rows(shiny::isolate(mt$peaks()), shiny::isolate(mt$specs()))$exists,
-                     c(TRUE, TRUE, FALSE))
+    expect_identical(ud$lcqc_db_modal, "method_testmix_specs")
+    session$setInputs(tm_lim_1_1 = ">= 2", tm_lim_1_2 = "")
+    session$setInputs(sp_tm_ok = 1)
+    sp <- shiny::isolate(mt$specs())
+    expect_identical(sp$metric, c("k_ratio", "k", "k_ratio"))
+    expect_identical(sp$peak, c("o-terphenyl", "pentylbenzene", "butylbenzene"))
+    expect_identical(sp$peak2, c("triphenylene", "", "pentylbenzene"))
+    expect_identical(sp$severity, rep("info", 3))
+    expect_identical(sp$limits, c("", ">= 2", ""))
+    expect_identical(sp$on_certificate, c(FALSE, TRUE, FALSE))
+    expect_true(all(nzchar(sp$label_ru)) && all(nzchar(sp$label_tr)))
+    expect_match(sp$label[3], "CH2", fixed = TRUE)
+    #no problem for the rows without limits; the live values on the loaded run: alpha_TO = 4.8 / 2.4, k(PB) = 3,
+    #alpha_CH2 = 3 / 2
+    expect_false("limits" %in% shiny::isolate(mt$problems())$code)
+    lv <- shiny::isolate(mt$live())
+    expect_equal(lv$eval$value, c(2, 3, 1.5))
+    expect_identical(lv$eval$pass, c(NA, 1L, NA))
     session$setInputs(save = 1)
     expect_false(shiny::isolate(mt$dirty()))
   })
   d <- lcqc_db_method_definition(db, m$version_id)
-  expect_identical(d$specs$metric, c("k", "k_ratio"))
-  expect_identical(d$specs$severity, c("info", "info"))
+  expect_identical(d$specs$metric, c("k_ratio", "k", "k_ratio"))
+  expect_identical(d$specs$severity, rep("info", 3))
+  expect_equal(d$specs$lower, c(NA, 2, NA))
   #option (b): once approved, an analysis of the version is evaluated, so the named selector finds its values
   lcqc_db_method_version_status(db, m$version_id, "approved", confirm = TRUE)
   a <- tmx_record(db, "C18-0001", m$version_id, tmx_k[["1"]], 1)
   ev <- lcqc_db_read(db, function(con) DBI::dbGetQuery(con, "SELECT eval_id FROM analysis WHERE analysis_id = ?",
                                                        params = list(a$analysis_id))$eval_id)
   expect_false(is.na(ev))
+  expect_identical(lcqc_db_read(db, function(con) DBI::dbGetQuery(con, "SELECT auto_verdict FROM analysis WHERE analysis_id = ?",
+                                                                  params = list(a$analysis_id))$auto_verdict), "incomplete")
   #k_ratio arming: the version's steps hold the retention factors; the void marker is the dead time of every step and
   #every kept peak gets its k (k_ratio needs no peak pairs)
   d <- lcqc_db_method_definition(db, m$version_id)

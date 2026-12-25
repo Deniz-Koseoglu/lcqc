@@ -13,7 +13,9 @@
 #                  Retire (reason), Load into the app (session$userData$lcqc_db_actions$apply_method). Phase 3 (WP5
 #                  U-METHOD): the version detail holds the method editor (db_method_editor_server.R: Peaks,
 #                  Specifications, Certificate); Approve lists the problems that can be confirmed and records the
-#                  confirmations; a new version copies the definition of the newest earlier version.
+#                  confirmations; a new version copies the definition of the newest earlier version. Approve says
+#                  when the version has information specifications only (a test-mix method before its limits are
+#                  known: evaluated, never a pass).
 #   Phase 3 also: the product line form assigns the column certificate template (lcqc_db_template_assign()), the
 #                  product form has the storage solvent and the USP class, and the sub-tab Certificate templates
 #                  hosts db_templates_ui/server (U-TPL) when they exist. Schema-1 databases show none of these.
@@ -498,10 +500,18 @@ db_products_server <- function(id, i18n, sync, config, main_input, main_session 
       }
       vs <- isolate(versions())
       prev <- vs[vs$status == "approved", , drop = FALSE]
+      # (LCQC 1.4.0) a version whose specifications are all information ones (a method from a test-mix preset before
+      # its limits are known) evaluates its tests but never passes them: said before it is approved
+      sp <- if (isTRUE(isolate(p3()))) {
+        db_call(lcqc::lcqc_db_method_definition, v$version_id, session = session, alert = FALSE)$specs
+      }
+      info_only <- NROW(sp) > 0L && !any(sp$severity %in% "release")
       db_reason_modal(session, ns, "version_approve", paste0(trp("Approve"), " ", v$method_name, " v", v$version_no),
                       paste(trp("An approved version cannot be changed."),
                             if (nrow(prev)) sprintf(trp("The approved version v%s is retired at the same time."), prev$version_no[1])),
-                      "v_approve_ok", trp("Approve"), tr = trp, reason = FALSE, ok_class = "btn-success")
+                      "v_approve_ok", trp("Approve"), tr = trp, reason = FALSE, ok_class = "btn-success",
+                      extra = if (info_only) tags$p(class = "lcqc-db-warn", icon("circle-info"), " ",
+                                                    trp("This version has information specifications only: its tests are evaluated (values stored and trended) but get no automatic verdict, so no column passes and no certificate can be issued from them. Set release limits from measured data later (Database > Trends, Propose specification limits).")))
     })
     # Approve: the approval checks of spec 2.1. Problems that can be confirmed (overlapping windows, a release peak
     # picked automatically, Target Peaks, %RSD on height, a draft older than the approved version) are listed with a

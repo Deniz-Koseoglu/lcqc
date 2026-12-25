@@ -156,6 +156,11 @@ box; no form number and no lookup URL.
   printed "Serial number / ..." on one line, or a line per language when that does not fit; numbers follow the first
   language (decimal point in English, decimal comma in Russian and Turkish, thousands grouped by a thin space); dates are
   ISO in English and DD.MM.YYYY in Russian and Turkish; the approval time is in the company time zone with its offset.
+  The certificate is a "pasport" in every Russian text (column: "Pasport khromatograficheskoy kolonki"; lot: "Pasport
+  partii kolonok"; the preview mark and the lot report say "not a pasport") and a "sertifika" in Turkish ("Kolon Test
+  Sertifikasi", "Kolon Lotu Sertifikasi"); an injection is "vvod" in Russian, a lot is "lot" in Turkish and the
+  Release section is "Serbest birakma" (the user's term decisions of 2026-12-25, design/phase3_certificates_spec.md
+  section 8; the native read is check 1 of manual_checks_1.4.0.md).
   Long words are wrapped over lines, never cut; tables shrink their font in 0.5 pt steps down to 6.5 pt before wrapping.
 * **The firm rule.** A specification row is printed "Conforms" only when its printed result lies inside its printed
   limits (both rounded half up to the row's decimals, inclusive or exclusive as specified) and the printed result is the

@@ -23,7 +23,7 @@
     {
       "en": "Enter the batch number.",
       "ru": "Введите номер партии.",
-      "tr": "Parti numarasını girin."
+      "tr": "Lot numarasını girin."
     },
     {
       "en": "Enter the column part number.",
@@ -62,7 +62,7 @@
     },
     {
       "en": "Enter the injection volume.",
-      "ru": "Введите объём инжекции.",
+      "ru": "Введите объём пробы.",
       "tr": "Enjeksiyon hacmini girin."
     },
     {

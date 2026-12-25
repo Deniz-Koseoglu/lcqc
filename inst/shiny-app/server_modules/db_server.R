@@ -39,6 +39,27 @@ db_open_form <- function(ns, i18n, path = "") {
   )
 }
 
+# The demo database (lcqc::lcqc_db_demo(): synthetic data that go with the example files of inst/examples, help page
+# examples_help): its default folder (Documents/LCQC demo, or the user folder when Documents is synced to the cloud;
+# NA when neither is known), what a folder holds (lcqc:::.lcqc_demo_where(): state "new", "demo", "other" - a database
+# that is not a demo, never replaced - or "not_empty" - other files, never built there), and the block of the setup
+# card that offers it.
+db_demo_default_dir <- function() {
+  p <- lcqc_db_default_path()
+  if (is.na(p)) return(NA_character_)
+  file.path(dirname(dirname(as.vector(p))), "LCQC demo")
+}
+db_demo_where <- function(path) {
+  x <- lcqc:::.lcqc_demo_where(as.character(path %||% "")[1])
+  list(state = x$state, file = x$file)
+}
+db_demo_block <- function(ns, tr, i18n) {
+  tagList(
+    tags$h5(tags$strong(tr("Try LCQC with the demo database")), db_help_icon("examples_help", i18n)),
+    tags$p(tr("A database with a product, its test methods, three tested lots with certificates and control charts, and a new lot to test with the example files. All data are synthetic; your own database is not touched.")),
+    actionButton(ns("demo"), tr("Open the demo database..."), icon = icon("graduation-cap")))
+}
+
 db_server <- function(id, sync, config, main_input, main_session = NULL, i18n) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
@@ -81,7 +102,9 @@ db_server <- function(id, sync, config, main_input, main_session = NULL, i18n) {
         if (identical(st$source, "user_none") && !show_setup()) {
           return(div(class = "lcqc-db-card",
                      tags$p(icon("circle-info"), " ", tr("LCQC is working without a database.")),
-                     actionButton(ns("show_setup"), tr("Set up a database"), icon = icon("database"))))
+                     div(style = "display: flex; gap: 8px; flex-wrap: wrap;",
+                         actionButton(ns("show_setup"), tr("Set up a database"), icon = icon("database")),
+                         actionButton(ns("demo"), tr("Open the demo database..."), icon = icon("graduation-cap")))))
         }
         def <- lcqc_db_default_path()
         return(div(
@@ -98,6 +121,8 @@ db_server <- function(id, sync, config, main_input, main_session = NULL, i18n) {
           tags$hr(),
           tags$h5(tags$strong(tr("Open an existing database"))),
           db_open_form(ns, i18n, ""),
+          tags$hr(),
+          db_demo_block(ns, tr, i18n),
           tags$hr(),
           actionButton(ns("no_db"), tr("Work without a database"), icon = icon("ban"))
         ))
@@ -267,6 +292,52 @@ db_server <- function(id, sync, config, main_input, main_session = NULL, i18n) {
       db_app_disconnect(session, no_database = TRUE)
     })
     observeEvent(input$show_setup, show_setup(TRUE))
+    # The demo database: a folder (default Documents/LCQC demo); a new one is built in a background process
+    # (lcqc::lcqc_db_demo(), about a minute) and opened; a demo already there is opened or built again (replaced); a
+    # folder holding another database is refused. Opened like any database chosen here (remembered).
+    observeEvent(input$demo, {
+      d <- db_demo_default_dir()
+      db_modal(session, modalDialog(
+        title = tagList(tr("Open the demo database"), db_help_icon("examples_help", i18n)), easyClose = FALSE,
+        tags$p(tr("LCQC builds the demo database in this folder and opens it (synthetic data; it takes about a minute). Its help (?) walks you through it: test a new lot with the example files, request and approve certificates, trends and exports.")),
+        textInput(ns("demo_path"), tr("Folder of the demo database"), value = if (is.na(d)) "" else d, width = "100%"),
+        uiOutput(ns("demo_found")),
+        footer = uiOutput(ns("demo_footer"))), "demo")
+    })
+    output$demo_found <- renderUI({
+      x <- db_demo_where(input$demo_path)
+      switch(x$state,
+        demo = div(class = "lcqc-db-banner lcqc-db-banner-info",
+                   tr("A demo database is already in this folder: open it, or build it again to start afresh (the demo database there is replaced).")),
+        other = div(class = "lcqc-db-banner lcqc-db-banner-amber",
+                    tr("This folder holds a database that is not a demo database: choose another folder.")),
+        not_empty = div(class = "lcqc-db-banner lcqc-db-banner-amber",
+                        tr("This folder is not empty: the demo database is built only in a new or empty folder. Choose another folder.")),
+        NULL)
+    })
+    output$demo_footer <- renderUI({
+      x <- db_demo_where(input$demo_path)
+      tagList(modalButton(tr("Cancel")),
+              if (identical(x$state, "demo")) actionButton(ns("demo_open"), tr("Open it"), icon = icon("plug")),
+              if (x$state %in% c("new", "demo"))
+                actionButton(ns("demo_go"), tr(if (identical(x$state, "demo")) "Build again" else "Build and open"),
+                             icon = icon("hammer"), class = "btn-success"))
+    })
+    observeEvent(input$demo_open, {
+      x <- db_demo_where(input$demo_path)
+      if (!identical(x$state, "demo")) return()
+      db_modal_close(session)
+      db_app_connect(session, x$file, alert = TRUE, remember = TRUE, seen = NULL)
+    })
+    observeEvent(input$demo_go, {
+      x <- db_demo_where(input$demo_path)
+      if (!x$state %in% c("new", "demo")) return()
+      db_bg_task(function(path, overwrite) lcqc::lcqc_db_demo(path, overwrite = overwrite)$path,
+                 list(path = x$file, overwrite = identical(x$state, "demo")), session = session,
+                 label = db_tr(session)("Building the demo database (about a minute)..."),
+                 on_done = function(f) db_app_connect(session, f, alert = TRUE, remember = TRUE, seen = NULL),
+                 on_error = function(cnd) db_handle_condition(cnd, session, state_change = FALSE))
+    })
     observeEvent(input$use_it, db_app_use_different(session))
     observeEvent(input$choose_other, {
       showModal(modalDialog(title = tr("Choose another database"), db_open_form(ns, i18n, ""),

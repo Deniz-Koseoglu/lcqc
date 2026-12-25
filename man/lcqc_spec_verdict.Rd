@@ -25,7 +25,11 @@ specification failed, \code{"incomplete"} when nothing failed but something coul
 Only release specifications decide, and not those of an optional peak that is absent
 (\code{optional_absent}). Any \code{pass = 0} gives \code{"fail"}; else any unevaluated one (\code{pass = NA})
 gives \code{"incomplete"}; else \code{"pass"}. With no deciding specification at all the verdict is
-\code{"incomplete"}: nothing was checked, so nothing can pass.
+\code{"incomplete"}: nothing was checked, so nothing can pass. This is the case of a method version with
+information specifications only (a method made from a test-mix preset, whose parameters carry no limits until
+they are set from measured data): its tests are evaluated (values stored, trended and profiled) and raise the
+flag \code{"no_release_spec"} (\code{\link{lcqc_spec_eval}}), but never pass automatically, so no conforming
+certificate can be requested from them.
 }
 \seealso{
 \code{\link{lcqc_spec_eval}}

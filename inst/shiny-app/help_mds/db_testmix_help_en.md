@@ -14,7 +14,8 @@ them. It does not quantify anything.
 3. Leave the name empty to use the name of the test mix, or type your own.
 4. Optionally register the bottle of the mix (lot number, expiry date).
 5. *Make the method*. LCQC makes the method and a **draft** version with the current settings, the test conditions of
-   the mix, its certificate choices and the named peaks (names in English, Russian and Turkish, the void marker).
+   the mix, its certificate choices, the named peaks (names in English, Russian and Turkish, the void marker) and the
+   parameters of the mix as information specifications without limits.
 
 With a loaded run, the void marker is the first peak with k < 0.3 and the other solutes are the largest peaks after
 it, in their expected order; each window is tR +/- 3 %. Without a run, or when a solute has no peak, the named peaks
@@ -27,12 +28,17 @@ right peaks.
 Some conditions could not be checked against the original papers (for example the Tanaka temperature and buffer
 salts, the Engelhardt solvent ratio). The dialog lists them: confirm them with your own procedure.
 
-#### Specifications: Add parameters as info specs
-No limits come with the test mixes: limits are yours. In the method editor, *Specifications > Add parameters as info
-specs* lists the parameters of the mix (for example k of pentylbenzene, alpha CH2, alpha T/O). Type a limit for each
-one you want (>= 1.5, <= 1.30, 0.8-1.2); empty ones are not added. They become information specifications: printed
-and trended, but they never decide pass or fail. Once the version is approved, every analysis saved with it is
-evaluated, so its parameters appear in Trends and key metrics.
+#### Specifications: the parameters of the mix
+A method made from a test mix gets the parameters of the mix (for example k of pentylbenzene, alpha CH2, alpha T/O, N,
+As) as **information specifications without limits**: the limits of a test mix can only be determined experimentally,
+on your own columns. Once the version is approved, every analysis saved with it is evaluated: its values are stored
+and appear in Trends, the column card's profile and key metrics, but without a release limit the test gets no
+automatic verdict (flag *No release specification*), so no column passes and no certificate is issued from it.
+
+To set limits from measured data: Database > Trends, a chart of the parameter, *Propose specification limits...*
+(natural process limits or the observed range). It makes a draft version with the limits, which you approve in
+Products & methods. In the method editor, *Specifications > Add the preset's parameters* adds back any parameter that
+was removed; a limit typed there is optional.
 
 The selectivities are ratios of retention factors (metric *k ratio*): the version computes retention factors with the
 void marker as dead time.

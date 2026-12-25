@@ -21,7 +21,7 @@ sürümü *kullanımdan kaldırır*. Düzenlenmiş sertifikalar, düzenlendikler
   **Alt+Yukarı / Alt+Aşağı** (ya da ok düğmelerini) kullanın. *Yarım genişlik*, art arda iki bloğun aynı satırı
   paylaşmasını sağlar. Ayarlarını listenin altında görmek için bir karta tıklayın: alanlar ve sütunlar (işaretleyin ve
   sıralamak için sürükleyin), her dilde başlıklar ve metinler (çeviri yoksa İngilizce metin kullanılır), boyutlar, pik
-  etiketleri, sütun başlıkları, beyanlar, *Alan* bloğunun kaynağı (ürün, ürün hattı, kolon, parti, yöntem, cihaz veya
+  etiketleri, sütun başlıkları, beyanlar, *Alan* bloğunun kaynağı (ürün, ürün hattı, kolon, lot, yöntem, cihaz veya
   test karışımının kayıtlı herhangi bir özniteliği), *Görüntü* bloğunun resmi (PNG veya JPEG; SVG ve PDF reddedilir).
 * **Önizleme** (sağda): sayfa tam olarak yazdırılacağı gibi; her değişiklikten yarım saniye sonra yeniden çizilir ve
   *ÖNİZLEME - SERTİFİKA DEĞİLDİR* olarak işaretlenir. Dili, sayfayı ve örneği seçin: bu şablonu kullanan en yeni uygun
