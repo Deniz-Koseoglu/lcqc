@@ -569,6 +569,16 @@ test_that("tab 9's specification texts filled from a version with named peaks: r
   expect_identical(a$method_match, 1L)
   #no deviation: the certificate's method match of the analysis against its version is 1
   expect_identical(lcqc_db_read(db, function(con) .lcqc_cert_method_match(con, a, fm$version)), 1L)
+  #a certificate naming another version with named peaks whose settings differ only in a specification text: the
+  #same method, no deviation; a version with another setting: a deviation
+  s2 <- fake_settings()
+  s2$rpr$spec_USP <- ">= 15 000 (naphthalene)"
+  v2 <- lcqc_db_method_version_new(db, fm$method, s2, change_note = "spec text", copy_from = fm$version)
+  expect_identical(lcqc_db_read(db, function(con) .lcqc_cert_method_match(con, a, v2)), 1L)
+  s3 <- fake_settings()
+  s3$another_setting <- 42
+  v3 <- lcqc_db_method_version_new(db, fm$method, s3, change_note = "other setting", copy_from = fm$version)
+  expect_identical(lcqc_db_read(db, function(con) .lcqc_cert_method_match(con, a, v3)), 0L)
   #a version without named peaks (r$version) counts the texts, as LCQC 1.3.0 did: only the texts differ -> 0
   s0 <- fake_settings()
   s0$rpr$spec_USP <- ">= 12 000"

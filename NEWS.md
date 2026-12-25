@@ -1,10 +1,10 @@
-# lcqc (development version)
+# lcqc 1.4.0
 
-Work towards LCQC 1.4.0, not released: product test methods with named peaks and specifications, replicate %RSD,
-batches and column certificates (`design/phase3_certificates_spec.md`), the peak editor of tab 4
-(`design/peak_editor_spec.md`), and trends, LIMS exports and standard test mixes
-(`design/phase6_trending_exports_testmixes_spec.md`). LCQC 1.3.0 is built from the tag `v1.3.0-rc2`, not from this version: this version
-upgrades a database to schema 2.
+The first release since LCQC 1.1.1: it also carries the changes of 1.3.0 (below), which was not released on its own.
+New: product test methods with named peaks and specifications, replicate %RSD, batches and column certificates
+(`design/phase3_certificates_spec.md`), the peak editor of tab 4 (`design/peak_editor_spec.md`), and trends, LIMS
+exports and standard test mixes (`design/phase6_trending_exports_testmixes_spec.md`). A database made with 1.3.0 is
+upgraded to schema 2.
 
 ## Upgrading from 1.3.0
 
@@ -168,7 +168,8 @@ upgrades a database to schema 2.
 
 # lcqc 1.3.0
 
-Changes since LCQC 1.1.1. The app and the Windows desktop version change together with the package.
+Not released on its own; these changes ship in LCQC 1.4.0. Changes since LCQC 1.1.1. The app and the Windows
+desktop version change together with the package.
 
 ## Results that change
 

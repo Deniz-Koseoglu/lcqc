@@ -101,18 +101,25 @@
 # The method match of analysis row 'a' against method version 'version_id' (the version a certificate names): 1 when
 # the test was run with that version's settings, 0 when not, NA without a version. The analysis's own match when it
 # was recorded with that version; else 1 when it matched its own version and that version's settings are the same
-# (the same settings hash), or when its settings hash is that version's (as LCQC 1.3.0 compared, for a test saved
-# without a method version); else 0 (a deviation is needed).
+# (the same settings hash; for a version with named peaks the same method as the record step compares it, peak
+# numbers and specification texts left out: lcqc_method_match(named = TRUE)), or when its settings hash is that
+# version's (as LCQC 1.3.0 compared, for a test saved without a method version); else 0 (a deviation is needed).
 .lcqc_cert_method_match <- function(con, a, version_id) {
   if (is.null(version_id) || !length(version_id) || is.na(version_id)) return(NA_integer_)
   own <- .lcqc_num1(a$method_version_id)
   if (!is.na(own) && own == version_id) return(if (isTRUE(a$method_match == 1L)) 1L else 0L)
-  v <- .lcqc_q(con, "SELECT settings_sha256 FROM method_version WHERE version_id = ?", version_id)
+  v <- .lcqc_q(con, "SELECT settings_sha256, settings_json FROM method_version WHERE version_id = ?", version_id)
   vs <- if (nrow(v)) .lcqc_txt1(v$settings_sha256) else NA_character_
   if (is.na(vs)) return(0L)
   if (!is.na(own) && isTRUE(a$method_match == 1L)) {
-    os <- .lcqc_txt1(.lcqc_q(con, "SELECT settings_sha256 FROM method_version WHERE version_id = ?", own)$settings_sha256)
-    if (identical(os, vs)) return(1L)
+    o <- .lcqc_q(con, "SELECT settings_sha256, settings_json FROM method_version WHERE version_id = ?", own)
+    if (identical(.lcqc_txt1(o$settings_sha256), vs)) return(1L)
+    named <- nrow(.lcqc_q(con, "SELECT 1 FROM method_peak WHERE version_id = ? LIMIT 1", version_id)) > 0
+    if (named && nrow(o)) {
+      js <- function(x) tryCatch(jsonlite::fromJSON(.lcqc_txt1(x), simplifyVector = FALSE), error = function(e) NULL)
+      os <- js(o$settings_json); cs <- js(v$settings_json)
+      if (is.list(os) && is.list(cs) && isTRUE(lcqc_method_match(os, cs, named = TRUE) == 1)) return(1L)
+    }
   }
   if (identical(.lcqc_txt1(a$settings_sha256), vs)) 1L else 0L
 }

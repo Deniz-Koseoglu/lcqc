@@ -6,7 +6,7 @@ import re, sqlite3, sys
 schema_r, sql2 = sys.argv[1], sys.argv[2]
 src = open(schema_r, encoding="utf-8").read()
 start = src.index(".lcqc_db_sql_0001 <- c(")
-end = src.index(".lcqc_db_migrations <- list(")
+end = src.index(".lcqc_db_sql_0002 <- c(")
 s0001 = re.findall(r'r"---\((.*?)\)---"', src[start:end], flags=re.S)
 print("0001 statements:", len(s0001))
 
