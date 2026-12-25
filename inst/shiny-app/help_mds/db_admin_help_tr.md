@@ -92,3 +92,24 @@ denetim bunu bulur. Arşiv dosyaları parmak izleriyle adlandırılır, bu yüzd
 Kanıtlamadığı ise: veritabanı dosyasına yazabilen herkes başka bir programla kayıt bırakmadan veri değiştirebilir ya da
 tüm zinciri yeniden yazabilir. Buna karşı koruma (kullanıcı hesapları, imzalar, harici çapalar) sonraki bir sürümde
 gelecek; o zamana kadar klasöre yazma iznini yalnızca ihtiyacı olanlara verin ve bir ikinci yedek tutun.
+
+#### Sertifikalar (LCQC 1.4.0)
+**Sertifikalar** kartı, veritabanının genel sertifika ayarlarını içerir; her değişiklik bir gerekçe ister ve kaydedilir.
+* Kolon ve parti sertifikalarının **numara biçimleri**: {YYYY} veya {YY} yer tutucuları (sayaç, firma saat diliminde
+  her takvim yılında yeniden başlar) ve {#####} gibi bir sayaç. Kart, biçimin vereceği sonraki numarayı gösterir;
+  kullanılmış bir numara verecek biçim kırmızı gösterilir. Kolon ve parti sertifikaları farklı biçimler gerektirir.
+  Biçimi değiştirmek mevcut numaraları değiştirmez.
+* **Firma saat dilimi**: numaranın yılı ve sertifikalarda yazan tarihler bu dilime göredir.
+* **Her zaman ikinci kişi**: onaylayan, talep edenden ve testleri kaydedenden farklı olmalıdır (varsayılan olarak
+  kapalı: kendi kendine onay mümkündür ve kaydedilir). **Cihaz kalifikasyonu gerekli**: seçilen cihaz test tarihinde
+  kalifiye olmalıdır (varsayılan olarak kapalı).
+* **Varsayılan sertifika şablonu**: ne yöntem sürümü ne de ürün hattı bir şablon belirtmediğinde kullanılır.
+* **İmza yetkilileri**: sertifika onaylayabilen Windows oturum adları, basılacak ad ve unvanla (her dilde). Eklemek,
+  düzenlemek, kullanımdan kaldırmak veya yeniden etkinleştirmek bir gerekçe ister. Ad ve unvan onay sırasında her
+  sertifikaya kopyalanır; sonraki bir değişiklik düzenlenmiş sertifikayı değiştirmez.
+* **Sertifika numaraları**: gerekçeleriyle iptal edilmiş numaralar. Bekleyen talebi olmadan ayrılmış kalan bir numara
+  burada (gerekçeyle) iptal edilebilir: her numara ya bir sertifikada, ya bekleyen bir talepte ya da iptal edilmiştir.
+
+#### Bu bilgisayardaki toplu işler
+Toplu iş çalışma klasörü (varsayılan olarak LCQC veri klasöründeki *batches*) ve toplu iş çalışanı sayısı yalnızca bu
+bilgisayarda saklanır. Bir toplu iş, kaydedilene kadar dosyalarını ve sonuçlarını orada tutar; yerel bir klasör kullanın.

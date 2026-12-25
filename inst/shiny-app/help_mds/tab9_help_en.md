@@ -118,3 +118,13 @@ pasted into the field, and **Reset** returns to the home folder. A folder that d
 A folder typed without a drive letter (e.g. *My reports*) is placed in the home folder, never in the program folder; the field then
 shows its full path, and the message after the report is made shows where the file was saved.
 Finally, click **Generate Report**.
+<br></br>
+#### With a database: method specifications and Preview certificate
+When the column of the chromatogram is linked to the database and its product's method version has named peaks, **Apply**
+on the column chip loads the method and arms its peak table: after each integration the peaks are identified by their
+retention-time windows, and the report's **Enter Peak Indices**, **Enter Peak Names** and **Enter Peak Concentrations**
+are filled with the named peaks found (a field you changed yourself is kept, and the chip says so). The specifications of
+the method are listed above the metrics as **Specifications from method ...**; they are report texts and are not typed into
+the fields for you. **Preview certificate** (below **Generate Report**, shown when the method has specifications and a
+certificate template) draws the certificate this analysis would get once saved: watermarked, not numbered, and nothing is
+saved. The PDF report itself is unchanged: it never shows manual peak edits or certificate marks.

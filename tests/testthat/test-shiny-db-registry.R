@@ -730,6 +730,48 @@ test_that("Products & methods: line with a live pattern test, product, method ve
   })
 })
 
+test_that("Products (Phase 3): the line's column certificate template, the product's USP class and storage solvent", {
+  skip_if_no_db()
+  e <- db_app_test_env()
+  db_test_local()
+  db <- local_test_db()
+  t <- lcqc_db_template_save(db, list(name = "Compact", layout = lcqc_template_layout("compact")))
+  lcqc_db_template_status(db, t$tversion_id, "approved", confirm = "placeholder")
+  shiny::testServer(e$db_products_server, args = db_page_args(), {
+    alerts <- db_test_alerts(session)
+    db_page_open(e, session, db)
+    #a new line with the template; the table shows it
+    session$setInputs(tab = "lines", l_new = 1)
+    expect_identical(db_modal_name(session), "line_new")
+    session$setInputs(ln_name = "C18 classic", ln_serial = "", ln_lot = "", ln_policy = "warn", ln_notes = "",
+                      ln_template = as.character(t$template_id), ln_save = 1)
+    ln <- lcqc_db_list(db, "product_line")
+    expect_equal(ln$cert_template_id, t$template_id)
+    expect_match(as.character(output$l_table), "Certificate template", fixed = TRUE)
+    ev <- lcqc_db_history(db, "product_line", ln$line_id)
+    expect_true(any(grepl("cert_template_id", ev$detail, fixed = TRUE)))
+    #Edit: the template is preselected; removing it
+    session$setInputs(l_table_rows_selected = 1)
+    session$setInputs(l_edit = 1)
+    expect_identical(db_modal_name(session), "line_edit")
+    session$setInputs(ln_template = "", ln_save = 2)
+    expect_true(is.na(lcqc_db_list(db, "product_line")$cert_template_id))
+    #a product with its USP class and storage solvent, shown in its detail
+    session$setInputs(tab = "products", p_new = 1)
+    session$setInputs(pf_pn = "50015-150", pf_name = "C18 150 x 4.6 mm", pf_line = as.character(ln$line_id),
+                      pf_phase = "C18", pf_hw = "", pf_len = 150, pf_id = 4.6, pf_dp = 5, pf_pore = 100, pf_method = "",
+                      pf_usp = "L1", pf_solvent = "Acetonitrile/water 65:35", pf_notes = "", pf_save = 1)
+    p <- lcqc_db_get(db, "product", key = "50015-150")
+    expect_identical(p$usp_class, "L1")
+    expect_identical(p$storage_solvent, "Acetonitrile/water 65:35")
+    session$flushReact()
+    det <- html_of(output$p_detail)
+    expect_match(det, "Acetonitrile/water 65:35", fixed = TRUE)
+    expect_match(det, "USP class (e.g. L1)", fixed = TRUE)
+    expect_length(alerts(), 0)
+  })
+})
+
 # ---- Registers ----------------------------------------------------------------------------------------------------------------------
 
 test_that("Registers: instrument with match text tested on the loaded file; test mix; a test-mix lot search shows it", {
@@ -865,7 +907,8 @@ test_that("i18n: every text of the registry pages has EN/RU/TR; no English key h
   keys <- unique(entries$en)
   src <- c(file.path(shiny_app_dir, "utils", "db_pages.R"),
            file.path(shiny_app_dir, "server_modules",
-                     paste0("db_", c("columns", "lots", "products", "registers", "settings", "import"), "_server.R")),
+                     paste0("db_", c("columns", "lots", "products", "registers", "settings", "import", "method_editor"),
+                            "_server.R")),
            file.path(shiny_app_dir, "ui_modules", paste0("db_", c("columns", "lots", "products", "registers", "settings"), "_ui.R")))
   txt <- unlist(lapply(src, function(f) {
     code <- paste(readLines(f, encoding = "UTF-8", warn = FALSE), collapse = "\n")

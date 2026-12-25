@@ -169,7 +169,9 @@ test_that("4.1 'Retest / re-processing': the relation is preselected (0 clicks)"
     #a new injection on the same column (next file): a retest of the deciding analysis, preselected
     rec_load(session, sync, "C18-0002_inj2.csv")
     cur$snap <- rec_snapshot(raw = as.raw(201:255))
-    third <- rec_save(session, verdict = "pass")
+    #(a retest says why, R28: the dialog asks for the reason code from LCQC 1.4.0 on)
+    third <- rec_save(session, verdict = "pass", retest_reason = "instrument_fault")
+    expect_identical(rec_analysis(x$db, third$analysis_id)$retest_reason, "instrument_fault")
     a3 <- rec_analysis(x$db, third$analysis_id)
     expect_identical(as.numeric(a3$retest_of), as.numeric(second$analysis_id))
     expect_true(is.na(a3$reprocess_of))

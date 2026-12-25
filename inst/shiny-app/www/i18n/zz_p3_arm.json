@@ -1,0 +1,89 @@
+{
+  "translation": [
+    {
+      "en": "%s named peaks",
+      "ru": "именованных пиков: %s",
+      "tr": "%s adlandırılmış pik"
+    },
+    {
+      "en": "The named peaks of this method version fill the peak numbers after each integration",
+      "ru": "Именованные пики этой версии методики заполняют номера пиков после каждого интегрирования",
+      "tr": "Bu yöntem sürümünün adlandırılmış pikleri her integrasyondan sonra pik numaralarını doldurur"
+    },
+    {
+      "en": "Peaks of this analysis were edited by hand in the peak editor (tab 4)",
+      "ru": "Пики этого анализа изменены вручную в редакторе пиков (вкладка 4)",
+      "tr": "Bu analizin pikleri pik düzenleyicide (4. sekme) elle düzenlendi"
+    },
+    {
+      "en": "Edited by hand (%s)",
+      "ru": "Изменено вручную (%s)",
+      "tr": "Elle düzenlendi (%s)"
+    },
+    {
+      "en": "This LCQC computes different results from the saved ones (saved with LCQC %s)",
+      "ru": "Эта версия LCQC рассчитывает результаты, отличные от сохранённых (сохранено в LCQC %s)",
+      "tr": "Bu LCQC kaydedilenlerden farklı sonuçlar hesaplıyor (LCQC %s ile kaydedildi)"
+    },
+    {
+      "en": "Opened from the database: %s",
+      "ru": "Открыто из базы данных: %s",
+      "tr": "Veritabanından açıldı: %s"
+    },
+    {
+      "en": "Peak fields changed by hand were kept (not filled from the method):",
+      "ru": "Поля пиков, изменённые вручную, сохранены (не заполнены по методике):",
+      "tr": "Elle değiştirilen pik alanları korundu (yöntemden doldurulmadı):"
+    },
+    {
+      "en": "Use method values",
+      "ru": "Взять значения методики",
+      "tr": "Yöntem değerlerini kullan"
+    },
+    {
+      "en": "%s/%s peaks named",
+      "ru": "найдено именованных пиков: %s из %s",
+      "tr": "%s/%s pik adlandırıldı"
+    },
+    {
+      "en": "%s missing",
+      "ru": "%s не найден",
+      "tr": "%s bulunamadı"
+    },
+    {
+      "en": "%s ambiguous",
+      "ru": "%s неоднозначен",
+      "tr": "%s belirsiz"
+    },
+    {
+      "en": "1 unassigned peak",
+      "ru": "1 неотнесённый пик",
+      "tr": "1 atanmamış pik"
+    },
+    {
+      "en": "%s unassigned peaks",
+      "ru": "неотнесённых пиков: %s",
+      "tr": "%s atanmamış pik"
+    },
+    {
+      "en": "Specification texts filled from method %s:",
+      "ru": "Тексты спецификаций заполнены по методике %s:",
+      "tr": "Spesifikasyon metinleri %s yönteminden dolduruldu:"
+    },
+    {
+      "en": "Specifications from method %s:",
+      "ru": "Спецификации по методике %s:",
+      "tr": "%s yönteminin spesifikasyonları:"
+    },
+    {
+      "en": "Preview certificate",
+      "ru": "Предварительный просмотр паспорта",
+      "tr": "Sertifika önizlemesi"
+    },
+    {
+      "en": "The certificate this analysis would get once saved: watermarked, not numbered. Nothing is saved.",
+      "ru": "Паспорт, который получит этот анализ после сохранения: с водяным знаком, без номера. Ничего не сохраняется.",
+      "tr": "Bu analizin kaydedildikten sonra alacağı sertifika: filigranlı, numarasız. Hiçbir şey kaydedilmez."
+    }
+  ]
+}

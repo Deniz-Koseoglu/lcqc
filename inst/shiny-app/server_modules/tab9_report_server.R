@@ -1676,5 +1676,77 @@ report_server <- function(id, sync, config, i18n) {
       }
     })
 
+    # ---- Phase 3 (design/phase3_certificates_spec.md 6.2, 6.5): an armed method version's specifications and the
+    # certificate preview. Only with the database code of the app (utils/db_link.R, utils/db_method.R: db_arm_*);
+    # without it nothing is shown. The PDF report is unchanged (no specification, edit or certificate marks are added).
+    arm_link <- function() {
+      if (!exists("db_link_init", mode = "function")) return(NULL)
+      tryCatch(db_link_init(session$rootScope()), error = function(e) NULL)
+    }
+    arm_tr <- function(x) as.character(i18n_r()$t(x))
+    arm_lang <- function() if (exists("db_lang", mode = "function")) db_lang(session) else "en"
+    arm_metric_labels <- c(USP = "USP", TAN = "TAN", AH = "AH", S5 = "S5", EMG = "EMG", As = "As", Tf = "Tf", SN = "S/N",
+                           NM = "N/m", RRT = "RRT", K = "k", RS = "Rs")
+    # The specification texts of the armed version: written into the fields only when the method match leaves them out
+    # (db_arm_spec_fill_safe(); they are report texts, but part of the settings hash), else listed beside the fields
+    arm_spec_texts <- reactive({
+      l <- arm_link()
+      a <- if (!is.null(l)) l$armed
+      if (is.null(a) || !exists("db_arm_spec_texts", mode = "function")) return(NULL)
+      list(armed = a, texts = db_arm_spec_texts(a, arm_lang()),
+           fill = exists("db_arm_spec_fill_safe", mode = "function") && isTRUE(db_arm_spec_fill_safe()))
+    })
+    arm_spec_mem <- new.env(parent = emptyenv())
+    observeEvent(arm_spec_texts(), {
+      x <- arm_spec_texts()
+      if (is.null(x) || !isTRUE(x$fill) || identical(arm_spec_mem$vid, x$armed$version_id)) return()
+      arm_spec_mem$vid <- x$armed$version_id
+      for (m in names(x$texts)) {
+        spec_stash[[paste0("metric_", m)]] <- x$texts[[m]]
+        if (isTRUE(input[[paste0("metric_", m)]])) updateTextInput(session, paste0("spec_", m), value = x$texts[[m]])
+      }
+    })
+    output$arm_spec_note <- renderUI({
+      x <- arm_spec_texts()
+      if (is.null(x) || !length(x$texts)) return(NULL)
+      tags$div(class = "lcqc-arm-spec-note", `data-filled` = if (isTRUE(x$fill)) "1" else "0",
+               style = "margin: 4px 0 8px 0; padding: 4px 8px; background: #eef7ee; border: 1px solid #b7dfb9; border-radius: 4px; font-size: 12px;",
+               icon("circle-info"), " ",
+               sprintf(arm_tr(if (isTRUE(x$fill)) "Specification texts filled from method %s:" else "Specifications from method %s:"),
+                       x$armed$label),
+               tags$ul(style = "margin: 2px 0 0 0; padding-left: 18px;",
+                       lapply(names(x$texts), function(m) tags$li(tags$b(arm_metric_labels[[m]] %||% m), ": ", x$texts[[m]]))))
+    })
+
+    # Preview certificate: shown when the linked column's version has named peaks, specifications and a template
+    arm_preview_ok <- reactive({
+      if (is.null(arm_link()) || !exists("db_arm_preview_ok", mode = "function")) return(FALSE)
+      isTRUE(db_arm_preview_ok(session$rootScope()))
+    })
+    output$arm_preview_ui <- renderUI({
+      if (!isTRUE(arm_preview_ok())) return(NULL)
+      div(style = "margin-top: 8px;",
+          actionButton(ns("arm_cert_preview"), i18n_r()$t("Preview certificate"), icon = icon("certificate"),
+                       class = "btn-default", style = "width: 100%;",
+                       title = i18n_r()$t("The certificate this analysis would get once saved: watermarked, not numbered. Nothing is saved.")))
+    })
+    arm_preview_file <- reactiveVal(NULL)
+    observeEvent(input$arm_cert_preview, {
+      if (!exists("db_arm_cert_preview", mode = "function")) return()
+      f <- tryCatch(db_arm_cert_preview(session$rootScope()), error = function(e) NULL)
+      if (is.null(f) || !file.exists(f)) return()
+      arm_preview_file(as.character(f))
+      session$userData$lcqc_arm_preview_file <- as.character(f)   # (tests)
+      showModal(modalDialog(
+        title = i18n_r()$t("Preview certificate"),
+        tags$p(i18n_r()$t("The certificate this analysis would get once saved: watermarked, not numbered. Nothing is saved.")),
+        footer = tagList(modalButton(i18n_r()$t("Close")),
+                         downloadButton(ns("arm_cert_preview_dl"), i18n_r()$t("Download"), class = "btn-primary")),
+        easyClose = TRUE))
+    })
+    output$arm_cert_preview_dl <- downloadHandler(
+      filename = function() "certificate_preview.pdf",
+      content = function(file) file.copy(arm_preview_file(), file, overwrite = TRUE))
+
 }) # Close moduleServer
 } # Close report_output_server

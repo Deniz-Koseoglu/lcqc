@@ -451,6 +451,24 @@ test_that("resume after a forced stop: an item whose file was written but not ma
   expect_identical(b2$items$results_digest, b1$items$results_digest)
 })
 
+test_that("a run resumes with the method lcqc_batch_load() reads back from the folder", {
+  #(wave-2 gate: the method key did not survive method.json's JSON round trip, so this resume was refused as
+  #"other_method")
+  d <- withr::local_tempdir()
+  for (i in 1:2) bt_mix(d, sprintf("m%d.csv", i), shift = i / 1000)
+  wd <- withr::local_tempdir()
+  p <- lcqc_batch_plan(d, serials = sprintf("C-%03d", 1:2), run_values = rep(150, 2))
+  b1 <- lcqc_batch_run(p, bt_method(), wd)
+  l <- lcqc_batch_load(wd)
+  seen <- integer(0)
+  b2 <- lcqc_batch_run(l$plan, l$method, wd, progress = function(done, total, seq, name) seen <<- c(seen, seq))
+  expect_identical(seen, integer(0))
+  expect_identical(b2$items$analysis_uid, b1$items$analysis_uid)
+  #and another method is still refused after the reload
+  e <- expect_error(lcqc_batch_run(l$plan, bt_method(list(lcqc_version = "1.3.0")), wd), class = "lcqc_batch_resume")
+  expect_identical(e$code, "other_method")
+})
+
 test_that("a changed serial runs that item again; another method or a running job on the folder is refused", {
   d <- withr::local_tempdir()
   for (i in 1:3) bt_mix(d, sprintf("m%d.csv", i), shift = i / 1000)

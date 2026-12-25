@@ -914,8 +914,10 @@ lcqc_batch_plan_set <- function(plan, seq, serial = NULL, run_value = NULL, excl
   if (!is.list(settings)) stop("'method$settings' must be a list of LCQC settings.", call. = FALSE)
   m <- .lcqc_run_method(method)
   rep <- if (is.data.frame(method$version) && nrow(method$version)) method$version$replicate_stat[1] else method$replicate_stat
-  key <- .lcqc_sha256_raw(serialize(list(m$version_uid, lcqc_settings_hash(settings), m$peaks, m$specs, m$cert,
-                                         m$conditions, m$steps), connection = NULL, xdr = TRUE, version = 3))
+  # (hashed as the JSON of method.json, not as R's serialize(): the method lcqc_batch_load() reads back from the
+  # folder must give the same key, and the JSON round trip changes attribute order and string encodings)
+  parts <- list(m$version_uid, lcqc_settings_hash(settings), m$peaks, m$specs, m$cert, m$conditions, m$steps)
+  key <- .lcqc_sha256_raw(charToRaw(enc2utf8(as.character(jsonlite::serializeJSON(parts, digits = NA)))))
   list(settings = settings, run_method = m, key = key, replicate_stat = .lcqc_txt1(rep) %|na|% "mean")
 }
 

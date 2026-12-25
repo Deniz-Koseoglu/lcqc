@@ -61,8 +61,10 @@ p3_fake_renderer <- function(env = parent.frame()) {
   testthat::local_mocked_bindings(.lcqc_cert_render = fake, .package = "lcqc", .env = env)
 }
 
-p3_page_args <- function(active = TRUE, lang = "en", main_tabs = "db") {
-  list(i18n = db_test_tr, sync = create_mock_sync(), config = list(),
+p3_page_args <- function(active = TRUE, lang = "en", main_tabs = "db", env = parent.frame()) {
+  #(create_mock_sync() is in setup-shiny.R: testthat::test_local() sources the helpers into the package namespace and
+  #the setup files into the test environment, so it is found from the caller, as db_server_args() does)
+  list(i18n = db_test_tr, sync = get("create_mock_sync", envir = env)(), config = list(),
        main_input = shiny::reactiveValues(main_tabs = main_tabs, selected_language = lang), main_session = NULL,
        active = shiny::reactive(active))
 }

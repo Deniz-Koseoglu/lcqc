@@ -86,3 +86,24 @@ finds it. Archived files are named by their fingerprint, so a swapped file is fo
 **not** prove: anyone who can write to the database file can change data with another program without an entry, or
 rewrite the whole chain. Protection against that (user accounts, signatures, external anchors) comes in a later version;
 until then, keep write access to the folder to the people who need it and keep a second backup.
+
+#### Certificates (LCQC 1.4.0)
+The **Certificates** card holds the database-wide certificate settings; each change asks for a reason and is recorded.
+* **Number formats** of column and of lot certificates, with the tokens {YYYY} or {YY} (the counter restarts each
+  calendar year in the company time zone) and one counter such as {#####}. The card shows the next number the format
+  gives; a format that would give a number already used is shown in red. Column and lot certificates need different
+  formats. Changing a format renumbers nothing.
+* **Company time zone**: the year of a number and the dates printed on certificates are this zone's.
+* **Always a second person**: the approver must differ from the requester and from whoever saved the tests (off by
+  default: self-approval is allowed and recorded). **Instrument qualification required**: a chosen instrument must be
+  qualified on the test date (off by default).
+* **Default certificate template**: used when neither the method version nor the product line names one.
+* **Signatories**: the Windows logins that may approve certificates, with the name and title printed (per language).
+  Adding, editing, retiring or reactivating one needs a reason. The name and title are copied into each certificate at
+  approval, so a later change does not change an issued certificate.
+* **Certificate numbers**: lapsed numbers with their reasons. A number left reserved without a pending request can be
+  lapsed here (with a reason): every number is on a certificate, on a pending request, or lapsed.
+
+#### Batches on this computer
+The batch working folder (by default *batches* in the LCQC data folder) and the number of batch workers are kept on
+this computer only. A batch keeps its files and results there until it is saved; use a local folder.

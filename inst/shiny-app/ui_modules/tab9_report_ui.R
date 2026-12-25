@@ -246,6 +246,8 @@ report_ui <- function(id, config, i18n) {
           tags$h3(i18n$t("Theoretical Plates"), style = "margin-top: 0;"),
           # (how many metrics are ticked, of the most the results table of the report has room for)
           uiOutput(ns("metric_limit_ui")),
+          # (Phase 3: the specifications of an armed method version, design/phase3_certificates_spec.md 6.5)
+          uiOutput(ns("arm_spec_note")),
           div(
             id = ns("tplate_inputs_div"),
             uiOutput(ns("metric_header_row_tplate_ui")),
@@ -472,6 +474,9 @@ report_ui <- function(id, config, i18n) {
             style = "margin-top: 12px;",
             actionButton(ns("generate_report"), i18n$t("Generate Report"), class = "btn-primary btn-lg", style = "width: 100%;")
           ),
+          # (Phase 3: Preview certificate, shown when the linked column's method version has named peaks, specifications
+          # and a certificate template; design/phase3_certificates_spec.md 6.2)
+          uiOutput(ns("arm_preview_ui")),
           div(
             id = ns("render_log_div"),
             htmlOutput(ns("render_log"))

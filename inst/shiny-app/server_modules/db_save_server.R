@@ -19,6 +19,17 @@
 #   Also sets session$userData$lcqc_db_save_open(entry = NULL) (opens the dialog; an outbox entry prefills it) and the
 #   action session$userData$lcqc_db_actions$save_outbox(entry_id = NULL).
 #   Options: lcqc.db_save_io_s (time limit of the archive copy; default 20 s + 2 s per MB).
+#
+# Phase 3 (design/phase3_certificates_spec.md 6.5, WP5 unit U-SAVE): when the dry run returns an evaluation (the
+# product's approved method version has specifications) the results area is the specification table with the flags
+# and their detail; the verdict is preselected from the automatic verdict ("Incomplete" leaves it undecided); a FAIL
+# against an automatic PASS needs a reason, a PASS against an automatic FAIL or Incomplete is refused (change the
+# specification instead); "Change specification..." edits the set and re-evaluates at once (one-off or new version,
+# with a reason); back pressure is required when a bp specification finds no value; blocking flags are acknowledged
+# with a reason each (peak_edit pre-filled with the Apply reasons; greyed when four-eyes forbids this login); a retest
+# needs its reason code; "Request a certificate after saving" is offered when the rules of 5.5 would pass, else greyed
+# with the reasons, and runs lcqc_db_certificate_request() after the record. Every save shows the manual peak edits
+# and exclusions next to the method (PE 6.2). Without specifications the dialog is that of LCQC 1.3.0 plus that line.
 
 db_save_server <- function(id = "db_save", sync, config, main_input, main_session = NULL, i18n, snapshot_fun = NULL,
                            io_fun = NULL) {
@@ -36,6 +47,9 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
     col <- reactiveVal(NULL)              # the column of the serial typed (lcqc_db_get row), or NULL
     serial_ok <- reactiveVal(FALSE)       # the tab-9 serial mismatch was answered
     dlg <- reactiveVal(0L)                # bumped when a dialog opens (its outputs depend on it)
+    spec_mode <- reactiveVal(FALSE)       # "Change specification..." is open
+    spec_err <- reactiveVal(NULL)         # why the changed specification was refused
+    lang <- function() db_lang(root)
 
     snap_fun <- function() {
       f <- snapshot_fun %||% ud$lcqc_db_snapshot_fun
@@ -66,6 +80,18 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
       job$entry <- entry
       job$snap <- NULL
       job$saving <- FALSE
+      job$auto_sel <- NULL
+      job$spec_base <- NULL
+      job$ack_flags <- character(0)
+      # (inputs of an earlier dialog keep their last values on the server: the Phase 3 inputs count only once changed
+      # in this dialog, and the specification table and the acknowledgement boxes get new ids per dialog)
+      job$touched <- list()
+      job$gen <- (job$gen %||% 0L) + 1L
+      job$col_certs <- NULL
+      job$tpl <- list()
+      job$four_eyes <- NULL
+      spec_mode(FALSE)
+      spec_err(NULL)
       serial_ok(FALSE)
       db <- db_now()
       st <- shiny::isolate(ud$lcqc_db_state())
@@ -164,6 +190,12 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
                                              error = function(e) NULL), serial, alert = FALSE, session = root)
         col(if (NROW(r)) r[1, , drop = FALSE] else NULL)
       }
+      # the certificates whose basis is an analysis of this column (the 5.9 warning before a retest or re-processing)
+      c1 <- shiny::isolate(col())
+      job$col_certs <- if (!is.null(c1)) db_call(function(d, id) tryCatch({
+        a <- lcqc::lcqc_db_column(d, id)$analyses
+        if (NROW(a) && "cert_numbers" %in% names(a)) a[!is.na(a$cert_numbers) & nzchar(a$cert_numbers), c("analysis_id", "cert_numbers"), drop = FALSE]
+      }, error = function(e) NULL), as.numeric(c1$column_id), alert = FALSE, session = root)
       run_check()
     }
     run_check <- function() {
@@ -174,16 +206,66 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
       nc <- NULL
       prod <- inp("nc_product", job$entry$form$new_column$product)
       if (is.null(c1) && nzchar(serial) && !.db_blank(prod)) nc <- list(serial = serial, product = as.numeric(prod))
+      specs <- if (isTRUE(shiny::isolate(spec_mode()))) spec_values()
+      failed <- NULL
       r <- db_call(lcqc::lcqc_db_record_check, job$file, column = if (!is.null(c1)) as.numeric(c1$column_id),
-                   summary = job$summary, new_column = nc, alert = FALSE, session = root)
+                   summary = job$summary, new_column = nc, run_values = run_values(), specs = specs,
+                   error = function(cnd) { failed <<- cnd; TRUE }, alert = FALSE, session = root)
+      if (!is.null(failed) && !is.null(specs)) {
+        # a changed specification the rules refuse: the table stays as it was, with the reason
+        spec_err(db_condition_text(failed, trs, lang())$text)
+        return(invisible(NULL))
+      }
+      spec_err(NULL)
       chk(r)
       invisible(r)
+    }
+    # The Phase 3 inputs of the dialog: their value once changed in this dialog, else the default it was shown with.
+    # in3() is reactive, inp3() isolated; sid() names an input of the specification table of this dialog.
+    p3_inputs <- c("verdict", "verdict_reason", "retest_reason", "bp", "request", "cert_langs", "spec_save", "spec_reason")
+    for (id in p3_inputs) local({
+      id <- id
+      observeEvent(input[[id]], job$touched[[id]] <- TRUE, ignoreInit = TRUE, priority = 100)
+    })
+    in3 <- function(id, default = NULL) {
+      v <- input[[id]]
+      if (isTRUE(job$touched[[id]]) && !is.null(v)) v else default
+    }
+    inp3 <- function(id, default = NULL) shiny::isolate(in3(id, default))
+    sid <- function(kind, i) paste0("spec_", kind, "_", job$gen, "_", i)
+    # the per-run values typed in the dialog (back pressure, in the method's unit), or NULL
+    run_values <- function() {
+      v <- suppressWarnings(as.numeric(inp3("bp", NA)))
+      if (length(v) == 1L && !is.na(v)) list(bp = v)
+    }
+    # the specification set of "Change specification...": the version's rows with the limits, decimals and use typed
+    # (rows switched off left out)
+    spec_values <- function() {
+      base <- job$spec_base
+      if (!NROW(base)) return(NULL)
+      num <- function(id, default) {
+        v <- inp(id, NULL)
+        if (is.null(v)) default else suppressWarnings(as.numeric(v))
+      }
+      out <- data.frame(uid = base$uid, lower = NA_real_, upper = NA_real_, decimals = NA_integer_,
+                        severity = base$severity, stringsAsFactors = FALSE)
+      keep <- rep(TRUE, nrow(base))
+      for (i in seq_len(nrow(base))) {
+        out$lower[i] <- num(sid("lo", i), base$lower[i])
+        out$upper[i] <- num(sid("hi", i), base$upper[i])
+        out$decimals[i] <- as.integer(num(sid("dec", i), base$decimals[i]))
+        use <- inp(sid("use", i), if (identical(base$severity[i], "info")) "info" else "release")
+        if (identical(use, "off")) keep[i] <- FALSE
+        else out$severity[i] <- if (identical(use, "info")) "info" else if (identical(base$severity[i], "info")) "release" else base$severity[i]
+      }
+      out[keep, , drop = FALSE]
     }
     observeEvent(input$serial, {
       if (is.null(job$x)) return()
       refresh_column(input$serial)
     }, ignoreInit = TRUE)
     observeEvent(input$nc_product, run_check(), ignoreInit = TRUE)
+    observeEvent(input$bp, if (!is.null(job$x)) run_check(), ignoreInit = TRUE)
 
     output$column_facts <- renderUI({
       dlg()
@@ -267,6 +349,262 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
                 else tags$span(style = "color: #8a6d00;", icon("triangle-exclamation"), " ", tr("settings differ from the method")))
     })
 
+    # ---- Phase 3: manual peak edits, specifications, verdict, acknowledgements, certificate request (6.5) ----
+    # the manual peak edits and exclusions of the analysis (PE 6.2; every save, also without specifications)
+    output$edits <- renderUI({
+      dlg()
+      r <- chk()
+      pe <- r$peak_edits %||% tryCatch(lcqc:::.lcqc_peak_edit_counts(job$summary), error = function(e) NULL)
+      if (!is.list(pe)) return(NULL)
+      n <- as.integer(pe$n_peaks %||% 0L)
+      nx <- as.integer(pe$n_excluded %||% 0L)
+      if (!isTRUE(n > 0) && !isTRUE(nx > 0)) return(NULL)
+      w <- db_save_tr(lang())
+      tags$div(class = "lcqc-db-save-edits", `data-edited` = n, `data-excluded` = nx, style = "font-size: 12px; color: #8a6d00;",
+               icon("pen"), " ",
+               if (isTRUE(n > 0)) .db_fd_counts_text(n, pe, w),
+               if (isTRUE(n > 0) && isTRUE(nx > 0)) " \u00b7 ",
+               if (isTRUE(nx > 0)) sprintf(w("Peaks excluded by hand: %s"), nx))
+    })
+
+    output$results <- renderUI({
+      dlg()
+      ev <- chk()$evaluation
+      if (is.null(ev)) return(db_save_results_ui(tr, job$x %||% list()))
+      db_save_spec_ui(ns, tr, ev, lang(), edit_button = !spec_mode())
+    })
+
+    observeEvent(input$spec_change, {
+      ev <- chk()$evaluation
+      if (is.null(ev)) return()
+      # the version's own set is the base of the editable table
+      job$spec_base <- if (identical(ev$spec_source, "version")) ev$applied else (job$spec_base %||% ev$applied)
+      spec_mode(TRUE)
+    })
+    observeEvent(input$spec_cancel, {
+      spec_mode(FALSE)
+      run_check()
+    })
+    output$spec_edit <- renderUI({
+      dlg()
+      if (!spec_mode()) return(NULL)
+      base <- job$spec_base
+      ids <- as.vector(outer(c("lo", "hi", "dec", "use"), seq_len(NROW(base)), sid))
+      vals <- shiny::isolate(stats::setNames(lapply(ids, function(id) input[[id]]), ids))
+      vals$spec_save <- inp3("spec_save")
+      vals$spec_reason <- inp3("spec_reason")
+      db_save_spec_edit_ui(ns, tr, base, Filter(Negate(is.null), vals), lang(), error = spec_err(), gen = job$gen)
+    })
+    # every change of the table re-evaluates at once
+    spec_inputs <- reactive({
+      if (!spec_mode()) return(NULL)
+      n <- NROW(job$spec_base)
+      lapply(seq_len(n), function(i) lapply(c("lo", "hi", "dec", "use"), function(k) input[[sid(k, i)]]))
+    })
+    observeEvent(spec_inputs(), run_check(), ignoreInit = TRUE)
+
+    # back pressure: shown when a bp specification applies; required when the analysis has no value (F20)
+    bp_state <- reactive({
+      dlg()
+      ev <- chk()$evaluation
+      sp <- ev$applied
+      if (is.null(ev) || !NROW(sp) || !"bp" %in% sp$metric) return(NULL)
+      uid <- sp$uid[sp$metric == "bp"][1]
+      res <- ev$results[ev$results$spec_uid %in% uid, , drop = FALSE]
+      list(unit = sp$unit[sp$metric == "bp"][1] %||% "bar",
+           missing = NROW(res) > 0 && identical(res$problem[1], "no_value") && is.null(run_values()))
+    })
+    output$bp <- renderUI({
+      b <- bp_state()
+      if (is.null(b)) return(NULL)
+      unit <- if (is.na(b$unit)) "bar" else b$unit
+      tags$div(style = "display: flex; gap: 8px; align-items: center; font-size: 12px;",
+               tags$div(style = "flex: 0 0 160px;",
+                        numericInput(ns("bp"), paste0(tr("Back pressure"), " (", db_lbl(lang(), "unit", unit), ")"),
+                                     value = inp3("bp", NA), min = 0, width = "100%")),
+               if (isTRUE(b$missing)) tags$span(class = "lcqc-db-save-bp-missing", style = "color: #b71c1c;",
+                                                icon("triangle-exclamation"), " ",
+                                                tr("Back pressure is required: the specification has a back-pressure limit and the analysis has no value.")))
+    })
+
+    # four-eyes (Q2/Q5): the login that made edits which turned a fail into a pass may not acknowledge peak_edit
+    four_eyes_hit <- function(ev) {
+      pe <- ev$flag_detail$peak_edit
+      if (!is.list(pe) || !isTRUE(pe$fail_to_pass)) return(NULL)
+      if (is.null(job$four_eyes)) {
+        s <- db_call(lcqc::lcqc_db_cert_settings, alert = FALSE, session = root)
+        job$four_eyes <- isTRUE(s$four_eyes)
+      }
+      if (!isTRUE(job$four_eyes)) return(NULL)
+      me <- as.character(db_now()$actor$login %||% "")
+      by <- as.character(unlist(pe$by))
+      hit <- by[vapply(by, function(b) isTRUE(tryCatch(lcqc:::.lcqc_login_same(b, me), error = function(e) FALSE)), logical(1))]
+      if (length(hit)) hit[1]
+    }
+    ack_flags <- reactive({
+      dlg()
+      ev <- chk()$evaluation
+      f <- unique(as.character(unlist(ev$flags)))
+      f[db_flag_blocking(f)]
+    })
+    output$acks <- renderUI({
+      flags <- ack_flags()
+      if (!length(flags)) { job$ack_flags <- character(0); return(NULL) }
+      ev <- shiny::isolate(chk())$evaluation
+      ack_id <- paste0("ack", job$gen)
+      old <- if (identical(job$ack_id, ack_id)) shiny::isolate(db_acks_value(input, job$ack_flags, ack_id)) else list()
+      hit <- four_eyes_hit(ev)
+      def <- utils::modifyList(ack_default(ev, flags), old)
+      if (!is.null(hit)) def$peak_edit <- NULL
+      job$ack_flags <- flags
+      job$ack_id <- ack_id
+      ui <- db_acks_ui(ns, flags, lang(), id = ack_id, default = def, tr = tr)
+      if (!is.null(hit)) {
+        i <- match("peak_edit", flags)
+        ui <- htmltools::tagQuery(ui)$find(paste0("#", ns(paste0(ack_id, "_", i))))$addAttrs(disabled = "disabled")$allTags()
+        ui <- tagList(ui, tags$div(class = "lcqc-db-save-four-eyes", style = "font-size: 12px; color: #777;",
+                                   icon("user-group"), " ", sub("{login}", hit, db_lbl(lang(), "db_rule", "four_eyes_edit"), fixed = TRUE)))
+      }
+      ui
+    })
+    # the acknowledgements: the reason boxes of the blocking flags (a box the browser has not sent yet has the text it
+    # was shown with), without peak_edit when four-eyes forbids this login. Reactive; ack_values() isolated.
+    # (the default text of peak_edit's box: the reasons given at Apply in the peak editor; critique 11)
+    ack_default <- function(ev, flags) {
+      pe <- ev$flag_detail$peak_edit
+      if (!"peak_edit" %in% flags || !is.list(pe) || !is.null(four_eyes_hit(ev))) return(list())
+      rs <- as.character(unlist(pe$reasons))
+      rs <- rs[!is.na(rs) & nzchar(rs)]
+      if (length(rs)) list(peak_edit = paste(rs, collapse = "; ")) else list()
+    }
+    acks_now <- function(flags = ack_flags()) {
+      ev <- chk()$evaluation
+      def <- ack_default(ev, flags)
+      out <- list()
+      for (i in seq_along(flags)) {
+        v <- input[[paste0("ack", job$gen, "_", i)]]
+        if (is.null(v)) v <- def[[flags[i]]]
+        v <- trimws(paste(as.character(unlist(v)), collapse = " "))
+        if (nzchar(v)) out[[flags[i]]] <- v
+      }
+      if (!is.null(ev) && !is.null(four_eyes_hit(ev))) out$peak_edit <- NULL
+      out
+    }
+    ack_values <- function() shiny::isolate(acks_now())
+
+    # the retest reason (R28)
+    output$retest <- renderUI({
+      rc <- relation_choices()
+      rel <- input$relation %||% rc$selected
+      if (!isTRUE(grepl("^retest:", rel))) return(NULL)
+      codes <- names(.db_labels("en", "retest_reason"))
+      ch <- c(stats::setNames("", tr("(choose)")), stats::setNames(codes, db_lbl(lang(), "retest_reason", codes)))
+      selectInput(ns("retest_reason"), tr("Retest reason"), choices = ch,
+                  selected = inp3("retest_reason", job$entry$form$retest_reason %||% ""), width = "320px")
+    })
+
+    # the verdict: preselected from the automatic verdict (until the user chooses another one)
+    observeEvent(chk(), {
+      ev <- chk()$evaluation
+      if (is.null(ev)) return()
+      sel <- switch(ev$auto_verdict %||% "", pass = "pass", fail = "fail", "later")
+      if (is.null(job$auto_sel) && !is.null(job$entry$form$verdict)) { job$auto_sel <- job$entry$form$verdict; return() }
+      cur <- inp3("verdict", job$auto_sel)
+      if (is.null(cur) || is.null(job$auto_sel) || identical(cur, job$auto_sel)) {
+        job$auto_sel <- sel
+        job$touched$verdict <- FALSE
+        updateRadioButtons(session, "verdict", selected = sel)
+      }
+    }, ignoreNULL = TRUE, priority = 50)
+    # the verdict chosen: once changed in this dialog the input, else the preselection (else as in 1.3.0)
+    verdict_now <- function() {
+      v <- input$verdict
+      if (isTRUE(job$touched$verdict) && !is.null(v)) v else job$auto_sel %||% v %||% job$x$verdict %||% "later"
+    }
+    output$verdict_note <- renderUI({
+      dlg()
+      ev <- chk()$evaluation
+      if (is.null(ev)) return(NULL)
+      v <- verdict_now()
+      av <- ev$auto_verdict %||% NA_character_
+      if (identical(v, "fail") && identical(av, "pass")) {
+        return(textInput(ns("verdict_reason"), tr("Reason for the FAIL against the automatic PASS"),
+                         value = inp3("verdict_reason", ""), width = "100%"))
+      }
+      if (identical(v, "pass") && !identical(av, "pass")) {
+        return(tags$div(class = "lcqc-db-warn lcqc-db-warn-red", icon("circle-xmark"), " ",
+                        tr("A PASS against the automatic verdict is not possible: change the specification instead (Change specification...).")))
+      }
+      if (identical(av, "incomplete")) {
+        return(tags$div(style = "font-size: 12px; color: #8a6d00;",
+                        tr("Incomplete: the verdict stays undecided until the missing results are given.")))
+      }
+      NULL
+    })
+
+    # "Request a certificate after saving": offered when the rules of 5.5 would pass for the new analysis
+    request_state <- reactive({
+      dlg()
+      r <- chk()
+      ev <- r$evaluation
+      if (is.null(ev)) return(NULL)
+      why <- character(0)
+      if (!identical(ev$auto_verdict, "pass")) why <- c(why, tr("The automatic verdict is not a pass."))
+      if (identical(verdict_now(), "fail")) why <- c(why, tr("A FAIL was chosen."))
+      if (!identical(input$purpose %||% job$x$purpose %||% "column_test", "column_test")) why <- c(why, tr("Only a column test can be certified."))
+      if (length(r$column_problems)) why <- c(why, tr("The column cannot get a certificate in its present status."))
+      if (any(c("blocked", "parent_blocked") %in% r$lot_problems)) why <- c(why, tr("The column's lot is blocked."))
+      # (a deviation needs its reference: requested later from the column card)
+      dev <- c(if (isFALSE(r$method_match)) tr("The settings differ from the method version"),
+               if (any(vapply(warn_state(), function(w) identical(w$need, "test_mix_expired"), logical(1)))) tr("The test mix has expired"))
+      if (length(dev)) why <- c(why, paste0(paste(dev, collapse = "; "), ": ",
+                                            tr("request the certificate from the column card, with a deviation reference.")))
+      flags <- ack_flags()
+      acks <- acks_now(flags)
+      if (length(setdiff(flags, names(acks)))) why <- c(why, tr("Every blocking flag needs an acknowledgement (a reason) first."))
+      c1 <- col()
+      serial <- trimws(input$serial %||% job$x$serial %||% "")
+      if (!nzchar(serial)) why <- c(why, tr("No column: the analysis is saved without a column."))
+      key <- paste(if (!is.null(c1)) c1$column_id else "new", ev$version_id)
+      tv <- job$tpl[[key]]
+      if (is.null(tv)) {
+        tv <- db_call(function(d, cid, v) tryCatch(lcqc::lcqc_db_template_for(d, column = cid, version = v), error = function(e) NULL),
+                      if (!is.null(c1)) as.numeric(c1$column_id), ev$version_id, alert = FALSE, session = root)
+        job$tpl[[key]] <- if (NROW(tv)) tv else FALSE
+        tv <- job$tpl[[key]]
+      }
+      langs <- c("en")
+      def_lang <- "en"
+      tname <- NA_character_
+      if (isFALSE(tv)) {
+        why <- c(why, tr("No approved certificate template for this column."))
+      } else {
+        lay <- tryCatch(jsonlite::fromJSON(tv$layout_json[1], simplifyVector = FALSE), error = function(e) list())
+        langs <- as.character(unlist(lay$languages$allowed %||% "en"))
+        def_lang <- as.character(lay$languages$default %||% langs[1])[1]
+        tname <- paste0(tv$template_name[1], " v", tv$version_no[1])
+      }
+      list(ok = !length(why), why = why, langs = langs, default = def_lang, template = tname)
+    })
+    output$request <- renderUI({
+      st <- request_state()
+      if (is.null(st)) return(NULL)
+      cb <- checkboxInput(ns("request"), tr("Request a certificate after saving"),
+                          value = st$ok && !isFALSE(inp3("request", TRUE)))
+      if (!st$ok) {
+        cb <- htmltools::tagQuery(cb)$find("input")$addAttrs(disabled = "disabled")$allTags()
+        return(tags$div(class = "lcqc-db-save-request", `data-ok` = "false", style = "color: #777;", cb,
+                        tags$ul(style = "font-size: 12px; margin: 0; padding-left: 18px;", lapply(st$why, tags$li))))
+      }
+      sel <- inp3("cert_langs", st$default)
+      tags$div(class = "lcqc-db-save-request", `data-ok` = "true",
+               cb,
+               tags$div(style = "font-size: 12px; color: #555; margin-left: 20px;",
+                        paste0(tr("Template"), ": ", st$template),
+                        checkboxGroupInput(ns("cert_langs"), tr("Languages"), inline = TRUE, selected = intersect(sel, st$langs),
+                                           choices = stats::setNames(st$langs, toupper(st$langs)))))
+    })
+
     output$instrument_mark <- renderUI({
       dlg()
       li <- link$instrument
@@ -313,6 +651,15 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
           else add("amber", sprintf(tr("The serial number does not match the pattern %s of its product line."), sp$pattern), need = "pattern")
         }
         if (!is.null(r$method_version) && isFALSE(r$method_match)) add("info", tr("The settings differ from the product's approved method."))
+      }
+      # 5.9: the analysis this one retests or re-processes is the basis of an issued certificate (warned before saving)
+      rel <- input$relation %||% relation_choices()$selected %||% "none"
+      cc <- job$col_certs
+      if (isTRUE(grepl("^(retest|reprocess):[0-9]+$", rel)) && NROW(cc)) {
+        id <- as.numeric(sub("^.*:", "", rel))
+        hit <- cc[as.numeric(cc$analysis_id) == id, , drop = FALSE]
+        if (NROW(hit)) add("amber", sprintf(tr("%s is the basis of certificate %s: after this save the certificate must be reviewed (reissued or voided)."),
+                                            sprintf("A-%06d", as.integer(id)), hit$cert_numbers[1]), key = "cert_basis")
       }
       # manual peak edits that this LCQC version replays differently (tab 4; design/peak_editor_spec.md 3.4): refused until
       # they are applied again, the peaks detected again or the edits reset
@@ -389,12 +736,22 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
                                                      packed_on = format(as.Date(inp("nc_packed", Sys.Date()))),
                                                      accept_pattern = isTRUE(inp("accept_pattern", FALSE)))
       list(serial = serial, column_id = if (!is.null(c1)) as.numeric(c1$column_id), new_column = nc,
-           relation = rel, verdict = inp("verdict", x$verdict %||% "later"),
+           # (an untouched verdict is the one preselected from the automatic verdict)
+           relation = rel,
+           verdict = if (!is.null(shiny::isolate(chk())$evaluation)) shiny::isolate(verdict_now()) else inp("verdict", x$verdict %||% "later"),
            purpose = inp("purpose", x$purpose %||% "column_test"), comment = inp("comment", x$comment %||% ""),
            analyst = inp("analyst", x$analyst %||% ""), instrument_id = if (nzchar(ins)) ins,
            instrument_source = src, test_mix_id = if (nzchar(mix)) mix,
            attach = isTRUE(inp("attach", !is.null(x$report) && !isFALSE(x$attach))), reasons = reasons,
-           method_version_id = shiny::isolate(chk())$method_version$version_id)
+           method_version_id = shiny::isolate(chk())$method_version$version_id,
+           # Phase 3 (6.5)
+           verdict_auto = job$auto_sel, run_values = run_values(), acks = ack_values(),
+           verdict_reason = trimws(inp3("verdict_reason", "")),
+           retest_reason = if (grepl("^retest:", rel)) { rr <- inp3("retest_reason", job$entry$form$retest_reason %||% ""); if (nzchar(rr)) rr },
+           specs = if (isTRUE(shiny::isolate(spec_mode()))) spec_values(),
+           spec_save = inp3("spec_save", "one_off"), spec_reason = trimws(inp3("spec_reason", "")),
+           request = isTRUE(shiny::isolate(request_state())$ok) && !isFALSE(inp3("request", TRUE)),
+           cert_langs = inp3("cert_langs", shiny::isolate(request_state())$default))
     }
     # The dialog shown again (after an error): with what the user entered, not the values it was opened with.
     reshow_dialog <- function() {
@@ -490,6 +847,29 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
       if (!is.null(form$new_column) && .db_blank(form$new_column$product)) {
         job_msg(trs("Choose the product of the new column.")); return()
       }
+      # Phase 3 (6.5): retest reason, specifications, verdict and back pressure
+      if (grepl("^retest:", form$relation %||% "") && is.null(form$retest_reason)) {
+        job_msg(trs("Choose why the column was tested again (Retest reason).")); return()
+      }
+      ev <- shiny::isolate(chk())$evaluation
+      if (!is.null(ev)) {
+        if (isTRUE(shiny::isolate(spec_mode())) && !is.null(shiny::isolate(spec_err()))) {
+          job_msg(trs("The changed specification is not valid: see the table.")); return()
+        }
+        av <- ev$auto_verdict %||% NA_character_
+        if (identical(form$verdict, "pass") && !identical(av, "pass")) {
+          job_msg(trs("A PASS against the automatic verdict is not possible: change the specification instead (Change specification...).")); return()
+        }
+        if (identical(form$verdict, "fail") && identical(av, "pass") && !nzchar(form$verdict_reason)) {
+          job_msg(trs("Give the reason for the FAIL against the automatic PASS.")); return()
+        }
+        if (isTRUE(shiny::isolate(bp_state())$missing)) {
+          job_msg(trs("Back pressure is required: the specification has a back-pressure limit and the analysis has no value.")); return()
+        }
+        if (isTRUE(shiny::isolate(spec_mode())) && !nzchar(form$spec_reason)) {
+          job_msg(trs("Give the reason (or the change note) for the changed specification.")); return()
+        }
+      }
       job$saving <- TRUE
       job$form <- form
       # 1. the final file (registry with the analysis uid), its summary and trace
@@ -569,8 +949,13 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
                      test_mix = if (!is.null(form$test_mix_id)) as.numeric(form$test_mix_id),
                      analyst = if (nzchar(form$analyst %||% "")) form$analyst, verdict = verdict,
                      retest_of = rt, reprocess_of = rp,
-                     # a retest says why (Phase 3, R28); the dialog asks for it from WP5 on, until then "other"
-                     retest_reason = if (!is.null(rt)) form$retest_reason %||% "other",
+                     # a retest says why (Phase 3, R28): the dialog asks for the code
+                     retest_reason = if (!is.null(rt)) form$retest_reason,
+                     # the evaluation (Phase 3, 6.5): run values, acknowledgements, override reason, changed specification
+                     run_values = form$run_values, acks = if (length(form$acks)) form$acks,
+                     verdict_reason = if (identical(verdict, "fail") && nzchar(form$verdict_reason %||% "")) form$verdict_reason,
+                     specs = form$specs, spec_reason = if (!is.null(form$specs)) form$spec_reason,
+                     spec_save = if (identical(form$spec_save, "version")) "version" else "one_off",
                      comment = if (nzchar(form$comment %||% "")) form$comment,
                      documents = docs, origin = if (!is.null(job$entry)) "outbox" else "app", reasons = form$reasons,
                      summary = job$final_summary, uid = job$uid, archived = archived, write = TRUE,
@@ -622,13 +1007,29 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
       status <- if (!is.na(res$column_status %||% NA)) paste0(" ", form$serial, ": ", db_rec_status_label(res$column_status, trs), ".") else ""
       msg <- paste0(sprintf(trs("Saved as %s."), a), status)
       if (isTRUE(res$attention)) msg <- paste(msg, trs("The column needs attention: its release basis changed."))
+      # "Request a certificate after saving" (6.5): the request is checked again by the rules of 5.5
+      request <- NULL
+      if (isTRUE(form$request) && length(cid) && !is.na(cid[1])) {
+        rq_failed <- NULL
+        request <- db_call(lcqc::lcqc_db_certificate_request, column = as.numeric(cid[1]),
+                           langs = if (length(form$cert_langs)) as.character(form$cert_langs), write = TRUE,
+                           error = function(cnd) { rq_failed <<- cnd; TRUE }, session = root)
+        if (!is.null(rq_failed)) {
+          request <- list(refused = db_condition_text(rq_failed, trs, lang())$text)
+          db_alert(root, trs("Request certificate"), paste(trs("The analysis is saved, but the certificate was not requested:"),
+                                                           request$refused), "warning")
+        } else if (!is.null(request)) {
+          msg <- paste(msg, sprintf(trs("Certificate %s requested (waiting for approval)."), request$number))
+        }
+      }
       job$last <- res
       tryCatch(showNotification(msg, type = "message", duration = 8, session = root,
                                 action = tags$a(href = "#", onclick = sprintf(
                                   "Shiny.setInputValue('%s', %d, {priority: 'event'}); return false;", ns("show"),
                                   as.integer(res$analysis_id)), trs("Show"))),
                error = function(e) NULL)
-      ud$lcqc_db_last_saved <- list(analysis_id = res$analysis_id, a_number = a, message = msg)
+      ud$lcqc_db_last_saved <- list(analysis_id = res$analysis_id, a_number = a, message = msg, result = res,
+                                    request = request)
       # the next waiting outbox entry, if any
       if (!is.null(job$entry)) {
         job$entry <- NULL

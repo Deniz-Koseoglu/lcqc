@@ -46,3 +46,13 @@ Bu bölüm, kullanıcının raporda görüntülenecek statik bilgileri seçmesin
 <br></br>
 #### Rapor Oluşturma
 **Dışa Aktarma Dizini** varsayılan olarak ana klasörünüzdür (Windows'ta *Belgeler*). **Gözat** ile başka bir klasör seçilebilir veya yol alana yapıştırılabilir; **Sıfırla** ana klasöre geri döner. Henüz var olmayan bir klasör oluşturulur; klasör yazılabilir olmalıdır. Sürücü harfi olmadan yazılan bir klasör (örn. *Raporlarım*) program klasörüne değil, ana klasöre yerleştirilir; alan ardından tam yolunu gösterir ve rapor oluşturulduktan sonraki mesaj dosyanın nereye kaydedildiğini belirtir. Son olarak **Rapor Oluştur**'a tıklayın.
+<br></br>
+#### Veritabanı ile: yöntem spesifikasyonları ve sertifika önizlemesi
+Kromatogramın kolonu veritabanına bağlıysa ve ürününün yöntem sürümünde adlandırılmış pikler varsa, kolon etiketindeki
+**Uygula** yöntemi yükler ve pik tablosunu devreye alır: her integrasyondan sonra pikler alıkonma süresi pencereleriyle
+tanımlanır ve raporun **Pik İndekslerini Girin**, **Pik Adlarını Girin** ve **Pik Konsantrasyonlarını Girin** alanları bulunan adlandırılmış
+piklerle doldurulur (kendi değiştirdiğiniz bir alan korunur ve etiket bunu belirtir). Yöntemin spesifikasyonları
+metriklerin üstünde **... yönteminin spesifikasyonları** olarak listelenir; bunlar rapor metinleridir ve alanlara sizin
+yerinize yazılmaz. **Sertifika önizlemesi** (**Rapor Oluştur**'un altında; yöntemin spesifikasyonları ve bir sertifika
+şablonu varsa gösterilir) bu analizin kaydedildikten sonra alacağı sertifikayı çizer: filigranlı, numarasız; hiçbir şey
+kaydedilmez. PDF raporun kendisi değişmez: elle yapılan pik düzenlemelerini veya sertifika işaretlerini asla göstermez.

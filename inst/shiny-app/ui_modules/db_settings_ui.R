@@ -4,6 +4,9 @@
 # counts, snapshots and their lock time, checks, the lock probe; Change, Create, Upgrade, Copy and use the copy,
 # backups (second target, interval, "IT backs up this folder", Back up now, Restore), integrity checks, the outbox,
 # this computer's settings (your name in records, "used from this PC only", Continue anyway) and Disconnect.
+# Phase 3 (WP5 unit U-TPL): the Certificates card (number formats with the next number, company time zone, "always a
+# second person", "instrument qualification required", default template, signatory register, lapsed and open numbers)
+# and the batch preferences of this computer (working folder, workers).
 
 db_settings_ui <- function(id, i18n) {
   ns <- NS(id)
@@ -15,6 +18,8 @@ db_settings_ui <- function(id, i18n) {
     div(class = "lcqc-db-card", uiOutput(ns("backup"))),
     div(class = "lcqc-db-card", uiOutput(ns("check"))),
     div(class = "lcqc-db-card", uiOutput(ns("outbox"))),
+    div(class = "lcqc-db-card", uiOutput(ns("cert"))),
+    div(class = "lcqc-db-card", uiOutput(ns("batch_prefs"))),
     div(class = "lcqc-db-card", uiOutput(ns("pc")))
   )
 }

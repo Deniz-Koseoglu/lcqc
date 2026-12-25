@@ -7,7 +7,7 @@ html_of <- function(x) as.character(x$html %||% x)
 
 # ---- pages, badges, shared modules, search routing -----------------------------------------------------------------
 
-test_that("nine pages; Batches and Approvals show placeholders; a page's badge and a shared module are used when defined", {
+test_that("nine pages; a page's badge and a shared module are used when defined", {
   e <- db_app_test_env()
   db_test_local()
   html <- as.character(e$db_ui("db", db_test_tr))
@@ -17,7 +17,8 @@ test_that("nine pages; Batches and Approvals show placeholders; a page's badge a
   for (p in pages) expect_match(html, sprintf('data-value="%s"', p), fixed = TRUE)
   expect_match(html, 'id="db-approvals_badge"', fixed = TRUE)
   expect_false(grepl('id="db-batches_badge"', html, fixed = TRUE))
-  expect_match(html, "This page is not available in this version yet.", fixed = TRUE)
+  #(wave 2 built every page: no placeholder is left)
+  expect_false(grepl("This page is not available in this version yet.", html, fixed = TRUE))
   #a badge page and a shared module, added by their functions
   n <- shiny::reactiveVal(3L)
   seen <- new.env()

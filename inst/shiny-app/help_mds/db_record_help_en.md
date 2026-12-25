@@ -53,8 +53,43 @@ later**), the PDF report made in tab 9 as an attachment, purpose and comment. Wa
 click: **Use ... in the report** or **Keep the report as it is**.
 
 **Verdict**
-: The verdict is yours; the dialog shows the results next to the specification texts of tab 9. A later change of a
-verdict needs a reason and is recorded.
+: Without specifications in the product's test method the verdict is yours; the dialog shows the results next to the
+specification texts of tab 9. A later change of a verdict needs a reason and is recorded.
+
+**Peaks edited by hand**
+: Next to the method the dialog says how many peaks were edited by hand in tab 4 (*Peaks edited by hand: 2 (merged 1)*)
+and how many peaks were excluded. The PDF report never shows these edits; the database keeps them with the analysis.
+
+#### With specifications (LCQC 1.4.0)
+When the approved version of the product's test method has specifications, the results become the **specification
+table**: analyte, parameter, specification, value as printed, result and problem, with the **automatic verdict**
+above it and the **flags** below it.
+
+**Verdict**
+: Preselected from the automatic verdict. **Incomplete** (a value is missing, for example the back pressure) leaves
+the verdict undecided. **FAIL** against an automatic pass needs a reason. **PASS** against an automatic fail is not
+possible: change the specification instead.
+
+**Change specification...**
+: Opens the specification of this test for editing: limits, decimals, and each row's use (release, information only,
+off). The test is evaluated again at once. **Use for this column only** keeps the change for this analysis (a one-off
+specification; the column shows a mark inside LCQC); **Save as new specification** makes a new approved version of
+the method, approved by your login, that later tests use. Both need a reason or change note.
+
+**Back pressure**
+: Required when the specification has a back-pressure limit and the analysis has no value (tab 9). Type it in the
+method's unit; the test is evaluated again.
+
+**Flags**
+: Blocking flags (for example an ambiguous peak, or peaks edited by hand) need an acknowledgement: a reason per flag.
+For peaks edited by hand the box holds the reason given at **Apply** in the peak editor, and the flag's detail shows
+the verdict the test would have **without the manual edits**. With "always a second person" on, the person who made
+edits that turned a fail into a pass cannot acknowledge them (the box is greyed).
+
+**Request a certificate after saving**
+: Ticked when the certificate rules would pass: an automatic pass, every blocking flag acknowledged, the column and
+its lot can be certified and an approved certificate template exists. Otherwise it is greyed and the reasons are
+listed. After saving, the request is made and its number is shown; an approver approves it.
 
 #### Retest or re-processing
 **Re-processing**
@@ -65,7 +100,12 @@ one stays visible.
 
 **Retest**
 : A new injection on a column that already has analyses. The deciding analysis is preselected; untick it if the run
-is not a retest. A retest decides the column's status over the test it repeats.
+is not a retest. A retest decides the column's status over the test it repeats. Choose the **Retest reason**
+(instrument fault, column not equilibrated, injection error, OOS investigation, other); it is required.
+
+**Certificate basis**
+: When the analysis being retested or re-processed is the basis of an issued certificate, the dialog warns first: after
+the save that certificate must be reviewed.
 
 #### When the database cannot be reached: the outbox
 If the database folder is offline, busy, moved or does not answer in time while the file is copied, the analysis is

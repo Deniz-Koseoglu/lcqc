@@ -118,6 +118,17 @@ db_run_fill_pending <- function(session) {
   shiny::is.reactivevalues(link) && isTRUE(shiny::isolate(link$fill_pending))
 }
 
+# The state of tab 6's deconvolution job (server_modules/tab6_deconvolution_server.R: list(state, seq); NULL when tab 6
+# is not running). Read reactively unless isolated by the caller.
+db_run_decon_state <- function(session) {
+  f <- session$userData$lcqc_decon_state
+  if (is.function(f)) tryCatch(f(), error = function(e) NULL) else NULL
+}
+# Has the job failed (or been cancelled) since the press whose counter was 'seq0'?
+db_run_decon_failed <- function(ds, seq0) {
+  is.list(ds) && isTRUE(ds$state %in% c("failed", "cancelled")) && isTRUE(as.integer(ds$seq) > as.integer(seq0 %||% -1L))
+}
+
 # The status-bar part and the state machine. Root input/output/session (called from status_bar_server()). 'click':
 # presses a button by its full id (the browser's click; tests pass their own); 'timeout': seconds a pressed button may
 # take to answer before the chain stops ("did not start": a locked or disabled button).
@@ -194,6 +205,8 @@ run_all_steps_server <- function(input, output, session, sync, i18n, click = NUL
     mem$phase <- "clicked"
     mem$ticks <- 0L
     mem$n_click <- mem$n_click + 1L
+    # (the deconvolution job's counter before this press: a failure after it stops the chain)
+    if (isTRUE(db_run_step_table[[s]]$async)) mem$dconv_seq <- shiny::isolate(db_run_decon_state(session))$seq %||% 0L
     k <- mem$n_click
     session$onFlushed(function() {
       if (identical(mem$n_click, k) && identical(mem$phase, "clicked")) click(db_run_step_table[[s]]$button)
@@ -215,6 +228,8 @@ run_all_steps_server <- function(input, output, session, sync, i18n, click = NUL
     d <- db_run_done(sync, s)
     if (is.na(d) || isTRUE(d)) return(step_done(s))
     if (isTRUE(db_run_step_table[[s]]$async)) {
+      # (the job failed at once: refused inputs, no data)
+      if (db_run_decon_failed(shiny::isolate(db_run_decon_state(session)), mem$dconv_seq)) return(fail(s))
       mem$phase <- "wait"
       # (a long deconvolution asks first in tab 6; the confirmation of Run all steps already showed its time)
       sec <- db_run_decon_sec(input, sync)
@@ -257,7 +272,9 @@ run_all_steps_server <- function(input, output, session, sync, i18n, click = NUL
     st <- state()
     if (!isTRUE(st$running) || is.null(st$step) || !isTRUE(db_run_step_table[[st$step]]$async)) return()
     d <- db_run_done(sync, st$step)
+    ds <- db_run_decon_state(session)
     if (identical(mem$phase, "wait") && isTRUE(d)) shiny::isolate(step_done(st$step))
+    else if (identical(mem$phase, "wait") && db_run_decon_failed(ds, mem$dconv_seq)) shiny::isolate(fail(st$step))
   }, priority = -100)
   shiny::observeEvent(input[["deconvolution-cancel_deconvolution"]], {
     st <- shiny::isolate(state())

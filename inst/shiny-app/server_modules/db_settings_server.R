@@ -14,6 +14,7 @@
 #   This computer: your name in records, "This database is used from this PC only" (after a failed lock probe),
 #                  Continue anyway (went_back), Import analyses... (WP4), Disconnect.
 # Long tasks (backup, check, restore, move, upgrade) run in their own background R process (db_bg_task()).
+# Phase 3 (WP5 unit U-TPL): the Certificates card and the batch preferences of this computer, db_setc_card() below.
 
 # The help text of the database path (3.3, 3.7).
 DB_PATH_HELP <- "The database file lcqc.sqlite, or the folder that holds it. On a network share use the server path (\\\\server\\share\\LCQC\\lcqc.sqlite) rather than a mapped drive letter; keep the folder path under 150 characters; never a OneDrive, Dropbox, Google Drive, iCloud or Box folder. Every user needs Modify rights on the folder."
@@ -472,6 +473,320 @@ db_settings_server <- function(id, i18n, sync, config, main_input, main_session 
       db_modal_close(session)
       db_app_disconnect(session, no_database = TRUE)
     })
+    db_setc_card(input, output, session, i18n, active)
     invisible(NULL)
   })
+}
+
+# ---- Phase 3: the Certificates card and the batch preferences of this computer (WP5 unit U-TPL; spec 6.11, 5.4) ----
+#   Certificates:  number formats (column and lot) with the next number each gives (lcqc_db_cert_next_number(), as typed),
+#                  the company time zone, "always a second person" (cert_four_eyes) and "instrument qualification
+#                  required" (require_qualification), the default template; Save asks for the reason
+#                  (lcqc_db_cert_settings()). The signatory register (lcqc_db_signatories(), lcqc_db_signatory_save():
+#                  add (the current login offered), edit, retire / reactivate, each with a reason). Numbers: lapsed numbers
+#                  with their reasons, and numbers left reserved without a pending request with Lapse (lcqc_db_cert_lapse()).
+#   This computer: the batch working folder (default <data folder>/batches) and the number of batch workers
+#                  (lcqc_prefs_set("batch_workdir" / "batch_workers"), read by the Batches page).
+db_setc_card <- function(input, output, session, i18n, active = reactive(TRUE)) {
+  ns <- session$ns
+  ud <- session$userData
+  tr <- function(x) i18n$t(x)
+  trp <- db_tr(session)
+  rev <- reactive(ud$lcqc_db_rev())
+  db_now <- function() isolate(ud$lcqc_db())
+  lang <- reactive(db_lang(session))
+  wb <- function(id, label, icon_name, cls = "btn-default btn-sm") db_write_button(ns(id), label, icon_name, session, tr, class = cls)
+  act <- function(input_id, value, label) {
+    tags$a(href = "#", onclick = sprintf("Shiny.setInputValue('%s', %s, {priority: 'event'}); return false;", ns(input_id),
+                                         jsonlite::toJSON(value, auto_unbox = TRUE)), label)
+  }
+  notify <- function(text) {
+    tryCatch(showNotification(text, duration = 6, session = session), error = function(e) NULL)
+    ud$lcqc_db_last_note <- text
+  }
+  ready <- reactive({
+    ud$lcqc_db_state()
+    db_p3_ready(session, tr)
+  })
+  usable <- reactive({
+    r <- ready()
+    isTRUE(r) || identical(attr(r, "why"), "readonly")
+  })
+  cs <- reactive({
+    req(active(), usable())
+    rev()
+    db_call(lcqc::lcqc_db_cert_settings, session = session, alert = FALSE)
+  })
+
+  output$cert <- renderUI({
+    r <- ready()
+    req(!identical(attr(r, "why"), "none"))
+    head <- tags$h4(icon("stamp"), " ", tr("Certificates"))
+    if (identical(attr(r, "why"), "upgrade")) return(tagList(head, db_p3_upgrade_note(tr)))
+    x <- cs()
+    req(!is.null(x))
+    tl <- db_call(lcqc::lcqc_db_templates, kind = "column", session = session, alert = FALSE)
+    tpl <- if (!is.null(tl) && nrow(tl)) unique(tl[, c("template_id", "template_uid", "name")]) else NULL
+    tpl_sel <- if (!is.null(tpl) && !is.na(x$default_template_uid)) as.character(tpl$template_id[match(x$default_template_uid, tpl$template_uid)]) else ""
+    tz <- unique(c(x$company_tz, "UTC", OlsonNames()))
+    tagList(
+      head,
+      div(class = "lcqc-db-filters",
+          div(textInput(ns("cs_format_column"), tr("Number format of column certificates"), value = x$format_column, width = "260px"),
+              uiOutput(ns("cs_next_column"))),
+          div(textInput(ns("cs_format_lot"), tr("Number format of lot certificates"), value = x$format_lot, width = "260px"),
+              uiOutput(ns("cs_next_lot")))),
+      tags$p(class = "lcqc-db-muted", style = "font-size: 12px;",
+             tr("Tokens: {YYYY} or {YY} (the year; the counter restarts each year) and one counter such as {#####}. Changing a format renumbers nothing.")),
+      div(class = "lcqc-db-filters",
+          selectizeInput(ns("cs_tz"), tr("Company time zone"), choices = tz, selected = x$company_tz, width = "260px"),
+          selectInput(ns("cs_default_template"), tr("Default certificate template"),
+                      choices = c(stats::setNames("", tr("(none)")), if (!is.null(tpl)) stats::setNames(as.character(tpl$template_id), tpl$name)),
+                      selected = tpl_sel, width = "260px")),
+      checkboxInput(ns("cs_four_eyes"), tr("Always a second person: the approver must differ from the requester and from whoever saved the tests"),
+                    value = isTRUE(x$four_eyes)),
+      checkboxInput(ns("cs_require_qualification"), tr("Instrument qualification required: a chosen instrument must be qualified on the test date"),
+                    value = isTRUE(x$require_qualification)),
+      div(class = "lcqc-db-toolbar", wb("cs_save", tr("Save certificate settings..."), "floppy-disk")),
+      div(class = "lcqc-db-section", uiOutput(ns("sg_list"))),
+      div(class = "lcqc-db-section", uiOutput(ns("ln_list")))
+    )
+  })
+
+  next_ui <- function(kind, fmt) {
+    f <- db_val(fmt)
+    if (is.na(f)) return(NULL)
+    n <- tryCatch(lcqc::lcqc_db_cert_next_number(db_now(), kind, format = f), error = function(e) e)
+    if (inherits(n, "error")) return(tags$div(class = "lcqc-db-err", style = "font-size: 12px;", db_condition_text(n, tr, isolate(lang()))))
+    tags$div(style = "font-size: 12px;", tr("Next number:"), " ", tags$code(n$number),
+             if (isTRUE(n$used)) tags$span(class = "lcqc-db-err", " ", tr("already used: a request would be refused. Change the format.")))
+  }
+  output$cs_next_column <- renderUI({
+    rev()
+    next_ui("column_certificate", input$cs_format_column)
+  })
+  output$cs_next_lot <- renderUI({
+    rev()
+    next_ui("lot_certificate", input$cs_format_lot)
+  })
+
+  # The settings changed on the card (named as lcqc_db_cert_settings() takes them).
+  cs_changes <- function() {
+    x <- isolate(cs())
+    if (is.null(x)) return(list())
+    out <- list()
+    for (k in c("format_column", "format_lot")) {
+      v <- db_val(input[[paste0("cs_", k)]])
+      if (!is.na(v) && !identical(v, x[[k]])) out[[k]] <- v
+    }
+    tz <- db_val(input$cs_tz)
+    if (!is.na(tz) && !identical(tz, x$company_tz)) out$company_tz <- tz
+    for (k in c("four_eyes", "require_qualification")) {
+      v <- input[[paste0("cs_", k)]]
+      if (!is.null(v) && !identical(isTRUE(v), isTRUE(x[[k]]))) out[[k]] <- isTRUE(v)
+    }
+    dt <- input$cs_default_template
+    if (!is.null(dt)) {
+      tl <- db_call(lcqc::lcqc_db_templates, kind = "column", session = session, alert = FALSE)
+      cur <- if (!is.na(x$default_template_uid) && !is.null(tl)) as.character(tl$template_id[match(x$default_template_uid, tl$template_uid)]) else ""
+      if (!identical(as.character(dt), cur %|na|% "")) out$default_template <- if (nzchar(dt)) as.integer(dt) else NA
+    }
+    out
+  }
+  observeEvent(input$cs_save, {
+    ch <- cs_changes()
+    if (!length(ch)) return(notify(trp("Nothing to save: no setting was changed.")))
+    db_reason_modal(session, ns, "cert_settings", trp("Change the certificate settings?"),
+                    trp("The change is recorded in the database history with your reason."), "cs_save_ok", trp("Save"),
+                    tr = trp, reason_id = "cs_reason")
+  })
+  observeEvent(input$cs_save_ok, {
+    rs <- db_val(input$cs_reason)
+    if (is.na(rs)) return(db_alert(session, trp("Certificates"), trp("Give a reason."), "warning"))
+    ch <- cs_changes()
+    res <- db_call(lcqc::lcqc_db_cert_settings, ch, reason = rs, write = TRUE, session = session)
+    if (is.null(res)) return()
+    db_modal_close(session)
+    notify(trp("The certificate settings were saved."))
+  })
+
+  # ---- the signatory register ----
+  sigs <- reactive({
+    req(active(), usable())
+    rev()
+    db_call(lcqc::lcqc_db_signatories, status = NULL, session = session, alert = FALSE)
+  })
+  output$sg_list <- renderUI({
+    s <- sigs()
+    req(!is.null(s))
+    lg <- lang()
+    title_of <- function(i) {
+      t <- switch(lg, ru = s$title_ru[i], tr = s$title_tr[i], s$title[i])
+      if (is.null(t) || is.na(t)) s$title[i] else t
+    }
+    tagList(
+      tags$h5(tr("Signatories (logins that approve certificates)")),
+      div(class = "lcqc-db-toolbar", wb("sg_add", tr("Add signatory..."), "user-plus")),
+      if (!nrow(s)) tags$p(class = "lcqc-db-muted", tr("No signatories yet: add the logins that approve certificates.")) else
+        tags$table(class = "table table-condensed lcqc-db-table",
+                   tags$thead(tags$tr(tags$th(tr("Login")), tags$th(tr("Printed name")), tags$th(tr("Title")), tags$th(tr("Status")), tags$th(""))),
+                   tags$tbody(lapply(seq_len(nrow(s)), function(i) tags$tr(
+                     class = if (identical(s$status[i], "retired")) "lcqc-db-struck",
+                     tags$td(tags$code(s$login[i])), tags$td(db_txt(s$display_name[i])), tags$td(db_txt(title_of(i))),
+                     tags$td(if (identical(s$status[i], "active")) tr("Active") else tr("Retired")),
+                     tags$td(if (db_writable(session)) tagList(
+                       act("sg_edit", s$login[i], tr("Edit")), paste0(" ", intToUtf8(183L), " "),
+                       if (identical(s$status[i], "active")) act("sg_retire", s$login[i], tr("Retire"))
+                       else act("sg_reactivate", s$login[i], tr("Reactivate")))))))))
+  })
+  sg_form <- function(row = NULL) {
+    me <- db_now()$actor
+    s <- isolate(sigs())
+    new_login <- if (is.null(row) && !is.null(me$login) && !(tolower(me$login) %in% tolower(s$login))) me$login else ""
+    tagList(
+      if (is.null(row)) textInput(ns("sg_login"), paste0(trp("Windows login"), " *"), value = new_login, width = "100%")
+      else tags$p(trp("Login"), ": ", tags$code(row$login)),
+      textInput(ns("sg_name"), paste0(trp("Printed name"), " *"), value = if (!is.null(row)) db_txt(row$display_name) else db_txt(me$name %||% ""), width = "100%"),
+      div(class = "lcqc-db-filters",
+          textInput(ns("sg_title_en"), paste(trp("Title"), "(EN)"), value = if (!is.null(row)) db_txt(row$title) else "", width = "200px"),
+          textInput(ns("sg_title_ru"), paste(trp("Title"), "(RU)"), value = if (!is.null(row)) db_txt(row$title_ru) else "", width = "200px"),
+          textInput(ns("sg_title_tr"), paste(trp("Title"), "(TR)"), value = if (!is.null(row)) db_txt(row$title_tr) else "", width = "200px")),
+      tags$p(class = "lcqc-db-muted", style = "font-size: 12px;",
+             trp("The name and title are copied into each certificate at approval; a later change does not change an issued certificate.")),
+      db_reason_ui(ns, "sg_reason", "Reason", tr = trp))
+  }
+  sg_edit_login <- reactiveVal(NULL)
+  observeEvent(input$sg_add, {
+    sg_edit_login(NULL)
+    db_modal(session, modalDialog(title = trp("Add signatory"), easyClose = FALSE, sg_form(),
+                                  footer = tagList(modalButton(trp("Cancel")), actionButton(ns("sg_save"), trp("Save"), class = "btn-primary"))),
+             "signatory")
+  })
+  observeEvent(input$sg_edit, {
+    s <- sigs()
+    row <- s[s$login == input$sg_edit, , drop = FALSE]
+    if (!nrow(row)) return()
+    sg_edit_login(row$login[1])
+    db_modal(session, modalDialog(title = trp("Edit signatory"), easyClose = FALSE, sg_form(row[1, ]),
+                                  footer = tagList(modalButton(trp("Cancel")), actionButton(ns("sg_save"), trp("Save"), class = "btn-primary"))),
+             "signatory")
+  })
+  observeEvent(input$sg_save, {
+    rs <- db_val(input$sg_reason)
+    login <- sg_edit_login() %||% db_val(input$sg_login)
+    nm <- db_val(input$sg_name)
+    if (is.na(login) || is.na(nm)) return(db_alert(session, trp("Signatory"), trp("Give the login and the printed name."), "warning"))
+    if (is.na(rs)) return(db_alert(session, trp("Signatory"), trp("Give a reason."), "warning"))
+    title <- list(en = db_val(input$sg_title_en), ru = db_val(input$sg_title_ru), tr = db_val(input$sg_title_tr))
+    title <- title[!is.na(unlist(title))]
+    s <- isolate(sigs())
+    st <- if (!is.null(sg_edit_login())) s$status[s$login == login][1] else "active"
+    res <- db_call(lcqc::lcqc_db_signatory_save, login, display_name = nm, title = title, status = st %|na|% "active",
+                   reason = rs, write = TRUE, session = session)
+    if (is.null(res)) return()
+    db_modal_close(session)
+    notify(trp("The signatory register was changed."))
+  })
+  sg_status_login <- reactiveVal(NULL)
+  sg_status_to <- reactiveVal(NULL)
+  sg_status <- function(login, to) {
+    sg_status_login(login)
+    sg_status_to(to)
+    db_reason_modal(session, ns, "signatory_status",
+                    if (to == "retired") trp("Retire this signatory?") else trp("Reactivate this signatory?"),
+                    if (to == "retired") trp("A retired signatory can no longer approve certificates. Certificates already issued are not changed.") else NULL,
+                    "sg_status_ok", if (to == "retired") trp("Retire") else trp("Reactivate"), tr = trp, reason_id = "sg_status_reason")
+  }
+  observeEvent(input$sg_retire, sg_status(input$sg_retire, "retired"))
+  observeEvent(input$sg_reactivate, sg_status(input$sg_reactivate, "active"))
+  observeEvent(input$sg_status_ok, {
+    rs <- db_val(input$sg_status_reason)
+    if (is.na(rs)) return(db_alert(session, trp("Signatory"), trp("Give a reason."), "warning"))
+    res <- db_call(lcqc::lcqc_db_signatory_save, sg_status_login(), display_name = NULL, status = sg_status_to(), reason = rs,
+                   write = TRUE, session = session)
+    if (is.null(res)) return()
+    db_modal_close(session)
+    notify(trp("The signatory register was changed."))
+  })
+
+  # ---- lapsed and open numbers ----
+  nums <- reactive({
+    req(active(), usable())
+    rev()
+    db_call(lcqc::lcqc_db_cert_numbers, status = c("lapsed", "reserved"), session = session, alert = FALSE)
+  })
+  output$ln_list <- renderUI({
+    n <- nums()
+    req(!is.null(n))
+    lg <- lang()
+    open <- n[n$status == "reserved" & (is.na(n$request_status) | n$request_status != "pending"), , drop = FALSE]
+    lapsed <- n[n$status == "lapsed", , drop = FALSE]
+    kind_txt <- function(k) db_lbl(lg, "document_kind", k)
+    tagList(
+      tags$h5(tr("Certificate numbers")),
+      if (nrow(open)) tagList(
+        tags$p(class = "lcqc-db-warn", tr("Numbers reserved without a pending request: lapse them with the reason, so that every number is accounted for.")),
+        tags$table(class = "table table-condensed lcqc-db-table",
+                   tags$thead(tags$tr(tags$th(tr("Number")), tags$th(tr("Kind")), tags$th(tr("Reserved")), tags$th(""))),
+                   tags$tbody(lapply(seq_len(nrow(open)), function(i) tags$tr(
+                     tags$td(tags$code(open$number[i])), tags$td(kind_txt(open$kind[i])),
+                     tags$td(db_fmt_time(open$reserved_at[i]), " ", db_txt(open$reserved_by[i])),
+                     tags$td(if (db_writable(session)) act("ln_lapse", list(kind = open$kind[i], number = open$number[i]), tr("Lapse...")))))))),
+      if (!nrow(lapsed)) tags$p(class = "lcqc-db-muted", tr("No lapsed numbers.")) else
+        tags$table(class = "table table-condensed lcqc-db-table",
+                   tags$thead(tags$tr(tags$th(tr("Lapsed number")), tags$th(tr("Kind")), tags$th(tr("Lapsed")), tags$th(tr("Reason")))),
+                   tags$tbody(lapply(seq_len(nrow(lapsed)), function(i) tags$tr(
+                     tags$td(tags$code(lapsed$number[i])), tags$td(kind_txt(lapsed$kind[i])),
+                     tags$td(db_fmt_time(lapsed$lapsed_at[i])), tags$td(db_txt(lapsed$lapsed_reason[i])))))))
+  })
+  ln_target <- reactiveVal(NULL)
+  observeEvent(input$ln_lapse, {
+    ln_target(input$ln_lapse)
+    db_reason_modal(session, ns, "lapse_number", trp("Lapse this number?"),
+                    paste0(input$ln_lapse$number, ": ", trp("the number is never used again. Every number is on a certificate, on a pending request, or lapsed with a reason.")),
+                    "ln_lapse_ok", trp("Lapse"), tr = trp, reason_id = "ln_reason", ok_class = "btn-danger")
+  })
+  observeEvent(input$ln_lapse_ok, {
+    rs <- db_val(input$ln_reason)
+    if (is.na(rs)) return(db_alert(session, trp("Certificates"), trp("Give a reason."), "warning"))
+    t <- ln_target()
+    res <- db_call(lcqc::lcqc_db_cert_lapse, t$kind, t$number, rs, write = TRUE, session = session)
+    if (is.null(res)) return()
+    db_modal_close(session)
+    notify(trp("The number was lapsed."))
+  })
+
+  # ---- batches on this computer (per-PC preferences) ----
+  bp_default_dir <- function() {
+    d <- lcqc_data_dir()
+    if (is.na(d)) "" else file.path(d, "batches")
+  }
+  output$batch_prefs <- renderUI({
+    req(!identical(attr(ready(), "why"), "none"))
+    dir <- as.character(unlist(lcqc_prefs_get("batch_workdir")))[1]
+    if (is.null(dir) || is.na(dir) || !nzchar(dir)) dir <- bp_default_dir()
+    n <- suppressWarnings(as.integer(unlist(lcqc_prefs_get("batch_workers", 1L)))[1])
+    if (is.na(n) || n < 1L) n <- 1L
+    tagList(
+      tags$h4(icon("layer-group"), " ", tr("Batches on this computer")),
+      div(class = "lcqc-db-filters",
+          textInput(ns("bp_workdir"), tr("Batch working folder"), value = dir, width = "420px"),
+          numericInput(ns("bp_workers"), tr("Batch workers (R processes at once)"), value = n, min = 1, max = 16, step = 1, width = "200px"),
+          actionButton(ns("bp_save"), tr("Save"), icon = icon("floppy-disk"), class = "btn-default btn-sm")),
+      tags$p(class = "lcqc-db-muted", style = "font-size: 12px;",
+             tr("A batch keeps its files and results in this folder until it is saved. Use a local folder; more workers finish a batch sooner but use more memory."))
+    )
+  })
+  observeEvent(input$bp_save, {
+    dir <- db_val(input$bp_workdir)
+    n <- suppressWarnings(as.integer(input$bp_workers))
+    if (is.na(dir)) return(db_alert(session, trp("Batches"), trp("Give the batch working folder."), "warning"))
+    if (length(n) != 1L || is.na(n) || n < 1L || n > 16L) {
+      return(db_alert(session, trp("Batches"), trp("The number of batch workers must be a whole number from 1 to 16."), "warning"))
+    }
+    lcqc_prefs_set("batch_workdir", if (identical(dir, bp_default_dir())) NULL else gsub("\\\\", "/", dir))
+    lcqc_prefs_set("batch_workers", n)
+    notify(trp("Saved on this computer."))
+  })
+  invisible(NULL)
 }

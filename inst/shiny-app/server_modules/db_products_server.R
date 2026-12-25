@@ -9,14 +9,21 @@
 #   Test methods:  methods -> versions (draft / approved / retired). New version from current settings (the app's
 #                  settings as the Save/load dialog saves them, per-run fields blanked by the package, plus the tab-9
 #                  test conditions; a change note is required), Approve (retires the approved one before it),
-#                  Retire (reason), Load into the app (session$userData$lcqc_db_actions$apply_method).
-# Extra argument (tests): settings_fun = function() <the current settings list>.
+#                  Retire (reason), Load into the app (session$userData$lcqc_db_actions$apply_method). Phase 3 (WP5
+#                  U-METHOD): the version detail holds the method editor (db_method_editor_server.R: Peaks,
+#                  Specifications, Certificate); Approve lists the problems that can be confirmed and records the
+#                  confirmations; a new version copies the definition of the newest earlier version.
+#   Phase 3 also: the product line form assigns the column certificate template (lcqc_db_template_assign()), the
+#                  product form has the storage solvent and the USP class, and the sub-tab Certificate templates
+#                  hosts db_templates_ui/server (U-TPL) when they exist. Schema-1 databases show none of these.
+# Extra arguments (tests): settings_fun = function() <the current settings list>; current_fun (to the method editor:
+# the analysis loaded in the workbench).
 
 # The help text of the number patterns (1.4).
 DB_PATTERN_HELP <- "Pattern: # digit, @ letter, ? letter or digit, YYYY year, YY two digits, MM month, WW week, * any run of letters, digits, - or _; \\x the character x; anything else as written (letter case ignored). Or re: followed by a regular expression. Example: C18-YYYY######"
 
 db_products_server <- function(id, i18n, sync, config, main_input, main_session = NULL, active = reactive(TRUE),
-                               settings_fun = NULL, ...) {
+                               settings_fun = NULL, current_fun = NULL, ...) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
     ud <- session$userData
@@ -45,6 +52,23 @@ db_products_server <- function(id, i18n, sync, config, main_input, main_session 
       req(active(), has_db())
       rev()
       db_call(fun, ..., session = session, alert = FALSE)
+    }
+    # Phase 3 fields (schema 2, LCQC 1.4.0): certificate templates of lines, storage solvent and USP class of products
+    p3 <- reactive({
+      db <- ud$lcqc_db()
+      !is.null(db) && isTRUE(suppressWarnings(as.integer(db$schema %||% NA)) >= 2L)
+    })
+    col_templates <- reactive({
+      if (!p3()) return(NULL)
+      rev()
+      db_call(lcqc::lcqc_db_templates, kind = "column", session = session, alert = FALSE)
+    })
+    template_choices <- function(current = NA) {
+      tv <- isolate(col_templates())
+      ok <- if (NROW(tv)) tv[tv$status == "approved" | tv$template_id %in% current, , drop = FALSE] else tv
+      ok <- if (NROW(ok)) ok[!duplicated(ok$template_id), , drop = FALSE] else ok
+      c(stats::setNames("", trp("Default template")),
+        if (NROW(ok)) stats::setNames(as.character(ok$template_id), ok$name))
     }
     lines <- reactive(reads(lcqc::lcqc_db_list, "product_line", include_inactive = TRUE))
     products <- reactive(reads(lcqc::lcqc_db_list, "product", include_inactive = TRUE))
@@ -79,6 +103,13 @@ db_products_server <- function(id, i18n, sync, config, main_input, main_session 
                        vapply(x$status, function(s) as.character(db_badge("record", s, tr)), ""), db_txt(x$notes),
                        stringsAsFactors = FALSE)
       names(df) <- c(tr("Name"), tr("Serial pattern"), tr("Lot pattern"), tr("Policy"), tr("Status"), tr("Notes"))
+      if (p3() && "cert_template_id" %in% names(x)) {
+        tv <- col_templates()
+        df[[tr("Certificate template")]] <- if (NROW(tv)) {
+          n <- tv$name[match(x$cert_template_id, tv$template_id)]
+          ifelse(is.na(n), "", n)
+        } else ""
+      }
       db_dt(df, escape = setdiff(seq_along(df), 5))
     })
     l_sel <- reactive({
@@ -114,6 +145,11 @@ db_products_server <- function(id, i18n, sync, config, main_input, main_session 
                      choiceNames = list(trp("Warn and ask to confirm (recorded as an exception)"), trp("Refuse it")),
                      selected = if (is.null(l)) "warn" else l$pattern_policy),
         textAreaInput(ns("ln_notes"), trp("Notes"), value = v("notes"), width = "100%", rows = 2),
+        if (isolate(p3())) {
+          cur <- if (is.null(l) || is.null(l$cert_template_id) || is.na(l$cert_template_id)) "" else as.character(l$cert_template_id)
+          selectInput(ns("ln_template"), trp("Column certificate template"), choices = template_choices(cur),
+                      selected = cur, width = "100%")
+        },
         footer = tagList(modalButton(trp("Cancel")), actionButton(ns("ln_save"), trp("Save"), class = "btn-primary"))
       ), if (is.null(l)) "line_new" else "line_edit")
     }
@@ -141,6 +177,13 @@ db_products_server <- function(id, i18n, sync, config, main_input, main_session 
                    pattern_policy = input$ln_policy %||% "warn", notes = db_val(input$ln_notes))
       db_call(lcqc::lcqc_db_line_save, vals, id = l$line_id, row_version = l$row_version, write = TRUE, session = session,
               success = function(id) {
+                # the column certificate template of the line (its own write, logged on the line)
+                tpl <- input$ln_template
+                old <- if (is.null(l$cert_template_id) || is.na(l$cert_template_id)) "" else as.character(l$cert_template_id)
+                if (isolate(p3()) && !is.null(tpl) && !identical(tpl, old)) {
+                  if (is.null(db_call(lcqc::lcqc_db_template_assign, id, if (nzchar(tpl)) as.numeric(tpl) else NULL,
+                                      kind = "column", write = TRUE, session = session))) return(invisible(NULL))
+                }
                 db_modal_close(session)
                 notify(paste(trp("Product line saved:"), vals$name))
               })
@@ -224,6 +267,9 @@ db_products_server <- function(id, i18n, sync, config, main_input, main_session 
           tags$h4(s$part_number, " \u2014 ", s$name, " ", db_badge("record", s$status, tr)),
           div(class = "lcqc-db-kv",
               tags$span(tr("Dimensions")), tags$span(db_product_dims(s)),
+              if (p3() && "usp_class" %in% names(s)) tagList(
+                tags$span(tr("USP class (e.g. L1)")), tags$span(db_txt(s$usp_class)),
+                tags$span(tr("Storage solvent")), tags$span(db_txt(s$storage_solvent))),
               tags$span(tr("Default test method")), tags$span(
                 if (!is.null(mv) && nrow(mv)) paste0(mv$name[1] %||% mv$method_name[1], " v", mv$version_no[1], " (",
                                                      db_code_text("method_version", "approved", tr), ")")
@@ -250,7 +296,10 @@ db_products_server <- function(id, i18n, sync, config, main_input, main_session 
                                                                             stats::setNames(as.character(ln$line_id), ln$name)),
                              selected = if (is.null(p) || is.na(p$line_id)) "" else as.character(p$line_id)),
                  textInput(ns("pf_phase"), trp("Stationary phase"), value = v("phase")),
-                 textInput(ns("pf_hw"), trp("Hardware"), value = v("hardware"))),
+                 textInput(ns("pf_hw"), trp("Hardware"), value = v("hardware")),
+                 if (isolate(p3())) tagList(
+                   textInput(ns("pf_usp"), trp("USP class (e.g. L1)"), value = v("usp_class")),
+                   textInput(ns("pf_solvent"), trp("Storage solvent"), value = v("storage_solvent"), width = "100%"))),
           column(6,
                  numericInput(ns("pf_len"), trp("Length (mm)"), value = n("length_mm"), min = 0),
                  numericInput(ns("pf_id"), trp("I.D. (mm)"), value = n("id_mm"), min = 0),
@@ -275,6 +324,10 @@ db_products_server <- function(id, i18n, sync, config, main_input, main_session 
                    id_mm = num(input$pf_id), particle_um = num(input$pf_dp), pore_A = num(input$pf_pore),
                    default_method = if (nzchar(input$pf_method %||% "")) as.numeric(input$pf_method) else NA,
                    notes = db_val(input$pf_notes))
+      if (isolate(p3())) {
+        vals$usp_class <- db_val(input$pf_usp)
+        vals$storage_solvent <- db_val(input$pf_solvent)
+      }
       if (is.na(vals$part_number)) return(db_alert(session, trp("Database"), trp("Enter the part number."), "warning"))
       if (is.na(vals$name) && is.null(p)) vals$name <- NULL
       db_call(lcqc::lcqc_db_product_save, vals, id = p$product_id, row_version = p$row_version,
@@ -397,6 +450,11 @@ db_products_server <- function(id, i18n, sync, config, main_input, main_session 
       db_modal(session, modalDialog(
         title = paste(trp("New version of"), m$name), size = "l", easyClose = FALSE,
         tags$p(trp("The version takes the settings LCQC uses now (all modules, as Save/load saves a method). Serial, part and batch numbers, description, operator, document number, back pressure and the column dimensions are never stored in a method version.")),
+        if (isolate(p3()) && NROW(isolate(versions()))) {
+          tags$p(class = "lcqc-db-muted", icon("copy"), " ",
+                 sprintf(trp("The named peaks, specifications and certificate choices of v%s are copied into the new version."),
+                         max(isolate(versions())$version_no)))
+        },
         tags$h5(tags$strong(trp("Test conditions printed on reports (from tab 9)"))),
         fluidRow(column(6, textInput(ns("vf_mp"), trp("Mobile phase"), value = ri("mp"), width = "100%"),
                         textInput(ns("vf_flow"), trp("Flow rate"), value = ri("flow"), width = "100%"),
@@ -426,6 +484,9 @@ db_products_server <- function(id, i18n, sync, config, main_input, main_session 
     })
     observeEvent(input$v_approve, {
       v <- isolate(v_sel())
+      if (isTRUE(isolate(meth$dirty()))) {
+        return(db_alert(session, trp("Database"), trp("Save or undo the changes of the method definition first."), "warning"))
+      }
       vs <- isolate(versions())
       prev <- vs[vs$status == "approved", , drop = FALSE]
       db_reason_modal(session, ns, "version_approve", paste0(trp("Approve"), " ", v$method_name, " v", v$version_no),
@@ -433,10 +494,46 @@ db_products_server <- function(id, i18n, sync, config, main_input, main_session 
                             if (nrow(prev)) sprintf(trp("The approved version v%s is retired at the same time."), prev$version_no[1])),
                       "v_approve_ok", trp("Approve"), tr = trp, reason = FALSE, ok_class = "btn-success")
     })
-    observeEvent(input$v_approve_ok, {
+    # Approve: the approval checks of spec 2.1. Problems that can be confirmed (overlapping windows, a release peak
+    # picked automatically, Target Peaks, %RSD on height, a draft older than the approved version) are listed with a
+    # box each; the confirmed codes are recorded in the status event. Other problems are refused with their list.
+    approve <- function(confirm = NULL) {
       v <- isolate(v_sel())
-      db_call(lcqc::lcqc_db_method_version_status, v$version_id, "approved", write = TRUE, session = session,
-              success = function(x) db_modal_close(session))
+      db_call(lcqc::lcqc_db_method_version_status, v$version_id, "approved", confirm = confirm, write = TRUE,
+              session = session, success = function(x) {
+                ud$lcqc_db_meth_confirmed <- NULL
+                db_modal_close(session)
+              },
+              error = function(cnd) {
+                cf <- as.character(unlist(cnd$confirm))
+                pr <- cnd$problems
+                ok <- inherits(cnd, "lcqc_db_rule") && length(cf) &&
+                  (is.null(pr) || !NROW(pr) || all(pr$confirm %in% TRUE))
+                if (!ok) return(FALSE)
+                ud$lcqc_db_meth_confirmed <- unique(c(confirm, ud$lcqc_db_meth_confirmed))
+                L <- db_lang(main_session %||% session)
+                det <- if (NROW(pr)) pr$detail else rep(conditionMessage(cnd), length(cf))
+                codes <- if (NROW(pr)) pr$code else cf
+                names_ <- lapply(seq_along(codes), function(i) {
+                  lab <- db_lbl(L, "method_check", codes[i])
+                  tagList(tags$strong(if (identical(lab, codes[i])) trp("Confirm") else lab), tags$br(),
+                          tags$span(class = "lcqc-db-muted", det[i]))
+                })
+                db_modal(session, modalDialog(
+                  title = paste0(trp("Approve"), " ", v$method_name, " v", v$version_no), easyClose = FALSE,
+                  tags$p(trp("The version can be approved when you confirm each point below. The confirmations are recorded with the approval.")),
+                  checkboxGroupInput(ns("v_confirm"), NULL, choiceNames = names_, choiceValues = codes, width = "100%"),
+                  footer = tagList(modalButton(trp("Cancel")),
+                                   actionButton(ns("v_confirm_ok"), trp("Approve"), class = "btn-success"))),
+                  "version_confirm")
+                TRUE
+              })
+    }
+    observeEvent(input$v_approve_ok, approve())
+    observeEvent(input$v_confirm_ok, {
+      sel <- as.character(unlist(input$v_confirm))
+      if (!length(sel)) return(db_alert(session, trp("Database"), trp("Tick each point to confirm it."), "warning"))
+      approve(unique(c(ud$lcqc_db_meth_confirmed, sel)))
     })
     observeEvent(input$v_retire, {
       v <- isolate(v_sel())
@@ -452,6 +549,15 @@ db_products_server <- function(id, i18n, sync, config, main_input, main_session 
       v <- isolate(v_sel())
       ud$lcqc_db_actions$apply_method(v$version_id)
     })
+
+    # The method editor of the chosen version (Peaks, Specifications, Certificate; U-METHOD).
+    meth <- db_method_editor_server("meth", i18n, version = reactive({
+      v <- v_sel()
+      if (is.null(v)) NULL else v$version_id
+    }), active = active, main_input = main_input, main_session = main_session, sync = sync, current_fun = current_fun)
+    # The certificate templates (WP5 U-TPL) as a sub-tab.
+    db_templates_server("templates", i18n = i18n, sync = sync, config = config, main_input = main_input,
+                        main_session = main_session, active = reactive(isTRUE(active()) && identical(input$tab, "templates")))
 
     imp <- db_import_server("import", i18n)
     observeEvent(input$p_import, imp$open("products"))

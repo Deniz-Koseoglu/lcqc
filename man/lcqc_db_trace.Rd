@@ -52,8 +52,14 @@ shipped against: \code{order_ref}, \code{n_columns}, \code{serials}, \code{first
 \code{n_returned}), \code{attention} (columns whose release basis changed), \code{batches} (the batches that tested
 these columns, and in a forward trace those made for these lots: \code{number}, status, start, counts and
 \code{not_saved}, the test files of the batch that were not saved with their state and reason), \code{certificates}
-and \code{requests} (LCQC 1.4.0: the certificates of these columns with number, revision, status, approver,
-verification code and languages, and their certificate requests) and \code{meta}
+and \code{requests} (LCQC 1.4.0: the certificates of these columns and lots with number, revision, status, who
+requested and approved them and when, self-approval, deviation, the revision they superseded, verification code
+and languages, and every certificate request with its decision), \code{evaluations} (LCQC 1.4.0: every evaluation
+of these analyses and of their replicate groups against a method version, current or not: \code{test} (A- or
+G-number), \code{cause} (labels \code{lcqc_labels(lang, "eval_cause")}), \code{reason}, method and version,
+\code{auto_verdict}, \code{flags}, \code{acks} and \code{flag_detail} (JSON texts), \code{spec_source}
+(\code{"one_off"} with the specification applied in \code{spec_json}), \code{run_values}, who and when) and
+\code{meta}
 (database uid and name,
 last event id and hash at the time of the trace, who and when).
 }

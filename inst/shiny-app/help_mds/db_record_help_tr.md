@@ -52,8 +52,45 @@ dosyadan alındı**). Aksi halde bu bilgisayarın son cihazı önceden seçilir 
 ister: **Raporda ... kullan** veya **Raporu olduğu gibi bırak**.
 
 **Karar**
-: Karar sizindir; iletişim kutusu sonuçları 9. sekmenin spesifikasyon metinlerinin yanında gösterir. Bir kararın daha
-sonra değiştirilmesi gerekçe gerektirir ve kaydedilir.
+: Ürünün test yönteminde spesifikasyon yoksa karar sizindir; iletişim kutusu sonuçları 9. sekmenin spesifikasyon
+metinlerinin yanında gösterir. Bir kararın daha sonra değiştirilmesi gerekçe gerektirir ve kaydedilir.
+
+**Elle düzenlenen pikler**
+: İletişim kutusu, yöntemin yanında 4. sekmede kaç pikin elle düzenlendiğini (*Elle düzenlenen pik sayısı: 2
+(birleştirildi 1)*) ve kaç pikin hariç tutulduğunu gösterir. PDF raporu bu düzenlemeleri hiçbir zaman göstermez;
+veritabanı bunları analizle birlikte saklar.
+
+#### Spesifikasyonlarla (LCQC 1.4.0)
+Ürünün test yönteminin onaylanmış sürümünde spesifikasyonlar varsa sonuçlar **spesifikasyon tablosuna** dönüşür: analit,
+parametre, spesifikasyon, yazdırıldığı şekliyle değer, sonuç ve sorun; tablonun üstünde **otomatik karar**, altında
+**işaretler** yer alır.
+
+**Karar**
+: Otomatik karara göre önceden seçilir. **Eksik** (bir değer eksik, örneğin karşı basınç) kararı açık bırakır.
+Otomatik uygun kararına karşı **UYGUN DEĞİL** bir gerekçe gerektirir. Otomatik uygun değil kararına karşı **UYGUN**
+verilemez: bunun yerine spesifikasyonu değiştirin.
+
+**Spesifikasyonu değiştir…**
+: Bu testin spesifikasyonunu düzenlemek için açar: sınırlar, ondalık basamaklar ve her satırın kullanımı (serbest bırakma
+için, yalnızca bilgi amaçlı, uygulanmaz). Test hemen yeniden değerlendirilir. **Yalnızca bu kolon için kullan**
+değişikliği bu analiz için saklar (tek seferlik spesifikasyon; kolon LCQC içinde bir işaret alır); **Yeni spesifikasyon
+olarak kaydet** yöntemin, sizin oturum adınızla onaylanan ve sonraki testlerin kullandığı yeni bir sürümünü oluşturur.
+Her ikisi de bir gerekçe veya değişiklik notu gerektirir.
+
+**Karşı basınç**
+: Spesifikasyonda bir karşı basınç sınırı varsa ve analizde değer yoksa (9. sekme) gereklidir. Yöntemin biriminde
+girin; test yeniden değerlendirilir.
+
+**İşaretler**
+: Engelleyici işaretler (örneğin belirsiz bir pik veya elle düzenlenen pikler) onay gerektirir: her işaret için bir
+gerekçe. Elle düzenlenen pikler için kutu, pik düzenleyicide **Uygula** sırasında verilen gerekçeyi içerir ve işaretin
+ayrıntısı testin **elle düzenlemeler olmadan** alacağı kararı gösterir. "Her zaman ikinci bir kişi" açıksa, uygun değil
+sonucunu uygun yapan düzenlemeleri yapan kişi bunları onaylayamaz (kutu devre dışıdır).
+
+**Kaydettikten sonra sertifika talep et**
+: Sertifika kuralları karşılanacaksa işaretlidir: otomatik uygun kararı, tüm engelleyici işaretlerin onaylanmış olması,
+kolona ve lotuna sertifika verilebilmesi ve onaylanmış bir sertifika şablonunun bulunması. Aksi halde devre dışıdır ve
+nedenleri listelenir. Kayıttan sonra talep oluşturulur ve numarası gösterilir; bir onaylayıcı talebi onaylar.
 
 #### Yeniden test veya yeniden işleme
 **Yeniden işleme**
@@ -63,7 +100,12 @@ yeniden kaydettiğinizde önceden seçilir. Yeniden işleme, tekrarladığı ana
 
 **Yeniden test**
 : Analizleri olan bir kolonda yeni bir enjeksiyon. Belirleyici analiz önceden seçilir; çalıştırma bir yeniden test
-değilse işareti kaldırın. Yeniden test, tekrarladığı testin yerine kolonun durumunu belirler.
+değilse işareti kaldırın. Yeniden test, tekrarladığı testin yerine kolonun durumunu belirler. **Yeniden test nedenini**
+seçin (cihaz arızası, kolon dengelenmemiş, enjeksiyon hatası, OOS araştırması, diğer); zorunludur.
+
+**Sertifika dayanağı**
+: Yeniden test edilen veya yeniden işlenen analiz, verilmiş bir sertifikanın dayanağıysa iletişim kutusu önce uyarır:
+kayıttan sonra bu sertifika gözden geçirilmelidir.
 
 #### Veritabanına ulaşılamadığında: giden kutusu
 Veritabanı klasörü çevrimdışıysa, meşgulse, taşınmışsa veya dosya kopyalanırken zamanında yanıt vermezse analiz bu

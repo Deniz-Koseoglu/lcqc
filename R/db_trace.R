@@ -41,8 +41,14 @@
 #' \code{n_returned}), \code{attention} (columns whose release basis changed), \code{batches} (the batches that tested
 #' these columns, and in a forward trace those made for these lots: \code{number}, status, start, counts and
 #' \code{not_saved}, the test files of the batch that were not saved with their state and reason), \code{certificates}
-#' and \code{requests} (LCQC 1.4.0: the certificates of these columns with number, revision, status, approver,
-#' verification code and languages, and their certificate requests) and \code{meta}
+#' and \code{requests} (LCQC 1.4.0: the certificates of these columns and lots with number, revision, status, who
+#' requested and approved them and when, self-approval, deviation, the revision they superseded, verification code
+#' and languages, and every certificate request with its decision), \code{evaluations} (LCQC 1.4.0: every evaluation
+#' of these analyses and of their replicate groups against a method version, current or not: \code{test} (A- or
+#' G-number), \code{cause} (labels \code{lcqc_labels(lang, "eval_cause")}), \code{reason}, method and version,
+#' \code{auto_verdict}, \code{flags}, \code{acks} and \code{flag_detail} (JSON texts), \code{spec_source}
+#' (\code{"one_off"} with the specification applied in \code{spec_json}), \code{run_values}, who and when) and
+#' \code{meta}
 #' (database uid and name,
 #' last event id and hash at the time of the trace, who and when).
 #'
@@ -180,26 +186,53 @@ lcqc_db_trace <- function(db, lot = NULL, serial = NULL, order_ref = NULL, retur
       if (!nrow(x)) return(NA_character_)
       paste0(x$seq, " ", x$file_name, " (", x$state, ifelse(is.na(x$reason), "", paste0(": ", x$reason)), ")", collapse = "; ")
     }, character(1))
-    #the certificates of these columns and their requests (Phase 3, 5.6; schema 2)
-    certs <- reqs <- NULL
+    #the certificates of these columns (and of these lots) and their requests (Phase 3, 5.6, 6.10; schema 2), and every
+    #evaluation of the analyses and of their replicate groups, with its cause (6.10; one-off specifications, 5.9)
+    certs <- reqs <- evals <- NULL
     if (isTRUE(.lcqc_con_schema(con) >= 2L)) {
       certs <- DBI::dbGetQuery(con, paste0("
-        SELECT d.document_id, d.number, d.revision, d.status, c.serial, d.column_id, d.issued_at, d.issued_by,
-               ce.approved_name, ce.verify_code, ce.test_date, d.void_reason,
+        SELECT d.document_id, d.number, d.revision, d.status, c.serial, d.column_id, d.lot_id, d.issued_at, d.issued_by,
+               ce.requested_by, ce.approved_by, ce.approved_name, ce.approved_at, ce.self_approved, ce.deviation_ref,
+               ce.verify_code, ce.test_date, d.void_reason, s.number AS supersedes_number, s.revision AS supersedes_revision,
                (SELECT group_concat(f.lang, ',') FROM certificate_file f WHERE f.document_id = d.document_id) AS langs
           FROM document d JOIN certificate ce ON ce.document_id = d.document_id
+          LEFT JOIN document s ON s.document_id = d.supersedes_id
           LEFT JOIN lc_column c ON c.column_id = d.column_id
-         WHERE d.column_id IN (", cl, ") ORDER BY c.serial_key, d.issued_at, d.document_id"))
+         WHERE d.column_id IN (", cl, ") OR d.lot_id IN (", ll, ")
+         ORDER BY c.serial_key, d.issued_at, d.document_id"))
+      certs$self_approved <- as.logical(certs$self_approved)
       reqs <- DBI::dbGetQuery(con, paste0("
-        SELECT r.request_id, r.number, r.revision, r.status, c.serial, r.column_id, r.requested_at, r.requested_by,
-               r.reason, r.deviation_ref, r.decided_at, r.decided_by, r.decision_reason
+        SELECT r.request_id, r.kind, r.number, r.revision, r.status, c.serial, r.column_id, r.lot_id, r.langs,
+               r.requested_at, r.requested_by, r.reason, r.deviation_ref, r.supersedes_id, r.decided_at, r.decided_by,
+               r.decision_reason, r.document_id
           FROM cert_request r LEFT JOIN lc_column c ON c.column_id = r.column_id
-         WHERE r.column_id IN (", cl, ") ORDER BY c.serial_key, r.requested_at, r.request_id"))
+         WHERE r.column_id IN (", cl, ") OR r.lot_id IN (", ll, ")
+         ORDER BY c.serial_key, r.requested_at, r.request_id"))
+      has_fd <- "flag_detail" %in% DBI::dbListFields(con, "evaluation")
+      evals <- DBI::dbGetQuery(con, paste0("
+        SELECT e.eval_id, e.uid, e.analysis_id, e.group_id, COALESCE(a.column_id, g.column_id) AS column_id, c.serial,
+               e.eval_no, e.cause, e.reason, e.version_id, m.name AS method_name, v.version_no, e.auto_verdict, e.flags,
+               e.acks, ", if (has_fd) "e.flag_detail" else "NULL AS flag_detail", ", e.spec_json, e.run_values,
+               e.results_sha256, e.evaluated_at, e.evaluated_by,
+               (e.eval_id = COALESCE(a.eval_id, g.eval_id)) AS current
+          FROM evaluation e JOIN method_version v ON v.version_id = e.version_id
+          JOIN test_method m ON m.method_id = v.method_id
+          LEFT JOIN analysis a ON a.analysis_id = e.analysis_id
+          LEFT JOIN replicate_group g ON g.group_id = e.group_id
+          LEFT JOIN lc_column c ON c.column_id = COALESCE(a.column_id, g.column_id)
+         WHERE e.analysis_id IN (", al, ")
+            OR e.group_id IN (SELECT group_id FROM analysis WHERE analysis_id IN (", al, ") AND group_id IS NOT NULL)
+         ORDER BY c.serial_key, e.evaluated_at, e.eval_id"))
+      evals$test <- ifelse(is.na(evals$group_id), .lcqc_a_number(evals$analysis_id), .lcqc_g_number(evals$group_id))
+      evals$current <- evals$current %in% 1L
+      evals$spec_source <- ifelse(is.na(evals$spec_json), "version", "one_off")
+      evals$flag_detail <- as.character(evals$flag_detail)
+      evals <- evals[, c("eval_id", "uid", "test", setdiff(names(evals), c("eval_id", "uid", "test")))]
     }
     last <- .lcqc_q(con, "SELECT event_id, hash FROM event ORDER BY event_id DESC LIMIT 1")
     list(columns = columns, lots = lots, lot_properties = props, products = products, shipments = shipments,
          analyses = an, raw_files = raw, documents = docs, events = events, batches = batches, certificates = certs,
-         requests = reqs, last = last)
+         requests = reqs, evaluations = evals, last = last)
   })
   sh <- out$shipments[!out$shipments$undone, , drop = FALSE]
   recall <- if (nrow(sh)) {
@@ -223,7 +256,7 @@ lcqc_db_trace <- function(db, lot = NULL, serial = NULL, order_ref = NULL, retur
        lots = out$lots, lot_properties = out$lot_properties, products = out$products, columns = out$columns,
        shipments = out$shipments, analyses = out$analyses, raw_files = out$raw_files, documents = out$documents,
        events = out$events, recall = recall, attention = attention, batches = out$batches,
-       certificates = out$certificates, requests = out$requests,
+       certificates = out$certificates, requests = out$requests, evaluations = out$evaluations,
        meta = list(db_uid = db$uid, db_name = db$name, last_event_id = if (nrow(out$last)) out$last$event_id else NA,
                    last_event_hash = if (nrow(out$last)) out$last$hash else NA_character_, generated_at = lcqc_now_utc(),
                    generated_by = .lcqc_chr(actor$name) %|na|% .lcqc_chr(actor$login),
@@ -291,16 +324,51 @@ lcqc_db_trace <- function(db, lot = NULL, serial = NULL, order_ref = NULL, retur
            ifelse(is.na(bt$n_pass), "", paste(num(bt$n_pass), "/", num(bt$n_fail))), bt$not_saved),
       c(L("batch"), L("when"), L("status"), L("lot"), L("n_columns"), L("pass_fail"), L("not_saved"))))
   }
+  lg <- if (".lang" %in% names(lab)) lab[[".lang"]] else "en"
+  code_lab <- function(group, x) {
+    x <- ch(x)
+    l <- tryCatch(lcqc_labels(lg, group), error = function(e) character())
+    out <- unname(l[x])
+    ifelse(is.na(out), x, out)
+  }
+  flag_lab <- function(j) vapply(j, function(x) {
+    f <- .lcqc_eval_flags_of(x)
+    if (!length(f)) return("")
+    paste(ifelse(grepl(":", f, fixed = TRUE), paste0(code_lab("flag", sub(":.*$", "", f)), " (", sub("^[^:]*:", "", f), ")"),
+                 code_lab("flag", f)), collapse = "; ")
+  }, "", USE.NAMES = FALSE)
   ce <- trace$certificates
-  if (!is.null(ce) && !is.null(lab[["certificates"]])) {
+  if (!is.null(ce) && "certificates" %in% names(lab)) {
+    #(superseded and void certificates are marked as such; the printed report cannot strike them through)
+    st <- ifelse(ce$status %in% c("superseded", "void"), paste0("[", ch(ce$status), "]"), ch(ce$status))
     put("certificates", L("certificates"), stats::setNames(
-      list(ce$number, ce$revision, ce$serial, ce$status, tm(ce$issued_at), ce$approved_name, ce$verify_code, ce$langs),
-      c(L("cert_number"), L("cert_revision"), L("serial"), L("status"), L("issued"), L("cert_approved"),
-        L("cert_verify"), L("cert_langs"))))
+      list(ce$number, ce$revision, ce$serial, st, tm(ce$issued_at), ce$requested_by, ce$approved_name,
+           tm(ce$approved_at), ce$verify_code, ce$langs),
+      c(L("cert_number"), L("cert_revision"), L("serial"), L("status"), L("issued"), L("requested_by"),
+        L("cert_approved"), L("approved_at"), L("cert_verify"), L("cert_langs"))))
+  }
+  rq <- trace$requests
+  if (!is.null(rq) && "requests" %in% names(lab)) {
+    put("requests", L("requests"), stats::setNames(
+      list(rq$number, rq$revision, rq$serial, code_lab("request_status", rq$status), tm(rq$requested_at), rq$requested_by,
+           tm(rq$decided_at), rq$decided_by, ifelse(is.na(rq$decision_reason), ch(rq$reason), rq$decision_reason)),
+      c(L("cert_number"), L("cert_revision"), L("serial"), L("status"), L("when"), L("requested_by"), L("decided"),
+        L("decided_by"), L("reason"))))
+  }
+  ev <- trace$evaluations
+  if (!is.null(ev) && "evaluations" %in% names(lab)) {
+    cause <- code_lab("eval_cause", ev$cause)
+    cause <- ifelse(ev$current %in% TRUE, paste0(cause, " (", L("current"), ")"), cause)
+    put("evaluations", L("evaluations"), stats::setNames(
+      list(ev$test, ev$serial, ev$eval_no, cause, paste0(ch(ev$method_name), " v", ch(ev$version_no),
+                                                         ifelse(ev$spec_source == "one_off", paste0(", ", L("one_off")), "")),
+           code_lab("auto_verdict", ev$auto_verdict), flag_lab(ev$flags), tm(ev$evaluated_at), ev$evaluated_by, ev$reason),
+      c(L("test"), L("serial"), L("eval_no"), L("cause"), L("method"), L("auto_verdict"), L("flags"), L("when"), L("who"),
+        L("reason"))))
   }
   if (trace$direction == "forward") sec$events <- NULL
-  order <- if (trace$direction == "forward") c("lots", "columns", "shipments", "analyses", "batches", "certificates", "documents", "recall", "attention")
-           else c("columns", "lots", "analyses", "batches", "certificates", "documents", "shipments", "recall", "attention", "events")
+  order <- if (trace$direction == "forward") c("lots", "columns", "shipments", "analyses", "evaluations", "batches", "certificates", "requests", "documents", "recall", "attention")
+           else c("columns", "lots", "analyses", "evaluations", "batches", "certificates", "requests", "documents", "shipments", "recall", "attention", "events")
   sec[intersect(order, names(sec))]
 }
 
@@ -316,7 +384,7 @@ lcqc_db_trace <- function(db, lot = NULL, serial = NULL, order_ref = NULL, retur
     lots = trace$lots, lot_properties = trace$lot_properties, products = trace$products, columns = trace$columns,
     shipments = trace$shipments, analyses = trace$analyses, raw_files = trace$raw_files, documents = trace$documents,
     recall = trace$recall, attention = trace$attention, events = trace$events, batches = trace$batches,
-    certificates = trace$certificates, requests = trace$requests)
+    certificates = trace$certificates, requests = trace$requests, evaluations = trace$evaluations)
   parts <- Filter(function(d) is.data.frame(d) && nrow(d) > 0, parts)
   cols <- unique(unlist(lapply(parts, names)))
   all <- do.call(rbind, lapply(names(parts), function(s) {
@@ -675,6 +743,28 @@ lcqc_trace_report <- function(trace, file, format = c("pdf", "csv"), lang = c("e
       page = "Sayfa %d / %d")
   )
   if (!lang %in% names(L)) lang <- "en"
-  #(Phase 3: the words of the certificates section come from lcqc_labels())
-  c(L[[lang]], .lcqc_trace_cert_labels(lang))
+  #(Phase 3: the words of the certificates section come from lcqc_labels(); the evaluation and request sections have
+  #their own words here, and the codes in them are labelled in the report's language, '.lang')
+  P3 <- list(
+    en = c(evaluations = "Evaluations: every evaluation of these tests against a method version, with its cause",
+           test = "Test", eval_no = "No.", cause = "Cause", auto_verdict = "Automatic verdict", flags = "Flags",
+           current = "current", one_off = "one-off specification", requested_by = "Requested by",
+           approved_at = "Approved at", decided = "Decided", decided_by = "Decided by"),
+    ru = c(evaluations = "\u041e\u0446\u0435\u043d\u043a\u0438: \u0432\u0441\u0435 \u043e\u0446\u0435\u043d\u043a\u0438 \u044d\u0442\u0438\u0445 \u0438\u0441\u043f\u044b\u0442\u0430\u043d\u0438\u0439 \u043f\u043e \u0432\u0435\u0440\u0441\u0438\u0438 \u043c\u0435\u0442\u043e\u0434\u0438\u043a\u0438, \u0441 \u043e\u0441\u043d\u043e\u0432\u0430\u043d\u0438\u0435\u043c",
+           test = "\u0418\u0441\u043f\u044b\u0442\u0430\u043d\u0438\u0435", eval_no = "\u2116",
+           cause = "\u041e\u0441\u043d\u043e\u0432\u0430\u043d\u0438\u0435 \u043e\u0446\u0435\u043d\u043a\u0438",
+           auto_verdict = "\u0410\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u043e\u0435 \u0437\u0430\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u0435",
+           flags = "\u041e\u0442\u043c\u0435\u0442\u043a\u0438", current = "\u0442\u0435\u043a\u0443\u0449\u0430\u044f",
+           one_off = "\u0440\u0430\u0437\u043e\u0432\u0430\u044f \u0441\u043f\u0435\u0446\u0438\u0444\u0438\u043a\u0430\u0446\u0438\u044f",
+           requested_by = "\u0417\u0430\u043f\u0440\u043e\u0441\u0438\u043b",
+           approved_at = "\u0414\u0430\u0442\u0430 \u0443\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043d\u0438\u044f",
+           decided = "\u0414\u0430\u0442\u0430 \u0440\u0435\u0448\u0435\u043d\u0438\u044f",
+           decided_by = "\u041f\u0440\u0438\u043d\u044f\u043b \u0440\u0435\u0448\u0435\u043d\u0438\u0435"),
+    tr = c(evaluations = "De\u011ferlendirmeler: bu testlerin y\u00f6ntem s\u00fcr\u00fcm\u00fcne g\u00f6re t\u00fcm de\u011ferlendirmeleri ve nedenleri",
+           test = "Test", eval_no = "No.", cause = "De\u011ferlendirme nedeni", auto_verdict = "Otomatik karar",
+           flags = "\u0130\u015faretler", current = "g\u00fcncel", one_off = "tek seferlik spesifikasyon",
+           requested_by = "Talep eden", approved_at = "Onay tarihi", decided = "Karar tarihi",
+           decided_by = "Karar veren"))
+  req <- tryCatch(lcqc_labels(lang, "cert_section")[["requests"]], error = function(e) NULL)
+  c(L[[lang]], .lcqc_trace_cert_labels(lang), P3[[lang]], if (!is.null(req)) c(requests = req), .lang = lang)
 }

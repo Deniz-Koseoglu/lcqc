@@ -19,7 +19,11 @@
 #                  modified (TRUE when the analysis differs from origin, NA without origin), candidates (several
 #                  columns match: data.frame), unregistered (a serial found by a pattern but not registered:
 #                  data.frame), instrument (list(id, name, source, choices)), notice (list(kept, conflicts)),
-#                  file_id, file_name, metadata, registry_note.
+#                  file_id, file_name, metadata, registry_note. Phase 3 (build plan contract C6, utils/db_method.R):
+#                  armed, ident, fill_pending, arm_filled, arm_pending, arm_notice (the arming), replay (list(a_number,
+#                  same, saved_with): an analysis opened in the workbench, set by Open in workbench; cleared by a new
+#                  file that is not an Open). method also holds named, n_named and settings (the version's settings:
+#                  the method match of a version with named peaks leaves the peak-number fields out).
 #   lcqc_db_history_restore   reactiveVal: the history page's filters to restore after an Open (4.6).
 #   lcqc_db_footer_note()     the footer of the tab-9 PDF: "A-000124" (unchanged analysis opened from the database),
 #                             "Modified from A-000124 (not saved to the database)", or NULL.
@@ -120,7 +124,11 @@ db_link_init <- function(session = shiny::getDefaultReactiveDomain()) {
       column_id = NULL, serial = NULL, column = NULL, how = NULL, armed_column_id = NULL, origin = NULL,
       origin_pending = NULL, filled = list(), saved_sha = NULL, saved = NULL, method = NULL, method_match = NA,
       last_report_pdf = NULL, modified = NA, candidates = NULL, unregistered = NULL, instrument = NULL, notice = NULL,
-      file_id = NULL, file_name = NULL, metadata = NULL, registry_note = NULL, method_version_id = NULL)
+      file_id = NULL, file_name = NULL, metadata = NULL, registry_note = NULL, method_version_id = NULL,
+      # Phase 3 (contract C6; utils/db_method.R, arming): the armed version, the identification, the replay state of an
+      # analysis opened in the workbench (U-F2), the fill in progress and the fields it wrote
+      armed = NULL, ident = NULL, replay = NULL, fill_pending = FALSE, arm_filled = list(), arm_pending = NULL,
+      arm_notice = NULL)
   }
   if (is.null(ud$lcqc_db_history_restore)) ud$lcqc_db_history_restore <- shiny::reactiveVal(NULL)
   invisible(ud$lcqc_db_link)
@@ -282,9 +290,15 @@ db_link_set <- function(session, column_id, how = "chosen", prefill = TRUE, left
   link$unregistered <- NULL
   # the product's approved method version (Apply method)
   mv <- if (!is.na(facts$product_id)) db_call(lcqc::lcqc_db_method_for, facts$product_id, alert = FALSE, session = session)
-  link$method <- if (NROW(mv)) list(version_id = as.numeric(mv$version_id[1]), name = mv$name[1],
-                                    version_no = as.integer(mv$version_no[1]), settings_sha256 = mv$settings_sha256[1],
-                                    label = paste0(mv$name[1], " v", mv$version_no[1])) else NULL
+  link$method <- if (NROW(mv)) {
+    m <- list(version_id = as.numeric(mv$version_id[1]), name = mv$name[1],
+              version_no = as.integer(mv$version_no[1]), settings_sha256 = mv$settings_sha256[1],
+              label = paste0(mv$name[1], " v", mv$version_no[1]), named = FALSE, n_named = 0L, settings = NULL)
+    # (Phase 3: a version with named peaks is compared without its peak-number fields; schema 1 has none)
+    d <- db_arm_definition(m$version_id, session)
+    if (!is.null(d)) { m$named <- d$named; m$n_named <- d$n_named; m$settings <- d$settings }
+    m
+  } else NULL
   link$method_version_id <- if (NROW(mv)) as.numeric(mv$version_id[1]) else NULL
   if (isTRUE(prefill)) {
     db_link_refill(session, c(db_link_registry_values(card), db_link_operator(session)), leftover = leftover)
@@ -369,6 +383,13 @@ db_link_new_file <- function(session, file_id, metadata = NULL, file_name = NULL
   link$modified <- NA
   link$instrument <- NULL
   link$registry_note <- NULL
+  # (Phase 3: the armed version stays armed - its settings stay loaded - but the identification and the fill belong to
+  # the previous chromatogram; the replay state to the analysis opened, unless this file is that analysis)
+  link$ident <- NULL
+  link$arm_notice <- NULL
+  link$arm_pending <- NULL
+  link$fill_pending <- FALSE
+  if (is.null(origin)) link$replay <- NULL
   if (is.null(file_id)) {
     db_link_refill(session, list(), leftover = FALSE)
     link$notice <- NULL
@@ -445,7 +466,18 @@ db_link_live <- function(snapshot) {
   b <- lcqc_results_bundle(s)
   sm <- lcqc::lcqc_analysis_summary(b, s$header, trace_points = 10L)
   list(settings_sha256 = lcqc::lcqc_settings_hash(s$content$settings),
-       results_digest = lcqc::lcqc_results_digest(sm$peaks, sm$results))
+       results_digest = lcqc::lcqc_results_digest(sm$peaks, sm$results), settings = s$content$settings)
+}
+
+# The method match of the live analysis ('live' of db_link_live()) with a method version (link$method): as the record
+# step decides it (lcqc::lcqc_method_match): a version with named peaks leaves the peak-number fields out on both sides
+# (they are filled from the identification), else the settings hashes are compared. TRUE / FALSE.
+db_link_method_match <- function(live, mv) {
+  if (isTRUE(mv$named) && is.list(mv$settings) && is.list(live$settings)) {
+    m <- tryCatch(lcqc::lcqc_method_match(live$settings, mv$settings, named = TRUE), error = function(e) NA_integer_)
+    return(identical(m, 1L))
+  }
+  identical(live$settings_sha256, mv$settings_sha256)
 }
 
 # header$registry (2.6): what a saved file says about itself. 'form' (the Save dialog) overrides the link's values.
@@ -543,11 +575,64 @@ db_chip_ui <- function(session, i18n) {
       else tags$span(style = "color: #999;", tr("database not available")))
   }
   mv <- link$method
-  if (!is.null(mv) && isFALSE(link$method_match)) {
+  armed <- link$armed
+  named_txt <- function(x) if (isTRUE(x$named) && isTRUE(x$n_named > 0)) paste0(" \u00b7 ", sprintf(tr("%s named peaks"), x$n_named))
+  # (Phase 3: a version with named peaks also offers Apply until it is armed, as Apply arms it)
+  need_arm <- !is.null(mv) && isTRUE(mv$named) && !identical(armed$version_id, mv$version_id)
+  if (!is.null(mv) && (isFALSE(link$method_match) || need_arm)) {
     parts[[length(parts) + 1]] <- tags$span(
-      style = "margin-left: 8px; color: #555;", tr("Method:"), " ", mv$label,
+      style = "margin-left: 8px; color: #555;", tr("Method:"), " ", mv$label, named_txt(mv),
       .db_chip_btn(tr("Apply"), "apply_method", mv$version_id, cls = "btn btn-primary btn-xs",
                    title = tr("Load the approved settings of this product's test method")))
+  } else if (!is.null(armed)) {
+    parts[[length(parts) + 1]] <- tags$span(
+      class = "lcqc-db-chip-armed", style = "margin-left: 8px; color: #2c6e31;",
+      title = tr("The named peaks of this method version fill the peak numbers after each integration"),
+      icon("crosshairs"), " ", tr("Method:"), " ", armed$label, named_txt(armed))
+  }
+  n_ed <- db_link_edited(session)
+  if (n_ed > 0) {
+    parts[[length(parts) + 1]] <- tags$span(
+      class = "lcqc-db-chip-edited", title = tr("Peaks of this analysis were edited by hand in the peak editor (tab 4)"),
+      style = "background: #fff3cd; color: #8a6d00; border: 1px solid #ffe08a; border-radius: 10px; padding: 1px 8px; margin-left: 8px;",
+      icon("pen"), " ", sprintf(tr("Edited by hand (%s)"), n_ed))
+  }
+  rp <- link$replay
+  if (is.list(rp)) {
+    parts[[length(parts) + 1]] <- if (isFALSE(rp$same)) {
+      tags$span(class = "lcqc-db-chip-replay",
+                style = "background: #fff3cd; color: #8a6d00; border: 1px solid #ffe08a; border-radius: 10px; padding: 1px 8px; margin-left: 8px;",
+                icon("triangle-exclamation"), " ",
+                sprintf(tr("This LCQC computes different results from the saved ones (saved with LCQC %s)"), rp$saved_with %||% "-"))
+    } else {
+      tags$span(class = "lcqc-db-chip-replay",
+                style = "background: #e8f4fd; border: 1px solid #b6dcf7; border-radius: 10px; padding: 1px 8px; margin-left: 8px;",
+                icon("database"), " ", sprintf(tr("Opened from the database: %s"), rp$a_number %||% "-"))
+    }
+  }
+  idn <- link$ident
+  if (!is.null(armed) && is.list(idn)) {
+    bad <- length(idn$missing) || length(idn$ambiguous) || isTRUE(idn$n_unassigned > 0)
+    parts[[length(parts) + 1]] <- tags$div(
+      class = "lcqc-db-chip-ident", `data-state` = if (bad) "flag" else "ok",
+      style = paste("display: block; margin-top: 3px; padding: 1px 8px; font-weight: normal;",
+                    if (bad) "color: #8a6d00;" else "color: #2c6e31;"),
+      icon(if (bad) "triangle-exclamation" else "check"), " ", db_arm_ident_text(idn, tr))
+  }
+  an <- link$arm_notice
+  if (!is.null(an)) {
+    labels <- vapply(an$kept, function(id) {
+      f <- DB_ARM_FIELDS[[id]]
+      if (is.null(f)) return(id)
+      paste0(tr(f$label), if (!is.null(f$section)) paste0(" (", tr(f$section), ")"))
+    }, character(1))
+    parts[[length(parts) + 1]] <- tags$div(
+      class = "lcqc-db-chip-arm-notice",
+      style = "display: block; margin-top: 3px; padding: 2px 8px; background: #fff8e1; border: 1px solid #ffe08a; border-radius: 4px; font-weight: normal;",
+      icon("triangle-exclamation", style = "color: #f0a500;"), " ",
+      tr("Peak fields changed by hand were kept (not filled from the method):"), " ", paste(labels, collapse = ", "),
+      .db_chip_btn(tr("Use method values"), "arm_use", cls = "btn btn-primary btn-xs"),
+      .db_chip_btn(tr("Keep"), "arm_keep"))
   }
   if (!is.null(link$registry_note)) {
     n <- link$registry_note
@@ -570,6 +655,25 @@ db_chip_ui <- function(session, i18n) {
   tags$span(id = "db_chip_area", tagList(parts))
 }
 
+# The number of peaks edited by hand in the published detection (the peak editor, tab 4; 0 when none)
+db_link_edited <- function(session) {
+  det <- session$userData$lcqc_sync$peak_detection$outputs
+  if (!is.list(det)) return(0L)
+  n <- tryCatch(lcqc::lcqc_peak_edit_summary(det)$n_peaks, error = function(e) 0L)
+  if (length(n) && !is.na(n[1])) as.integer(n[1]) else 0L
+}
+
+# The chip's line of an identification: "4/4 peaks named", or "3/4 . naphthalene missing . 1 unassigned peak"
+db_arm_ident_text <- function(idn, tr = function(x) x) {
+  ok <- !length(idn$missing) && !length(idn$ambiguous)
+  bits <- if (ok) sprintf(tr("%s/%s peaks named"), idn$n_named, idn$n_total) else paste0(idn$n_named, "/", idn$n_total)
+  for (nm in idn$missing) bits <- c(bits, sprintf(tr("%s missing"), nm))
+  for (nm in idn$ambiguous) bits <- c(bits, sprintf(tr("%s ambiguous"), nm))
+  n <- as.integer(idn$n_unassigned %||% 0L)
+  if (isTRUE(n == 1L)) bits <- c(bits, tr("1 unassigned peak")) else if (isTRUE(n > 1L)) bits <- c(bits, sprintf(tr("%s unassigned peaks"), n))
+  paste(bits, collapse = " \u00b7 ")
+}
+
 # ---- the server part ----------------------------------------------------------------------------------------------------
 
 # Root level (app.R, WP4 block): input/output/session of the app.
@@ -578,6 +682,7 @@ db_link_server <- function(input, output, session, sync, i18n, snapshot_fun = NU
   link <- db_link_init(session)
   ud <- session$userData
   ud$lcqc_db_main_input <- input
+  if (is.null(ud$lcqc_sync)) ud$lcqc_sync <- sync
   if (is.null(snapshot_fun)) {
     snapshot_fun <- function() lcqc_analysis_snapshot(session, input, sync, db_current_settings(input, sync, i18n, session))
   }
@@ -625,6 +730,9 @@ db_link_server <- function(input, output, session, sync, i18n, snapshot_fun = NU
   observeEvent(ud$lcqc_db(), {
     db <- ud$lcqc_db()
     session$sendCustomMessage("lcqc_db_on", list(on = !is.null(db)))
+    # (a version armed from another database is not this database's)
+    a <- shiny::isolate(link$armed)
+    if (!is.null(a) && !is.null(db) && !identical(a$db_uid, db$uid)) db_arm_clear(session)
     if (!is.null(db) && !is.null(shiny::isolate(link$file_id)) && is.null(shiny::isolate(link$column_id))) {
       # (an analysis opened from the database while the connection was still being made: its column now)
       o <- shiny::isolate(link$origin)
@@ -688,6 +796,8 @@ db_link_server <- function(input, output, session, sync, i18n, snapshot_fun = NU
       for (id in nt$kept) db_link_update(session, id, "")
       link$notice <- NULL
     } else if (identical(act, "keep_kept")) link$notice <- NULL
+    else if (identical(act, "arm_use")) db_arm_use_values(session)
+    else if (identical(act, "arm_keep")) link$arm_notice <- NULL
   })
   observeEvent(input$db_chip_serial_go, {
     removeModal()
@@ -751,6 +861,10 @@ db_link_server <- function(input, output, session, sync, i18n, snapshot_fun = NU
     invisible("linked")
   }
   ud$lcqc_db_actions$arm <- function(column_id, ...) ud$lcqc_db_actions$link(column_id, arm = TRUE)
+  # Phase 3 (contract C1): arm a method version without loading its settings (an analysis opened in the workbench keeps
+  # its own settings); its named peaks fill the peak-number fields after the next integration (now, when one exists)
+  ud$lcqc_db_actions$arm_version <- function(version_id, fill = TRUE, ...) db_arm_version(version_id, session = session, fill = fill)
+  db_arm_server(input, session, sync)
 
   # ---- modified detection and the method match (4.6, 4.3), debounced 1 s ----
   live_trigger <- reactive({
@@ -783,7 +897,7 @@ db_link_check_live <- function(session) {
     link$modified <- !identical(live$settings_sha256, origin$settings_sha256) ||
       !identical(live$results_digest, origin$results_digest)
   }
-  link$method_match <- if (!is.null(mv)) identical(live$settings_sha256, mv$settings_sha256) else NA
+  link$method_match <- if (!is.null(mv)) db_link_method_match(live, mv) else NA
   invisible(live)
 }
 

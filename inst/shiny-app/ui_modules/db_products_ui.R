@@ -2,7 +2,8 @@
 #
 # Database > Products & methods (design/phase2_database_spec.md 1.4, 1.5, 4.7): product lines with their serial and
 # lot patterns (with a "type a number to test" box), products (SKUs) with the lots used for each, and test methods
-# with their versions (New version from current settings, Approve, Retire, Load into the app).
+# with their versions (New version from current settings, Approve, Retire, Load into the app). Phase 3: the method
+# editor below the version detail (db_method_editor_ui.R) and the sub-tab Certificate templates (U-TPL's module).
 
 db_products_ui <- function(id, i18n) {
   ns <- NS(id)
@@ -25,7 +26,10 @@ db_products_ui <- function(id, i18n) {
                DT::dataTableOutput(ns("m_table")),
                uiOutput(ns("v_head")),
                DT::dataTableOutput(ns("v_table")),
-               uiOutput(ns("v_detail")))
+               uiOutput(ns("v_detail")),
+               db_method_editor_ui(ns("meth"), i18n)),
+      # Phase 3: the certificate templates (WP5 U-TPL)
+      tabPanel(i18n$t("Certificate templates"), value = "templates", db_templates_ui(ns("templates"), i18n))
     )
   )
 }

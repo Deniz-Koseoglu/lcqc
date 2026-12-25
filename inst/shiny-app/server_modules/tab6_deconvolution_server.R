@@ -472,6 +472,15 @@ deconvolution_server <- function(id, sync, config, i18n) {
       # high estimates.
       decon_job <- reactiveVal(NULL)       # the running job (an environment), or NULL
       decon_progress <- reactiveVal(NULL)  # list(done =, total =, left = seconds or NULL) for the dialog
+      # The state of the job seen from outside the tab (Run all steps, utils/db_engine_run.R, stops on a failed job):
+      # session$userData$lcqc_decon_state() = list(state = "idle" / "running" / "done" / "failed" / "cancelled",
+      # seq = a counter raised at each change)
+      decon_state <- reactiveVal(list(state = "idle", seq = 0L))
+      session$userData$lcqc_decon_state <- decon_state
+      set_decon_state <- function(s) {
+        cur <- isolate(decon_state())
+        decon_state(list(state = s, seq = if (is.null(cur$seq)) 1L else as.integer(cur$seq) + 1L))
+      }
 
       decon_time_left <- function(job, done) {
         secs <- job$plan$sec
@@ -578,6 +587,7 @@ deconvolution_server <- function(id, sync, config, i18n) {
           })
           sync$deconvolution$outputs <- result
           sync$deconvolution$completed <- !is.null(result)
+          set_decon_state(if (is.null(result)) "failed" else "done")
         }
       })
 
@@ -587,6 +597,7 @@ deconvolution_server <- function(id, sync, config, i18n) {
         try(job$proc$kill(), silent = TRUE)
         decon_job(NULL)
         removeModal()
+        set_decon_state("cancelled")
         showNotification(i18n_r()$t("Deconvolution was cancelled."), type = "warning")
       })
 
@@ -655,12 +666,15 @@ deconvolution_server <- function(id, sync, config, i18n) {
 
       run_deconvolution <- function() {
         tryCatch(apply_deconvolution_now(), error = function(e) {
-          if (inherits(e, "shiny.silent.error")) stop(e)
+          if (inherits(e, "shiny.silent.error")) { set_decon_state("failed"); stop(e) }
           removeModal()
           showNotification(decon_failed_text(e), type = "error", duration = NULL)
           sync$deconvolution$outputs <- NULL
           sync$deconvolution$completed <- FALSE
         })
+        # (no job started and no result: refused inputs or no data - a failure for whoever waits for the job)
+        if (!is.null(isolate(decon_job()))) set_decon_state("running")
+        else if (!isTRUE(isolate(sync$deconvolution$completed))) set_decon_state("failed")
       }
 
       # Prepares the data and starts the deconvolution for the Apply button
