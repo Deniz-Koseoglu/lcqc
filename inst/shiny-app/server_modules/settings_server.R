@@ -314,7 +314,10 @@ get_current_settings <- function(main_input, i18n, rt_user = NULL) {
       t0_mode = list(selected = main_input[['performance-tplate_t0_mode']]),
       t0_manual = list(value = main_input[['performance-tplate_t0_manual']]),
       t0_peak_index = list(value = main_input[['performance-tplate_t0_peak_index']]),
-      imped_met = list(selected = main_input[['performance-tplate_imped_met']])
+      imped_met = list(selected = main_input[['performance-tplate_imped_met']]),
+      tg = list(value = main_input[['performance-tplate_tg']]),
+      ec_vol = list(value = main_input[['performance-tplate_ec_vol']]),
+      ec_var = list(value = main_input[['performance-tplate_ec_var']])
     ),
     addmets = list(
       which_mets = list(selected = main_input[['performance-addmets_which_mets']]),
@@ -619,6 +622,11 @@ update_perf_inputs <- function(session, config, i18n) {
     updateNumericInput(session, "performance-tplate_t0_manual", value = coerce_num(config$perf$tplate$t0_manual$value))
     updateNumericInput(session, "performance-tplate_t0_peak_index", value = config$perf$tplate$t0_peak_index$value)
     updateSelectInput(session, "performance-tplate_imped_met", selected = config$perf$tplate$imped_met$selected)
+    # (the gradient time belongs to the method: blank when the settings have none; the instrument's extra-column volume
+    # and variance are kept when the settings have none, e.g. a method version, which never stores them)
+    updateNumericInput(session, "performance-tplate_tg", value = coerce_num(config$perf$tplate$tg$value) %||% NA)
+    if (!is.null(config$perf$tplate$ec_vol$value)) updateNumericInput(session, "performance-tplate_ec_vol", value = coerce_num(config$perf$tplate$ec_vol$value))
+    if (!is.null(config$perf$tplate$ec_var$value)) updateNumericInput(session, "performance-tplate_ec_var", value = coerce_num(config$perf$tplate$ec_var$value))
 
     updateSelectInput(session, "performance-addmets_which_mets", selected = config$perf$addmets$which_mets$selected)
     updateNumericInput(session, "performance-addmets_t0", value = config$perf$addmets$t0$value)

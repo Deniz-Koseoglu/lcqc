@@ -1,3 +1,30 @@
+# lcqc (development version)
+
+Work towards LCQC 1.5.0, not released.
+
+## Column efficiency
+
+* **Plate numbers corrected for the instrument.** The injector, tubing and detector cell broaden every peak; for
+  short, narrow-bore columns with small particles the measured plate number can be 20-50 % below the column's own.
+  Tab 8 (Theoretical Plates) takes the instrument's **extra-column volume** (uL) and **extra-column variance** (uL^2)
+  and adds the corrected plate numbers **Nc** for every method chosen: the instrument's variance is subtracted from
+  each peak's (variances add) and its delay from the retention time. *Measure from this chromatogram* fills both values
+  from a run made with a zero-dead-volume union in place of the column. They belong to the instrument: saved with an
+  analysis, never stored in a method version, kept when a method is applied, and used by batches run on that PC. A
+  peak that the instrument makes up 90 % or more of gets NA. Specifications, trends, exports and certificates can use
+  the corrected values (*Plates N, instrument-corrected*).
+* **Plate numbers from statistical moments (MOM).** N = M1^2/M2 from the centroid and variance of the peak, with no
+  assumption about its shape: a tailing peak gets its true, lower plate number. Chosen by name (not part of *All*);
+  also available for specifications, trends and the certificate's plate metric.
+* **Gradient peak capacity.** With a *Gradient Time* in tab 8, the peak capacity 1 + tg/w (w the mean 4-sigma width of
+  the reported peaks, from their width at half height) is calculated and saved with the analysis (*Peak capacity
+  (gradient)*). A blank gradient time (an isocratic test) changes nothing, and method versions saved before keep
+  matching.
+* The tab 9 PDF report shows the same plate numbers as before; the new values are in tab 8, the database, the
+  certificate (through specifications) and the exports.
+* Package: `chrom_tplate()` gains `method = "MOM"`, `ec_vol`, `ec_var`, `flow` and `tg`; new
+  `lcqc_system_dispersion()`; metric codes `N_MOM`, `Nm_MOM`, `h_MOM`, `Nc_<method>` and `pcap`.
+
 # lcqc 1.4.0
 
 The first release since LCQC 1.1.1: it also carries the changes of 1.3.0 (below), which was not released on its own.

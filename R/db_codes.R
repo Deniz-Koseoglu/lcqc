@@ -88,7 +88,7 @@ lcqc_db_codes <- function() {
     plates_per = c("column", "m", "both"),
     replicate_stat = c("mean", "each"),
     asym_metric = c("Tf", "As"),
-    plate_metric = c("N_USP", "N_TAN", "N_EP", "N_AH", "N_S5", "N_EMG"),
+    plate_metric = c("N_USP", "N_TAN", "N_EP", "N_AH", "N_S5", "N_EMG", "N_MOM"),
     res_metric = c("Rs_USP", "Rs_TAN", "Rs_W50_2", "Rs_W0"),
     batch_status = c("saving", "saved", "abandoned"),
     batch_item_state = c("saved", "excluded", "error"),

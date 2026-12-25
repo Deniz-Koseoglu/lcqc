@@ -9,7 +9,7 @@
 \format{
 A \code{list} of \code{character} vectors.
 
-An object of class \code{list} of length 12.
+An object of class \code{list} of length 14.
 }
 \usage{
 LCQC_SETTINGS_HASH_EXCLUDE

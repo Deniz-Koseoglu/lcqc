@@ -14,7 +14,7 @@
 #' (\code{"USP"}), the tangent width of the USP before 2022 (\code{"TAN"}), full-width (\code{"FW"}), 5-sigma (\code{"S5"}),
 #' inflection point width (\code{"inf"}), Area-Height (\code{"AH"}), Exponentially-Modified Gaussian (\code{"EMG"}), or \code{"all"}
 #' (default: all of these). \code{"EP"} is also accepted: it is the same half-height equation as \code{"USP"} (column \code{N_EP}),
-#' and is not part of \code{"all"}. Up to \pkg{lcqc} 1.1, \code{"USP"} was the tangent width method now called \code{"TAN"}.
+#' and is not part of \code{"all"}. \code{"MOM"} (statistical moments of the peak) is chosen by name: it is not part of \code{"all"}. Up to \pkg{lcqc} 1.1, \code{"USP"} was the tangent width method now called \code{"TAN"}.
 #' @param pa \strong{Optional} \code{numeric} vector of peak areas of length equal to the examined number of peaks. Required if \code{method}
 #' includes \code{"AH"}. A peak whose area is missing (\code{NA}), not finite, zero or negative gets \code{NA} for the AH values.
 #' @param ph,prt \strong{Optional} \code{numeric} vectors of peak heights and retention times for the AH method, given like \code{pa}
@@ -45,15 +45,27 @@
 #' equal to the raw apex time of a peak may lie slightly after that peak's accurate apex.
 #' @param imped_met A \code{character} vector specifying which method(s) to use for calculation of Separation Impedance \emph{E}.
 #' One \strong{or more} of: \code{"all"} (default), \code{"indiv"} and/or \code{"univ"}. See \strong{Details}.
+#' @param ec_vol,ec_var \strong{Optional} extra-column (system) volume (in µL) and extra-column variance (in µL^2) of the instrument,
+#' as \code{\link{lcqc_system_dispersion}} measures them with a zero-dead-volume union in place of the column. With \code{ec_var}
+#' (and \code{flow}), the plate numbers corrected for the instrument's band broadening are added as \code{Nc_<method>}
+#' (see \strong{Details}); \code{ec_vol} (default \code{NA}: none) is the delay the instrument adds to every retention time.
+#' @param flow The flow rate (mL/min) at which the peaks were measured. Required with \code{ec_var} or \code{ec_vol}.
+#' @param tg \strong{Optional} gradient time (in minutes): the gradient peak capacity of the reported peaks is then calculated
+#' (element \code{pcap} of the output; see \strong{Details}), and their width at half height \code{W50} is kept in the results
+#' even when \code{show_widths} is \code{FALSE}.
 #'
-#' @return A named \code{list} of length 3 containing the \code{data.frame} of results for each examined peak (\code{results}),
-#' a \code{character} string of various information about the results (\code{information}), and the function call (\code{call}).
+#' @return A named \code{list} containing the \code{data.frame} of results for each examined peak (\code{results}),
+#' a \code{character} string of various information about the results (\code{information}), and the function call (\code{call});
+#' with \code{tg}, also the peak capacity \code{pcap} (a one-row \code{data.frame}: \code{tg}, the mean peak width \code{w}
+#' (\eqn{4\sigma}, min), the number of peaks \code{n} and the peak capacity \code{pcap}).
 #' The results hold the group and peak numbers, the peak widths (\code{W044}, \code{W10}, \code{W13}, \code{W50}, \code{W60}, at
 #' 4.4, 10, 13.4, 50 and 60.7% of peak height, and the tangent width \code{Wtan}) and leading/trailing half-widths (\code{A...}, \code{B...}) when \code{show_widths}
 #' is \code{TRUE}, the plate numbers \code{N_<method>}, and, when the required inputs are given, \code{HETP_<method>} (in the units
 #' of \code{len}), \code{h_<method>}, \code{E_<method>} (\code{"indiv"}) and \code{E} (\code{"univ"}). A degenerate peak (zero height
 #' or width, or no usable area for \code{"AH"}) gets \code{NA} instead of a plate number, as does a peak without a tangent width
-#' for \code{"TAN"} (the \code{information} names these peaks and the reason).
+#' for \code{"TAN"} (the \code{information} names these peaks and the reason). With \code{ec_var}, the corrected plate numbers
+#' \code{Nc_<method>}: \code{NA} for a peak when the instrument makes up 90% or more of its variance (the difference is then
+#' mostly noise).
 #'
 #' @export
 #'
@@ -96,7 +108,22 @@
 #' (\eqn{b} and \eqn{a} for trailing and leading width, respectively). The number of theoretical plates obtained via this equation
 #' is usually lower than that from other methods.
 #' \deqn{N_{EMG} = (41.7(t_R/W_{10})^2)/(b/a + 1.25)}
-#' Also calculated is the plate height, also known as Height Equivalent to a Theoretical Plate (HETP): the distance (in mm, the unit
+#' The \strong{moments} (MOM) method needs no assumption about the peak shape: it uses the first moment (the centroid \eqn{M_1})
+#' and the second central moment (the variance \eqn{M_2}) of the baseline-corrected peak between its start and end (for fused peaks,
+#' between its drop lines), so a tailing peak gets its true, lower plate number. Moments are sensitive to noise and to where a peak
+#' is cut off: use them on well-resolved peaks with a good signal-to-noise ratio.
+#' \deqn{N_{MOM} = M_1^2/M_2}
+#' \strong{Extra-column band broadening.} The injector, tubing and detector cell broaden every peak. Variances add, so the column's
+#' own plate number is obtained by subtracting the instrument's variance \eqn{\sigma^2_{ec}} (measured with a zero-dead-volume
+#' union in place of the column, \code{\link{lcqc_system_dispersion}}; in µL^2, converted to min^2 with the flow rate \eqn{F}) and
+#' its delay \eqn{t_{ec} = V_{ec}/F}:
+#' \deqn{N_c = (t_R - t_{ec})^2/(t_R^2/N - \sigma^2_{ec})}
+#' where \eqn{t_R^2/N} is the peak's variance as each method measures it (for MOM: \eqn{N_c = (M_1 - t_{ec})^2/(M_2 - \sigma^2_{ec})}). The
+#' subtraction is exact for moments and an approximation (a Gaussian-equivalent variance) for the width-based methods. It matters
+#' most for short, narrow-bore columns packed with small particles, whose peaks are only a few µL wide.
+#' \strong{Peak capacity.} For a gradient run (gradient time \eqn{t_g}), the peak capacity is the number of peaks that fit into
+#' the gradient side by side at unit resolution: \deqn{n_c = 1 + t_g/\bar{w}} where \eqn{\bar{w}} is the mean \eqn{4\sigma} width
+#' of the reported peaks, from their width at half height (\eqn{4\sigma = 1.699 W_{50}}, Neue 2005).#' Also calculated is the plate height, also known as Height Equivalent to a Theoretical Plate (HETP): the distance (in mm, the unit
 #' of \code{len}) over which chromatographic equilibrium is achieved. This is simply related to \eqn{N} and column length \eqn{L} by:
 #' \deqn{HETP = L/N}
 #' From HETP, the reduced plate height \eqn{h} may also be calculated provided the average particle size of the stationary phase
@@ -128,7 +155,9 @@
 #' Jarmalavičienė, R., Kornyšova, O., Westerlund, D., Maruška, A. (2003), 'Non-particulate (continuous bed or monolithic) restricted-access reversed-phase media for sample clean-up and separation by capillary-format liquid chromatography', \emph{Analytical and Bioanalytical Chemistry} \strong{377} (5), pp. 902-908, DOI: \url{https://www.doi.org/10.1007/s00216-003-2244-z}.
 #'
 #' Meyer, V.R. (2010), \emph{Practical High-Performance Liquid Chromatography}, John Wiley & Sons, Chichester, United Kingdom.
-#'
+
+#' Neue, U.D. (2005), 'Theory of peak capacity in gradient elution', \emph{Journal of Chromatography A} \strong{1079}, pp. 153-161, DOI: \url{https://doi.org/10.1016/j.chroma.2005.03.008}.
+
 #' The United States Pharmacopeial Convention (2022), \emph{<621> Chromatography} (harmonized text, official 1 December 2022), available at:
 #' \url{https://www.usp.org/harmonization-standards/pdg/excipients/chromatography} (accessed 24.04.2024).
 #'
@@ -158,16 +187,26 @@
 #'
 #' @seealso \code{\link{chrom_detect}}, \code{\link{chrom_visc}}
 chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show_widths = TRUE, crit_w = "auto", which_peaks = "all",
-                         deltap = NA, visc = NA, t0 = NA, t0_mode = "peak", imped_met = "all", ph = NA, prt = NA) {
+                         deltap = NA, visc = NA, t0 = NA, t0_mode = "peak", imped_met = "all", ph = NA, prt = NA,
+                         ec_vol = NA, ec_var = NA, flow = NA, tg = NA) {
   #Perform checks
   input <- chkdt(input)
 
   if(!any(c("all", "indiv","univ") %in% imped_met)) stop("Argument 'imped_met' must be one of: 'all', 'indiv' or 'univ'!")
   if(any(imped_met %in% "all")) imped_met <- c("indiv","univ")
-  metacc <- c("all", "USP", "TAN", "FW", "S5", "EP", "inf", "AH", "EMG")
+  metacc <- c("all", "USP", "TAN", "FW", "S5", "EP", "inf", "AH", "EMG", "MOM")
   if(!any(metacc %in% method)) stop(paste0("Method must be one or more of: ", paste0("'", metacc, "'", collapse = ", "), "!"))
-  #('EP' is the same equation as 'USP': not part of 'all')
-  if(any(method %in% "all")) method <- unique(c(metacc[!metacc %in% c("all", "EP")], method[method %in% "EP"]))
+  #('EP' is the same equation as 'USP', 'MOM' is chosen by name: neither is part of 'all')
+  if(any(method %in% "all")) method <- unique(c(metacc[!metacc %in% c("all", "EP", "MOM")], method[method %in% c("EP", "MOM")]))
+  #(the extra-column correction and the peak capacity)
+  num1 <- function(x) length(x) == 1 && !is.na(x)
+  if((num1(ec_var) || num1(ec_vol)) && !isTRUE(flow > 0)) stop("The extra-column correction ('ec_var', 'ec_vol') needs the flow rate ('flow', mL/min, greater than zero)!")
+  if(num1(ec_var) && !isTRUE(ec_var >= 0)) stop("The extra-column variance ('ec_var', uL^2) must not be negative!")
+  if(num1(ec_vol) && !isTRUE(ec_vol >= 0)) stop("The extra-column volume ('ec_vol', uL) must not be negative!")
+  if(num1(tg) && !isTRUE(tg > 0)) stop("The gradient time ('tg', min) must be greater than zero!")
+  ec_on <- num1(ec_var)
+  s2ec <- if(ec_on) ec_var/(flow*1000)^2 else NA #(uL^2 -> min^2 at the flow rate in uL/min)
+  tec <- if(ec_on && num1(ec_vol)) ec_vol/(flow*1000) else 0 #(uL -> min)
   if(any(method %in% "AH") & all(is.na(pa))) stop("Peak Areas ('pa') must be provided if method 'AH' is selected!")
   if(!all(is.na(pa)) & length(pa)!=nrow(input[["Peak_Extents"]])) stop("If a vector of peak areas ('pa') is provided, its length must equal the number of peaks!")
   if((!all(is.na(ph)) & length(ph)!=nrow(input[["Peak_Extents"]])) | (!all(is.na(prt)) & length(prt)!=nrow(input[["Peak_Extents"]]))) stop("If peak heights ('ph') or retention times ('prt') are provided, their length must equal the number of peaks!")
@@ -247,6 +286,9 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
     if(show_widths) ns[c("W044", "W10", "W13", "W50", "W60", "Wtan", "A044", "B044", "A10", "B10", "A13", "B13", "A50", "B50", "A60", "B60")] <-
       c(W044, W10, W13, W50, W60, as.numeric(Wtan), A044, B044, A10, B10, A13, B13, A50, B50, A60, B60)
 
+    #Statistical moments of the baseline-corrected peak (centroid and variance, in min and min^2)
+    mom <- if("MOM" %in% method) .peak_moments(pklst[[i]]) else c(NA, NA)
+
     for(j in method) {
       #Calculate N values
       ns[paste0("N_",j)] <- n_temp <-
@@ -257,9 +299,22 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
       else if(j=="inf") 4*(tr/W60)^2
       else if(j=="AH") { if(isTRUE(is.finite(pa[i]) && pa[i] > 0 && H_ah > 0)) 2*pi*((tr_ah*H_ah/pa[i]))^2 else NA } #(no usable area or height: NA, not Inf)
       else if(j=="EMG") 41.7*((tr/W10)^2/((B10/A10)+1.25))
+      else if(j=="MOM") mom[1]^2/mom[2]
       #A degenerate peak (zero height or width) has no usable plate number: NA, not 0 or Inf
       if(!isTRUE(is.finite(n_temp) && n_temp > 0)) ns[paste0("N_",j)] <- NA
     }
+
+    #Plate numbers corrected for the instrument's band broadening (variances add: the peak's variance minus the instrument's)
+    if(ec_on) for(j in method) {
+      nj <- ns[paste0("N_",j)]
+      num <- if(j=="MOM") mom[1] - tec else tr - tec
+      vj <- if(j=="MOM") mom[2] else tr^2/nj
+      den <- vj - s2ec
+      #(NA when the instrument makes up 90% or more of the peak's variance: the difference is then mostly noise)
+      ns[paste0("Nc_",j)] <- if(isTRUE(is.finite(nj) && is.finite(den) && den >= 0.1*vj && num > 0)) num^2/den else NA
+    }
+    #(the peak capacity needs the width at half height)
+    if(num1(tg) && !show_widths) ns["W50"] <- W50
 
     #If requisite values are provided, calculate HETP and reduced plate height
     for(j in method) {
@@ -289,7 +344,7 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
   if(is.list(output)) output <- as.data.frame(output) #For cases where only one peak is present!
 
   #Compile information about function
-  metnms <- c(USP = "USP/EP/JP Half-Height Width", TAN = "Tangent Width (USP before 2022)", FW = "Full Width", S5 = "5-sigma", EP = "European Pharmacopoeia Half-Height Width", inf = "Inflection Point", AH = "Area-Height", EMG = "Exponentially-Modified Gaussian")
+  metnms <- c(USP = "USP/EP/JP Half-Height Width", TAN = "Tangent Width (USP before 2022)", FW = "Full Width", S5 = "5-sigma", EP = "European Pharmacopoeia Half-Height Width", inf = "Inflection Point", AH = "Area-Height", EMG = "Exponentially-Modified Gaussian", MOM = "Statistical Moments")
   parnms <- c(len = "Column Length", dp = "Particle Size", deltap = "Back Pressure", visc = "Dynamic Viscosity")
   parlst <- setNames(c(len, dp, deltap, round(visc,3)), names(parnms))
   parunits <- setNames(c("mm", "microns", "bar", "mPas"), names(parnms))
@@ -303,14 +358,52 @@ chrom_tplate <- function(input, method = "all", pa = NA, len = NA, dp = NA, show
                         ifelse(is.numeric(pa), " Peak areas were also provided.", ""),
                         ifelse(!any(is.na(c(len,dp))), "\nHeight Equivalents to a Theoretical Plate (HETP) and reduced plate heights (h) were calculated.", ""),
                         ifelse(!any(is.na(c(deltap, visc, t0))), "\nSeparation Impedance (E) was calculated.", ""),
-                        .tan_info(tan_na, if(is.numeric(which_peaks)) which_peaks else seq_along(pklst), "TAN" %in% method))
+                        .tan_info(tan_na, if(is.numeric(which_peaks)) which_peaks else seq_along(pklst), "TAN" %in% method),
+                        if(ec_on) paste0("\nPlate numbers were corrected for the instrument's band broadening (Nc): extra-column variance ", signif(ec_var, 4),
+                                         " uL^2", if(tec > 0) paste0(", extra-column volume ", signif(ec_vol, 4), " uL") else "", ", flow rate ", flow, " mL/min.") else "")
 
   #Add compound names (optional)
   if(any(colnames(acc) %in% "Compound")) output <- cbind.data.frame(Compound = acc[,"Compound"], output)
 
   #Filter unwanted peaks
   if(is.numeric(which_peaks)) output <- output[which_peaks,]
-  return(list(results = output, information = information, call = cl_rec))
+  out <- list(results = output, information = information, call = cl_rec)
+  if(num1(tg)) {
+    pc <- .lcqc_pcap(output[["W50"]], tg)
+    out$pcap <- pc
+    out$information <- paste0(out$information, "\nGradient peak capacity: ", if(is.na(pc$pcap)) "not available" else round(pc$pcap, 1),
+                              " (gradient time ", tg, " min, ", pc$n, " peaks, mean 4-sigma width ", signif(pc$w, 3), " min).")
+  }
+  return(out)
+}
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#HELPERS: statistical moments of a peak, gradient peak capacity
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#The centroid M1 (min) and the variance M2 (min^2) of a peak (a data.frame with the time 'x' and the baseline-corrected
+#signal 'y', as the peak list of dtprep holds it), by the trapezoidal rule; negative signal (noise below the baseline)
+#counts as zero. NA for fewer than 3 points or no area.
+.peak_moments <- function(pk, vars = c("x", "y")) {
+  x <- as.numeric(pk[[vars[1]]]); y <- pmax(as.numeric(pk[[vars[2]]]), 0)
+  ok <- is.finite(x) & is.finite(y); x <- x[ok]; y <- y[ok]
+  n <- length(x)
+  if(n < 3) return(c(NA_real_, NA_real_))
+  dx <- diff(x)
+  trap <- function(f) sum(dx*(f[-1] + f[-n])/2)
+  m0 <- trap(y)
+  if(!isTRUE(m0 > 0)) return(c(NA_real_, NA_real_))
+  m1 <- trap(x*y)/m0
+  m2 <- trap((x - m1)^2*y)/m0
+  if(!isTRUE(m2 > 0)) return(c(m1, NA_real_))
+  c(m1, m2)
+}
+
+#Gradient peak capacity n_c = 1 + tg/w from the widths at half height of the peaks (min): w is their mean 4-sigma width,
+#1.699 x W50 (4/sqrt(8 ln 2)). A one-row data.frame(tg, w, n, pcap); pcap NA without a usable width.
+.lcqc_pcap <- function(w50, tg) {
+  w50 <- suppressWarnings(as.numeric(w50)); w50 <- w50[is.finite(w50) & w50 > 0]
+  w <- if(length(w50)) 4/sqrt(8*log(2))*mean(w50) else NA_real_
+  data.frame(tg = as.numeric(tg), w = w, n = length(w50), pcap = if(is.finite(w) && isTRUE(tg > 0)) 1 + tg/w else NA_real_)
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

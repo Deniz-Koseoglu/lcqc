@@ -20,7 +20,7 @@
 .lcqc_metric_step <- function(metric) {
   out <- rep(NA_character_, length(metric))
   out[metric %in% c("k", "r", "t0", "k_ratio")] <- "retf"
-  out[grepl("^(N|Nm|h)_", metric) | metric == "W50"] <- "tplate"
+  out[grepl("^(N|Nm|h|Nc)_", metric) | metric %in% c("W50", "pcap")] <- "tplate"
   out[metric %in% c("Tf", "As")] <- "psym"
   out[metric == "SN" | metric == "n_peaks"] <- "detect"
   out[grepl("^Rs_", metric)] <- "res"

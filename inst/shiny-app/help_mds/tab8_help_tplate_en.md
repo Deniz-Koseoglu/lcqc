@@ -100,6 +100,53 @@ method). Excluded peaks are left out of the results; the plate numbers of the ot
 boundaries and baselines found with all peaks, so excluding a neighbour does not change them. A peak whose area is zero or missing gets no **AH** value. More generally, a plate number that would be zero or
 infinite (a degenerate peak, e.g. with zero height or width) is reported as **NA**, as are the $HETP$, $h$ and $E$ values derived from it.
 
+#### Statistical moments (MOM)
+
+The **Statistical Moments (MOM)** method makes no assumption about the peak shape. It uses the centroid $M_1$ (the first
+moment) and the variance $M_2$ (the second central moment) of the baseline-corrected peak between its start and end
+(for fused peaks, between its drop lines):
+
+$$ N_{MOM} = M_1^2/M_2 $$
+
+A tailing peak therefore gets its true, lower plate number, where the half-height methods overestimate it. Moments are
+sensitive to noise and to where a peak is cut off: use them on well-resolved peaks with a good signal-to-noise ratio.
+MOM is chosen by name; it is not part of **All**.
+
+#### Correction for the instrument's band broadening (Nc)
+
+The injector, the tubing and the detector cell broaden every peak. For short, narrow-bore columns packed with small
+particles, whose peaks are only a few µL wide, the measured plate number can be 20-50% below the column's own. Variances
+add, so the column's own plate number is found by subtracting the instrument's variance $\sigma^2_{ec}$ from each peak's
+variance, and the instrument's delay $t_{ec} = V_{ec}/F$ from its retention time ($F$ is the flow rate):
+
+$$ N_c = (t_R - t_{ec})^2/(t_R^2/N - \sigma^2_{ec}) $$
+
+The corrected plate numbers are added as **Nc** for every method chosen (exact for MOM, an approximation for the
+width-based methods). When the instrument makes up 90% or more of a peak's variance, the peak gets **NA**: the
+difference is then mostly noise.
+
+To measure the instrument, replace the column with a zero-dead-volume union and inject a small unretained probe
+(e.g. uracil) at the flow rate, injection volume and detector settings of the column test. Load that run, detect its
+peak, enter its flow rate under **Additional Performance Metrics**, then click **Measure from this chromatogram**: the
+**Extra-Column Volume (µL)** and **Extra-Column Variance (µL²)** are filled from the moments of the peak. Measure again
+after changing the tubing, the detector cell or the flow rate.
+
+The two values belong to the instrument, not to the method: they are saved with an analysis, but never stored in a
+method version, and applying a method keeps the values of this PC. A batch uses the values in this tab. With a
+specification on a corrected plate number (e.g. *Plates N, instrument-corrected (USP)*), the certificate shows the
+corrected value.
+
+#### Peak capacity (gradient tests)
+
+For a gradient test, enter the **Gradient Time (min)**. The peak capacity, the number of peaks that fit into the
+gradient side by side at unit resolution, is then calculated from the mean $4\sigma$ width $\bar{w}$ of the reported
+peaks ($4\sigma = 1.699\,W_{50}$, from the width at half height):
+
+$$ n_c = 1 + t_g/\bar{w} $$
+
+It is shown in the summary information and saved with the analysis as *Peak capacity (gradient)*, so a specification,
+a trend or a certificate can use it. Leave the field blank for an isocratic test.
+
 ---
 
 #### References
@@ -108,7 +155,11 @@ Bidlingmeyer, B.A., Warren, F.V.Jr. (1984). 'Column Efficiency Measurement', *An
 
 Foley, J.P., Dorsey, J.G. (1983). 'Equations for calculation of chromatographic figures of merit for ideal and skewed peaks', *Analytical Chemistry* **55** (4), pp. 730-737. DOI: <https://doi.org/10.1021/ac00255a033>.
 
+Gritti, F., Guiochon, G. (2011). 'Accurate measurements of peak variances: importance of this accuracy in the determination of the true corrected plate heights of chromatographic columns', *Journal of Chromatography A* **1218**, pp. 4452-4461.
+
 Meyer, V.R. (2010). *Practical High-Performance Liquid Chromatography*, 5th Edition, John Wiley & Sons. DOI: <https://doi.org/10.1002/0470032677>.
+
+Neue, U.D. (2005). 'Theory of peak capacity in gradient elution', *Journal of Chromatography A* **1079**, pp. 153-161. DOI: <https://doi.org/10.1016/j.chroma.2005.03.008>.
 
 Villalon, G.C. (2023). 'Characterization of Chromatographic Peaks with Excel', *Journal of Chemical Education* **100**, pp. 928-932. DOI: <https://doi.org/10.1021/acs.jchemed.2c00588>.
 

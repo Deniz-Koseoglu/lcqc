@@ -18017,6 +18017,231 @@
       "tr": "Pik çifti"
     },
     {
+      "en": "Statistical Moments (MOM)",
+      "ru": "Статистические моменты (MOM)",
+      "tr": "İstatistiksel momentler (MOM)"
+    },
+    {
+      "en": "Gradient Time (min)",
+      "ru": "Время градиента (мин)",
+      "tr": "Gradyan süresi (dk)"
+    },
+    {
+      "en": "Gradient Time (min): for a gradient test, the peak capacity is calculated from it. Leave blank for an isocratic test.",
+      "ru": "Время градиента (мин): для градиентного испытания по нему рассчитывается пиковая ёмкость. Для изократического испытания оставьте пустым.",
+      "tr": "Gradyan süresi (dk): gradyan testinde pik kapasitesi bundan hesaplanır. İzokratik test için boş bırakın."
+    },
+    {
+      "en": "Duration of the gradient. The peak capacity is 1 + gradient time / mean peak width (4 sigma, from the width at half height). Leave blank for an isocratic test.",
+      "ru": "Продолжительность градиента. Пиковая ёмкость = 1 + время градиента / средняя ширина пика (4 сигма, по ширине на половине высоты). Для изократического испытания оставьте пустым.",
+      "tr": "Gradyanın süresi. Pik kapasitesi = 1 + gradyan süresi / ortalama pik genişliği (4 sigma, yarı yükseklikteki genişlikten). İzokratik test için boş bırakın."
+    },
+    {
+      "en": "Extra-Column Volume (µL)",
+      "ru": "Внеколоночный объём (мкл)",
+      "tr": "Kolon dışı hacim (µL)"
+    },
+    {
+      "en": "Extra-Column Volume (µL): the instrument's volume from the injector to the detector, measured with a union in place of the column. Optional.",
+      "ru": "Внеколоночный объём (мкл): объём прибора от инжектора до детектора, измеренный с соединителем вместо колонки. Необязательно.",
+      "tr": "Kolon dışı hacim (µL): cihazın enjektörden dedektöre kadar olan hacmi, kolon yerine bir bağlantı parçasıyla ölçülür. İsteğe bağlı."
+    },
+    {
+      "en": "The instrument's own volume from the injector to the detector cell. Measure it with a zero-dead-volume union in place of the column (Measure from this chromatogram). It is subtracted from the retention times for the corrected plate numbers. Belongs to the instrument: it is not stored in a method version.",
+      "ru": "Собственный объём прибора от инжектора до ячейки детектора. Измерьте его с соединителем нулевого мёртвого объёма вместо колонки (Измерить по этой хроматограмме). Он вычитается из времён удерживания для исправленных чисел тарелок. Относится к прибору: в версии методики не сохраняется.",
+      "tr": "Cihazın enjektörden dedektör hücresine kadar olan kendi hacmi. Kolon yerine ölü hacmi sıfır bir bağlantı parçasıyla ölçün (Bu kromatogramdan ölç). Düzeltilmiş plaka sayıları için alıkonma sürelerinden çıkarılır. Cihaza aittir: yöntem sürümünde saklanmaz."
+    },
+    {
+      "en": "Extra-Column Variance (µL²)",
+      "ru": "Внеколоночная дисперсия (мкл²)",
+      "tr": "Kolon dışı varyans (µL²)"
+    },
+    {
+      "en": "Extra-Column Variance (µL²): the instrument's own band broadening. When given, plate numbers corrected for it (Nc) are added. Optional.",
+      "ru": "Внеколоночная дисперсия (мкл²): собственное размывание полос прибором. Если она указана, добавляются числа тарелок с поправкой на неё (Nc). Необязательно.",
+      "tr": "Kolon dışı varyans (µL²): cihazın kendi bant genişlemesi. Girilirse, buna göre düzeltilmiş plaka sayıları (Nc) eklenir. İsteğe bağlı."
+    },
+    {
+      "en": "The instrument's own band broadening (injector, tubing, detector cell), measured with a zero-dead-volume union in place of the column. Variances add, so it is subtracted from each peak's variance: the corrected plate numbers (Nc) are those of the column alone. Needs the flow rate (Additional Performance Metrics). Belongs to the instrument: it is not stored in a method version.",
+      "ru": "Собственное размывание полос прибором (инжектор, капилляры, ячейка детектора), измеренное с соединителем нулевого мёртвого объёма вместо колонки. Дисперсии складываются, поэтому она вычитается из дисперсии каждого пика: исправленные числа тарелок (Nc) относятся только к колонке. Нужна скорость потока (Дополнительные показатели производительности). Относится к прибору: в версии методики не сохраняется.",
+      "tr": "Cihazın kendi bant genişlemesi (enjektör, borular, dedektör hücresi), kolon yerine ölü hacmi sıfır bir bağlantı parçasıyla ölçülür. Varyanslar toplanır, bu yüzden her pikin varyansından çıkarılır: düzeltilmiş plaka sayıları (Nc) yalnızca kolona aittir. Akış hızı gerekir (Ek Performans Metrikleri). Cihaza aittir: yöntem sürümünde saklanmaz."
+    },
+    {
+      "en": "Enter the flow rate of the union run under Additional Performance Metrics first.",
+      "ru": "Сначала введите скорость потока этого прогона в разделе «Дополнительные показатели производительности».",
+      "tr": "Önce bu çalışmanın akış hızını Ek Performans Metrikleri altında girin."
+    },
+    {
+      "en": "The union run could not be measured:",
+      "ru": "Не удалось измерить прогон с соединителем:",
+      "tr": "Bağlantı parçalı çalışma ölçülemedi:"
+    },
+    {
+      "en": "Instrument measured at %s mL/min: extra-column volume %s µL, variance %s µL² (sigma %s µL). Load a column run to use them.",
+      "ru": "Прибор измерен при %s мл/мин: внеколоночный объём %s мкл, дисперсия %s мкл² (сигма %s мкл). Загрузите хроматограмму колонки, чтобы использовать их.",
+      "tr": "Cihaz %s mL/dk'da ölçüldü: kolon dışı hacim %s µL, varyans %s µL² (sigma %s µL). Kullanmak için bir kolon çalışması yükleyin."
+    },
+    {
+      "en": "The extra-column correction needs the flow rate: enter it under Additional Performance Metrics.",
+      "ru": "Для внеколоночной поправки нужна скорость потока: введите её в разделе «Дополнительные показатели производительности».",
+      "tr": "Kolon dışı düzeltme için akış hızı gerekir: Ek Performans Metrikleri altında girin."
+    },
+    {
+      "en": "N (MOM)",
+      "ru": "N (MOM)",
+      "tr": "N (MOM)"
+    },
+    {
+      "en": "HETP (MOM)",
+      "ru": "HETP (MOM)",
+      "tr": "HETP (MOM)"
+    },
+    {
+      "en": "h (MOM)",
+      "ru": "h (MOM)",
+      "tr": "h (MOM)"
+    },
+    {
+      "en": "E (MOM)",
+      "ru": "E (MOM)",
+      "tr": "E (MOM)"
+    },
+    {
+      "en": "Nc (USP)",
+      "ru": "Nc (USP)",
+      "tr": "Nc (USP)"
+    },
+    {
+      "en": "Nc (tangent)",
+      "ru": "Nc (по касат.)",
+      "tr": "Nc (teğet)"
+    },
+    {
+      "en": "Nc (FW)",
+      "ru": "Nc (FW)",
+      "tr": "Nc (FW)"
+    },
+    {
+      "en": "Nc (S5)",
+      "ru": "Nc (S5)",
+      "tr": "Nc (S5)"
+    },
+    {
+      "en": "Nc (EP)",
+      "ru": "Nc (EP)",
+      "tr": "Nc (EP)"
+    },
+    {
+      "en": "Nc (Inf.)",
+      "ru": "Nc (Inf.)",
+      "tr": "Nc (Inf.)"
+    },
+    {
+      "en": "Nc (AH)",
+      "ru": "Nc (AH)",
+      "tr": "Nc (AH)"
+    },
+    {
+      "en": "Nc (EMG)",
+      "ru": "Nc (EMG)",
+      "tr": "Nc (EMG)"
+    },
+    {
+      "en": "Nc (MOM)",
+      "ru": "Nc (MOM)",
+      "tr": "Nc (MOM)"
+    },
+    {
+      "en": "Measure from this chromatogram",
+      "ru": "Измерить по этой хроматограмме",
+      "tr": "Bu kromatogramdan ölç"
+    },
+    {
+      "en": "Load the run made with a zero-dead-volume union in place of the column, detect its peak, enter its flow rate under Additional Performance Metrics, then click here.",
+      "ru": "Загрузите хроматограмму, полученную с соединителем нулевого мёртвого объёма вместо колонки, найдите её пик, введите скорость потока в разделе «Дополнительные показатели производительности» и нажмите здесь.",
+      "tr": "Kolon yerine ölü hacmi sıfır bir bağlantı parçasıyla yapılan çalışmayı yükleyin, pikini bulun, akış hızını Ek Performans Metrikleri altında girin ve buraya tıklayın."
+    },
+    {
+      "en": "Plate numbers were corrected for the instrument's band broadening (Nc): extra-column variance %s µL², extra-column volume %s µL, flow rate %s mL/min.",
+      "ru": "Числа тарелок исправлены на размывание полос прибором (Nc): внеколоночная дисперсия %s мкл², внеколоночный объём %s мкл, скорость потока %s мл/мин.",
+      "tr": "Plaka sayıları cihazın bant genişlemesine göre düzeltildi (Nc): kolon dışı varyans %s µL², kolon dışı hacim %s µL, akış hızı %s mL/dk."
+    },
+    {
+      "en": "Plate numbers were corrected for the instrument's band broadening (Nc): extra-column variance %s µL², flow rate %s mL/min.",
+      "ru": "Числа тарелок исправлены на размывание полос прибором (Nc): внеколоночная дисперсия %s мкл², скорость потока %s мл/мин.",
+      "tr": "Plaka sayıları cihazın bant genişlemesine göre düzeltildi (Nc): kolon dışı varyans %s µL², akış hızı %s mL/dk."
+    },
+    {
+      "en": "Gradient peak capacity: %s (gradient time %s min, %s peaks, mean 4-sigma width %s min).",
+      "ru": "Пиковая ёмкость градиента: %s (время градиента %s мин, пиков: %s, средняя ширина 4 сигма %s мин).",
+      "tr": "Gradyan pik kapasitesi: %s (gradyan süresi %s dk, %s pik, ortalama 4-sigma genişlik %s dk)."
+    },
+    {
+      "en": "N (moments)",
+      "ru": "N (моменты)",
+      "tr": "N (momentler)"
+    },
+    {
+      "en": "HETP (moments)",
+      "ru": "ВЭТТ (моменты)",
+      "tr": "HETP (momentler)"
+    },
+    {
+      "en": "Reduced plate height (moments)",
+      "ru": "Приведённая высота тарелки (моменты)",
+      "tr": "İndirgenmiş plaka yüksekliği (momentler)"
+    },
+    {
+      "en": "Separation impedance (moments)",
+      "ru": "Импеданс разделения (моменты)",
+      "tr": "Ayırma empedansı (momentler)"
+    },
+    {
+      "en": "N/m (moments)",
+      "ru": "N/м (моменты)",
+      "tr": "N/m (momentler)"
+    },
+    {
+      "en": "N corrected for the instrument (USP)",
+      "ru": "N с поправкой на прибор (USP)",
+      "tr": "Cihaza göre düzeltilmiş N (USP)"
+    },
+    {
+      "en": "N corrected for the instrument (tangent)",
+      "ru": "N с поправкой на прибор (по касательным)",
+      "tr": "Cihaza göre düzeltilmiş N (teğet)"
+    },
+    {
+      "en": "N corrected for the instrument (EP)",
+      "ru": "N с поправкой на прибор (EP)",
+      "tr": "Cihaza göre düzeltilmiş N (EP)"
+    },
+    {
+      "en": "N corrected for the instrument (area-height)",
+      "ru": "N с поправкой на прибор (площадь-высота)",
+      "tr": "Cihaza göre düzeltilmiş N (alan-yükseklik)"
+    },
+    {
+      "en": "N corrected for the instrument (sigma-5)",
+      "ru": "N с поправкой на прибор (5 сигма)",
+      "tr": "Cihaza göre düzeltilmiş N (5 sigma)"
+    },
+    {
+      "en": "N corrected for the instrument (EMG)",
+      "ru": "N с поправкой на прибор (EMG)",
+      "tr": "Cihaza göre düzeltilmiş N (EMG)"
+    },
+    {
+      "en": "N corrected for the instrument (moments)",
+      "ru": "N с поправкой на прибор (моменты)",
+      "tr": "Cihaza göre düzeltilmiş N (momentler)"
+    },
+    {
+      "en": "Peak capacity (gradient)",
+      "ru": "Пиковая ёмкость (градиент)",
+      "tr": "Pik kapasitesi (gradyan)"
+    },
+    {
       "en": "Select a peak or a limit; drag a limit sideways to move it",
       "ru": "Выбрать пик или границу; границу можно сдвигать вбок перетаскиванием",
       "tr": "Bir pik veya sınır seçin; sınırı yana sürükleyerek taşıyın"

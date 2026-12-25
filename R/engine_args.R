@@ -831,12 +831,28 @@
     if (.es_missing(len)) return(.lcqc_refused("tplate", "no column length"))
     if (.es_missing(dp)) return(.lcqc_refused("tplate", "no particle size"))
   }
-  list(fun = "chrom_tplate",
-       args = list(input = det, method = method, pa = pa, ph = ph, prt = prt, len = if (.es_missing(len)) NA else len,
-                   dp = if (.es_missing(dp)) NA else dp, show_widths = .es_lgl(s, p("show_widths", "value")), crit_w = crit,
-                   which_peaks = "all", deltap = if (.es_missing(deltap)) NA else deltap, visc = if (.es_missing(visc)) NA else visc,
-                   t0 = t0, t0_mode = mode, imped_met = imped),
-       notes = notes, refused = NULL)
+  #the instrument's extra-column volume and variance (per run: the run's conditions, e.g. a batch on this PC, else the
+  #settings), the flow rate they need, and the gradient time of the peak capacity (LCQC 1.5.0)
+  ecv <- function(key) { v <- .lcqc_num1(ctx$conditions[[key]]); if (is.na(v)) v <- .es_num(s, p(key, "value")); if (.es_missing(v)) NA else v }
+  ec_vol <- ecv("ec_vol")
+  ec_var <- ecv("ec_var")
+  #(the flow rate as tab 8's input holds it: .lcqc_run_column_inputs)
+  flow <- .lcqc_engine_colval(s, ctx$conditions$flow, c("perf", "addmets", "flow", "value"), defaults)
+  if (.es_missing(flow) || !isTRUE(flow > 0)) flow <- NA
+  tg <- .es_num(s, p("tg", "value"))
+  if (.es_missing(tg)) tg <- NA
+  if (!is.na(ec_var) && is.na(flow)) {
+    ec_var <- ec_vol <- NA
+    notes <- c(notes, "no instrument correction: the flow rate is missing")
+  }
+  #(the new arguments only when they are set, as tab 8 gives them: a run without them calls chrom_tplate as before)
+  args <- list(input = det, method = method, pa = pa, ph = ph, prt = prt, len = if (.es_missing(len)) NA else len,
+               dp = if (.es_missing(dp)) NA else dp, show_widths = .es_lgl(s, p("show_widths", "value")), crit_w = crit,
+               which_peaks = "all", deltap = if (.es_missing(deltap)) NA else deltap, visc = if (.es_missing(visc)) NA else visc,
+               t0 = t0, t0_mode = mode, imped_met = imped)
+  if (!is.na(ec_var)) args <- c(args, list(ec_vol = ec_vol, ec_var = ec_var, flow = flow))
+  if (!is.na(tg)) args$tg <- tg
+  list(fun = "chrom_tplate", args = args, notes = notes, refused = NULL)
 }
 
 #Resolution and separation factor: the dead time 'ks' (c(value, mode), a character vector as tab 8 builds it)

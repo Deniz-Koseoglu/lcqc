@@ -290,6 +290,45 @@ test_that("the settings hash ignores the LCQC version, report texts and column d
   expect_true(all(vapply(LCQC_METHOD_PER_RUN_FIELDS, is.character, logical(1))))
   expect_true(list(c("rpr", "tpars_sn")) %in% LCQC_METHOD_PER_RUN_FIELDS)
   expect_false(list(c("rpr", "tpars_mp")) %in% LCQC_METHOD_PER_RUN_FIELDS)
+  #LCQC 1.5.0: the instrument's extra-column values never count and never travel with a method version; a blank
+  #gradient time hashes as before (every stored settings_sha256 stays valid), a gradient time counts
+  s6 <- s1
+  s6$perf$tplate$ec_vol <- list(value = 5)
+  s6$perf$tplate$ec_var <- list(value = 12.5)
+  expect_identical(lcqc_settings_hash(s6), lcqc_settings_hash(s1))
+  expect_true(list(c("perf", "tplate", "ec_var")) %in% LCQC_METHOD_PER_RUN_FIELDS)
+  for (blank in list(NULL, NA, "")) {
+    s7 <- s1
+    s7$perf$tplate$tg <- list(value = blank)
+    expect_identical(lcqc_settings_hash(s7), lcqc_settings_hash(s1))
+  }
+  s7$perf$tplate$tg <- list(value = 15)
+  expect_false(identical(lcqc_settings_hash(s7), lcqc_settings_hash(s1)))
+})
+
+test_that("the summary stores the moment and instrument-corrected plate numbers and the gradient peak capacity (LCQC 1.5.0)", {
+  b <- fake_bundle()
+  tp <- b$tplate
+  tp$W50 <- seq(0.05, by = 0.01, length.out = nrow(tp))
+  tp$N_MOM <- tp$N_USP * 0.9
+  tp$Nc_USP <- tp$N_USP * 1.1
+  b$tplate <- tp
+  b$column$len_mm <- 150
+  b$settings$perf$tplate$tg <- list(value = 20)
+  s <- lcqc_analysis_summary(b, list(lcqc_version = "1.5.0", saved_at = "2026-12-26T10:00:00+0300"))
+  r <- s$results
+  expect_equal(r$value[r$metric == "pcap"], 1 + 20/(4/sqrt(8*log(2)) * mean(tp$W50)), tolerance = 1e-9)
+  expect_equal(r$value[r$metric == "N_MOM"], tp$N_MOM)
+  expect_equal(r$value[r$metric == "Nc_USP"], tp$Nc_USP)
+  expect_equal(r$value[r$metric == "Nm_MOM"], tp$N_MOM / 0.15)
+  #(no gradient time: no peak capacity)
+  b$settings$perf$tplate$tg <- list(value = NA)
+  expect_false("pcap" %in% lcqc_analysis_summary(b, list(lcqc_version = "1.5.0"))$results$metric)
+  #the codes can be specified, and need the plate step
+  sm <- lcqc_spec_metrics()
+  expect_true(all(c("N_MOM", "Nm_MOM", "h_MOM", "Nc_USP", "Nc_MOM", "pcap") %in% sm$metric))
+  expect_identical(sm$scope[sm$metric == "pcap"], "column")
+  expect_identical(lcqc:::.lcqc_metric_step(c("Nc_USP", "pcap", "N_MOM")), rep("tplate", 3))
 })
 
 test_that("the results digest is canonical: row order and float noise do not change it, a value does", {

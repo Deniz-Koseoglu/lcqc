@@ -139,6 +139,20 @@ performance_metrics_ui <- function(id, config, i18n) {
           id = ns("tplate_imped_met_div"),
           uiOutput(ns("tplate_imped_met_ui"))
         ),
+        # Gradient peak capacity and the instrument's band broadening (LCQC 1.5.0)
+        div(
+          id = ns("tplate_tg_div"),
+          uiOutput(ns("tplate_tg_ui"))
+        ),
+        div(
+          id = ns("tplate_ec_div"),
+          uiOutput(ns("tplate_ec_vol_ui")),
+          uiOutput(ns("tplate_ec_var_ui")),
+          div(style = "margin: -6px 0 15px 0;",
+              actionButton(ns("tplate_ec_measure"), i18n$t("Measure from this chromatogram"), icon = icon("ruler-horizontal"),
+                           class = "btn-sm btn-default",
+                           title = i18n$t("Load the run made with a zero-dead-volume union in place of the column, detect its peak, enter its flow rate under Additional Performance Metrics, then click here.")))
+        ),
         div(
           id = ns("apply_tplate_div"),
           actionButton(ns("apply_tplate"), i18n$t("Calculate"), icon = icon("play"), class = "btn-primary")

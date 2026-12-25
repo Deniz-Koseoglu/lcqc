@@ -43,7 +43,8 @@ LCQC_SETTINGS_HASH_EXCLUDE <- c(
   lapply(.lcqc_tpars_fields, function(f) c("rpr", f)),
   list(c("rpr", "fontsize"), c("rpr", "asprat"), c("rpr", "asprat_tpa"), c("rpr", "expath"),
        c("perf", "tplate", "len"), c("perf", "tplate", "dp"),
-       c("perf", "addmets", "len"), c("perf", "addmets", "id"), c("perf", "addmets", "dp"))
+       c("perf", "addmets", "len"), c("perf", "addmets", "id"), c("perf", "addmets", "dp"),
+       c("perf", "tplate", "ec_vol"), c("perf", "tplate", "ec_var"))
 )
 
 #' @rdname lcqc_settings_paths
@@ -52,7 +53,8 @@ LCQC_METHOD_PER_RUN_FIELDS <- c(
   lapply(c("tpars_sn", "tpars_pn", "tpars_desc", "tpars_bn", "tpars_oper", "tpars_dnum", "tpars_bp"),
          function(f) c("rpr", f)),
   list(c("perf", "tplate", "len"), c("perf", "tplate", "dp"),
-       c("perf", "addmets", "len"), c("perf", "addmets", "id"), c("perf", "addmets", "dp"))
+       c("perf", "addmets", "len"), c("perf", "addmets", "id"), c("perf", "addmets", "dp"),
+       c("perf", "tplate", "ec_vol"), c("perf", "tplate", "ec_var"))
 )
 
 #Settings of LCQC 1.4.0 that pin the data a method processes (the chromatogram of the file and its time and signal
@@ -61,6 +63,9 @@ LCQC_METHOD_PER_RUN_FIELDS <- c(
 #no stored hash holds them, and every settings_sha256 stored before stays valid.
 .lcqc_settings_hash_optional <- list(c("dimp", "chromatogram", "selected"), c("dimp", "time_col", "selected"),
                                      c("dimp", "signal_col", "selected"))
+#Settings of LCQC 1.5.0 left out while they are blank (NA, "" or absent), so that every settings_sha256 stored before
+#stays valid: the gradient time of the peak capacity.
+.lcqc_settings_hash_optional_num <- list(c("perf", "tplate", "tg", "value"))
 
 #Remove one path from a nested list (nothing when any level is missing).
 .lcqc_path_drop <- function(x, path) {
@@ -107,6 +112,10 @@ lcqc_settings_hash <- function(settings) {
   for (p in .lcqc_settings_hash_optional) {
     v <- unlist(.lcqc_path_get(settings, p))
     if (!length(v) || identical(as.character(v[1]), "")) settings <- .lcqc_path_drop(settings, p[-length(p)])
+  }
+  for (p in .lcqc_settings_hash_optional_num) {
+    v <- unlist(.lcqc_path_get(settings, p))
+    if (!length(v) || is.na(v[1]) || identical(as.character(v[1]), "")) settings <- .lcqc_path_drop(settings, p[-length(p)])
   }
   if (is.list(settings$rpr) && !is.null(names(settings$rpr))) {
     settings$rpr <- settings$rpr[!startsWith(names(settings$rpr), "tpars_")]
@@ -469,7 +478,7 @@ lcqc_results_bundle_legacy <- function(content) {
 #Metric map (2.5)
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-.lcqc_plate_methods <- c("USP", "TAN", "EP", "AH", "S5", "EMG")
+.lcqc_plate_methods <- c("USP", "TAN", "EP", "AH", "S5", "EMG", "MOM")
 
 #' @title Mapping of LCQC results to the metric codes of the database
 #'
@@ -510,7 +519,7 @@ lcqc_metric_map <- function() {
                stringsAsFactors = FALSE)
   }
   pm <- .lcqc_plate_methods
-  pml <- c(USP = "USP", TAN = "tangent", EP = "EP", AH = "area-height", S5 = "sigma-5", EMG = "EMG")
+  pml <- c(USP = "USP", TAN = "tangent", EP = "EP", AH = "area-height", S5 = "sigma-5", EMG = "EMG", MOM = "moments")
   rbind(
     row("retf", c("k", "r", "rG"), c("k", "r", "rG"), "peak",
         c("Retention factor (k)", "Relative retention (r)", "Unadjusted relative retention (rG)")),
@@ -519,6 +528,7 @@ lcqc_metric_map <- function() {
     row("tplate", paste0("HETP_", pm), paste0("HETP_", pm), "peak", paste0("HETP (", pml, ")"), "mm"),
     row("tplate", paste0("h_", pm), paste0("h_", pm), "peak", paste0("Reduced plate height (", pml, ")")),
     row("tplate", paste0("E_", pm), paste0("E_", pm), "peak", paste0("Separation impedance (", pml, ")")),
+    row("tplate", paste0("Nc_", pm), paste0("Nc_", pm), "peak", paste0("N corrected for the instrument (", pml, ")")),
     row("tplate", "W50", "W50", "peak", "Width at half height", "min"),
     row("derived", paste0("N_", pm), paste0("Nm_", pm), "peak", paste0("N/m (", pml, ")"), "1/m"),
     row("asym", c("Tf", "As"), c("Tf", "As"), "peak", c("Tailing factor (Tf)", "Asymmetry factor (As)")),
@@ -540,7 +550,8 @@ lcqc_metric_map <- function() {
         c("Column length", "Column inner diameter", "Particle size", "Flow rate"), c("mm", "mm", "um", "mL/min")),
     row("conditions", c("temp", "bp", "inj"), c("temp", "bp", "inj"), "column",
         c("Temperature", "Back pressure", "Injection volume"), c("C", "bar", "uL")),
-    row("derived", "n_peaks", "n_peaks", "column", "Number of peaks")
+    row("derived", "n_peaks", "n_peaks", "column", "Number of peaks"),
+    row("derived", "pcap", "pcap", "column", "Peak capacity (gradient)")
   )
 }
 
@@ -876,6 +887,12 @@ lcqc_analysis_summary <- function(bundle, header, trace_points = getOption("lcqc
                                                  peak2_no = 0L, value = as.numeric(tp[[cn]]) / (len / 1000),
                                                  value_text = NA_character_)
       }
+    }
+    #gradient peak capacity from the widths at half height of the plate step and the gradient time (chrom_tplate 'tg')
+    tg <- .lcqc_num1(.lcqc_setting_val(.lcqc_path_get(bundle$settings, c("perf", "tplate", "tg"))))
+    if (is.finite(tg) && tg > 0 && is.data.frame(tp) && "W50" %in% names(tp)) {
+      pc <- .lcqc_pcap(tp$W50, tg)$pcap
+      if (is.finite(pc)) pieces$pcap <- data.frame(metric = "pcap", peak_no = 0L, peak2_no = 0L, value = pc, value_text = NA_character_)
     }
     #additional column metrics (long table metric / value)
     am <- .lcqc_results_df(bundle$addmets)

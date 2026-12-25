@@ -777,6 +777,15 @@ db_batw_server <- function(id, i18n) {
       if (is.null(def)) return(invisible(FALSE))
       wd <- isolate(w$workdir) %||% db_batw_new_workdir(isolate(w$dry))
       w$workdir <- wd
+      # (the instrument's extra-column volume and variance belong to this PC's instrument, not to the method version:
+      # tab 8's values go with the run as conditions, for the corrected plate numbers)
+      root <- if (is.function(session$rootScope)) session$rootScope() else session
+      ec <- vapply(c(ec_vol = "performance-tplate_ec_vol", ec_var = "performance-tplate_ec_var"),
+                   function(id) suppressWarnings(as.numeric(isolate(root$input[[id]]))[1] %||% NA_real_), numeric(1))
+      if (isTRUE(ec[["ec_var"]] >= 0)) {
+        def$conditions$ec_var <- ec[["ec_var"]]
+        if (isTRUE(ec[["ec_vol"]] >= 0)) def$conditions$ec_vol <- ec[["ec_vol"]]
+      }
       args <- list(plan = isolate(w$plan), method = def, workdir = wd)
       rv <- trimws(isolate(w$settings$run_values) %||% "")
       if (nzchar(rv)) args$run_values <- rv

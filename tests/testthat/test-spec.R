@@ -37,7 +37,7 @@ test_that("lcqc_spec_metrics: scopes, sources and the codes of the metric map", 
   expect_identical(unlist(m[m$metric == "k_ratio", c("scope", "unit", "source")], use.names = FALSE),
                    c("pair", "", "derived"))
   expect_setequal(m$metric[m$scope == "column"], c("bp", "t0", "linvel", "porosity", "flowres", "permeability",
-                                                   "spermeability", "n_peaks"))
+                                                   "spermeability", "n_peaks", "pcap"))
   expect_setequal(m$metric[m$scope == "replicate"], c("rsd_rt", "rsd_area", "rsd_height"))
   #every result metric is a code of lcqc_metric_map() with the same scope
   map <- lcqc_metric_map()

@@ -199,7 +199,10 @@
       "t0_mode": { "selected": "peak" },
       "t0_manual": { "value": null },
       "t0_peak_index": { "value": 1 },
-      "imped_met": { "selected": ["univ"] }
+      "imped_met": { "selected": ["univ"] },
+      "tg": { "value": null },
+      "ec_vol": { "value": null },
+      "ec_var": { "value": null }
     },
     "addmets": {
       "which_mets": { "selected": ["all"] },

@@ -270,6 +270,12 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       )
     })
     names(range_validity) <- paste0("is_", sapply(range_check_config, `[[`, "id"), "_valid")
+    # (optional inputs: blank is valid)
+    opt_range <- function(id, lo, hi, label) register_range_check(input, output, session, id, min_val = lo, max_val = hi,
+                                                                  i18n_r = i18n_r, label_text = function() i18n_r()$t(label), allow_na = TRUE)
+    is_tplate_tg_valid <- opt_range("tplate_tg", 0.1, 600, "Gradient Time (min)")
+    is_tplate_ec_vol_valid <- opt_range("tplate_ec_vol", 0, 1000, "Extra-Column Volume (µL)")
+    is_tplate_ec_var_valid <- opt_range("tplate_ec_var", 0, 2000, "Extra-Column Variance (µL²)")
 
     # Create individual validity accessors for backwards compatibility
     is_tplate_len_valid         <- range_validity$is_tplate_len_valid
@@ -414,7 +420,8 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       base <- isTRUE(is_tplate_len_valid()) &&
               isTRUE(is_tplate_dp_valid()) &&
               isTRUE(is_tplate_deltap_valid()) &&
-              isTRUE(is_tplate_visc_valid())
+              isTRUE(is_tplate_visc_valid()) &&
+              isTRUE(is_tplate_tg_valid()) && isTRUE(is_tplate_ec_vol_valid()) && isTRUE(is_tplate_ec_var_valid())
       mode <- input$tplate_t0_mode
       t0_ok <- if (identical(mode, "manual")) isTRUE(is_tplate_t0_manual_valid()) else
                if (identical(mode, "peak"))   isTRUE(is_tplate_t0_peak_idx_valid()) else TRUE
@@ -471,7 +478,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     #Update Dropdown lists
     #Theoretical plate method
     tplate_choices <- reactive({
-      setNames(c("all", "USP", "TAN", "FW", "S5", "inf", "AH", "EMG"),
+      setNames(c("all", "USP", "TAN", "FW", "S5", "inf", "AH", "EMG", "MOM"),
                i18n_r()$t(c("All",
                             "Half-Height Width, USP/EP/JP (USP)",
                             "Tangent Width, USP before 2022 (TAN)",
@@ -479,7 +486,8 @@ performance_metrics_server <- function(id, sync, config, i18n) {
                             "5-Sigma (S5)",
                             "Inflection Point Width (inf)",
                             "Area-Height (AH)",
-                            "Exponentially-Modified Gaussian")))
+                            "Exponentially-Modified Gaussian",
+                            "Statistical Moments (MOM)")))
     })
 
     output$tplate_method_ui <- renderUI({
@@ -689,6 +697,69 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         help = input_help(i18n_r()$t("Stationary-phase particle diameter. Valid range: 1-10 µm."), title = i18n_r()$t("Particle Size (µm)"))
       )
     })
+
+    # Gradient time (peak capacity) and the instrument's extra-column volume and variance (LCQC 1.5.0); all optional
+    output$tplate_tg_ui <- renderUI({
+      current <- isolate(input$tplate_tg)
+      val <- if (!is.null(current)) current else config$perf$tplate$tg$value
+      range_badge_input(
+        ns = ns, input_id = "tplate_tg",
+        label_text = i18n_r()$t("Gradient Time (min)"),
+        value = if (is.null(val)) NA else val,
+        min_val = 0.1, max_val = 600, step = 0.1,
+        tooltip = i18n_r()$t("Gradient Time (min): for a gradient test, the peak capacity is calculated from it. Leave blank for an isocratic test."),
+        help = input_help(i18n_r()$t("Duration of the gradient. The peak capacity is 1 + gradient time / mean peak width (4 sigma, from the width at half height). Leave blank for an isocratic test."),
+                          title = i18n_r()$t("Gradient Time (min)"))
+      )
+    })
+    output$tplate_ec_vol_ui <- renderUI({
+      current <- isolate(input$tplate_ec_vol)
+      val <- if (!is.null(current)) current else config$perf$tplate$ec_vol$value
+      range_badge_input(
+        ns = ns, input_id = "tplate_ec_vol",
+        label_text = i18n_r()$t("Extra-Column Volume (µL)"),
+        value = if (is.null(val)) NA else val,
+        min_val = 0, max_val = 1000, step = 0.1,
+        tooltip = i18n_r()$t("Extra-Column Volume (µL): the instrument's volume from the injector to the detector, measured with a union in place of the column. Optional."),
+        help = input_help(i18n_r()$t("The instrument's own volume from the injector to the detector cell. Measure it with a zero-dead-volume union in place of the column (Measure from this chromatogram). It is subtracted from the retention times for the corrected plate numbers. Belongs to the instrument: it is not stored in a method version."),
+                          title = i18n_r()$t("Extra-Column Volume (µL)"))
+      )
+    })
+    output$tplate_ec_var_ui <- renderUI({
+      current <- isolate(input$tplate_ec_var)
+      val <- if (!is.null(current)) current else config$perf$tplate$ec_var$value
+      range_badge_input(
+        ns = ns, input_id = "tplate_ec_var",
+        label_text = i18n_r()$t("Extra-Column Variance (µL²)"),
+        value = if (is.null(val)) NA else val,
+        min_val = 0, max_val = 2000, step = 0.1,
+        tooltip = i18n_r()$t("Extra-Column Variance (µL²): the instrument's own band broadening. When given, plate numbers corrected for it (Nc) are added. Optional."),
+        help = input_help(i18n_r()$t("The instrument's own band broadening (injector, tubing, detector cell), measured with a zero-dead-volume union in place of the column. Variances add, so it is subtracted from each peak's variance: the corrected plate numbers (Nc) are those of the column alone. Needs the flow rate (Additional Performance Metrics). Belongs to the instrument: it is not stored in a method version."),
+                          title = i18n_r()$t("Extra-Column Variance (µL²)"))
+      )
+    })
+    # Measure the instrument from the loaded chromatogram (a run with a union in place of the column)
+    observeEvent(input$tplate_ec_measure, {
+      det <- sync$peak_detection$outputs
+      if (is.null(det)) {
+        showNotification(i18n_r()$t("No peak detection data available. Please perform peak detection first."), type = "warning")
+        return()
+      }
+      flow <- input$addmets_flow
+      if (.is_missing_num(flow) || !isTRUE(flow > 0)) {
+        showNotification(i18n_r()$t("Enter the flow rate of the union run under Additional Performance Metrics first."), type = "warning")
+        return()
+      }
+      m <- tryCatch(lcqc::lcqc_system_dispersion(det, flow = flow), error = function(e) e)
+      if (inherits(m, "error")) {
+        showNotification(paste(i18n_r()$t("The union run could not be measured:"), conditionMessage(m)), type = "error")
+        return()
+      }
+      updateNumericInput(session, "tplate_ec_vol", value = round(m$ec_vol, 2))
+      updateNumericInput(session, "tplate_ec_var", value = round(m$ec_var, 2))
+      showNotification(sprintf(i18n_r()$t("Instrument measured at %s mL/min: extra-column volume %s µL, variance %s µL² (sigma %s µL). Load a column run to use them."),
+                               flow, signif(m$ec_vol, 4), signif(m$ec_var, 4), signif(m$sigma, 3)), type = "message", duration = 12)
+    }, ignoreInit = TRUE)
 
     output$tplate_show_widths_ui <- renderUI({
       current <- isolate(input$tplate_show_widths)
@@ -1112,7 +1183,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       )
     })
 
-    # --- Server-rendered inputs for i18n support (Additional Metrics) ---
+    # --- Server-rendered inputs for i18n support (Additional Performance Metrics) ---
 
     output$addmets_t0_ui <- renderUI({
       current <- isolate(input$addmets_t0)
@@ -1246,6 +1317,9 @@ performance_metrics_server <- function(id, sync, config, i18n) {
     # New server-rendered inputs outputOptions
     outputOptions(output, "tplate_len_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "tplate_dp_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "tplate_tg_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "tplate_ec_vol_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "tplate_ec_var_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "tplate_show_widths_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "auto_crit_width_tplate_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "tplate_crit_w_ui", suspendWhenHidden = FALSE)
@@ -2494,7 +2568,17 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       }
 
 
-      tplate_results <- withCallingHandlers(chrom_tplate(
+      # The instrument correction needs the flow rate (Additional Performance Metrics); the engine gives the same arguments
+      # (.lcqc_args_tplate)
+      ec_var_arg <- if (.is_missing_num(input$tplate_ec_var)) NA else input$tplate_ec_var
+      flow_arg <- if (.is_missing_num(input$addmets_flow) || !isTRUE(input$addmets_flow > 0)) NA else input$addmets_flow
+      if (!is.na(ec_var_arg) && is.na(flow_arg)) {
+        showNotification(i18n_r()$t("The extra-column correction needs the flow rate: enter it under Additional Performance Metrics."), type = "warning")
+        return(NULL)
+      }
+      ec_vol_arg <- if (is.na(ec_var_arg) || .is_missing_num(input$tplate_ec_vol)) NA else input$tplate_ec_vol
+
+      tp_args <- list(
         input = current_peak_data,
         method = input$tplate_method,
         pa = pa_arg,
@@ -2509,8 +2593,11 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         visc = if (.is_missing_num(input$tplate_visc)) NA else input$tplate_visc,
         t0 = t0_arg,
         t0_mode = t0_mode_arg,
-        imped_met = input$tplate_imped_met
-      ), error = function(e) {
+        imped_met = input$tplate_imped_met)
+      # (the instrument correction and the gradient time only when they are set)
+      if (!is.na(ec_var_arg)) tp_args <- c(tp_args, list(ec_vol = ec_vol_arg, ec_var = ec_var_arg, flow = flow_arg))
+      if (!.is_missing_num(input$tplate_tg)) tp_args$tg <- input$tplate_tg
+      tplate_results <- withCallingHandlers(do.call(chrom_tplate, tp_args), error = function(e) {
         # A peak that elutes before the dead time: a plain message instead of the function's own
         if (identical(conditionMessage(e), "At least one of the peaks elutes before t0!")) {
           stop(structure(class = c("lcqc_detect_error", "error", "condition"), list(
@@ -2613,6 +2700,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
           i18n_r()$t("N (Inf.)"),
           i18n_r()$t("N (AH)"),
           i18n_r()$t("N (EMG)"),
+          i18n_r()$t("N (MOM)"),
           i18n_r()$t("HETP (USP)"),
           i18n_r()$t("HETP (tangent)"),
           i18n_r()$t("HETP (FW)"),
@@ -2621,6 +2709,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
           i18n_r()$t("HETP (Inf.)"),
           i18n_r()$t("HETP (AH)"),
           i18n_r()$t("HETP (EMG)"),
+          i18n_r()$t("HETP (MOM)"),
           i18n_r()$t("h (USP)"),
           i18n_r()$t("h (tangent)"),
           i18n_r()$t("h (FW)"),
@@ -2629,6 +2718,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
           i18n_r()$t("h (Inf.)"),
           i18n_r()$t("h (AH)"),
           i18n_r()$t("h (EMG)"),
+          i18n_r()$t("h (MOM)"),
           i18n_r()$t("E (USP)"),
           i18n_r()$t("E (tangent)"),
           i18n_r()$t("E (FW)"),
@@ -2637,7 +2727,17 @@ performance_metrics_server <- function(id, sync, config, i18n) {
           i18n_r()$t("E (Inf.)"),
           i18n_r()$t("E (AH)"),
           i18n_r()$t("E (EMG)"),
-          i18n_r()$t("E (Universal)"))
+          i18n_r()$t("E (MOM)"),
+          i18n_r()$t("E (Universal)"),
+          i18n_r()$t("Nc (USP)"),
+          i18n_r()$t("Nc (tangent)"),
+          i18n_r()$t("Nc (FW)"),
+          i18n_r()$t("Nc (S5)"),
+          i18n_r()$t("Nc (EP)"),
+          i18n_r()$t("Nc (Inf.)"),
+          i18n_r()$t("Nc (AH)"),
+          i18n_r()$t("Nc (EMG)"),
+          i18n_r()$t("Nc (MOM)"))
       })
 
       output$tplate_results_table <- renderDataTable({
@@ -2651,12 +2751,13 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         cols_width <- grep("^[WAB][0-9]+$|^Wtan$", cn, value = TRUE)
         cols_hetp <- grep("^(HETP|h)_", cn, value = TRUE)
         cols_imped <- grep("^E(_|$)", cn, value = TRUE)
-        cols_whole <- grep("^N_|^group$|^peak$", cn, value = TRUE)
+        cols_whole <- grep("^Nc?_|^group$|^peak$", cn, value = TRUE)
         cols_all <- c("group", "peak", "W044", "W10", "W13", "W50", "W60", "Wtan", "A044", "B044", "A10", "B10", "A13", "B13", "A50", "B50", "A60", "B60",
-                      "N_USP", "N_TAN", "N_FW", "N_S5", "N_EP", "N_inf", "N_AH", "N_EMG",
-                      "HETP_USP", "HETP_TAN", "HETP_FW", "HETP_S5", "HETP_EP", "HETP_inf", "HETP_AH", "HETP_EMG",
-                      "h_USP", "h_TAN", "h_FW", "h_S5", "h_EP", "h_inf", "h_AH", "h_EMG",
-                      "E_USP", "E_TAN", "E_FW", "E_S5", "E_EP", "E_inf", "E_AH", "E_EMG", "E")
+                      "N_USP", "N_TAN", "N_FW", "N_S5", "N_EP", "N_inf", "N_AH", "N_EMG", "N_MOM",
+                      "HETP_USP", "HETP_TAN", "HETP_FW", "HETP_S5", "HETP_EP", "HETP_inf", "HETP_AH", "HETP_EMG", "HETP_MOM",
+                      "h_USP", "h_TAN", "h_FW", "h_S5", "h_EP", "h_inf", "h_AH", "h_EMG", "h_MOM",
+                      "E_USP", "E_TAN", "E_FW", "E_S5", "E_EP", "E_inf", "E_AH", "E_EMG", "E_MOM", "E",
+                      "Nc_USP", "Nc_TAN", "Nc_FW", "Nc_S5", "Nc_EP", "Nc_inf", "Nc_AH", "Nc_EMG", "Nc_MOM")
         names(cols_all) <- tplate_prettynames()
         cols_present <- cols_all[which(cols_all %in% colnames(dt_data))]
         # (chrom_tplate gives HETP_<method>, h_<method> per method in the order

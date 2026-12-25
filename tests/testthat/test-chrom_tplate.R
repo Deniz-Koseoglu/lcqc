@@ -54,3 +54,45 @@ test_that("chrom_tplate() 'USP' is the harmonized USP/EP/JP half-height plate nu
   expect_true("N_EP" %in% colnames(q(chrom_tplate(wf_detpeaks, method = c("all", "EP"), pa = pas))$results))
   expect_match(q(chrom_tplate(wf_detpeaks, method = "USP"))$information, "USP/EP/JP Half-Height Width (USP)", fixed = TRUE)
 })
+
+test_that("moments (MOM), the instrument correction (Nc), the peak capacity and lcqc_system_dispersion() give the analytic values", {
+  q <- function(e) suppressWarnings(suppressMessages({ out <- NULL; invisible(utils::capture.output(out <- e)); out }))
+  emg <- function(t, mu, s, tau) { y <- exp(s^2/(2*tau^2) - (t - mu)/tau) * stats::pnorm((t - mu)/s - s/tau); y/max(y) }
+  t <- seq(0, 10, by = 0.002)
+  set.seed(1)
+  #two Gaussian peaks (sigma 0.01 and 0.03 min) and an EMG peak (sigma = tau = 0.04 min: variance 0.0032 min^2)
+  y <- 50*exp(-0.5*((t - 2)/0.01)^2) + 100*exp(-0.5*((t - 5)/0.03)^2) + 80*emg(t, 8, 0.04, 0.04) + stats::rnorm(length(t), 0, 0.02)
+  d <- q(chrom_detect(data.frame(Time = t, Signal = y), plotset = "none", rej = c(wd = NA, pa = NA, sn = NA, ht = NA)))
+  r <- q(chrom_tplate(d, method = c("USP", "MOM"), show_widths = FALSE))$results
+  expect_equal(r$N_MOM[1:2], (c(2, 5)/c(0.01, 0.03))^2, tolerance = 0.03)
+  expect_equal(r$N_MOM[3], 8.04^2/0.0032, tolerance = 0.05)
+  #(a tailing peak: the half-height plate number is too high, the moments give the true one)
+  expect_gt(r$N_USP[3], 1.2 * r$N_MOM[3])
+  expect_false(any(c("Nc_USP", "W50") %in% names(r)))
+  #MOM is chosen by name, not part of "all"
+  expect_false("N_MOM" %in% names(q(chrom_tplate(wf_detpeaks, method = "all", pa = wf_ints$integ_res$pa))$results))
+  #the correction: 100 uL^2 and 5 uL at 1 mL/min are 1e-4 min^2 and 0.005 min
+  r2 <- q(chrom_tplate(d, method = c("USP", "MOM"), ec_var = 100, ec_vol = 5, flow = 1, tg = 10, show_widths = FALSE))
+  rr <- r2$results
+  #(the function uses the fitted apex; the EMG apex lies slightly after 8 min)
+  expect_equal(rr$Nc_USP[2:3], (c(5, 8) - 0.005)^2 / (c(5, 8)^2/rr$N_USP[2:3] - 1e-4), tolerance = 1e-3)
+  expect_gt(rr$Nc_USP[2], rr$N_USP[2])
+  expect_equal(rr$Nc_MOM[2], (5 - 0.005)^2 / (0.03^2 - 1e-4), tolerance = 0.03)
+  #(peak 1 is as narrow as the instrument: the instrument makes up about all of its variance -> NA)
+  expect_true(is.na(rr$Nc_USP[1]) && is.na(rr$Nc_MOM[1]))
+  expect_match(r2$information, "corrected for the instrument's band broadening (Nc): extra-column variance 100 uL^2, extra-column volume 5 uL, flow rate 1 mL/min.", fixed = TRUE)
+  #the peak capacity: 1 + tg / mean 4-sigma width; W50 kept for it although show_widths is FALSE
+  expect_true("W50" %in% names(rr))
+  expect_equal(r2$pcap$pcap, 1 + 10/(4/sqrt(8*log(2)) * mean(rr$W50)), tolerance = 1e-12)
+  expect_identical(r2$pcap$n, 3L)
+  expect_match(r2$information, "Gradient peak capacity: ", fixed = TRUE)
+  expect_error(chrom_tplate(d, method = "USP", ec_var = 100), "needs the flow rate")
+  expect_error(chrom_tplate(d, method = "USP", tg = -1), "greater than zero")
+  #the instrument from a union run: peak 1 at 2 min, sigma 0.01 min, at 1 mL/min -> 2000 uL and 100 uL^2
+  sd <- q(lcqc_system_dispersion(d, flow = 1, peak = 1))
+  expect_equal(sd$ec_vol, 2000, tolerance = 1e-3)
+  expect_equal(sd$ec_var, 100, tolerance = 0.03)
+  expect_equal(sd$ec_var_w50, 100, tolerance = 0.03)
+  expect_identical(q(lcqc_system_dispersion(d, flow = 1))$peak, 2L) #(the highest peak by default)
+  expect_error(lcqc_system_dispersion(d, flow = 0), "flow rate")
+})

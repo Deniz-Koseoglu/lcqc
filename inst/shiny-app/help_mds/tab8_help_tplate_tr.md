@@ -52,6 +52,34 @@ $$ E = (10^8/5.54^2)\times(\Delta p t_0/\eta)\times(W_{50}/t_R)^4 $$
 
 Ölü zaman $t_0$ (bu sekmede bir pik olarak veya dakika cinsinden ayarlanır, sıfırdan büyük; varsayılan olarak ilk pik) kullanılan tüm piklerden önce gelmelidir. Bir pik daha erken elüe oluyorsa bunu belirten bir mesaj gösterilir: daha erken bir ölü zaman seçin ya da **4. Pik Algılama** sekmesindeki **Manuel Pik Filtreleme** ile daha önceki pikleri hariç tutun. Ölü zaman bir pik olarak ayarlandığında, kutunun yanındaki etiket hesaplamanın kullandığı ölü zamanı 3 ondalık basamakla gösterir: o pikin tepesinin veri noktaları arasında uydurulmuş zamanı; bu, pik tablosundaki alıkonma süresinden biraz farklı olabilir. **AH** yöntemi **5. Entegrasyon** sekmesindeki pik alanlarını kullanır ve bu alanlar aynı piklere ait olmalıdır: Manuel Pik Filtreleme ile hariç tutulan pikler değiştiğinde entegrasyon ve bu sekmenin sonuçları silinir ve entegrasyonun yeniden uygulanması gerekir; **AH** ile hesaplanan plaka sayıları, entegrasyon yeniden uygulandığında da (örneğin başka bir yöntemle) silinir. Hariç tutulan pikler sonuçlarda gösterilmez; diğer piklerin plaka sayıları tüm piklerle bulunan sınırlar ve taban çizgileriyle hesaplanır, bu nedenle komşu bir pikin hariç tutulması onları değiştirmez. Alanı sıfır veya eksik olan bir pik **AH** değeri almaz. Genel olarak, sıfır veya sonsuz çıkacak bir plaka sayısı (dejenere bir pik, örneğin yüksekliği veya genişliği sıfır olan) **NA** olarak raporlanır; ondan türetilen $HETP$, $h$ ve $E$ değerleri de NA olur.
 
+#### İstatistiksel momentler (MOM)
+
+**İstatistiksel momentler (MOM)** yöntemi pik şekli hakkında hiçbir varsayım yapmaz. Pikin başlangıcı ile sonu arasında (birleşik pikler için dik bölme çizgileri arasında) taban çizgisi düzeltilmiş pikin ağırlık merkezini $M_1$ (birinci moment) ve varyansını $M_2$ (ikinci merkezi moment) kullanır:
+
+$$ N_{MOM} = M_1^2/M_2 $$
+
+Böylece kuyruklanan bir pik, yarı yükseklik yöntemlerinin olduğundan yüksek verdiği değer yerine gerçek, daha düşük plaka sayısını alır. Momentler gürültüye ve pikin nerede kesildiğine duyarlıdır: iyi ayrılmış ve sinyal/gürültü oranı iyi olan piklerde kullanın. MOM adıyla seçilir; **Tümü** içinde yer almaz.
+
+#### Cihazın bant genişlemesi için düzeltme (Nc)
+
+Enjektör, borular ve dedektör hücresi her piki genişletir. Pikleri yalnızca birkaç µL genişliğinde olan, küçük partiküllü kısa ve dar kolonlarda ölçülen plaka sayısı kolonun kendi değerinin %20-50 altında olabilir. Varyanslar toplanır; bu yüzden kolonun kendi plaka sayısı, her pikin varyansından cihazın varyansı $\sigma^2_{ec}$, alıkonma süresinden de cihazın gecikmesi $t_{ec} = V_{ec}/F$ çıkarılarak bulunur ($F$ akış hızıdır):
+
+$$ N_c = (t_R - t_{ec})^2/(t_R^2/N - \sigma^2_{ec}) $$
+
+Düzeltilmiş plaka sayıları seçilen her yöntem için **Nc** olarak eklenir (MOM için tam, genişliğe dayalı yöntemler için yaklaşık). Cihaz bir pikin varyansının %90'ını veya daha fazlasını oluşturuyorsa pik **NA** alır: fark o zaman çoğunlukla gürültüdür.
+
+Cihazı ölçmek için kolonu ölü hacmi sıfır bir bağlantı parçasıyla değiştirin ve kolon testinin akış hızında, enjeksiyon hacminde ve dedektör ayarlarında küçük, tutulmayan bir işaretleyici (örneğin urasil) enjekte edin. Bu çalışmayı yükleyin, pikini bulun, akış hızını **Ek Performans Metrikleri** altında girin ve **Bu kromatogramdan ölç** düğmesine tıklayın: **Kolon dışı hacim (µL)** ve **Kolon dışı varyans (µL²)** pikin momentlerinden doldurulur. Borular, dedektör hücresi veya akış hızı değiştiğinde yeniden ölçün.
+
+Bu iki değer yönteme değil cihaza aittir: bir analizle birlikte kaydedilirler ama yöntem sürümünde asla saklanmazlar; bir yöntem uygulandığında bu bilgisayarın değerleri korunur. Seri bu sekmedeki değerleri kullanır. Düzeltilmiş bir plaka sayısı için spesifikasyon varsa (örneğin *Plaka sayısı N, cihaz düzeltmeli (USP)*), sertifika düzeltilmiş değeri gösterir.
+
+#### Pik kapasitesi (gradyan testleri)
+
+Gradyan testi için **Gradyan süresi (dk)** girin. Pik kapasitesi, yani birim çözünürlükte yan yana gradyana sığan pik sayısı, raporlanan piklerin ortalama $4\sigma$ genişliğinden $\bar{w}$ hesaplanır ($4\sigma = 1.699\,W_{50}$, yarı yükseklikteki genişlikten):
+
+$$ n_c = 1 + t_g/\bar{w} $$
+
+Özet bilgide gösterilir ve analizle birlikte *Pik kapasitesi (gradyan)* olarak kaydedilir; böylece bir spesifikasyon, trend veya sertifikada kullanılabilir. İzokratik test için alanı boş bırakın.
+
 ---
 
 #### Kaynakça
@@ -60,7 +88,11 @@ Bidlingmeyer, B.A., Warren, F.V.Jr. (1984). 'Column Efficiency Measurement', *An
 
 Foley, J.P., Dorsey, J.G. (1983). 'Equations for calculation of chromatographic figures of merit for ideal and skewed peaks', *Analytical Chemistry* **55** (4), pp. 730-737. DOI: <https://doi.org/10.1021/ac00255a033>.
 
+Gritti, F., Guiochon, G. (2011). 'Accurate measurements of peak variances: importance of this accuracy in the determination of the true corrected plate heights of chromatographic columns', *Journal of Chromatography A* **1218**, pp. 4452-4461.
+
 Meyer, V.R. (2010). *Practical High-Performance Liquid Chromatography*, 5th Edition, John Wiley & Sons. DOI: <https://doi.org/10.1002/0470032677>.
+
+Neue, U.D. (2005). 'Theory of peak capacity in gradient elution', *Journal of Chromatography A* **1079**, pp. 153-161. DOI: <https://doi.org/10.1016/j.chroma.2005.03.008>.
 
 Villalon, G.C. (2023). 'Characterization of Chromatographic Peaks with Excel', *Journal of Chemical Education* **100**, pp. 928-932. DOI: <https://doi.org/10.1021/acs.jchemed.2c00588>.
 

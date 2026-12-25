@@ -19,7 +19,11 @@ chrom_tplate(
   t0_mode = "peak",
   imped_met = "all",
   ph = NA,
-  prt = NA
+  prt = NA,
+  ec_vol = NA,
+  ec_var = NA,
+  flow = NA,
+  tg = NA
 )
 }
 \arguments{
@@ -29,7 +33,7 @@ chrom_tplate(
 (\code{"USP"}), the tangent width of the USP before 2022 (\code{"TAN"}), full-width (\code{"FW"}), 5-sigma (\code{"S5"}),
 inflection point width (\code{"inf"}), Area-Height (\code{"AH"}), Exponentially-Modified Gaussian (\code{"EMG"}), or \code{"all"}
 (default: all of these). \code{"EP"} is also accepted: it is the same half-height equation as \code{"USP"} (column \code{N_EP}),
-and is not part of \code{"all"}. Up to \pkg{lcqc} 1.1, \code{"USP"} was the tangent width method now called \code{"TAN"}.}
+and is not part of \code{"all"}. \code{"MOM"} (statistical moments of the peak) is chosen by name: it is not part of \code{"all"}. Up to \pkg{lcqc} 1.1, \code{"USP"} was the tangent width method now called \code{"TAN"}.}
 
 \item{pa}{\strong{Optional} \code{numeric} vector of peak areas of length equal to the examined number of peaks. Required if \code{method}
 includes \code{"AH"}. A peak whose area is missing (\code{NA}), not finite, zero or negative gets \code{NA} for the AH values.}
@@ -72,16 +76,31 @@ One \strong{or more} of: \code{"all"} (default), \code{"indiv"} and/or \code{"un
 (e.g. columns \code{"pk_ht"} and \code{"acc_apex_rt"} of the \code{integ_res} output of \code{\link{chrom_skim}}, which for a skimmed
 child peak are measured above its skim, like its area). Missing values (\code{NA}, the default) use the height and retention time
 above the group baseline. A peak whose height is zero or negative gets \code{NA} for the AH values.}
+
+\item{ec_vol, ec_var}{\strong{Optional} extra-column (system) volume (in µL) and extra-column variance (in µL^2) of the instrument,
+as \code{\link{lcqc_system_dispersion}} measures them with a zero-dead-volume union in place of the column. With \code{ec_var}
+(and \code{flow}), the plate numbers corrected for the instrument's band broadening are added as \code{Nc_<method>}
+(see \strong{Details}); \code{ec_vol} (default \code{NA}: none) is the delay the instrument adds to every retention time.}
+
+\item{flow}{The flow rate (mL/min) at which the peaks were measured. Required with \code{ec_var} or \code{ec_vol}.}
+
+\item{tg}{\strong{Optional} gradient time (in minutes): the gradient peak capacity of the reported peaks is then calculated
+(element \code{pcap} of the output; see \strong{Details}), and their width at half height \code{W50} is kept in the results
+even when \code{show_widths} is \code{FALSE}.}
 }
 \value{
-A named \code{list} of length 3 containing the \code{data.frame} of results for each examined peak (\code{results}),
-a \code{character} string of various information about the results (\code{information}), and the function call (\code{call}).
+A named \code{list} containing the \code{data.frame} of results for each examined peak (\code{results}),
+a \code{character} string of various information about the results (\code{information}), and the function call (\code{call});
+with \code{tg}, also the peak capacity \code{pcap} (a one-row \code{data.frame}: \code{tg}, the mean peak width \code{w}
+(\eqn{4\sigma}, min), the number of peaks \code{n} and the peak capacity \code{pcap}).
 The results hold the group and peak numbers, the peak widths (\code{W044}, \code{W10}, \code{W13}, \code{W50}, \code{W60}, at
 4.4, 10, 13.4, 50 and 60.7\% of peak height, and the tangent width \code{Wtan}) and leading/trailing half-widths (\code{A...}, \code{B...}) when \code{show_widths}
 is \code{TRUE}, the plate numbers \code{N_<method>}, and, when the required inputs are given, \code{HETP_<method>} (in the units
 of \code{len}), \code{h_<method>}, \code{E_<method>} (\code{"indiv"}) and \code{E} (\code{"univ"}). A degenerate peak (zero height
 or width, or no usable area for \code{"AH"}) gets \code{NA} instead of a plate number, as does a peak without a tangent width
-for \code{"TAN"} (the \code{information} names these peaks and the reason).
+for \code{"TAN"} (the \code{information} names these peaks and the reason). With \code{ec_var}, the corrected plate numbers
+\code{Nc_<method>}: \code{NA} for a peak when the instrument makes up 90\% or more of its variance (the difference is then
+mostly noise).
 }
 \description{
 Calculates the theoretical plate number \emph{N}, Height Equivalent to a Theoretical Plate (HETP),
@@ -128,7 +147,22 @@ was proposed by Foley & Dorsey (1983). The equation uses the peak width (\eqn{W_
 (\eqn{b} and \eqn{a} for trailing and leading width, respectively). The number of theoretical plates obtained via this equation
 is usually lower than that from other methods.
 \deqn{N_{EMG} = (41.7(t_R/W_{10})^2)/(b/a + 1.25)}
-Also calculated is the plate height, also known as Height Equivalent to a Theoretical Plate (HETP): the distance (in mm, the unit
+The \strong{moments} (MOM) method needs no assumption about the peak shape: it uses the first moment (the centroid \eqn{M_1})
+and the second central moment (the variance \eqn{M_2}) of the baseline-corrected peak between its start and end (for fused peaks,
+between its drop lines), so a tailing peak gets its true, lower plate number. Moments are sensitive to noise and to where a peak
+is cut off: use them on well-resolved peaks with a good signal-to-noise ratio.
+\deqn{N_{MOM} = M_1^2/M_2}
+\strong{Extra-column band broadening.} The injector, tubing and detector cell broaden every peak. Variances add, so the column's
+own plate number is obtained by subtracting the instrument's variance \eqn{\sigma^2_{ec}} (measured with a zero-dead-volume
+union in place of the column, \code{\link{lcqc_system_dispersion}}; in µL^2, converted to min^2 with the flow rate \eqn{F}) and
+its delay \eqn{t_{ec} = V_{ec}/F}:
+\deqn{N_c = (t_R - t_{ec})^2/(t_R^2/N - \sigma^2_{ec})}
+where \eqn{t_R^2/N} is the peak's variance as each method measures it (for MOM: \eqn{N_c = (M_1 - t_{ec})^2/(M_2 - \sigma^2_{ec})}). The
+subtraction is exact for moments and an approximation (a Gaussian-equivalent variance) for the width-based methods. It matters
+most for short, narrow-bore columns packed with small particles, whose peaks are only a few µL wide.
+\strong{Peak capacity.} For a gradient run (gradient time \eqn{t_g}), the peak capacity is the number of peaks that fit into
+the gradient side by side at unit resolution: \deqn{n_c = 1 + t_g/\bar{w}} where \eqn{\bar{w}} is the mean \eqn{4\sigma} width
+of the reported peaks, from their width at half height (\eqn{4\sigma = 1.699 W_{50}}, Neue 2005).#' Also calculated is the plate height, also known as Height Equivalent to a Theoretical Plate (HETP): the distance (in mm, the unit
 of \code{len}) over which chromatographic equilibrium is achieved. This is simply related to \eqn{N} and column length \eqn{L} by:
 \deqn{HETP = L/N}
 From HETP, the reduced plate height \eqn{h} may also be calculated provided the average particle size of the stationary phase
@@ -181,7 +215,7 @@ Ishizuka, N., Kobayashi, H., Minakuchi, H., Nakahishi, K., Hirao, K., Hosoya, K.
 Jarmalavičienė, R., Kornyšova, O., Westerlund, D., Maruška, A. (2003), 'Non-particulate (continuous bed or monolithic) restricted-access reversed-phase media for sample clean-up and separation by capillary-format liquid chromatography', \emph{Analytical and Bioanalytical Chemistry} \strong{377} (5), pp. 902-908, DOI: \url{https://www.doi.org/10.1007/s00216-003-2244-z}.
 
 Meyer, V.R. (2010), \emph{Practical High-Performance Liquid Chromatography}, John Wiley & Sons, Chichester, United Kingdom.
-
+Neue, U.D. (2005), 'Theory of peak capacity in gradient elution', \emph{Journal of Chromatography A} \strong{1079}, pp. 153-161, DOI: \url{https://doi.org/10.1016/j.chroma.2005.03.008}.
 The United States Pharmacopeial Convention (2022), \emph{<621> Chromatography} (harmonized text, official 1 December 2022), available at:
 \url{https://www.usp.org/harmonization-standards/pdg/excipients/chromatography} (accessed 24.04.2024).
 

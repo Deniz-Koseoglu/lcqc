@@ -385,6 +385,34 @@ test_that("lcqc_process() on the synthetic test mix gives the analytic N, Tf, As
   expect_identical(run$metadata$format, "csv")
 })
 
+test_that("lcqc_process(): moment plates, the instrument correction (the run's conditions before the settings) and the peak capacity (LCQC 1.5.0)", {
+  f <- fake_testmix("C-001")
+  s <- list(lcqc_version = "1.5.0",
+            perf = list(tplate = list(method = list(selected = c("USP", "MOM")), tg = list(value = 10),
+                                      ec_vol = list(value = 0), ec_var = list(value = 2)),
+                        addmets = list(flow = list(value = 1))))
+  run <- lcqc_process(f, s, method = eng_method(), conditions = list(bp = 150))
+  r <- run$summary$results
+  v <- function(metric) r$value[r$metric == metric & r$peak2_no == 0L]
+  expect_true(all(c("N_MOM", "Nc_USP", "Nc_MOM", "pcap") %in% r$metric))
+  #(no delay: subtracting the instrument's variance can only raise the plate number)
+  expect_true(all(v("Nc_USP") > v("N_USP")))
+  expect_length(v("pcap"), 1L)
+  #(the run's conditions, e.g. a batch on another PC, take the place of the settings' values)
+  run2 <- lcqc_process(f, s, method = eng_method(), conditions = list(bp = 150, ec_var = 20))
+  r2 <- run2$summary$results
+  nc2 <- r2$value[r2$metric == "Nc_USP" & r2$peak2_no == 0L]
+  expect_true(all(nc2 > v("Nc_USP")))
+  #(the settings hash: the instrument values do not count, the gradient time does)
+  s0 <- s
+  s0$perf$tplate$ec_var <- s0$perf$tplate$ec_vol <- NULL
+  expect_identical(run$settings_sha256, lcqc_settings_hash(s0))
+  #without a gradient time or extra-column variance nothing new is calculated
+  s1 <- list(lcqc_version = "1.5.0", perf = list(tplate = list(method = list(selected = c("USP")))))
+  r3 <- lcqc_process(f, s1, method = eng_method(), conditions = list(bp = 150))$summary$results
+  expect_false(any(c("Nc_USP", "pcap", "N_MOM") %in% r3$metric))
+})
+
 test_that("an impurity shifts the peak numbers, not the names, and raises unassigned_peak; a split peak is ambiguous", {
   # (a S/N filter of 10: the default detection also takes some noise bumps of this file)
   sn10 <- list(lcqc_version = "1.3.0", pdet = list(rej = list(sn = list(value = 10))))

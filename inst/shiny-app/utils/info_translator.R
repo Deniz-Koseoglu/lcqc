@@ -300,6 +300,26 @@ translate_info_line <- function(line, i18n, methods = NULL) {
     }
   }
   
+  # The plate numbers corrected for the instrument, and the gradient peak capacity (chrom_tplate, LCQC 1.5.0)
+  if (startsWith(line, "Plate numbers were corrected for the instrument's band broadening (Nc):")) {
+    m <- regmatches(line, regexec("extra-column variance ([^ ]+) uL\\^2(, extra-column volume ([^ ]+) uL)?, flow rate ([^ ]+) mL/min\\.$", line))[[1]]
+    if (length(m) == 5) {
+      if (nzchar(m[3])) {
+        return(sprintf(i18n$t("Plate numbers were corrected for the instrument's band broadening (Nc): extra-column variance %s µL², extra-column volume %s µL, flow rate %s mL/min."),
+                       m[2], m[4], m[5]))
+      }
+      return(sprintf(i18n$t("Plate numbers were corrected for the instrument's band broadening (Nc): extra-column variance %s µL², flow rate %s mL/min."),
+                     m[2], m[5]))
+    }
+  }
+  if (startsWith(line, "Gradient peak capacity: ")) {
+    m <- regmatches(line, regexec("^Gradient peak capacity: (.+) \\(gradient time ([^ ]+) min, ([0-9]+) peaks, mean 4-sigma width ([^ ]+) min\\)\\.$", line))[[1]]
+    if (length(m) == 5) {
+      pc <- if (identical(m[2], "not available")) i18n$t("not available") else m[2]
+      return(sprintf(i18n$t("Gradient peak capacity: %s (gradient time %s min, %s peaks, mean 4-sigma width %s min)."), pc, m[3], m[4], m[5]))
+    }
+  }
+
   # "The following methods were used: X ('Y'), Z ('W')."
   if (grepl("^The following methods were used:", line)) {
     # Determine which method type based on available methods

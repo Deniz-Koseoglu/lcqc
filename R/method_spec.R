@@ -229,12 +229,13 @@ lcqc_spec_metrics <- function() {
   }
   out <- rbind(
     row(c("rt", "area", "height", "area_pct"), "peak", "peak_table"),
-    row(c("k", "r", paste0("N_", pm), paste0("Nm_", pm), paste0("h_", pm), "W50", "Tf", "As", "SN"), "peak", "result"),
+    row(c("k", "r", paste0("N_", pm), paste0("Nm_", pm), paste0("h_", pm), paste0("Nc_", pm), "W50", "Tf", "As", "SN"), "peak",
+        "result"),
     row("rt_dev_ref", "peak", "reference"),
     row(c("Rs_USP", "Rs_TAN", "Rs_W50_2", "Rs_W0", "alpha", "pv"), "pair", "result"),
     row("k_ratio", "pair", "derived"),
     row("bp", "column", "run_value"),
-    row(c("t0", "linvel", "porosity", "flowres", "permeability", "spermeability", "n_peaks"), "column", "result"),
+    row(c("t0", "linvel", "porosity", "flowres", "permeability", "spermeability", "n_peaks", "pcap"), "column", "result"),
     row(c("rsd_rt", "rsd_area", "rsd_height"), "replicate", "replicate")
   )
   out$unit[out$metric %in% c("rt")] <- "min"
