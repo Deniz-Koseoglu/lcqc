@@ -48,8 +48,10 @@ files. Also when the package callr is not installed.}
 
 \code{lcqc_job_status()}: a \code{list}: \code{kind}, \code{running} (the worker is alive), \code{finished}
 (its result is there), \code{ok} (\code{NA} until finished), \code{error} (the message), \code{state} (the
-folder's \code{state.json}, \code{NULL} when the function writes none), \code{done} and \code{total} (items done and
-to do, from \code{state.json}).
+folder's \code{state.json}, \code{NULL} when the function writes none), \code{save} (kind \code{"batch_save"}: the
+folder's \code{save.json}, the progress \code{\link{lcqc_db_batch_save}} writes, else \code{NULL}), \code{done} and
+\code{total} (items done and to do: from \code{save.json} for kind \code{"batch_save"} when it is there, else from
+\code{state.json}).
 
 \code{lcqc_job_result()}: the function's value; its error is raised again. \code{NULL} while it runs (or, with
 \code{wait = TRUE}, after waiting for it).

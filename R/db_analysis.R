@@ -249,6 +249,10 @@
 #' \code{\link{lcqc_db_record}}.
 #' @param specs A specification set changed in the dialog (as \code{specs} of \code{\link{lcqc_db_record}}): the
 #' evaluation preview is against it, with the same checks and defaults; \code{NULL}: the version's own.
+#' @param method_version The method version the analysis will be recorded against (\code{version_id} or uid; the
+#' version armed in the app), as \code{method_version} of \code{\link{lcqc_db_record}}; \code{NULL}: the approved
+#' version of the default method of the column's product. A draft version is reported and matched but not evaluated
+#' (as \code{\link{lcqc_db_record}}). With a version given, the method part is checked also without a column.
 #'
 #' @return A \code{list} with
 #' \describe{
@@ -258,8 +262,8 @@
 #'   \item{raw_duplicates}{valid analyses of the same raw chromatogram (\code{analysis_id}, \code{column_id},
 #'   \code{serial}, \code{same_column}); under another column, saving needs a reason;}
 #'   \item{suggested_relation}{\code{list(type = "reprocess" | "retest", of = analysis_id)}, or \code{NULL};}
-#'   \item{method_version}{the approved version of the product's default method (\code{version_id}, \code{name},
-#'   \code{version_no}, \code{settings_sha256}), or \code{NULL};}
+#'   \item{method_version}{the version given in \code{method_version}, else the approved version of the product's
+#'   default method (\code{version_id}, \code{name}, \code{version_no}, \code{settings_sha256}), or \code{NULL};}
 #'   \item{method_match}{\code{TRUE} when the file's settings are the version's (\code{\link{lcqc_method_match}}:
 #'   without the peak-number fields when the version has named peaks), \code{FALSE}, or \code{NA};}
 #'   \item{column_problems}{codes: \code{"shipped"} (refused: mark it returned first), \code{"scrapped"},
@@ -285,7 +289,7 @@
 #' @seealso \code{\link{lcqc_db_record}}
 #' @export
 lcqc_db_record_check <- function(db, file, column = NULL, summary = NULL, new_column = NULL, run_values = NULL,
-                                 specs = NULL) {
+                                 specs = NULL, method_version = NULL) {
   .lcqc_need_db()
   run_values <- .lcqc_run_values_in(run_values, na_ok = TRUE)
   sha <- lcqc_sha256(path = file)
@@ -323,31 +327,41 @@ lcqc_db_record_check <- function(db, file, column = NULL, summary = NULL, new_co
       ok <- is.na(pat$pattern) || is.na(serial) || isTRUE(lcqc_pattern_check(serial, pat$pattern))
       out$serial_pattern <- list(ok = ok, policy = pat$policy, pattern = pat$pattern)
     }
-    if (is.na(col)) return(out)
-    cs <- .lcqc_column_state(con, col)
-    if (cs$status %in% c("shipped", "scrapped", "void")) out$column_problems <- cs$status
-    if (identical(cs$lot_status, "blocked")) out$lot_problems <- c(out$lot_problems, "blocked")
-    if (identical(cs$parent_status, "blocked")) out$lot_problems <- c(out$lot_problems, "parent_blocked")
-    if (identical(cs$lot_status, "closed")) out$lot_problems <- c(out$lot_problems, "closed")
-    out$attention_risk <- cs$status %in% c("shipped", "returned")
-    same_col <- raw[raw$same_column, , drop = FALSE]
-    if (nrow(same_col)) {
-      out$suggested_relation <- list(type = "reprocess", of = as.integer(max(same_col$analysis_id)))
-    } else {
-      dec <- .lcqc_q(con, "SELECT analysis_id FROM v_column_latest WHERE column_id = ?", col)$analysis_id
-      if (length(dec) && !is.na(dec)) out$suggested_relation <- list(type = "retest", of = as.integer(dec))
+    #the method version given (the one armed in the app), else the approved version of the product's default method
+    mvid <- if (!is.null(method_version)) .lcqc_ref_id(con, method_version, "method_version", "version_id",
+                                                       entity = "method version")
+    if (is.na(col) && is.null(mvid)) return(out)
+    cs <- if (!is.na(col)) .lcqc_column_state(con, col)
+    if (!is.null(cs)) {
+      if (cs$status %in% c("shipped", "scrapped", "void")) out$column_problems <- cs$status
+      if (identical(cs$lot_status, "blocked")) out$lot_problems <- c(out$lot_problems, "blocked")
+      if (identical(cs$parent_status, "blocked")) out$lot_problems <- c(out$lot_problems, "parent_blocked")
+      if (identical(cs$lot_status, "closed")) out$lot_problems <- c(out$lot_problems, "closed")
+      out$attention_risk <- cs$status %in% c("shipped", "returned")
+      same_col <- raw[raw$same_column, , drop = FALSE]
+      if (nrow(same_col)) {
+        out$suggested_relation <- list(type = "reprocess", of = as.integer(max(same_col$analysis_id)))
+      } else {
+        dec <- .lcqc_q(con, "SELECT analysis_id FROM v_column_latest WHERE column_id = ?", col)$analysis_id
+        if (length(dec) && !is.na(dec)) out$suggested_relation <- list(type = "retest", of = as.integer(dec))
+      }
     }
-    mv <- .lcqc_q(con, "SELECT v.version_id, m.name, v.version_no, v.settings_sha256 FROM product p
-                          JOIN method_version v ON v.method_id = p.default_method_id AND v.status = 'approved'
-                          JOIN test_method m ON m.method_id = v.method_id WHERE p.product_id = ?", cs$product_id)
+    mv <- if (!is.null(mvid)) {
+      .lcqc_q(con, "SELECT v.version_id, m.name, v.version_no, v.settings_sha256 FROM method_version v
+                      JOIN test_method m ON m.method_id = v.method_id WHERE v.version_id = ?", mvid)
+    } else {
+      .lcqc_q(con, "SELECT v.version_id, m.name, v.version_no, v.settings_sha256 FROM product p
+                      JOIN method_version v ON v.method_id = p.default_method_id AND v.status = 'approved'
+                      JOIN test_method m ON m.method_id = v.method_id WHERE p.product_id = ?", cs$product_id)
+    }
     if (nrow(mv)) {
       out$method_version <- as.list(mv[1, ])
       def <- .lcqc_method_def_con(con, mv$version_id[1])
       out$method_match <- as.logical(.lcqc_record_match(settings, summary$meta$settings_sha256, def$version,
                                                         nrow(def$peaks) > 0))
       #the evaluation the record step would store (Phase 3, 6.5): identification, specification results, flags and
-      #the automatic verdict
-      if (nrow(def$specs)) {
+      #the automatic verdict (a draft version can still change: not evaluated, as lcqc_db_record())
+      if (nrow(def$specs) && !identical(def$version$status, "draft")) {
         #a specification changed in the dialog (Q11): previewed with the checks and defaults lcqc_db_record() applies
         plan <- if (!is.null(specs)) .lcqc_spec_plan(def, specs, NA_character_, refuse_same = FALSE)
         dd <- def

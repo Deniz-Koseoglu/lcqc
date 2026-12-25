@@ -1,0 +1,21 @@
+{
+  "translation": [
+    { "en": "Stored results", "ru": "Сохранённые результаты", "tr": "Kaydedilmiş sonuçlar" },
+    { "en": "Back to the batch", "ru": "Назад к пакету", "tr": "Toplu işe geri dön" },
+    { "en": "Peak no.", "ru": "№ пика", "tr": "Pik no." },
+    { "en": "Not evaluated", "ru": "Не оценено", "tr": "Değerlendirilmedi" },
+    { "en": "No flags.", "ru": "Отметок нет.", "tr": "İşaret yok." },
+    { "en": "Named peaks", "ru": "Именованные пики", "tr": "Adlandırılmış pikler" },
+    { "en": "Run log", "ru": "Журнал обработки", "tr": "İşlem kaydı" },
+    { "en": "Step", "ru": "Шаг", "tr": "Adım" },
+    { "en": "Steps", "ru": "Шаги", "tr": "Adımlar" },
+    { "en": "Made by a batch: the results are shown as they were saved, nothing is computed again. Open in workbench processes the file again in the app.", "ru": "Создано пакетной обработкой: результаты показаны так, как они были сохранены, ничего не пересчитывается. «Открыть в рабочей области» обрабатывает файл заново в приложении.", "tr": "Toplu işle oluşturuldu: sonuçlar kaydedildiği gibi gösterilir, hiçbir şey yeniden hesaplanmaz. 'Çalışma alanında aç' dosyayı uygulamada yeniden işler." },
+    { "en": "Opening the analysis in the workbench", "ru": "Анализ открывается в рабочей области", "tr": "Analiz çalışma alanında açılıyor" },
+    { "en": "The chromatogram, the settings and the method of the analysis are being loaded; then every step is run again.", "ru": "Загружаются хроматограмма, настройки и методика анализа; затем все шаги выполняются заново.", "tr": "Analizin kromatogramı, ayarları ve yöntemi yükleniyor; ardından tüm adımlar yeniden çalıştırılır." },
+    { "en": "method of the analysis file", "ru": "методика из файла анализа", "tr": "analiz dosyasındaki yöntem" },
+    { "en": "Run all steps did not complete: the results were not compared with the saved ones.", "ru": "«Выполнить все шаги» не завершено: результаты не сравнивались с сохранёнными.", "tr": "'Tüm adımları çalıştır' tamamlanmadı: sonuçlar kaydedilenlerle karşılaştırılmadı." },
+    { "en": "The analysis was processed again in the workbench: this LCQC computes the saved results.", "ru": "Анализ заново обработан в рабочей области: эта версия LCQC рассчитывает сохранённые результаты.", "tr": "Analiz çalışma alanında yeniden işlendi: bu LCQC kaydedilmiş sonuçları hesaplıyor." },
+    { "en": "The saved results are kept.", "ru": "Сохранённые результаты не изменяются.", "tr": "Kaydedilmiş sonuçlar korunur." },
+    { "en": "The blank injection was given to the batch as data: it is not loaded in tab 4.", "ru": "Холостая инжекция была передана пакету как данные: на вкладку 4 она не загружается.", "tr": "Kör enjeksiyon toplu işe veri olarak verilmişti: 4. sekmeye yüklenmez." }
+  ]
+}

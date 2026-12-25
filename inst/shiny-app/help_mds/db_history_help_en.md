@@ -47,15 +47,55 @@ mean and ± 3 SD lines and the statistics (n, mean, SD, RSD, min, max) are shown
 (or remove the link), **Correct relation** (retest or re-processing of another analysis) and **Set as product
 reference**. When the change can remove the passing test of a shipped column, the dialog warns and the column goes on
 the **Attention** list. **Download .lcqc** gives the archived file with the database's current link in its header.
+When the analysis is the basis of an issued certificate, the dialog names the certificate: after the change it must be
+reviewed (reissued or voided). **Set verdict** on a member of a replicate group sets the verdict of the whole group.
+
+#### Evaluations, replicate groups and certificates (LCQC 1.4.0 database)
+**Marks in the table**
+: The icon after the verdict says where it comes from (automatic, set by hand, overridden, from the replicate group);
+click it for the current specification results, the flags with their details and acknowledgements, and every
+evaluation of the analysis. After the A-number: ✎ peaks edited by hand, 1× a one-off specification, the replicate
+group (G-…) and the batch (B-…). **One-off specification only** lists the tests evaluated against a one-off
+specification.
+
+**Replicate statistics** (analyses of one column)
+: Per named peak n, mean, SD and %RSD of retention time, area and height, and the replicate specifications of the
+method version with their results. Every other current analysis of that column and version must join the group or be
+invalidated with a reason in the same step; **Save as replicate group** refuses the group until each one is decided.
+A reason is needed when a member's verdict changes. Then **Request certificate** with the group as its basis.
+**Invalidate group** (reason) gives the members back their own verdicts.
+
+**Evaluate against method version...**
+: Evaluates the stored results against an approved version (an analysis saved without one, or a newer version).
+Earlier evaluations stay; a reason is needed when the analysis has a verdict.
+
+**Amend run value** and **Resolve identification**
+: A back pressure given late, or the detected peak chosen for a method peak that was ambiguous; each needs a reason and
+writes a new evaluation. Members of a valid replicate group are refused: invalidate the group first.
+
+**Acknowledge flags**
+: A reason for each blocking flag of the current evaluation (for a group member, the group's evaluation). The reason
+of a manual peak edit is offered as the default text.
+
+**Change specification…**
+: Changes limits or leaves specifications out for this test only (a one-off specification); **Check again** shows the
+automatic verdict first. A new specification for every test is made in the method editor.
+
+**Request certificate** and **Open in workbench**
+: Request certificate opens the request dialog for the analysis's column. An analysis made by a batch opens on the
+stored-results page (no confirmation needed); **Open in workbench** processes its file again in tabs 1-9.
 
 #### Trace
-Type or scan a lot, serial number, order or return reference, hardware lot or test-mix lot, or choose an instrument
-or packing station with dates. A **forward trace** (from a lot, hardware lot, test-mix lot, instrument or packing
+Type or scan a lot, serial number, order or return reference, hardware lot, test-mix lot, certificate number,
+verification code or batch number, or choose an instrument or packing station with dates. A certificate number or
+verification code traces the certificate's column; a batch number traces the batch's lot.
+**Verify a certificate PDF** checks a certificate a customer sent against the database. A **forward trace** (from a lot, hardware lot, test-mix lot, instrument or packing
 station) lists every column it touched, each with every shipment, then the analyses, documents and the **recall
 list**: every order any of these columns was ever shipped against, and the columns needing **attention**. A
 **backward trace** (from a serial, or an order or return reference) goes from the column to its product, lot,
-analyses, documents, shipments and full history. Export it as CSV (opens in Excel) or PDF (in the app's language),
-and file the PDF in the database.
+analyses, documents, shipments and full history. With an LCQC 1.4.0 database both also list the batches, the
+certificates (superseded and void ones struck through), the certificate requests and every evaluation with its cause.
+Export it as CSV (opens in Excel) or PDF (in the app's language), and file the PDF in the database.
 
 #### Analyses saved before the database
 **Import older analyses...** reads .lcqc files saved with Save/load (or a folder of them), shows what each one is

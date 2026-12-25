@@ -1145,10 +1145,21 @@ test_that("save: a chromatogram saved already for the same column gets duplicate
   # the same folder planned and run on two computers
   ba <- lcqc_batch_run(plan(), m$def, withr::local_tempdir())
   bb <- lcqc_batch_run(plan(), m$def, withr::local_tempdir())
+  expect_identical(nrow(lcqc_db_batch_hand_rows(db, ba)), 0L)
   hand <- lcqc_db_record(db, file.path(ba$workdir, "2.lcqc"), column = "C18-0002", method_version = m$version,
                          uid = lcqc_db_new_uid(), run_values = list(bp = 150))
+  # the rows processed by hand before saving (A3): both batches see row 2 until one of them is saved
+  ha <- lcqc_db_batch_hand_rows(db, ba)
+  expect_identical(ha$seq, 2L)
+  expect_identical(ha$serial, "C18-0002")
+  expect_identical(ha$analysis_id, as.numeric(hand$analysis_id))
+  expect_identical(ha$a_number, sprintf("A-%06d", as.integer(hand$analysis_id)))
+  expect_identical(lcqc_db_batch_hand_rows(db, bb$workdir)$seq, 2L)
   sa <- lcqc_db_batch_save(db, ba)
   expect_identical(sa$items$source, c("engine", "app"))
+  expect_identical(lcqc_db_batch_hand_rows(db, ba)$seq, 2L)
+  expect_identical(nrow(lcqc_db_batch_hand_rows(db, bb)), 0L)
+  expect_error(lcqc_db_batch_hand_rows(db, list()), "lcqc_batch_load")
   sb <- lcqc_db_batch_save(db, bb, retest_reasons = "equilibration")
   x <- lcqc_db_batch(db, sb$batch_id)
   expect_identical(x$items$source, c("engine", "engine"))

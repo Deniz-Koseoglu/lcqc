@@ -78,8 +78,10 @@
 #'
 #' \code{lcqc_job_status()}: a \code{list}: \code{kind}, \code{running} (the worker is alive), \code{finished}
 #' (its result is there), \code{ok} (\code{NA} until finished), \code{error} (the message), \code{state} (the
-#' folder's \code{state.json}, \code{NULL} when the function writes none), \code{done} and \code{total} (items done and
-#' to do, from \code{state.json}).
+#' folder's \code{state.json}, \code{NULL} when the function writes none), \code{save} (kind \code{"batch_save"}: the
+#' folder's \code{save.json}, the progress \code{\link{lcqc_db_batch_save}} writes, else \code{NULL}), \code{done} and
+#' \code{total} (items done and to do: from \code{save.json} for kind \code{"batch_save"} when it is there, else from
+#' \code{state.json}).
 #'
 #' \code{lcqc_job_result()}: the function's value; its error is raised again. \code{NULL} while it runs (or, with
 #' \code{wait = TRUE}, after waiting for it).
@@ -141,13 +143,18 @@ lcqc_job_status <- function(job) {
   res <- if (!running && file.exists(rp)) tryCatch(readRDS(rp), error = function(e) NULL) else NULL
   if (is.null(res) && !is.null(job$result)) res <- job$result
   state <- tryCatch(.lcqc_batch_read_json(.lcqc_batch_path(job$workdir, "state")), error = function(e) NULL)
+  #a batch save writes its own progress (save.json, lcqc_db_batch_save()); state.json holds the run's counts
+  save <- if (identical(job$kind, "batch_save")) {
+    tryCatch(.lcqc_batch_read_json(.lcqc_batch_path(job$workdir, "save")), error = function(e) NULL)
+  }
+  prog <- if (is.list(save) && !is.null(save$n_total)) save else state
   err <- if (!is.null(res) && !isTRUE(res$ok)) conditionMessage(res$error) else NA_character_
   if (!running && is.null(res) && !is.null(job$process)) {
     #(the worker died without a result: killed, or out of memory)
     err <- "The background process ended without a result."
   }
   list(kind = job$kind, running = running, finished = !is.null(res), ok = if (is.null(res)) NA else isTRUE(res$ok),
-       error = err, state = state, done = .lcqc_num1(state$n_done), total = .lcqc_num1(state$n_total))
+       error = err, state = state, save = save, done = .lcqc_num1(prog$n_done), total = .lcqc_num1(prog$n_total))
 }
 
 #' @rdname lcqc_job_start

@@ -10,6 +10,17 @@
 #
 # Navigation (db_navigate()): kind 'serial' or 'column' opens the card of column 'id'; 'order_ref', 'return_ref',
 # 'hardware_lot' and 'attention' list those columns; 'lot' shows the lot's board.
+#
+# Phase 3 (design/phase3_certificates_spec.md 5.9, 6.2; database schema 2 only): toolbar Test a batch...
+# (ud$lcqc_db_actions$batch_wizard()) and Request certificates... (cert_bulk_request() on the listed columns that
+# passed without a certificate); chips Passed, no certificate / Pending approval / Certificate to review (filter
+# cert_state) and One-off spec (filter spec_source); a Certificate column in the table; the card's Certificates
+# section (number, revision, status, renditions to download, issued, by, verification code; Add language, Reissue,
+# Void; superseded and void struck through; a red banner when a certificate no longer matches the record), pending
+# requests with Withdraw, Request certificate when lcqc_db_certificate_check() allows it, the One-off spec badge and
+# the hand-edited mark of an analysis; the ship dialog names the certificate reasons (no_certificate,
+# certificate_review, no_template). Search hits of kind certificate / certificate_number / verify_code (id =
+# document_id) open the certificate's column card (a lot certificate: the lot page).
 
 db_columns_server <- function(id, i18n, sync, config, main_input, main_session = NULL, active = reactive(TRUE), ...) {
   moduleServer(id, function(input, output, session) {
@@ -69,7 +80,7 @@ db_columns_server <- function(id, i18n, sync, config, main_input, main_session =
     # the filter inputs (NULL, "" and NA alike), to see whether the user changed one
     filter_inputs <- function() {
       v <- lapply(c("f_product", "f_lot", "f_status", "f_attention", "f_mismatch", "f_from", "f_to", "f_station",
-                    "f_hw", "f_order"), function(k) {
+                    "f_hw", "f_order", "f_cert", "f_oneoff"), function(k) {
         x <- input[[k]]
         if (is.null(x) || !length(x) || identical(x, "") || isFALSE(x) || (length(x) == 1L && is.na(x))) NULL else x
       })
@@ -90,6 +101,11 @@ db_columns_server <- function(id, i18n, sync, config, main_input, main_session =
       for (k in names(txt)) {
         v <- db_val(input[[k]])
         if (!is.na(v)) f[[txt[[k]]]] <- v
+      }
+      # (Phase 3 chips: the certificate state and the One-off spec mark of the deciding analysis; schema 2 only)
+      if (db_cols_schema2(session)) {
+        if (length(input$f_cert)) f$cert_state <- input$f_cert
+        if (isTRUE(input$f_oneoff)) f$spec_source <- "one_off"
       }
       f
     })
@@ -123,14 +139,45 @@ db_columns_server <- function(id, i18n, sync, config, main_input, main_session =
       req(has_db())
       ud$lcqc_db()
       na <- n_attention()
+      p3 <- db_cols_schema2(session)
       tagList(
         db_write_button(ns("new"), tr("New columns"), "plus", session, tr, class = "btn-success btn-sm"),
         db_write_button(ns("ship"), tr("Ship"), "truck", session, tr, class = "btn-primary btn-sm"),
         db_write_button(ns("ret"), tr("Return"), "rotate-left", session, tr),
         actionButton(ns("attention"), paste0(tr("Attention"), " (", na, ")"), icon = icon("triangle-exclamation"),
                      class = if (na > 0) "btn-warning btn-sm" else "btn-default btn-sm"),
+        if (p3) db_write_button(ns("batch"), tr("Test a batch..."), "layer-group", session, tr),
+        if (p3) db_write_button(ns("cert_bulk"), tr("Request certificates..."), "stamp", session, tr),
         db_write_button(ns("import"), tr("Import..."), "file-import", session, tr)
       )
+    })
+
+    # ---- Phase 3: chips, Test a batch, Request certificates ----
+    output$cert_chips <- renderUI({
+      req(has_db())
+      if (!db_cols_schema2(session)) return(NULL)
+      lang <- db_lang(session)
+      st <- c("passed_none", "pending", "review")
+      tagList(
+        checkboxGroupInput(ns("f_cert"), tr("Certificate"), inline = TRUE, choiceValues = st,
+                           choiceNames = as.list(db_lbl(lang, "cert_state", st)), selected = isolate(input$f_cert)),
+        checkboxInput(ns("f_oneoff"), tr("One-off spec"), value = isTRUE(isolate(input$f_oneoff))))
+    })
+    observeEvent(input$batch, ud$lcqc_db_actions$batch_wizard())
+    # the listed columns that passed and have no certificate (issued or pending); the dialog checks each one
+    observeEvent(input$cert_bulk, {
+      listed <- cols()
+      if (is.null(listed)) return()
+      f <- filters()
+      f$cert_state <- "passed_none"
+      x <- db_call(lcqc::lcqc_db_list, "column", filters = f, include_inactive = FALSE, limit = 1e6L, session = session)
+      if (is.null(x)) return()
+      x <- x[x$column_id %in% listed$column_id, , drop = FALSE]
+      if (!nrow(x)) {
+        return(db_alert(session, trp("Request certificates..."),
+                        trp("None of the listed columns passed without a certificate."), "warning"))
+      }
+      ud$lcqc_db_actions$cert_bulk_request(x$column_id[order(match(x$column_id, listed$column_id))])
     })
 
     output$restrict_note <- renderUI({
@@ -195,6 +242,14 @@ db_columns_server <- function(id, i18n, sync, config, main_input, main_session =
                        ifelse(is.na(x$attention), "", "\u26a0"), stringsAsFactors = FALSE)
       names(df) <- c(tr("Serial number"), tr("Product"), tr("Lot"), tr("Status"), tr("Latest verdict"), tr("Tested on"),
                      tr("Order reference"), tr("Packed on"), tr("Attention"))
+      # (Phase 3: the certificate state and number; nothing on a database without the 1.4.0 upgrade)
+      if (!is.null(x$cert_state) && any(!is.na(x$cert_state))) {
+        cs <- ifelse(is.na(x$cert_state), "none", as.character(x$cert_state))
+        num <- if (is.null(x$cert_number)) rep(NA_character_, nrow(x)) else as.character(x$cert_number)
+        df[[tr("Certificate")]] <- ifelse(cs == "none", "",
+                                          paste0(db_lbl(db_lang(session), "cert_state", cs),
+                                                 ifelse(is.na(num), "", paste0(" ", intToUtf8(183L), " ", num))))
+      }
       km <- key_metrics()
       if (!is.null(km) && nrow(km)) {
         for (k in c("N_USP [min]", "Tf [max]")) {
@@ -235,10 +290,27 @@ db_columns_server <- function(id, i18n, sync, config, main_input, main_session =
           restrict(list(label = paste(trp("Return reference"), lab), filters = list(), ids = ids))
           if (length(ids) == 1L) open_card(ids)
         },
+        certificate = , certificate_number = , verify_code = open_cert_hit(if (is.null(nav$id) || is.na(nav$id)) lab else nav$id),
         NULL)
     }, ignoreInit = TRUE)
+    # a certificate found by number or verification code (search, 6.1 "A customer sends a certificate"): its column's
+    # card with the certificate's row marked; a lot certificate opens the lot page
+    open_cert_hit <- function(id) {
+      if (is.null(id) || !length(id) || is.na(id[1]) || !nzchar(as.character(id[1]))) return(invisible(NULL))
+      num <- suppressWarnings(as.numeric(id[1]))
+      d <- db_call(lcqc::lcqc_db_certificate, if (is.na(num)) as.character(id[1]) else num, session = session)
+      if (is.null(d) || !nrow(d$document)) return(invisible(NULL))
+      doc <- d$document
+      if (!is.null(doc$column_id) && !is.na(doc$column_id)) {
+        open_card(doc$column_id, hit = as.numeric(doc$document_id))
+      } else if (!is.null(doc$lot_id) && !is.na(doc$lot_id)) {
+        db_navigate("lots", kind = "lot", id = as.numeric(doc$lot_id), session = session)
+      }
+      invisible(NULL)
+    }
 
     # ==== the column card ====
+    cert_hit <- reactiveVal(NULL)   # document_id of a certificate found by the search (its row is marked)
     card_id <- reactiveVal(NULL)
     card <- reactive({
       id <- card_id()
@@ -246,12 +318,13 @@ db_columns_server <- function(id, i18n, sync, config, main_input, main_session =
       rev()
       db_call(lcqc::lcqc_db_column, as.numeric(id), session = session)
     })
-    open_card <- function(id) {
+    open_card <- function(id, hit = NULL) {
+      cert_hit(hit)
       card_id(as.numeric(id))
       db_modal(session, modalDialog(uiOutput(ns("card")), size = "l", easyClose = TRUE,
                                     footer = modalButton(tr("Close"))), "column_card")
     }
-    db_columns_card_outputs(input, output, session, card, card_id, open_card, i18n, products, lots, notify)
+    db_columns_card_outputs(input, output, session, card, card_id, open_card, i18n, products, lots, notify, cert_hit)
 
     # ==== New columns ====
     db_columns_new_outputs(input, output, session, products, lots, lines, restrict, i18n, notify, main_input)
@@ -279,18 +352,122 @@ db_product_dims <- function(p) {
   paste(a, collapse = ", ")
 }
 
+# ---- Phase 3 helpers (certificates on the Columns page, the Lots page and the Registers) --------------------------------
+
+# TRUE when the open database has the LCQC 1.4.0 upgrade (schema 2): certificates, batches, one-off specifications and
+# instrument qualification exist. Reactive (reads the open database).
+db_cols_schema2 <- function(session = shiny::getDefaultReactiveDomain()) {
+  get <- session$userData$lcqc_db
+  db <- if (is.function(get)) get() else NULL
+  !is.null(db) && isTRUE(suppressWarnings(as.integer(db$schema %||% NA)) >= 2L)
+}
+
+# A link that sets the (namespaced) input 'input_id' to 'value' (a number or a short code) as an event.
+db_cols_act <- function(input_id, value, label, title = NULL) {
+  tags$a(href = "#", title = title, `data-act` = input_id, `data-value` = value,
+         onclick = sprintf("Shiny.setInputValue('%s', '%s', {priority: 'event'}); return false;", input_id, value), label)
+}
+
+# The red banner of a certificate whose basis changed after issue (5.9): "Certificate CC-... no longer matches the
+# record: reissue or void it.", with Reissue and Void.
+db_cols_review_banner <- function(ce, ns, lang = "en", tr = function(x) x, writable = TRUE) {
+  if (is.null(ce) || !nrow(ce)) return(NULL)
+  r <- ce[ce$status == "issued" & ce$needs_review %in% TRUE, , drop = FALSE]
+  if (!nrow(r)) return(NULL)
+  lapply(seq_len(nrow(r)), function(i) {
+    did <- format(r$document_id[i], scientific = FALSE)
+    div(class = "lcqc-db-cert-review-banner", `data-document` = did,
+        style = "background: #fdecea; border: 1px solid #f5c2c0; color: #8b1a1a; border-radius: 6px; padding: 8px 12px; margin-bottom: 8px;",
+        icon("circle-exclamation"), " ", .db_rule_text("certificate_review", list(number = r$number[i]), lang),
+        if (writable) tagList(" ", db_cols_act(ns("cert_reissue"), did, tr("Reissue")), paste0(" ", intToUtf8(183L), " "),
+                              db_cols_act(ns("cert_void"), did, tr("Void"))))
+  })
+}
+
+# The card's certificates (lcqc_db_column()$certificates): number, revision, status (superseded and void struck
+# through, the void reason as the tooltip), renditions (one download link per language), issued, by, verification code;
+# Add language, Reissue and Void for an issued certificate. 'hit': the document_id found by the search (marked).
+db_cols_cert_table <- function(ce, ns, lang = "en", tr = function(x) x, writable = TRUE, hit = NULL) {
+  if (is.null(ce) || !nrow(ce)) return(tags$p(class = "lcqc-db-muted", tr("No certificates yet.")))
+  sep <- paste0(" ", intToUtf8(183L), " ")   # (a middle dot)
+  head <- c(tr("Number"), tr("Revision"), tr("Status"), tr("Renditions"), tr("Issued"), tr("By"), tr("Verification code"), "")
+  rows <- lapply(seq_len(nrow(ce)), function(i) {
+    r <- ce[i, , drop = FALSE]
+    did <- format(r$document_id, scientific = FALSE)
+    st <- as.character(r$status)
+    issued <- identical(st, "issued")
+    is_hit <- length(hit) == 1L && isTRUE(as.numeric(r$document_id) == as.numeric(hit))
+    langs <- if (is.na(r$langs)) character(0) else unique(trimws(strsplit(r$langs, ",", fixed = TRUE)[[1]]))
+    dl <- lapply(langs, function(l) tagList(db_cols_act(ns("cert_dl"), paste0(did, "|", l), toupper(l),
+                                                        title = paste(tr("Download"), toupper(l))), " "))
+    acts <- if (issued && writable) tagList(db_cols_act(ns("cert_addlang"), did, tr("Add language")), sep,
+                                            db_cols_act(ns("cert_reissue"), did, tr("Reissue")), sep,
+                                            db_cols_act(ns("cert_void"), did, tr("Void")))
+    cls <- c(if (st %in% c("superseded", "void")) "lcqc-db-struck", if (is_hit) "lcqc-db-cert-hit")
+    by <- if (!is.null(r$approved_name) && !is.na(r$approved_name)) r$approved_name else r$issued_by
+    tags$tr(class = if (length(cls)) paste(cls, collapse = " "), style = if (is_hit) "background: #fff8c5;",
+            title = if (!is.na(r$void_reason)) r$void_reason, `data-document` = did, `data-status` = st,
+            tags$td(r$number), tags$td(r$revision),
+            tags$td(db_lbl(lang, "document_status", st),
+                    if (issued && isTRUE(r$needs_review)) tags$span(class = "lcqc-db-err",
+                                                                    paste0(" (", db_lbl(lang, "cert_state", "review"), ")"))),
+            tags$td(dl), tags$td(db_fmt_time(r$issued_at)), tags$td(db_txt(by)), tags$td(tags$code(db_txt(r$verify_code))),
+            tags$td(acts))
+  })
+  tags$table(class = "table table-condensed lcqc-db-table lcqc-db-cert-table",
+             tags$thead(tags$tr(lapply(head, tags$th))), tags$tbody(rows))
+}
+
+# The card's pending certificate requests (lcqc_db_column()$requests), with Withdraw (the package decides who may).
+db_cols_request_table <- function(rq, ns, lang = "en", tr = function(x) x, writable = TRUE) {
+  if (is.null(rq) || !nrow(rq)) return(NULL)
+  p <- rq[rq$status == "pending", , drop = FALSE]
+  if (!nrow(p)) return(NULL)
+  head <- c(tr("Number"), tr("Revision"), tr("Languages"), tr("Requested"), tr("Requested by"), "")
+  rows <- lapply(seq_len(nrow(p)), function(i) {
+    r <- p[i, , drop = FALSE]
+    rid <- format(r$request_id, scientific = FALSE)
+    tags$tr(`data-request` = rid,
+            tags$td(db_txt(r$number)), tags$td(r$revision), tags$td(toupper(gsub(",", ", ", db_txt(r$langs), fixed = TRUE))),
+            tags$td(db_fmt_time(r$requested_at)), tags$td(db_txt(r$requested_by)),
+            tags$td(if (writable) db_cols_act(ns("cert_withdraw"), rid, tr("Withdraw"))))
+  })
+  div(class = "lcqc-db-card-requests",
+      tags$h5(tags$strong(tr("Pending requests"))),
+      tags$table(class = "table table-condensed lcqc-db-table", tags$thead(tags$tr(lapply(head, tags$th))), tags$tbody(rows)))
+}
+
+# The ship gate of every column id (5.9, Q4): NA (may ship) or the reason no_certificate / certificate_review /
+# no_template, as lcqc_db_ship() decides it (its own internal, so that the dialog says it before shipping).
+db_cols_ship_gate <- function(db, ids) {
+  lcqc::lcqc_db_read(db, function(con) {
+    vapply(ids, function(i) as.character(lcqc:::.lcqc_ship_gate(con, i))[1], "", USE.NAMES = FALSE)
+  })
+}
+
 # ---- the column card ---------------------------------------------------------------------------------------------------
 
-db_columns_card_outputs <- function(input, output, session, card, card_id, open_card, i18n, products, lots, notify) {
+db_columns_card_outputs <- function(input, output, session, card, card_id, open_card, i18n, products, lots, notify,
+                                    cert_hit = reactiveVal(NULL)) {
   ns <- session$ns
   ud <- session$userData
   tr <- function(x) i18n$t(x)
   trp <- db_tr(session)
 
+  # Phase 3: may a certificate be requested for the card's column now (lcqc_db_certificate_check(), every rule ok)?
+  cert_can_request <- reactive({
+    cd <- card()
+    if (is.null(cd) || !db_cols_schema2(session) || !db_writable(session)) return(FALSE)
+    ck <- db_call(lcqc::lcqc_db_certificate_check, column = cd$column$column_id, session = session, alert = FALSE)
+    isTRUE(attr(ck, "ok"))
+  })
+
   output$card <- renderUI({
     cd <- card()
     if (is.null(cd)) return(tags$p(tr("The record was not found in the database.")))
     ud$lcqc_db()
+    p3 <- db_cols_schema2(session)
+    lang <- db_lang(session)
     co <- cd$column
     p <- cd$product
     st <- co$status
@@ -300,6 +477,11 @@ db_columns_card_outputs <- function(input, output, session, card, card_id, open_
     has_att <- !is.na(co$attention)
     nre <- suppressWarnings(as.numeric(co$n_retests))
     an <- cd$analyses
+    ned <- suppressWarnings(as.numeric(an$n_peaks_edited %||% rep(NA, nrow(an))))
+    ned[is.na(ned)] <- 0
+    oneoff <- !is.na(an$spec_source %||% rep(NA, nrow(an))) & (an$spec_source %||% rep("", nrow(an))) == "one_off"
+    # the deciding analysis was judged against a one-off specification: the One-off spec badge
+    oneoff_col <- p3 && any(oneoff & an$deciding %in% TRUE)
     # analyses with their actions
     an_tab <- if (nrow(an)) {
       df <- data.frame(
@@ -313,7 +495,10 @@ db_columns_card_outputs <- function(input, output, session, card, card_id, open_
         e = db_txt(an$analyst),
         f = paste0(ifelse(!is.na(an$retest_of), paste0("\u21bb ", tr("Retest")), ""),
                    ifelse(!is.na(an$reprocess_of), paste0("\u27f2 ", tr("Re-processing")), ""),
-                   ifelse(an$deciding, paste0(" \u2605 ", tr("Deciding")), "")),
+                   ifelse(an$deciding, paste0(" \u2605 ", tr("Deciding")), ""),
+                   # (Phase 3: peaks edited by hand, PE4; a one-off specification, Q11)
+                   ifelse(ned > 0, paste0(" \u270e ", tr("Edited"), " (", ned, ")"), ""),
+                   ifelse(oneoff, paste0(" 1\u00d7 ", tr("One-off spec")), "")),
         g = vapply(seq_len(nrow(an)), function(i) {
           id <- format(an$analysis_id[i], scientific = FALSE)
           act <- function(input_id, label) sprintf(
@@ -356,11 +541,14 @@ db_columns_card_outputs <- function(input, output, session, card, card_id, open_
     tagList(
       tags$h4(style = "margin-top: 0;", icon("vial"), " ", co$serial, " ", db_badge("column", st, tr),
               if (!is.na(nre) && nre > 0) tags$span(class = "lcqc-db-muted", paste0(" \u21bb ", tr("retest"), " x ", nre)),
-              if (isTRUE(co$pattern_ok == 0)) tags$span(class = "lcqc-db-warn", title = tr("Does not match the serial pattern"), " \u26a0")),
+              if (isTRUE(co$pattern_ok == 0)) tags$span(class = "lcqc-db-warn", title = tr("Does not match the serial pattern"), " \u26a0"),
+              if (oneoff_col) tags$span(class = "lcqc-db-badge lcqc-db-oneoff-mark", style = "background: #6d4c41;",
+                                        title = tr("One-off spec"), paste0("1\u00d7 ", tr("One-off spec")))),
       if (has_att) div(class = "lcqc-db-att-banner", icon("triangle-exclamation"), " ",
                        tags$strong(db_code_text("attention", co$attention, tr)), " (", db_fmt_time(co$attention_at), "). ",
                        tr("This column was shipped and its passing test changed afterwards. Check with the customer as your procedure says, then close the attention with a reason."),
                        " ", wb("card_resolve", tr("Resolve"), "check", "btn-warning btn-sm")),
+      if (p3) db_cols_review_banner(cd$certificates, ns, lang, tr, db_writable(session)),
       div(class = "lcqc-db-kv",
           tags$span(tr("Product")), tags$span(paste0(p$part_number, " \u2014 ", db_txt(p$name)),
                                               if (nzchar(db_product_dims(p))) paste0(" (", db_product_dims(p), ")")),
@@ -387,6 +575,11 @@ db_columns_card_outputs <- function(input, output, session, card, card_id, open_
                                               class = "btn-default btn-sm"),
           if (nrow(p) && !is.na(p$reference_analysis_id)) actionButton(ns("card_overlay_ref"), tr("Overlay with product reference"),
                                                                        icon = icon("chart-line"), class = "btn-default btn-sm")),
+      if (p3) div(class = "lcqc-db-section lcqc-db-card-certs",
+                  tags$h5(tags$strong(tr("Certificates")), " ",
+                          if (cert_can_request()) wb("card_cert_request", tr("Request certificate"), "stamp", "btn-primary btn-sm")),
+                  db_cols_cert_table(cd$certificates, ns, lang, tr, db_writable(session), hit = cert_hit()),
+                  db_cols_request_table(cd$requests, ns, lang, tr, db_writable(session))),
       div(class = "lcqc-db-section", tags$h5(tags$strong(tr("Shipments"))), sh_tab),
       div(class = "lcqc-db-section", tags$h5(tags$strong(tr("Analyses"))), an_tab,
           div(style = "display: none;", downloadButton(ns("an_download"), "download"))),
@@ -449,6 +642,25 @@ db_columns_card_outputs <- function(input, output, session, card, card_id, open_
     ids <- c(cd$analyses$analysis_id[cd$analyses$current], cd$product$reference_analysis_id)
     db_modal_close(session)
     ud$lcqc_db_actions$overlay(unique(stats::na.omit(ids)))
+  })
+
+  # ---- Phase 3: the certificate actions (the dialogs are the shared module db_cert_dialogs_server(), contract C1) ----
+  num_of <- function(x) suppressWarnings(as.numeric(x))
+  observeEvent(input$cert_dl, {
+    v <- strsplit(as.character(input$cert_dl), "|", fixed = TRUE)[[1]]
+    ud$lcqc_db_actions$cert_download(num_of(v[1]), lang = if (length(v) > 1L && nzchar(v[2])) v[2] else NULL)
+  })
+  observeEvent(input$cert_addlang, ud$lcqc_db_actions$cert_add_language(num_of(input$cert_addlang)))
+  observeEvent(input$cert_reissue, ud$lcqc_db_actions$cert_reissue(num_of(input$cert_reissue)))
+  observeEvent(input$cert_void, ud$lcqc_db_actions$cert_void(num_of(input$cert_void)))
+  observeEvent(input$cert_withdraw, {
+    co <- cur()$column
+    ud$lcqc_db_actions$cert_withdraw(num_of(input$cert_withdraw), column_id = co$column_id)
+  })
+  observeEvent(input$card_cert_request, {
+    co <- cur()$column
+    # (after the request the card opens again and shows it as pending)
+    ud$lcqc_db_actions$cert_request(co$column_id, on_done = function(res) back())
   })
 
   # ---- status changes with a reason ----
@@ -847,7 +1059,8 @@ db_columns_ship_outputs <- function(input, output, session, lots, i18n, notify, 
     keys <- lcqc::lcqc_key(s)
     out <- lapply(seq_along(s), function(i) {
       r <- x[lcqc::lcqc_key(x$serial) == keys[i], , drop = FALSE]
-      if (!nrow(r)) return(data.frame(serial = s[i], state = "not_found", returned = FALSE, stringsAsFactors = FALSE))
+      if (!nrow(r)) return(data.frame(serial = s[i], state = "not_found", returned = FALSE, column_id = NA_real_,
+                                      stringsAsFactors = FALSE))
       lot <- l[l$lot_id %in% r$lot_id, , drop = FALSE]
       parent <- if (nrow(lot) && !is.na(lot$parent_lot_id)) l[l$lot_id == lot$parent_lot_id, , drop = FALSE] else lot[0, ]
       legacy <- identical(r$status, "passed") && (is.na(r$n_analyses) || r$n_analyses == 0)
@@ -857,9 +1070,17 @@ db_columns_ship_outputs <- function(input, output, session, lots, i18n, notify, 
         else if (!is.na(r$attention)) "attention"
         else if (identical(lot$status, "blocked") || identical(parent$status, "blocked")) "lot_blocked"
         else "ok"
-      data.frame(serial = r$serial, state = state, returned = identical(r$status, "returned"), stringsAsFactors = FALSE)
+      data.frame(serial = r$serial, state = state, returned = identical(r$status, "returned"),
+                 column_id = as.numeric(r$column_id), stringsAsFactors = FALSE)
     })
-    do.call(rbind, out)
+    res <- do.call(rbind, out)
+    # (Phase 3, Q4: a column ships only with an issued certificate that still matches its record)
+    ok <- res$state == "ok"
+    if (any(ok) && db_cols_schema2(session)) {
+      g <- db_call(db_cols_ship_gate, res$column_id[ok], session = session, alert = FALSE)
+      if (length(g) == sum(ok)) res$state[ok] <- ifelse(is.na(g), "ok", g)
+    }
+    res
   })
   output$ship_preview <- renderUI({
     ch <- ship_check()

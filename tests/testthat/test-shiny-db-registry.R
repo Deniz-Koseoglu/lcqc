@@ -578,6 +578,7 @@ test_that("read-only, offline, upgrade, newer, moved, different and went_back st
 })
 
 test_that("a busy database gives the translated message and keeps the dialog's input", {
+  local_ship_gate_off()  # (Phase 3, Q4: the ship dialog checks the certificate first; this column has none)
   skip_if_no_db()
   e <- db_app_test_env()
   db_test_local()

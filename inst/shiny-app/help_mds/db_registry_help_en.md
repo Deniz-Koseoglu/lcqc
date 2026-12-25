@@ -49,6 +49,8 @@ The lot page shows its columns as tiles and its **Results**: the current test of
 the metric and the peak: lowest or highest value over the peaks with k at least 1, so the void marker never decides, a
 retention time window of plus or minus 3 %, or a peak number), the statistics (n, mean, SD, RSD %, min, max), a trend
 with the mean and plus or minus 3 SD lines, and a CSV file. **Forward trace** lists everything made from the lot.
+**Test columns of this lot...** starts a batch for the lot's columns: choose the folder of their files, check the
+serial list, run, review, then save and request the certificates.
 
 #### Columns
 **New columns**: choose the product and the lot (type a new lot number to create it), the date, packing station,
@@ -67,12 +69,32 @@ analyses. **Repack** puts a failed or returned column back to *packed*; it keeps
 
 The **column card** (click a tile, a table row or a search hit) shows the column, its shipments, analyses (open,
 download or invalidate one), documents and the full timeline. *Test this column* links the next chromatogram file you
-load to this column.
+load to this column. ✎ marks an analysis whose peaks were edited by hand; **1× One-off spec** marks a column whose
+deciding test was judged against a one-off specification (inside LCQC only; its certificate prints those limits).
+
+#### Certificates
+Every column ships with a certificate. **Test a batch...** tests many columns from a folder of files; **Request
+certificates...** requests one for each listed column that passed and has none (each column is checked; the refused
+ones say why). The chips **Passed, no certificate**, **Pending approval** and **Certificate to review** list those
+columns (for example a lot, then *Passed, no certificate*, then *Request certificates...*); **One-off spec** lists the
+columns tested against a one-off specification. On the tiles, ✓ marks an issued certificate, ⧗ one waiting for
+approval and ! one to review.
+
+The card's **Certificates** section lists every certificate of the column with its number, revision, status,
+renditions (one download link per language), issue date, signatory and verification code. For an issued certificate:
+**Add language** (another rendition with the same number and verification code), **Reissue** (same number, next
+revision; the old one is superseded when the new one is approved) and **Void** (the certificate must not exist).
+Superseded and void certificates are struck through. A red banner means the certificate no longer matches the record
+(an analysis behind it changed): reissue or void it. Pending requests are listed with **Withdraw**; **Request
+certificate** appears when every rule allows it. Searching a certificate number or a verification code opens the
+column's card with that certificate marked.
 
 #### Shipping and returns
 **Ship**: enter the order (or delivery) reference, then scan the serial numbers one by one or add all passed columns
 of a lot. Each line says ✓ or why it cannot ship (not passed, lot blocked, already shipped, attention open, not
-found). Shipping a column that was returned before needs a reason. Columns that could not ship stay listed.
+found, no issued certificate, certificate to review, no certificate template). Shipping a column that was returned
+before needs a reason. Columns that could not ship stay listed. There is no way to ship a column without an issued
+certificate that still matches its record.
 
 **Return** (from the card, or the Return button and a scan): date, RMA or complaint reference and the reason. The
 shipment keeps the return. **Undo shipping** (a shipment made by mistake) needs a reason; the shipment stays in the
@@ -82,6 +104,11 @@ history, struck through. Every shipment of a column is kept, so a recall finds e
 When the passing test of a **shipped or returned** column is later failed, invalidated, re-linked or replaced, the column
 gets an **Attention** mark. The **Attention** button lists these columns. Inform the customer as your procedure says,
 then open the card and **Resolve** the attention with a reason (what was done).
+
+#### Instrument qualification
+An instrument can carry its qualification: **Qualified until** (a date in the past is marked *expired*) and the
+**Qualification reference** (for example the OQ/PQ report number). Both are optional; they are checked only when
+*Settings > Certificates* requires a qualified instrument.
 
 #### Import from CSV or Excel
 **Import...** reads product lines, products, lots, columns, instruments or test mixes from a .csv, .txt, .xlsx or .xls

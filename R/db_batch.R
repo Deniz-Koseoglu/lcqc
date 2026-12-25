@@ -135,6 +135,21 @@
 #The checks before anything is written
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+#The analysis that processed a batch row by hand (4.3, F26), or NA: the row's raw file (sha) saved as a valid analysis
+#of its column (col) after the batch started, outside any batch, and not used as such by another batch than bid_now
+#(-1 when the batch is not in the database yet; review of WP3: two batches could claim it).
+.lcqc_batch_hand_con <- function(con, sha, col, started_at, bid_now) {
+  if (is.na(.lcqc_txt1(sha)) || is.na(.lcqc_num1(col))) return(NA_real_)
+  h <- DBI::dbGetQuery(con, "SELECT a.analysis_id FROM analysis_raw_file r JOIN analysis a ON a.analysis_id = r.analysis_id
+                              WHERE r.sha256 = ? AND r.role = 'chromatogram' AND a.invalidated_at IS NULL
+                                AND a.column_id = ? AND a.batch_id IS NULL AND a.created_at >= ?
+                                AND NOT EXISTS (SELECT 1 FROM batch_item bi WHERE bi.analysis_id = a.analysis_id
+                                                   AND bi.batch_id <> ?)
+                              ORDER BY a.analysis_id DESC LIMIT 1",
+                       params = list(.lcqc_txt1(sha), .lcqc_num1(col), .lcqc_txt1(started_at) %|na|% "", as.numeric(bid_now)))
+  if (nrow(h)) as.numeric(h$analysis_id[1]) else NA_real_
+}
+
 #Everything the save needs from the database, read in one read transaction, and every problem that would refuse a
 #column (collected, so that the review shows them all at once). Returns list(version, batch_run (or NULL), written
 #(seqs already saved), instrument_id, test_mix_id, units (per column: rows, hand analyses, prior analysis, retest
@@ -275,15 +290,9 @@
       bid_now <- if (is.null(br)) -1 else as.numeric(br$batch_id)
       for (k in seq_along(x$rows)) {
         i <- x$rows[k]
-        h <- DBI::dbGetQuery(con, "SELECT a.analysis_id FROM analysis_raw_file r JOIN analysis a ON a.analysis_id = r.analysis_id
-                                    WHERE r.sha256 = ? AND r.role = 'chromatogram' AND a.invalidated_at IS NULL
-                                      AND a.column_id = ? AND a.batch_id IS NULL AND a.created_at >= ?
-                                      AND NOT EXISTS (SELECT 1 FROM batch_item bi WHERE bi.analysis_id = a.analysis_id
-                                                         AND bi.batch_id <> ?)
-                                    ORDER BY a.analysis_id DESC LIMIT 1",
-                             params = list(pl$sha256[i], col, .lcqc_txt1(batch$started_at) %|na|% "", bid_now))
-        if (nrow(h)) {
-          hand[k] <- as.numeric(h$analysis_id)
+        h <- .lcqc_batch_hand_con(con, pl$sha256[i], col, batch$started_at, bid_now)
+        if (!is.na(h)) {
+          hand[k] <- h
           next
         }
         #(the same chromatogram already saved for this column, e.g. the folder saved by another batch: the row's
@@ -1187,4 +1196,45 @@ print.lcqc_db_batch <- function(x, ...) {
   cat("<lcqc_db_batch> ", r$number, " (", r$status, "): ", r$n_files, " files, ", r$n_columns, " columns (", r$n_pass,
       " pass, ", r$n_fail, " fail, ", r$n_incomplete, " undecided), ", r$n_excluded, " excluded\n", sep = "")
   invisible(x)
+}
+
+#' @title Batch rows processed by hand
+#'
+#' @description The rows of a batch whose raw file was processed by hand and saved from the app as an analysis of
+#' the row's column (design/phase3_certificates_spec.md 4.3): the save keeps that analysis for the row (batch item
+#' \code{source = "app"}) instead of saving the batch's own result. The batch review shows them before saving
+#' ("processed by hand: A-...").
+#'
+#' @param db An open database (\code{\link{lcqc_db_open}}).
+#' @param batch A batch (\code{\link{lcqc_batch_run}}, \code{\link{lcqc_batch_load}}) or its working folder.
+#'
+#' @return A \code{data.frame} with one row per test row processed by hand: \code{seq} (the row), \code{serial},
+#' \code{column_id}, \code{analysis_id} and \code{a_number} (the analysis saved by hand). No rows when there are none.
+#' A row counts when its raw chromatogram is saved as a valid analysis of the row's column after the batch started
+#' (\code{created_at}), outside any batch, and not used as such by another batch: the rule of
+#' \code{\link{lcqc_db_batch_save}}.
+#'
+#' @seealso \code{\link{lcqc_db_batch_save}}
+#' @export
+lcqc_db_batch_hand_rows <- function(db, batch) {
+  .lcqc_need_db()
+  .lcqc_check_db(db)
+  if (is.character(batch) && length(batch) == 1L) batch <- lcqc_batch_load(batch)
+  if (!inherits(batch, "lcqc_batch")) stop("'batch' must be the result of lcqc_batch_run() or lcqc_batch_load(), or its folder.", call. = FALSE)
+  pl <- batch$plan
+  out <- data.frame(seq = integer(), serial = character(), column_id = numeric(), analysis_id = numeric(),
+                    a_number = character(), stringsAsFactors = FALSE)
+  rows <- which(pl$role %in% "test")
+  if (!length(rows)) return(out)
+  lcqc_db_read(db, function(con) {
+    br <- DBI::dbGetQuery(con, "SELECT batch_id FROM batch_run WHERE uid = ?", params = list(.lcqc_txt1(batch$uid) %|na|% ""))
+    bid_now <- if (nrow(br)) as.numeric(br$batch_id[1]) else -1
+    for (i in rows) {
+      col <- .lcqc_num1(pl$column_id[i])
+      h <- .lcqc_batch_hand_con(con, pl$sha256[i], col, batch$started_at, bid_now)
+      if (is.na(h)) next
+      out[nrow(out) + 1L, ] <- list(as.integer(pl$seq[i]), .lcqc_txt1(pl$serial[i]), col, h, .lcqc_a_number(h))
+    }
+    out
+  })
 }

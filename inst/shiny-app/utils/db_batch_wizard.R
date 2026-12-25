@@ -806,7 +806,15 @@ db_batw_server <- function(id, i18n) {
       list(serial = sm$serial[i], rows = as.integer(strsplit(sm$rows[i], ",\\s*")[[1]]), flags = f,
            auto_verdict = sm$auto_verdict[i])
     }
-    decision_text <- function(u) {
+    # the rows processed by hand in the workbench and saved from the app (lcqc_db_batch_hand_rows(), the rule of the
+    # save: the save keeps that analysis for the row); NULL without a database of LCQC 1.4.0
+    hand_rows <- function() {
+      d <- db()
+      b <- isolate(w$batch)
+      if (is.null(d) || is.null(b) || !isTRUE(suppressWarnings(as.integer(d$schema %||% NA)) >= 2L)) return(NULL)
+      db_call(lcqc::lcqc_db_batch_hand_rows, b, alert = FALSE, session = session)
+    }
+    decision_text <- function(u, hand = NULL) {
       dec <- w$decisions
       out <- character(0)
       ex <- Filter(function(d) isTRUE(d$exclude) && isTRUE(d$seq %in% u$rows), dec)
@@ -815,9 +823,11 @@ db_batw_server <- function(id, i18n) {
       if (length(ov)) out <- c(out, tr("Fail set by hand"))
       rr <- .db_batw_of(w$retest, u$serial)
       if (!is.null(rr)) out <- c(out, paste0(tr("Retest reason"), ": ", db_lbl(lang(), "retest_reason", rr)))
+      h <- if (NROW(hand)) hand[hand$seq %in% u$rows, , drop = FALSE]
+      if (NROW(h)) out <- c(out, paste(tr("Processed by hand:"), paste(h$a_number, collapse = ", ")))
       htmltools::htmlEscape(paste(out, collapse = "; "))
     }
-    review_df <- function(sm, lg) {
+    review_df <- function(sm, lg, hand = NULL) {
       lab <- attr(sm, "labels") %||% list()
       specs <- grep("^spec_[0-9]+$", names(sm), value = TRUE)
       b <- w$batch
@@ -840,7 +850,7 @@ db_batw_server <- function(id, i18n) {
         db_batw_flags_html(units[[i]]$flags, lg, names(.db_batw_of(w$acks, units[[i]]$serial)))
       }, "")
       df[[tr("Trace")]] <- thumbs
-      df[[tr("Decision")]] <- vapply(units, decision_text, "")
+      df[[tr("Decision")]] <- vapply(units, decision_text, "", hand = hand)
       df
     }
     step5_ui <- function() {
@@ -874,7 +884,9 @@ db_batw_server <- function(id, i18n) {
       w$decisions
       w$acks
       w$retest
-      db_dt(review_df(sm, lang()), escape = FALSE, page_length = 50)
+      # (a save from the workbench writes to the database: the rows processed by hand are read again)
+      if (is.function(ud$lcqc_db_rev)) ud$lcqc_db_rev()
+      db_dt(review_df(sm, lang(), hand_rows()), escape = FALSE, page_length = 50)
     })
     review_unit <- function() {
       i <- sel_rows("review_table")
@@ -1051,7 +1063,8 @@ db_batw_server <- function(id, i18n) {
 
     # (test hooks: the tables as data frames; DT sends its rows to the browser separately)
     ud$lcqc_batw$plan_df <- function(lg = "en") isolate(plan_df(w$plan, lg))
-    ud$lcqc_batw$review_df <- function(lg = "en") isolate(review_df(summary_df(), lg))
+    ud$lcqc_batw$review_df <- function(lg = "en", hand = hand_rows()) isolate(review_df(summary_df(), lg, hand))
+    ud$lcqc_batw$hand_rows <- hand_rows
     list(open_folder = open_folder, resume_save = resume_save, wizard = open_wizard)
   })
 }

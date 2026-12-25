@@ -48,15 +48,58 @@ karşı. Noktalar karara göre renklendirilir; pencerede tek bir pik bulunmayan 
 (veya bağlantıyı kaldır), **İlişkiyi düzelt** (başka bir analizin yeniden testi veya yeniden işlemesi) ve **Ürün
 referansı yap**. Değişiklik sevk edilmiş bir kolonun başarılı testini ortadan kaldırabilecekse iletişim kutusu uyarır ve
 kolon **Dikkat** listesine alınır. **.lcqc indir**, başlığında veritabanının güncel bağlantısını taşıyan arşivlenmiş
-dosyayı verir.
+dosyayı verir. Analiz düzenlenmiş bir sertifikanın dayanağıysa iletişim kutusu o sertifikayı belirtir: değişiklikten
+sonra sertifika gözden geçirilmelidir (yeniden düzenlenmeli veya iptal edilmelidir). Bir tekrar enjeksiyon grubundaki
+analiz için **Karar ver** tüm grubun kararını verir.
+
+#### Değerlendirmeler, tekrar enjeksiyon grupları ve sertifikalar (LCQC 1.4.0 veritabanı)
+**Tablodaki işaretler**
+: Karardan sonraki simge kararın kaynağını gösterir (otomatik, elle verilmiş, geçersiz kılınmış, tekrar enjeksiyon
+grubundan); tıklandığında güncel spesifikasyon sonuçlarını, ayrıntıları ve onaylarıyla işaretleri ve analizin tüm
+değerlendirmelerini açar. A-numarasından sonra: ✎ pikler elle düzenlendi, 1× tek seferlik spesifikasyon, tekrar
+enjeksiyon grubu (G-…) ve toplu iş (B-…). **Yalnızca tek seferlik spesifikasyon**, tek seferlik spesifikasyona göre
+değerlendirilmiş testleri listeler.
+
+**Tekrar enjeksiyon istatistikleri** (tek bir kolonun analizleri)
+: Her adlandırılmış pik için alıkonma süresi, alan ve yüksekliğin n, ortalama, SS ve %BSS değerleri ile yöntem
+sürümünün tekrar enjeksiyon spesifikasyonları ve sonuçları. Bu kolonun bu sürümle yapılmış diğer her geçerli analizi
+aynı adımda gruba eklenmeli ya da gerekçesiyle geçersiz sayılmalıdır; her biri için karar verilmeden **Tekrar enjeksiyon
+grubu olarak kaydet** grubu kaydetmez. Gruptaki bir analizin kararı değişiyorsa gerekçe gerekir. Ardından dayanağı grup
+olan **Sertifika talep et**. **Grubu geçersiz say** (gerekçeyle) analizlere kendi kararlarını geri verir.
+
+**Yöntem sürümüne göre değerlendir...**
+: Kayıtlı sonuçları onaylı bir sürüme göre değerlendirir (sürümsüz kaydedilmiş bir analiz veya daha yeni bir sürüm).
+Önceki değerlendirmeler kalır; analizin kararı varsa gerekçe gerekir.
+
+**Çalışma değerini düzelt** ve **Tanımlamayı çöz**
+: Sonradan girilen geri basınç veya belirsiz bir yöntem piki için seçilen tespit edilmiş pik; her biri gerekçe ister
+ve yeni bir değerlendirme yazar. Geçerli bir tekrar enjeksiyon grubundaki analizler için yapılamaz: önce grubu geçersiz
+sayın.
+
+**İşaretleri onayla**
+: Güncel değerlendirmenin her engelleyici işareti için bir gerekçe (gruptaki bir analiz için grubun değerlendirmesi).
+Elle yapılan pik düzenlemesinin gerekçesi varsayılan metin olarak önerilir.
+
+**Spesifikasyonu değiştir…**
+: Yalnızca bu test için sınırları değiştirir veya spesifikasyonları dışarıda bırakır (tek seferlik spesifikasyon);
+**Yeniden kontrol et** önce otomatik kararı gösterir. Tüm testler için yeni spesifikasyon yöntem düzenleyicisinde
+oluşturulur.
+
+**Sertifika talep et** ve **Çalışma alanında aç**
+: Sertifika talep et, analizin kolonu için talep iletişim kutusunu açar. Toplu işle yapılmış bir analiz kayıtlı
+sonuçlar sayfasında açılır (onay gerekmez); **Çalışma alanında aç** dosyasını 1-9. sekmelerde yeniden işler.
 
 #### İzlenebilirlik
-Bir lot, seri numarası, sipariş veya iade referansı, donanım lotu ya da test karışımı lotu yazın veya okutun ya da
-tarihlerle birlikte bir cihaz veya dolum istasyonu seçin. **İleriye doğru izleme** (bir lot, donanım lotu, test
+Bir lot, seri numarası, sipariş veya iade referansı, donanım lotu, test karışımı lotu, sertifika numarası, doğrulama
+kodu ya da toplu iş numarası yazın veya okutun ya da tarihlerle birlikte bir cihaz veya dolum istasyonu seçin.
+Sertifika numarası veya doğrulama kodu sertifikanın kolonunu, toplu iş numarası toplu işin lotunu izler. **Sertifika
+PDF'ini doğrula**, müşterinin gönderdiği bir sertifikayı veritabanıyla karşılaştırır. **İleriye doğru izleme** (bir lot, donanım lotu, test
 karışımı lotu, cihaz veya dolum istasyonundan) dokunduğu her kolonu, her birinin tüm sevkiyatlarıyla, ardından
 analizleri, belgeleri ve **geri çağırma listesini** listeler: bu kolonlardan herhangi birinin şimdiye kadar sevk
 edildiği her sipariş ve **dikkat** gerektiren kolonlar. **Geriye doğru izleme** (bir seri numarasından veya bir sipariş
 ya da iade referansından) kolondan ürününe, lotuna, analizlerine, belgelerine, sevkiyatlarına ve tüm geçmişine gider.
+LCQC 1.4.0 veritabanında ikisi de toplu işleri, sertifikaları (yerine yenisi düzenlenmiş ve iptal edilmiş olanlar üstü
+çizili), sertifika taleplerini ve nedenleriyle tüm değerlendirmeleri de listeler.
 Sonucu CSV (Excel'de açılır) veya PDF (uygulamanın dilinde) olarak dışa aktarın ve PDF'i veritabanına kaydedin.
 
 #### Veritabanından önce kaydedilmiş analizler

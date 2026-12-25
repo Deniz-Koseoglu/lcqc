@@ -435,3 +435,159 @@ test_that("without specifications the dialog is that of 1.3.0 plus the edited-pe
     expect_false(any(vapply(alerts(), function(a) identical(a$type, "error"), logical(1))))
   })
 })
+
+# ---- A3 (WP5 wave 3): the armed method version; an outbox entry keeps its version and its one-off specification -------
+
+#A newer approved version of the test-mix method that the test mix fails (at most 3 peaks): the product's default.
+sv_fail_version <- function(x) {
+  fake_version_from(x$db, x$fm, drop = c("N_USP", "Tf", "n_peaks"),
+                    specs = data.frame(metric = "n_peaks", scope = "column", peak = NA, peak2 = NA, lower = NA,
+                                       upper = 3, lower_incl = 1L, upper_incl = 1L, decimals = 0L, severity = "release"))
+}
+sv_method_attr <- function(output, what) sub(paste0('.*data-', what, '="([^"]*)".*'), "\\1", sv_html(output, "method"))
+
+test_that("armed method version: the dialog checks and records against it, else against the product's approved version; an outbox entry keeps it", {
+  skip_if_no_db()
+  e <- sv_env()
+  db_test_local()
+  x <- sv_fixture()
+  vf <- sv_fail_version(x)
+  cur <- new.env()
+  cur$snap <- sv_snap(x$def, "TM-0005")
+  shiny::testServer(sv_app(e, cur), {
+    alerts <- db_test_alerts(session)
+    ud <- session$userData
+    p3_open(e, session, x$db)
+    #nothing armed: the approved version of the product's default method
+    sv_open(session, "TM-0005")
+    expect_match(sv_html(output, "results"), "data-verdict=\"fail\"", fixed = TRUE)
+    expect_identical(sv_method_attr(output, "version"), as.character(vf))
+    expect_identical(sv_method_attr(output, "armed"), "false")
+    expect_match(sv_html(output, "method"), "(approved version)", fixed = TRUE)
+    #armed (Apply method, U-ARM's link$armed): that version
+    ud$lcqc_db_link$armed <- list(version_id = x$v, label = "pe", db_uid = x$db$uid)
+    sv_open(session, "TM-0005")
+    expect_match(sv_html(output, "results"), "data-verdict=\"pass\"", fixed = TRUE)
+    expect_identical(sv_method_attr(output, "version"), as.character(x$v))
+    expect_identical(sv_method_attr(output, "armed"), "true")
+    expect_match(sv_html(output, "method"), "(applied version)", fixed = TRUE)
+    #armed in another database: not used
+    ud$lcqc_db_link$armed <- list(version_id = x$v, db_uid = "0123456789abcdef0123456789abcdef")
+    sv_open(session, "TM-0005")
+    expect_identical(sv_method_attr(output, "version"), as.character(vf))
+    #armed from an analysis file's own method (Open in workbench, U-F2: a version not in this database): not used
+    ud$lcqc_db_link$armed <- list(version_id = NA_real_, uid = NA_character_, label = "method of the analysis file",
+                                  db_uid = NULL, from_file = TRUE)
+    sv_open(session, "TM-0005")
+    expect_identical(sv_method_attr(output, "version"), as.character(vf))
+    expect_identical(sv_method_attr(output, "armed"), "false")
+    #armed again, kept in the outbox; reopened with nothing armed: the entry's version
+    ud$lcqc_db_link$armed <- list(version_id = x$v, db_uid = x$db$uid)
+    sv_open(session, "TM-0005")
+    session$setInputs(`db_save-request` = FALSE)
+    sv_click(session, "to_outbox")
+    ob <- e$db_outbox_list()
+    expect_identical(nrow(ob), 1L)
+    g <- e$db_outbox_get(ob$id)
+    expect_identical(as.numeric(g$form$method_version_id), as.numeric(x$v))
+    expect_true(isTRUE(g$form$method_armed))
+    ud$lcqc_db_link$armed <- NULL
+    ud$lcqc_db_actions$save_outbox(ob$id)
+    session$flushReact()
+    expect_identical(sv_method_attr(output, "version"), as.character(x$v))
+    expect_match(sv_html(output, "results"), "data-verdict=\"pass\"", fixed = TRUE)
+    session$setInputs(`db_save-request` = FALSE)
+    sv_click(session, "save")
+    last <- ud$lcqc_db_last_saved
+    expect_false(is.null(last), info = paste(vapply(alerts(), `[[`, "", "text"), collapse = "; "))
+    a <- sv_row(x$db, last$analysis_id)
+    expect_identical(as.numeric(a$method_version_id), as.numeric(x$v))
+    expect_identical(a$verdict, "pass")
+    expect_identical(last$result$auto_verdict, "pass")
+    expect_identical(as.numeric(sv_eval(x$db, last$analysis_id)$version_id[1]), as.numeric(x$v))
+    expect_identical(nrow(e$db_outbox_list()), 0L)
+    #a new file with the version armed: recorded against it directly
+    cur$snap <- sv_snap(x$def, "TM-0006", shift = 0.002)
+    ud$lcqc_db_link$armed <- list(version_id = x$v, db_uid = x$db$uid)
+    sv_open(session, "TM-0006")
+    session$setInputs(`db_save-request` = FALSE)
+    sv_click(session, "save")
+    last <- ud$lcqc_db_last_saved
+    expect_identical(as.numeric(sv_row(x$db, last$analysis_id)$method_version_id), as.numeric(x$v))
+    expect_identical(last$result$auto_verdict, "pass")
+  })
+})
+
+test_that("outbox: a one-off specification entered in the Save dialog survives reopening the entry and is saved", {
+  skip_if_no_db()
+  e <- sv_env()
+  db_test_local()
+  x <- sv_fixture()
+  cur <- new.env()
+  cur$snap <- sv_snap(x$def, "TM-0002")
+  np <- which(x$def$specs$metric == "n_peaks")
+  #the stored form's rows (form.json) become the table's values
+  rows <- e$db_save_spec_rows(list(list(uid = "a", upper = 3, decimals = 0L, severity = "release"), list(uid = "b")))
+  expect_identical(rows$uid, c("a", "b"))
+  expect_identical(rows$upper, c(3, NA))
+  expect_true(is.na(rows$lower[1]))
+  expect_null(e$db_save_spec_rows(NULL))
+  expect_null(e$db_save_spec_rows(list()))
+  shiny::testServer(sv_app(e, cur), {
+    alerts <- db_test_alerts(session)
+    ud <- session$userData
+    p3_open(e, session, x$db)
+    sv_open(session, "TM-0002")
+    sv_click(session, "spec_change")
+    sv_spec(session, output, "hi", np, list(3))
+    expect_match(sv_html(output, "results"), "data-verdict=\"fail\"", fixed = TRUE)
+    session$setInputs(`db_save-spec_reason` = "customer accepts 3 peaks", `db_save-spec_save` = "one_off",
+                      `db_save-request` = FALSE)
+    sv_click(session, "to_outbox")
+    ob <- e$db_outbox_list()
+    expect_identical(nrow(ob), 1L)
+    g <- e$db_outbox_get(ob$id)
+    expect_identical(length(g$form$specs), nrow(x$def$specs))
+    expect_identical(g$form$spec_reason, "customer accepts 3 peaks")
+    #reopened: "Change specification" open with the entry's values, evaluated against them at once
+    ud$lcqc_db_actions$save_outbox(ob$id)
+    session$flushReact()
+    ed <- sv_html(output, "spec_edit")
+    expect_match(ed, "data-gen=", fixed = TRUE)
+    expect_identical(lengths(regmatches(ed, gregexpr("<tr data-uid=", ed, fixed = TRUE))), nrow(x$def$specs))
+    expect_match(ed, "customer accepts 3 peaks", fixed = TRUE)
+    gen <- sub('.*data-gen="([0-9]+)".*', "\\1", ed)
+    hi_id <- paste0("db_save-spec_hi_", gen, "_", np)
+    expect_match(ed, paste0('id="', hi_id, '"[^>]*value="3"'))
+    res <- sv_html(output, "results")
+    expect_match(res, "data-verdict=\"fail\"", fixed = TRUE)
+    expect_match(res, "changed specification", fixed = TRUE)
+    sv_click(session, "save")
+    last <- ud$lcqc_db_last_saved
+    expect_false(is.null(last), info = paste(vapply(alerts(), `[[`, "", "text"), collapse = "; "))
+    expect_identical(last$result$spec_source, "one_off")
+    expect_identical(last$result$auto_verdict, "fail")
+    ev <- sv_eval(x$db, last$analysis_id)
+    expect_false(is.na(ev$spec_json[1]))
+    expect_identical(ev$reason[1], "customer accepts 3 peaks")
+    expect_identical(sv_row(x$db, last$analysis_id)$origin, "outbox")
+    #Cancel drops the entry's specification: the version's own again
+    cur$snap <- sv_snap(x$def, "TM-0003", shift = 0.002)
+    sv_open(session, "TM-0003")
+    sv_click(session, "spec_change")
+    sv_spec(session, output, "hi", np, list(3))
+    session$setInputs(`db_save-spec_reason` = "customer accepts 3 peaks", `db_save-request` = FALSE)
+    sv_click(session, "to_outbox")
+    ob <- e$db_outbox_list()
+    ud$lcqc_db_actions$save_outbox(ob$id)
+    session$flushReact()
+    expect_match(sv_html(output, "results"), "data-verdict=\"fail\"", fixed = TRUE)
+    sv_click(session, "spec_cancel")
+    expect_identical(sv_html(output, "spec_edit"), "")
+    expect_match(sv_html(output, "results"), "data-verdict=\"pass\"", fixed = TRUE)
+    session$setInputs(`db_save-verdict` = "pass", `db_save-request` = FALSE)
+    sv_click(session, "save")
+    expect_identical(ud$lcqc_db_last_saved$result$spec_source, "version",
+                     info = paste(sv_html(output, "status"), paste(vapply(alerts(), `[[`, "", "text"), collapse = "; ")))
+  })
+})

@@ -3,7 +3,8 @@
 # Database > Registers (design/phase2_database_spec.md 1.3, 4.3, 4.7):
 #   Instruments: name, model, serial number, location, match text (one name per line: each is looked for, letter case
 #                ignored, in the instrument / system name of a chromatogram file, then in its file name) with a test
-#                against the file loaded in tab 1; Retire / Reactivate (reason); History; Import.
+#                against the file loaded in tab 1; Retire / Reactivate (reason); History; Import. With LCQC 1.4.0
+#                (schema 2) also the optional qualification (Q10): qualified until (marked when past), reference.
 #   Test mixes:  name, lot number, expiry date (expired ones are marked; LCQC still offers them with a warning),
 #                composition; Retire / Reactivate; History; Import.
 # Navigation: kind 'test_mix_lot' with the test mix id shows that test mix.
@@ -71,6 +72,13 @@ db_registers_server <- function(id, i18n, sync, config, main_input, main_session
                        gsub("\n", " | ", db_txt(x$match_text), fixed = TRUE),
                        vapply(x$status, function(s) as.character(db_badge("record", s, tr)), ""), stringsAsFactors = FALSE)
       names(df) <- c(tr("Name"), tr("Model"), tr("Instrument serial number"), tr("Location"), tr("Match text"), tr("Status"))
+      # (LCQC 1.4.0: the qualification, optional; a date in the past is marked)
+      if (!is.null(x$qualified_until)) {
+        qu <- as.character(x$qualified_until)
+        past <- !is.na(qu) & qu < format(Sys.Date())
+        df[[tr("Qualified until")]] <- paste0(db_fmt_date(qu), ifelse(past, paste0(" ", intToUtf8(0x26a0), " ", tr("expired")), ""))
+        df[[tr("Qualification reference")]] <- db_txt(x$qualification_ref %||% rep(NA_character_, nrow(x)))
+      }
       db_dt(df, escape = setdiff(seq_along(df), 6))
     })
     i_sel <- reactive({
@@ -101,6 +109,13 @@ db_registers_server <- function(id, i18n, sync, config, main_input, main_session
                       width = "100%", rows = 3),
         actionButton(ns("if_test"), trp("Test with the loaded file"), icon = icon("vial"), class = "btn-default btn-sm"),
         uiOutput(ns("if_test_res")),
+        # (LCQC 1.4.0, Q10: optional; checked only when Settings > Certificates requires a qualified instrument)
+        if (db_cols_schema2(session)) fluidRow(
+          column(4, db_date_input(ns("if_qual_until"), trp("Qualified until"),
+                                  value = if (is.null(r) || is.null(r$qualified_until) || is.na(r$qualified_until)) NA
+                                          else as.Date(r$qualified_until))),
+          column(8, textInput(ns("if_qual_ref"), trp("Qualification reference"), value = v("qualification_ref"),
+                              width = "100%", placeholder = trp("For example the OQ/PQ report number")))),
         textAreaInput(ns("if_notes"), trp("Notes"), value = v("notes"), width = "100%", rows = 2),
         footer = tagList(modalButton(trp("Cancel")), actionButton(ns("if_save"), trp("Save"), class = "btn-primary"))
       ), if (is.null(r)) "instrument_new" else "instrument_edit")
@@ -136,6 +151,10 @@ db_registers_server <- function(id, i18n, sync, config, main_input, main_session
       r <- ud$lcqc_db_instr_edit
       vals <- list(name = db_val(input$if_name), model = db_val(input$if_model), serial_no = db_val(input$if_sn),
                    location = db_val(input$if_loc), match_text = db_val(input$if_match), notes = db_val(input$if_notes))
+      if (db_cols_schema2(session)) {
+        vals$qualified_until <- db_date_val(input$if_qual_until)
+        vals$qualification_ref <- db_val(input$if_qual_ref)
+      }
       db_call(lcqc::lcqc_db_register_save, "instrument", vals, id = r$instrument_id, row_version = r$row_version,
               write = TRUE, session = session, success = function(id) {
                 test_res(NULL)

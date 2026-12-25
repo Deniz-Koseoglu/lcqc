@@ -992,9 +992,14 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
 
       tryCatch({
         # (a file of LCQC 1.0.0 or earlier is loaded as it worked then; an
-        # analysis holds the method it was made with)
+        # analysis holds the method it was made with; a batch-made analysis,
+        # format 2, holds the settings as the batch was given them, which are
+        # upgraded as a method file)
+        engine_file <- FALSE
         imported_config <- if (is_analysis) {
-          lcqc_analysis_read(filepath)$content$settings
+          an <- lcqc_analysis_read(filepath, engine = TRUE)
+          engine_file <- identical(an$content$kind, "engine")
+          an$content$settings
         } else {
           jsonlite::read_json(filepath)
         }
@@ -1004,7 +1009,7 @@ settings_server <- function(id, sync, config, main_input, main_session, i18n) { 
         # them. A method file loads every field, the per-run ones too.
         res <- lcqc_apply_method(imported_config, tools::file_path_sans_ext(basename(import_file$name)),
                                  session = main_session, i18n = i18n, sync = sync, modules = selected_modules,
-                                 skip_per_run = FALSE, legacy = !is_analysis, notify = TRUE, origin = "file")
+                                 skip_per_run = FALSE, legacy = !is_analysis || engine_file, notify = TRUE, origin = "file")
         if (!isTRUE(res$ok)) return()
         removeModal()
       }, error = function(e) {

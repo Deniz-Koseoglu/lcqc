@@ -5,7 +5,8 @@
 # allowed); Change status (open / blocked / closed, reason where the transition table needs one); Attach CoA (the
 # file is archived in the background I/O process, kind 'media_coa'); the lot page: header, properties, documents,
 # the columns as tiles (a click opens the column card on the Columns page), Results (the current result of every
-# column: key metrics with a peak selector, stats row, trend, CSV) and Forward trace (Trace page).
+# column: key metrics with a peak selector, stats row, trend, CSV) and Forward trace (Trace page). With LCQC 1.4.0
+# (schema 2) the header has Test columns of this lot... (ud$lcqc_db_actions$batch_wizard(lot = <lot_id>)).
 #
 # Navigation: kind 'lot' with the lot id shows that lot.
 
@@ -165,6 +166,8 @@ db_lots_server <- function(id, i18n, sync, config, main_input, main_session = NU
           div(class = "lcqc-db-toolbar",
               wb("status", tr("Change status"), "arrows-rotate"), wb("edit", tr("Edit"), "pen"),
               wb("attach", tr("Attach CoA"), "paperclip"),
+              # (Phase 3, 6.1 "Test the 20 columns of lot L": the batch wizard with this lot)
+              if (db_cols_schema2(session)) wb("test_lot", tr("Test columns of this lot..."), "layer-group", "btn-primary btn-sm"),
               actionButton(ns("trace"), tr("Forward trace"), icon = icon("route"), class = "btn-default btn-sm"),
               actionButton(ns("history"), tr("History"), icon = icon("clock-rotate-left"), class = "btn-default btn-sm")),
           div(class = "lcqc-db-section", tags$h5(tags$strong(tr("Properties"))), props),
@@ -177,6 +180,10 @@ db_lots_server <- function(id, i18n, sync, config, main_input, main_session = NU
     })
     observeEvent(input$tile, {
       db_navigate("columns", kind = "column", id = as.numeric(input$tile), session = session)
+    })
+    observeEvent(input$test_lot, {
+      l <- isolate(lot())$lot
+      ud$lcqc_db_actions$batch_wizard(lot = as.numeric(l$lot_id))
     })
     observeEvent(input$trace, {
       l <- isolate(lot())$lot

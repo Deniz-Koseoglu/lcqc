@@ -489,3 +489,56 @@ test_that("instrument optional (Q10): no instrument needed; the only one offered
     expect_null(.lcqc_instrument_qualification(con, NA, "2027-07-01"))
   })
 })
+
+test_that("the record check takes the method version given (the one armed in the app), else the product's approved one", {
+  db <- local_test_db()
+  r <- db_registry_fixture(db)
+  fm <- fake_method(db)
+  lcqc_db_product_save(db, list(default_method = fm$method), id = r$products[["P150"]], reason = "test mix method")
+  #a newer approved version whose specification fails the test mix (at most 3 peaks): the product's default now
+  v2 <- fake_version_from(db, fm, drop = c("N_USP", "Tf", "n_peaks"),
+                          specs = data.frame(metric = "n_peaks", scope = "column", peak = NA, peak2 = NA, lower = NA,
+                                             upper = 3, lower_incl = 1L, upper_incl = 1L, decimals = 0L,
+                                             severity = "release"))
+  expect_identical(lcqc_db_method_definition(db, fm$version)$version$status, "retired")
+  f <- fake_lcqc()
+  sm <- .lcqc_read_for_record(f)$summary
+  tm <- fake_testmix_summary()
+  sm$peaks <- tm$peaks
+  sm$results <- tm$results
+  rv <- list(bp = 150)
+  #no version given: the approved version of the default method
+  d <- lcqc_db_record_check(db, f, column = "C18-0001", summary = sm, run_values = rv)
+  expect_identical(as.numeric(d$method_version$version_id), as.numeric(v2))
+  expect_identical(d$evaluation$version_id, .lcqc_id(v2))
+  expect_identical(d$evaluation$auto_verdict, "fail")
+  #the armed (here retired) version, by id and by uid: checked and evaluated against it
+  a <- lcqc_db_record_check(db, f, column = "C18-0001", summary = sm, run_values = rv, method_version = fm$version)
+  expect_identical(as.numeric(a$method_version$version_id), as.numeric(fm$version))
+  expect_identical(a$method_version$name, "Test mix method")
+  expect_identical(a$evaluation$version_id, .lcqc_id(fm$version))
+  expect_identical(a$evaluation$auto_verdict, "pass")
+  expect_false(is.na(a$method_match))
+  uid <- lcqc_db_method_definition(db, fm$version)$version$uid
+  expect_identical(lcqc_db_record_check(db, f, column = "C18-0001", summary = sm, run_values = rv,
+                                        method_version = uid)$evaluation$auto_verdict, "pass")
+  #without a column: the method part only with a version given
+  n0 <- lcqc_db_record_check(db, f, summary = sm, run_values = rv)
+  expect_null(n0$method_version)
+  expect_null(n0$evaluation)
+  n1 <- lcqc_db_record_check(db, f, summary = sm, run_values = rv, method_version = fm$version)
+  expect_identical(n1$evaluation$auto_verdict, "pass")
+  expect_identical(n1$column_problems, character())
+  expect_null(n1$suggested_relation)
+  #a draft is reported and matched, not evaluated (as lcqc_db_record())
+  v3 <- fake_version_from(db, fm, approve = FALSE)
+  dr <- lcqc_db_record_check(db, f, column = "C18-0001", summary = sm, run_values = rv, method_version = v3)
+  expect_identical(as.numeric(dr$method_version$version_id), as.numeric(v3))
+  expect_null(dr$evaluation)
+  expect_error(lcqc_db_record_check(db, f, column = "C18-0001", summary = sm, method_version = 9999),
+               class = "lcqc_db_not_found")
+  #the record step stores what the check showed for the same version
+  rec <- lcqc_db_record(db, f, column = "C18-0001", summary = sm, run_values = rv, method_version = fm$version)
+  expect_identical(rec$auto_verdict, a$evaluation$auto_verdict)
+  expect_identical(arow(db, rec$analysis_id)$method_version_id, as.integer(fm$version))
+})

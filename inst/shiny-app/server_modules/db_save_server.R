@@ -31,6 +31,26 @@
 # with the reasons, and runs lcqc_db_certificate_request() after the record. Every save shows the manual peak edits
 # and exclusions next to the method (PE 6.2). Without specifications the dialog is that of LCQC 1.3.0 plus that line.
 
+# A specification set kept in an outbox entry's form (A3): a data.frame, or the list of rows form.json gives back (a
+# field missing from a row is NA) -> data.frame(uid, lower, upper, decimals, severity), or NULL when there is none.
+db_save_spec_rows <- function(x) {
+  if (is.null(x) || !length(x)) return(NULL)
+  if (!is.data.frame(x)) {
+    rows <- Filter(is.list, x)
+    if (!length(rows)) return(NULL)
+    f <- function(r, k) { v <- unlist(r[[k]]); if (length(v)) v[1] else NA }
+    x <- data.frame(uid = vapply(rows, function(r) as.character(f(r, "uid")), ""),
+                    lower = vapply(rows, function(r) suppressWarnings(as.numeric(f(r, "lower"))), 0),
+                    upper = vapply(rows, function(r) suppressWarnings(as.numeric(f(r, "upper"))), 0),
+                    decimals = vapply(rows, function(r) suppressWarnings(as.integer(f(r, "decimals"))), 0L),
+                    severity = vapply(rows, function(r) as.character(f(r, "severity")), ""),
+                    stringsAsFactors = FALSE)
+  }
+  for (k in c("lower", "upper", "decimals", "severity")) if (!k %in% names(x)) x[[k]] <- NA
+  x <- x[!is.na(x$uid) & nzchar(x$uid), c("uid", "lower", "upper", "decimals", "severity"), drop = FALSE]
+  if (nrow(x)) x
+}
+
 db_save_server <- function(id = "db_save", sync, config, main_input, main_session = NULL, i18n, snapshot_fun = NULL,
                            io_fun = NULL) {
   moduleServer(id, function(input, output, session) {
@@ -97,6 +117,9 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
       st <- shiny::isolate(ud$lcqc_db_state())
       writable <- !is.null(db) && !isTRUE(db$readonly)
       form <- if (!is.null(entry)) entry$form else list()
+      # an outbox entry with a changed specification (A3): "Change specification" opens again with its values
+      job$spec_preset <- db_save_spec_rows(form$specs)
+      if (!is.null(job$spec_preset)) spec_mode(TRUE)
       if (is.null(entry)) {
         snap <- tryCatch(snap_fun(), error = function(e) e)
         if (inherits(snap, "error")) {
@@ -198,6 +221,26 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
       }, error = function(e) NULL), as.numeric(c1$column_id), alert = FALSE, session = root)
       run_check()
     }
+    # The method version the analysis is checked and recorded against (A3): the version armed in this session (Apply
+    # method; U-ARM's link$armed, of this database), else NULL (lcqc_db_record_check() takes the approved version of the
+    # product's default method). An outbox entry keeps the version it was armed with when it was put there; the
+    # version armed now belongs to the workbench's analysis, not to the entry.
+    method_version_now <- function() {
+      e <- job$entry
+      if (!is.null(e)) {
+        f <- e$form
+        v <- suppressWarnings(as.numeric(unlist(f$method_version_id))[1])
+        return(if (isTRUE(as.logical(unlist(f$method_armed))[1]) && length(v) && !is.na(v)) v)
+      }
+      a <- shiny::isolate(link$armed)
+      db <- db_now()
+      # (a method armed from an analysis file's own method, U-F2's Open in workbench, is no version of this database)
+      if (!is.list(a) || isTRUE(a$from_file) || is.null(db)) return(NULL)
+      v <- suppressWarnings(as.numeric(unlist(a$version_id))[1])
+      if (!length(v) || is.na(v)) return(NULL)
+      if (!is.null(a$db_uid) && !identical(as.character(a$db_uid), as.character(db$uid))) return(NULL)
+      v
+    }
     run_check <- function() {
       db <- db_now()
       if (is.null(db) || is.null(job$file)) { chk(NULL); return(invisible(NULL)) }
@@ -206,10 +249,26 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
       nc <- NULL
       prod <- inp("nc_product", job$entry$form$new_column$product)
       if (is.null(c1) && nzchar(serial) && !.db_blank(prod)) nc <- list(serial = serial, product = as.numeric(prod))
+      mv <- method_version_now()
+      # an outbox entry's changed specification (A3): the table is the version's own set with the entry's values
+      if (isTRUE(shiny::isolate(spec_mode())) && is.null(job$spec_base) && !is.null(job$spec_preset)) {
+        r0 <- db_call(lcqc::lcqc_db_record_check, job$file, column = if (!is.null(c1)) as.numeric(c1$column_id),
+                      summary = job$summary, new_column = nc, run_values = run_values(), method_version = mv,
+                      error = function(cnd) TRUE, alert = FALSE, session = root)
+        ev0 <- if (is.list(r0)) r0$evaluation
+        if (is.null(ev0)) {
+          # (no specifications to change any more: the entry's set is dropped)
+          job$spec_preset <- NULL
+          spec_mode(FALSE)
+        } else {
+          job$spec_base <- ev0$applied
+        }
+      }
       specs <- if (isTRUE(shiny::isolate(spec_mode()))) spec_values()
       failed <- NULL
       r <- db_call(lcqc::lcqc_db_record_check, job$file, column = if (!is.null(c1)) as.numeric(c1$column_id),
                    summary = job$summary, new_column = nc, run_values = run_values(), specs = specs,
+                   method_version = mv,
                    error = function(cnd) { failed <<- cnd; TRUE }, alert = FALSE, session = root)
       if (!is.null(failed) && !is.null(specs)) {
         # a changed specification the rules refuse: the table stays as it was, with the reason
@@ -243,8 +302,9 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
     spec_values <- function() {
       base <- job$spec_base
       if (!NROW(base)) return(NULL)
+      pv <- spec_preset_vals()
       num <- function(id, default) {
-        v <- inp(id, NULL)
+        v <- inp(id, NULL) %||% pv[[id]]
         if (is.null(v)) default else suppressWarnings(as.numeric(v))
       }
       out <- data.frame(uid = base$uid, lower = NA_real_, upper = NA_real_, decimals = NA_integer_,
@@ -254,11 +314,29 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
         out$lower[i] <- num(sid("lo", i), base$lower[i])
         out$upper[i] <- num(sid("hi", i), base$upper[i])
         out$decimals[i] <- as.integer(num(sid("dec", i), base$decimals[i]))
-        use <- inp(sid("use", i), if (identical(base$severity[i], "info")) "info" else "release")
+        use <- inp(sid("use", i), NULL) %||% pv[[sid("use", i)]] %||%
+          (if (identical(base$severity[i], "info")) "info" else "release")
         if (identical(use, "off")) keep[i] <- FALSE
         else out$severity[i] <- if (identical(use, "info")) "info" else if (identical(base$severity[i], "info")) "release" else base$severity[i]
       }
       out[keep, , drop = FALSE]
+    }
+    # the values of an outbox entry's changed specification (A3) by input id of this dialog's table: rows of the
+    # version not in the entry's set are switched off
+    spec_preset_vals <- function() {
+      p <- job$spec_preset
+      base <- job$spec_base
+      if (is.null(p) || !NROW(base)) return(list())
+      out <- list()
+      for (i in seq_len(nrow(base))) {
+        k <- match(tolower(base$uid[i]), tolower(p$uid))
+        if (is.na(k)) { out[[sid("use", i)]] <- "off"; next }
+        out[[sid("lo", i)]] <- p$lower[k]
+        out[[sid("hi", i)]] <- p$upper[k]
+        out[[sid("dec", i)]] <- p$decimals[k]
+        out[[sid("use", i)]] <- if (identical(p$severity[k], "info")) "info" else "release"
+      }
+      out
     }
     observeEvent(input$serial, {
       if (is.null(job$x)) return()
@@ -344,7 +422,10 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
       mv <- r$method_version
       if (is.null(mv)) return(tags$span(style = "color: #777;", tr("No approved method for this product.")))
       ok <- isTRUE(r$method_match)
-      tags$span(paste0(mv$name, " v", mv$version_no, " (", tr("approved version"), ")  "),
+      # (the version applied in this session, A3, or the product's approved one)
+      armed <- !is.null(shiny::isolate(method_version_now()))
+      tags$span(class = "lcqc-db-save-method", `data-version` = mv$version_id, `data-armed` = tolower(armed),
+                paste0(mv$name, " v", mv$version_no, " (", if (armed) tr("applied version") else tr("approved version"), ")  "),
                 if (ok) tags$span(style = "color: #2e7d32;", icon("check"), " ", tr("settings match"))
                 else tags$span(style = "color: #8a6d00;", icon("triangle-exclamation"), " ", tr("settings differ from the method")))
     })
@@ -382,6 +463,8 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
       spec_mode(TRUE)
     })
     observeEvent(input$spec_cancel, {
+      # (an outbox entry's changed specification is dropped too)
+      job$spec_preset <- NULL
       spec_mode(FALSE)
       run_check()
     })
@@ -390,9 +473,10 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
       if (!spec_mode()) return(NULL)
       base <- job$spec_base
       ids <- as.vector(outer(c("lo", "hi", "dec", "use"), seq_len(NROW(base)), sid))
-      vals <- shiny::isolate(stats::setNames(lapply(ids, function(id) input[[id]]), ids))
-      vals$spec_save <- inp3("spec_save")
-      vals$spec_reason <- inp3("spec_reason")
+      pv <- spec_preset_vals()
+      vals <- shiny::isolate(stats::setNames(lapply(ids, function(id) input[[id]] %||% pv[[id]]), ids))
+      vals$spec_save <- inp3("spec_save", job$entry$form$spec_save)
+      vals$spec_reason <- inp3("spec_reason", job$entry$form$spec_reason)
       db_save_spec_edit_ui(ns, tr, base, Filter(Negate(is.null), vals), lang(), error = spec_err(), gen = job$gen)
     })
     # every change of the table re-evaluates at once
@@ -744,12 +828,15 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
            instrument_source = src, test_mix_id = if (nzchar(mix)) mix,
            attach = isTRUE(inp("attach", !is.null(x$report) && !isFALSE(x$attach))), reasons = reasons,
            method_version_id = shiny::isolate(chk())$method_version$version_id,
+           # (the version came from arming, A3: an outbox entry is checked against it again when reopened)
+           method_armed = !is.null(method_version_now()),
            # Phase 3 (6.5)
            verdict_auto = job$auto_sel, run_values = run_values(), acks = ack_values(),
            verdict_reason = trimws(inp3("verdict_reason", "")),
            retest_reason = if (grepl("^retest:", rel)) { rr <- inp3("retest_reason", job$entry$form$retest_reason %||% ""); if (nzchar(rr)) rr },
            specs = if (isTRUE(shiny::isolate(spec_mode()))) spec_values(),
-           spec_save = inp3("spec_save", "one_off"), spec_reason = trimws(inp3("spec_reason", "")),
+           spec_save = inp3("spec_save", .db_txt1(job$entry$form$spec_save) %|na|% "one_off"),
+           spec_reason = trimws(inp3("spec_reason", .db_txt1(job$entry$form$spec_reason) %|na|% "")),
            request = isTRUE(shiny::isolate(request_state())$ok) && !isFALSE(inp3("request", TRUE)),
            cert_langs = inp3("cert_langs", shiny::isolate(request_state())$default))
     }

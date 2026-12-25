@@ -23,7 +23,10 @@ db_analyses_ui <- function(id, i18n) {
       ".lcqc-db-badge-pass { background: #e3f4e4; color: #2e7d32; }",
       ".lcqc-db-badge-fail { background: #fdecea; color: #c62828; }",
       ".lcqc-db-badge-none { background: #f0f0f0; color: #666; }",
-      "tr.lcqc-db-not-current td { color: #999; }"))),
+      "tr.lcqc-db-not-current td { color: #999; }",
+      ".lcqc-db-hist-mark { color: #8a6d00; margin-left: 2px; }",
+      ".lcqc-db-hist-sub { color: #777; font-size: 11px; margin-left: 4px; }",
+      ".lcqc-db-ev-link { margin-left: 4px; color: #555; }"))),
     div(class = "lcqc-db-hist-filters",
         fluidRow(
           column(3, textInput(ns("text"), tr("Search (serial, lot, order reference, part number, sample)"), value = "")),
@@ -44,6 +47,7 @@ db_analyses_ui <- function(id, i18n) {
                  div(style = "display: flex; gap: 18px; align-items: center; flex-wrap: wrap;",
                      checkboxInput(ns("current_only"), tr("Current analyses only"), value = TRUE),
                      checkboxInput(ns("unlinked"), tr("Not linked only"), value = FALSE),
+                     checkboxInput(ns("one_off"), tr("One-off specification only"), value = FALSE),
                      btn("key_metrics", "Key metrics...", "sliders"),
                      uiOutput(ns("key_metrics_label"), inline = TRUE),
                      uiOutput(ns("help"), inline = TRUE))))),
@@ -61,6 +65,9 @@ db_analyses_ui <- function(id, i18n) {
         downloadButton(ns("export_results"), tr("Export results (CSV)"), class = "btn-default btn-sm"),
         btn("trace_report", "Trace report", "route"),
         btn("import_old", "Import older analyses...", "file-import")),
+    # (Phase 3: replicate statistics, evaluations, flags, specification, certificates; drawn by the server, greyed out
+    # with the reason on a read-only database, the upgrade note on a database of LCQC 1.3)
+    div(class = "lcqc-db-hist-actions", style = "margin: 0 0 6px 0;", uiOutput(ns("p3_buttons"), inline = TRUE)),
     uiOutput(ns("summary")),
     DT::DTOutput(ns("table"))
   )

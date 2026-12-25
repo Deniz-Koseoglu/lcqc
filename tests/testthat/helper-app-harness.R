@@ -128,14 +128,26 @@ app_harness_env <- function(app_dir = app_harness_dir(), extra_files = character
 #detection are pressed and the edits applied first. 'before_run_all': function(session, input, sync, e) called just
 #before. 'extra_files' / 'extra_server': more app files, and function(input, output, session, sync, e) called in the
 #server after the tabs.
+#'workbench' (WP5 U-F2): the path of a batch-made analysis (format 2) opened with Open in workbench
+#(session$userData$lcqc_open_workbench of utils/session_state.R, with 'workbench_batch' as its batch row) instead of the
+#method and the file ('file' and 'settings' are then not used); the stages are answered as the page does
+#(lcqc_restore_pong) and Run all steps presses the buttons. The result adds f2_replay (session$userData$lcqc_f2_replay)
+#and alerts (the texts of the alerts shown).
 app_harness_run <- function(file, settings, blank = NULL, steps = setdiff(app_harness_steps, "dconv"),
                             app_dir = app_harness_dir(), run_all = FALSE, run_all_from = NULL, keep_edits = NULL,
-                            peak_edits = NULL, before_run_all = NULL, extra_files = character(), extra_server = NULL) {
+                            peak_edits = NULL, before_run_all = NULL, extra_files = character(), extra_server = NULL,
+                            workbench = NULL, workbench_batch = NULL) {
   t0 <- proc.time()[["elapsed"]]
+  if (!is.null(workbench)) {
+    extra_files <- unique(c(extra_files, "utils/db_replay.R"))
+    file <- workbench
+    settings <- list()
+  }
   if (is.character(settings)) settings <- jsonlite::read_json(settings)
   e <- app_harness_env(app_dir, extra_files)
+  e$alerts <- character(0)
   defaults <- jsonlite::read_json(file.path(app_dir, "config", "default_settings.json"))
-  csv <- identical(lcqc:::.lcqc_args_read(lcqc:::.lcqc_engine_settings(settings), list(file = file))$format, "csv")
+  csv <- is.null(workbench) && identical(lcqc:::.lcqc_args_read(lcqc:::.lcqc_engine_settings(settings), list(file = file))$format, "csv")
   upload_id <- if (csv) "infile-csvFile" else "infile-file1"
   i18n <- list(t = function(x, ...) x)
   server <- function(input, output, session) {
@@ -161,6 +173,10 @@ app_harness_run <- function(file, settings, blank = NULL, steps = setdiff(app_ha
     e$peak_symmetry_server("symmetry", sync, defaults, i18n = i18n)
     e$performance_metrics_server("performance", sync, defaults, i18n = i18n)
     e$status_bar_server("status_bar", input, output, session, sync, i18n = i18n, click = e$harness_click)
+    if (!is.null(workbench)) {
+      session$userData$lcqc_db_alert_hook <- function(title, text, type) e$alerts <- c(e$alerts, text)
+      e$lcqc_analysis_server(input, session, sync, i18n)
+    }
     if (is.function(extra_server)) extra_server(input, output, session, sync, e)
   }
   #The browser's part: every queued update applied to its input, then each button the app pressed (one at a time, by
@@ -234,6 +250,20 @@ app_harness_run <- function(file, settings, blank = NULL, steps = setdiff(app_ha
     #a fresh session (the defaults), then the method as the Save/load dialog loads a method file
     e$update_selected_inputs(session, defaults, mods, i18n)
     echo(session, input)
+    ud <- session$userData
+    if (!is.null(workbench)) {
+      #Open in workbench: the stages answered as the page does, each after the browser's part
+      ud$lcqc_open_workbench(workbench, basename(workbench), origin = NULL, batch = workbench_batch)
+      job <- ud$lcqc_restore_job
+      for (k in 1:10) {
+        echo(session, input, clicker)
+        if (is.null(job$stage)) break
+        session$setInputs(lcqc_restore_pong = job$stage)
+      }
+      echo(session, input, clicker)
+      steps <- character(0)
+      run_all <- FALSE
+    } else {
     e$lcqc_apply_method(settings, "method", session = session, i18n = i18n, sync = NULL, modules = mods,
                         skip_per_run = FALSE, legacy = TRUE, notify = FALSE, origin = "file")
     echo(session, input)
@@ -243,8 +273,10 @@ app_harness_run <- function(file, settings, blank = NULL, steps = setdiff(app_ha
       session$setInputs(`peak_detect-blank_file` = upload(blank))
       echo(session, input)
     }
-    ud <- session$userData
-    if (!isFALSE(run_all) && is.null(peak_edits)) {
+    }
+    if (!is.null(workbench)) {
+      #(nothing more is pressed)
+    } else if (!isFALSE(run_all) && is.null(peak_edits)) {
       #Run all steps instead of the buttons
     } else {
       press("baseline-calculate_baseline")
@@ -281,7 +313,8 @@ app_harness_run <- function(file, settings, blank = NULL, steps = setdiff(app_ha
     e$harness_state <- list(run_all = shiny::isolate(ud$lcqc_run_all_state()), run_all_done = e$run_all_done,
                             review_open = is.list(pe) && isTRUE(pe$review_open()),
                             pending = if (is.list(pe)) shiny::isolate(pe$pending()) else NULL,
-                            log = if (is.list(pe)) shiny::isolate(pe$log()) else NULL, db = !is.null(ud$lcqc_db))
+                            log = if (is.list(pe)) shiny::isolate(pe$log()) else NULL, db = !is.null(ud$lcqc_db),
+                            f2_replay = ud$lcqc_f2_replay, alerts = e$alerts)
     current <- tryCatch(e$get_current_settings(input, i18n, rt_user = sync$infile$rt_user), error = function(err) NULL)
     snap <- e$lcqc_analysis_snapshot(session, input, sync, settings = if (is.list(current)) current else settings)
     m <- sync$metrics

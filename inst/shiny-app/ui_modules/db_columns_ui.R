@@ -1,8 +1,9 @@
 # ui_modules/db_columns_ui.R
 #
 # Database > Columns (design/phase2_database_spec.md 4.5): filters, the tile board of one lot (colour = status),
-# the table view, and the buttons New columns, Ship, Return, Attention and Import. The dialogs (New columns, Ship,
-# Return, column card, status changes) are built by server_modules/db_columns_server.R.
+# the table view, and the buttons New columns, Ship, Return, Attention and Import (and, with LCQC 1.4.0, Test a
+# batch... and Request certificates... and the certificate chips). The dialogs (New columns, Ship, Return, column card,
+# status changes) are built by server_modules/db_columns_server.R.
 
 db_columns_ui <- function(id, i18n) {
   ns <- NS(id)
@@ -30,6 +31,9 @@ db_columns_ui <- function(id, i18n) {
                            choiceNames = lapply(st, function(s) i18n$t(DB_CODE_LABELS$column[[s]]))),
         checkboxInput(ns("f_attention"), i18n$t("Attention only")),
         checkboxInput(ns("f_mismatch"), i18n$t("Serials not matching their pattern")),
+        # (Phase 3 chips Passed, no certificate / Pending approval / Certificate to review / One-off spec: built by
+        # the server, only on a database with the LCQC 1.4.0 upgrade)
+        uiOutput(ns("cert_chips"), inline = TRUE),
         radioButtons(ns("view"), i18n$t("View"), inline = TRUE, choiceValues = c("board", "table"),
                      choiceNames = list(i18n$t("Tiles"), i18n$t("Table")))),
     uiOutput(ns("restrict_note")),

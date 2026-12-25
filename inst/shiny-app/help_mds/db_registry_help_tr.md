@@ -52,7 +52,9 @@ Lot sayfası kolonlarını kutucuklar halinde ve **Sonuçlarını** gösterir: h
 (metriği ve piki seçin: k değeri en az 1 olan pikler arasında en düşük veya en yüksek değer — böylece ölü zaman
 işaretçisi asla belirleyici olmaz —, artı eksi %3'lük bir alıkonma süresi penceresi ya da bir pik numarası),
 istatistikler (n, ortalama, SS, BSS %, min., maks.), ortalama ve artı eksi 3 SS çizgileriyle bir eğilim grafiği ve bir
-CSV dosyası. **İleriye doğru izleme**, lottan yapılan her şeyi listeler.
+CSV dosyası. **İleriye doğru izleme**, lottan yapılan her şeyi listeler. **Bu lotun kolonlarını test et...** lotun
+kolonları için bir toplu iş başlatır: dosyalarının bulunduğu klasörü seçin, seri numarası listesini kontrol edin,
+işlemi çalıştırın, sonuçları gözden geçirin, ardından kaydedin ve sertifikaları talep edin.
 
 #### Kolonlar
 **Yeni kolonlar**: ürünü ve lotu seçin (oluşturmak için yeni bir lot numarası yazın), tarihi, dolum istasyonunu,
@@ -73,13 +75,34 @@ kolonu *dolduruldu* durumuna döndürür; seri numarası ve geçmişi korunur.
 
 **Kolon kartı** (bir kutucuğa, tablo satırına veya arama sonucuna tıklayın) kolonu, sevkiyatlarını, analizlerini
 (açma, indirme veya geçersiz sayma), belgelerini ve tam zaman çizelgesini gösterir. *Bu kolonu test et*, yükleyeceğiniz
-bir sonraki kromatogram dosyasını bu kolona bağlar.
+bir sonraki kromatogram dosyasını bu kolona bağlar. ✎ pikleri elle düzenlenmiş bir analizi; **1× Tek seferlik
+spesifikasyon** ise belirleyici testi tek seferlik bir spesifikasyona göre değerlendirilmiş bir kolonu gösterir (yalnızca
+LCQC içinde; sertifikası bu limitleri basar).
+
+#### Sertifikalar
+Her kolon yalnızca sertifikayla sevk edilir. **Toplu iş ile test et...** bir dosya klasöründen birçok kolonu test eder;
+**Sertifikaları talep et...** listelenen ve uygun olup sertifikası olmayan her kolon için bir sertifika talep eder (her
+kolon denetlenir; reddedilenler nedenini gösterir). **Geçti, sertifika yok**, **Onay bekliyor** ve **Sertifika gözden
+geçirilmeli** filtreleri bu kolonları listeler (örneğin bir lot, ardından *Geçti, sertifika yok*, ardından
+*Sertifikaları talep et...*); **Tek seferlik spesifikasyon** tek seferlik bir spesifikasyona göre test edilen kolonları
+listeler. Kutucuklarda ✓ düzenlenmiş bir sertifikayı, ⧗ onay bekleyen bir sertifikayı, ! gözden geçirilmesi gereken bir
+sertifikayı gösterir.
+
+Kartın **Sertifikalar** bölümü kolonun tüm sertifikalarını numarası, revizyonu, durumu, dil kopyaları (her dil için bir
+indirme bağlantısı), düzenlenme tarihi, imzalayanı ve doğrulama koduyla listeler. Düzenlenmiş bir sertifika için: **Dil
+ekle** (aynı numara ve doğrulama koduyla başka bir dil kopyası), **Yeniden düzenle** (aynı numara, sonraki revizyon; yenisi
+onaylanınca eskisinin yerini alır) ve **İptal et** (sertifika hiç var olmamalı). Yerini başkasına bırakmış ve iptal
+edilmiş sertifikaların üstü çizilidir. Kırmızı bir şerit, sertifikanın artık kayıtla uyuşmadığını gösterir (dayandığı
+bir analiz değişti): yeniden düzenleyin veya iptal edin. Onay bekleyen talepler **Geri çek** ile listelenir; **Sertifika
+talep et** tüm kurallar izin verdiğinde görünür. Bir sertifika numarası veya doğrulama kodu aramak, o sertifika
+işaretlenmiş olarak kolonun kartını açar.
 
 #### Sevkiyat ve iadeler
 **Sevk et**: sipariş (veya teslimat) referansını girin, ardından seri numaralarını tek tek okutun ya da bir lotun tüm
 uygun kolonlarını ekleyin. Her satır ✓ ya da neden sevk edilemediğini gösterir (uygun değil, lot bloke, zaten sevk
-edildi, açık dikkat işareti, bulunamadı). Daha önce iade edilmiş bir kolonu yeniden sevk etmek bir neden gerektirir.
-Sevk edilemeyen kolonlar listede kalır.
+edildi, açık dikkat işareti, bulunamadı, düzenlenmiş sertifika yok, sertifika gözden geçirilmeli, sertifika şablonu
+yok). Daha önce iade edilmiş bir kolonu yeniden sevk etmek bir neden gerektirir. Sevk edilemeyen kolonlar listede kalır.
+Kaydıyla uyuşan düzenlenmiş bir sertifikası olmayan bir kolonu sevk etmenin yolu yoktur.
 
 **İade** (karttan ya da İade düğmesi ve okutma ile): tarih, RMA veya şikâyet referansı ve neden. İade sevkiyatta
 saklanır. **Sevkiyatı geri al** (yanlışlıkla yapılmış bir sevkiyat) bir neden gerektirir; sevkiyat geçmişte üstü çizili
@@ -90,6 +113,11 @@ olarak kalır. Bir kolonun her sevkiyatı saklanır; böylece geri çağırmada 
 kolona bağlanırsa veya değiştirilirse kolon bir **Dikkat** işareti alır. **Dikkat** düğmesi bu kolonları listeler.
 Prosedürünüze göre müşteriyi bilgilendirin, ardından kartı açın ve dikkat işaretini bir nedenle (ne yapıldığını
 yazarak) **kapatın**.
+
+#### Cihaz kalifikasyonu
+Bir cihaz kalifikasyonunu taşıyabilir: **Kalifikasyon geçerlilik tarihi** (geçmiş bir tarih *süresi dolmuş* olarak
+işaretlenir) ve **Kalifikasyon belgesi** (örneğin OQ/PQ rapor numarası). İkisi de isteğe bağlıdır; yalnızca *Ayarlar >
+Sertifikalar* kalifiye bir cihaz gerektirdiğinde denetlenir.
 
 #### CSV veya Excel'den içe aktarma
 **İçe aktar...**, ürün serilerini, ürünleri, lotları, kolonları, cihazları veya test karışımlarını bir .csv, .txt,

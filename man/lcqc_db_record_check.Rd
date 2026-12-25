@@ -11,7 +11,8 @@ lcqc_db_record_check(
   summary = NULL,
   new_column = NULL,
   run_values = NULL,
-  specs = NULL
+  specs = NULL,
+  method_version = NULL
 )
 }
 \arguments{
@@ -31,6 +32,11 @@ as for \code{\link{lcqc_db_record}}), to check its serial against the product li
 
 \item{specs}{A specification set changed in the dialog (as \code{specs} of \code{\link{lcqc_db_record}}): the
 evaluation preview is against it, with the same checks and defaults; \code{NULL}: the version's own.}
+
+\item{method_version}{The method version the analysis will be recorded against (\code{version_id} or uid; the
+version armed in the app), as \code{method_version} of \code{\link{lcqc_db_record}}; \code{NULL}: the approved
+version of the default method of the column's product. A draft version is reported and matched but not evaluated
+(as \code{\link{lcqc_db_record}}). With a version given, the method part is checked also without a column.}
 }
 \value{
 A \code{list} with
@@ -41,8 +47,8 @@ A \code{list} with
 \item{raw_duplicates}{valid analyses of the same raw chromatogram (\code{analysis_id}, \code{column_id},
 \code{serial}, \code{same_column}); under another column, saving needs a reason;}
 \item{suggested_relation}{\code{list(type = "reprocess" | "retest", of = analysis_id)}, or \code{NULL};}
-\item{method_version}{the approved version of the product's default method (\code{version_id}, \code{name},
-\code{version_no}, \code{settings_sha256}), or \code{NULL};}
+\item{method_version}{the version given in \code{method_version}, else the approved version of the product's
+default method (\code{version_id}, \code{name}, \code{version_no}, \code{settings_sha256}), or \code{NULL};}
 \item{method_match}{\code{TRUE} when the file's settings are the version's (\code{\link{lcqc_method_match}}:
 without the peak-number fields when the version has named peaks), \code{FALSE}, or \code{NA};}
 \item{column_problems}{codes: \code{"shipped"} (refused: mark it returned first), \code{"scrapped"},

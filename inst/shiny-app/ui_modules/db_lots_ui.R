@@ -3,6 +3,7 @@
 # Database > Lots (design/phase2_database_spec.md 4.7): the list of lots (status, product line, dates), New lot,
 # Import; the lot page below the list: header with Change status / Edit / Attach CoA / Forward trace / History,
 # properties, documents, the columns as tiles, and the results of every column (key metrics, stats, trend, CSV).
+# The header's Test columns of this lot... (LCQC 1.4.0) is built by the server with the other header buttons.
 
 db_lots_ui <- function(id, i18n) {
   ns <- NS(id)

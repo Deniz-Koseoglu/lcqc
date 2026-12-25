@@ -1,0 +1,15 @@
+{
+  "translation": [
+    { "en": "Test a batch...", "ru": "Пакетное испытание...", "tr": "Toplu iş ile test et..." },
+    { "en": "Request certificates...", "ru": "Запросить паспорта...", "tr": "Sertifikaları talep et..." },
+    { "en": "None of the listed columns passed without a certificate.", "ru": "Среди показанных колонок нет годных колонок без паспорта.", "tr": "Listelenen kolonlar arasında sertifikası olmayan geçmiş kolon yok." },
+    { "en": "Test columns of this lot...", "ru": "Испытать колонки этой партии...", "tr": "Bu lotun kolonlarını test et..." },
+    { "en": "Revision", "ru": "Редакция", "tr": "Revizyon" },
+    { "en": "Renditions", "ru": "Языковые версии", "tr": "Dil kopyaları" },
+    { "en": "No certificates yet.", "ru": "Паспортов пока нет.", "tr": "Henüz sertifika yok." },
+    { "en": "Pending requests", "ru": "Запросы, ожидающие утверждения", "tr": "Onay bekleyen talepler" },
+    { "en": "Qualified until", "ru": "Квалификация действительна до", "tr": "Kalifikasyon geçerlilik tarihi" },
+    { "en": "Qualification reference", "ru": "Документ квалификации", "tr": "Kalifikasyon belgesi" },
+    { "en": "For example the OQ/PQ report number", "ru": "Например, номер протокола OQ/PQ", "tr": "Örneğin OQ/PQ rapor numarası" }
+  ]
+}

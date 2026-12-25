@@ -239,14 +239,16 @@ lcqc_analysis_write <- function(snapshot, file) {
 # Reads an analysis file: list(header, content). Stops with a message for a
 # file that is not an LCQC analysis, is damaged, or comes from a later format.
 # An analysis made by a batch (the headless engine, format 2: content$kind
-# "engine") holds no state of the app to restore: until the workbench can
-# replay it (Phase 3 WP5, "Open in workbench"), it is refused with a message
-# instead of being "opened" with nothing restored. (Its settings are refused
-# too: they are the settings as the batch was given them, which the engine
-# upgrades as a method file.)
-lcqc_analysis_read <- function(file) {
+# "engine") holds no state of the app to restore: it is refused with a message
+# unless 'engine' is TRUE, when it is returned as read (no upgrade: its
+# settings are the settings as the batch was given them, which are upgraded as
+# a method file when loaded). Open shows it on the stored-results page and
+# Open in workbench replays it (Phase 3 WP5, design/phase3_certificates_spec.md
+# 3.4; utils/db_replay.R, server_modules/db_stored_server.R).
+lcqc_analysis_read <- function(file, engine = FALSE) {
   a <- lcqc::lcqc_analysis_file_read(file)
   if (identical(a$content$kind, "engine")) {
+    if (isTRUE(engine)) return(a)
     stop("This analysis was made by a batch. It cannot be opened in the app yet.", call. = FALSE)
   }
   lcqc_pdet_mode_fill(lcqc_analysis_upgrade(a))
@@ -312,9 +314,29 @@ lcqc_is_analysis_file <- function(file) {
 # history_filters, ...); it travels with the pending token through the reload,
 # links the restored analysis to its column (utils/db_link.R) and gives the
 # history page its filters back.
+#
+# A batch-made analysis (format 2) is not restored: open() shows it on the
+# stored-results page (session$userData$lcqc_db_actions$open_stored). Open in
+# workbench is session$userData$lcqc_open_workbench(path, name, origin = NULL,
+# batch = NULL), set here (design/phase3_certificates_spec.md 3.4): the same
+# clean-session reload when data are loaded, then in stages after the page has
+# settled:
+#   1. the file's settings (lcqc_apply_method(), the data source the raw file
+#      needs), then
+#   2. the raw file to the Data Import tab and its blank to tab 4, then
+#   3. the per-run values (column, test conditions, serial) into the inputs and
+#      the method armed (the database's version with the file's version uid,
+#      else link$armed from the file's own method), then
+#   4. Run all steps (the file's steps; its confirmation shows the time when
+#      deconvolution is a step), and the results digest compared with the saved
+#      one: link$replay = list(a_number, same, saved_with); 'batch' (list(workdir,
+#      seq, uid), a row of the batch review) goes to link$batch_row.
+# Test hooks: session$userData$lcqc_restore_job (the stages: $stage, $mode) and
+# session$userData$lcqc_f2_replay (list(same, digest, saved_digest, steps)).
 lcqc_analysis_server <- function(input, session, sync, i18n) {
   tr <- function(x) as.character(i18n$t(x))
   job <- new.env(parent = emptyenv())   # the restore under way: analysis, stage
+  session$userData$lcqc_restore_job <- job
 
   ping <- function(stage) {
     job$stage <- stage
@@ -350,6 +372,7 @@ lcqc_analysis_server <- function(input, session, sync, i18n) {
   start <- function(a, name, origin = NULL) {
     job$analysis <- a
     job$name <- name
+    job$mode <- NULL
     set_origin(origin)
     shiny::showModal(shiny::modalDialog(
       title = tr("Opening the analysis"),
@@ -364,9 +387,17 @@ lcqc_analysis_server <- function(input, session, sync, i18n) {
   }
 
   open <- function(path, name, origin = NULL) {
-    a <- tryCatch(lcqc_analysis_read(path), error = function(e) e)
+    a <- tryCatch(lcqc_analysis_read(path, engine = TRUE), error = function(e) e)
     if (inherits(a, "error")) {
       shinyalert::shinyalert(tr("Error"), paste(tr("Failed to open the analysis:"), tr(conditionMessage(a))), type = "error")
+      return(invisible(FALSE))
+    }
+    # a batch-made analysis: the stored-results page (nothing replaced, nothing computed)
+    if (identical(a$content$kind, "engine")) {
+      shiny::removeModal()
+      act <- session$userData$lcqc_db_actions$open_stored
+      if (is.function(act)) return(invisible(act(file = path, name = name, origin = origin)))
+      wb_alert(tr("Error"), tr("This analysis was made by a batch. It cannot be opened in the app yet."), "error")
       return(invisible(FALSE))
     }
     # (a file saved to the database and opened from elsewhere: warns when the
@@ -395,20 +426,181 @@ lcqc_analysis_server <- function(input, session, sync, i18n) {
     if (is.null(token) || !exists(token, envir = .lcqc_pending_analyses, inherits = FALSE)) return()
     p <- get(token, envir = .lcqc_pending_analyses)
     rm(list = token, envir = .lcqc_pending_analyses)
-    a <- tryCatch(lcqc_analysis_read(p$path), error = function(e) e)
+    wb <- identical(p$mode, "workbench")
+    a <- tryCatch(lcqc_analysis_read(p$path, engine = wb), error = function(e) e)
     unlink(p$path)
     if (inherits(a, "error")) {
       session$sendCustomMessage("lcqc_restore_done", list())
       shinyalert::shinyalert(tr("Error"), paste(tr("Failed to open the analysis:"), tr(conditionMessage(a))), type = "error")
       return()
     }
-    start(a, p$name, p$origin)
+    if (wb) wb_start(a, p$name, p$origin, p$batch) else start(a, p$name, p$origin)
   })
+
+  # ---- Open in workbench (format 2) ----
+  wb_alert <- function(title, text, type) {
+    hook <- session$userData$lcqc_db_alert_hook
+    if (is.function(hook)) return(invisible(hook(title, text, type)))
+    shinyalert::shinyalert(title, text, type = type)
+  }
+  wb_link <- function() if (exists("db_link_init", mode = "function")) db_link_init(session) else NULL
+
+  workbench <- function(path, name, origin = NULL, batch = NULL) {
+    a <- tryCatch(lcqc_analysis_read(path, engine = TRUE), error = function(e) e)
+    if (inherits(a, "error")) {
+      wb_alert(tr("Error"), paste(tr("Failed to open the analysis:"), tr(conditionMessage(a))), "error")
+      return(invisible(FALSE))
+    }
+    # (an analysis of the app is opened as it was saved)
+    if (!identical(a$content$kind, "engine")) return(open(path, name, origin))
+    if (isTRUE(shiny::isolate(sync$infile$completed)) || !is.null(shiny::isolate(sync$infile$chromatogram))) {
+      token <- paste(sample(c(letters, 0:9), 24, replace = TRUE), collapse = "")
+      keep <- tempfile(pattern = "lcqc_pending_", fileext = ".lcqc")
+      file.copy(path, keep, overwrite = TRUE)
+      assign(token, list(path = keep, name = name, origin = origin, batch = batch, mode = "workbench"),
+             envir = .lcqc_pending_analyses)
+      shiny::removeModal()
+      session$sendCustomMessage("lcqc_open_restore", list(token = token))
+    } else {
+      shiny::removeModal()
+      wb_start(a, name, origin, batch)
+    }
+    invisible(TRUE)
+  }
+  session$userData$lcqc_open_workbench <- workbench
+
+  wb_start <- function(a, name, origin = NULL, batch = NULL) {
+    job$analysis <- a
+    job$name <- name
+    job$mode <- "workbench"
+    job$batch <- batch
+    set_origin(origin)
+    shiny::showModal(shiny::modalDialog(
+      title = tr("Opening the analysis in the workbench"),
+      shiny::tags$p(shiny::icon("spinner", class = "fa-spin"), " ",
+                    tr("The chromatogram, the settings and the method of the analysis are being loaded; then every step is run again.")),
+      footer = NULL, easyClose = FALSE))
+    # 1. the settings (as a method file: every module, the per-run fields too)
+    lcqc_apply_method(db_f2_settings(a), tools::file_path_sans_ext(basename(name %||% "analysis")), session = session,
+                      i18n = i18n, sync = sync, modules = names(get_module_names()), skip_per_run = FALSE, legacy = TRUE,
+                      notify = FALSE, origin = "file")
+    ping(1L)
+  }
+
+  wb_stage <- function(stage) {
+    a <- job$analysis
+    ud <- session$userData
+    if (stage == 1L) {
+      # 2. the raw file (a new file of the Data Import tab) and the blank injection of tab 4
+      fs <- db_f2_files_state(a)
+      reg <- ud$lcqc_state
+      f <- if (is.environment(reg)) reg[["infile.files"]]
+      if (!is.null(f) && !is.null(fs$files)) f$set(fs$files)
+      b <- if (is.environment(reg)) reg[["peak_detect.blank"]]
+      if (!is.null(b) && !is.null(fs$blank)) b$set(fs$blank)
+      job$blank_data <- fs$blank_data
+      ping(2L)
+    } else if (stage == 2L) {
+      # 3. the per-run values, then the method armed
+      pr <- db_f2_per_run_inputs(a)
+      for (id in names(pr$num)) shiny::updateNumericInput(session, id, value = pr$num[[id]])
+      for (id in names(pr$text)) shiny::updateTextAreaInput(session, id, value = pr$text[[id]])
+      m <- a$content$method
+      if (is.list(m) && is.data.frame(m$peaks) && nrow(m$peaks)) {
+        vid <- db_f2_version_id(session, m$version_uid)
+        armed <- FALSE
+        act <- ud$lcqc_db_actions$arm_version
+        if (!is.null(vid) && is.function(act)) armed <- isTRUE(tryCatch(act(vid, fill = TRUE), error = function(e) FALSE))
+        link <- wb_link()
+        if (!armed && !is.null(link)) {
+          link$armed <- db_f2_armed(a, tr("method of the analysis file"))
+          if (exists("db_arm_windows", mode = "function")) {
+            ud$lcqc_pe_method_windows <- function(det) db_arm_windows(shiny::isolate(link$armed), det)
+          }
+        }
+      }
+      ping(3L)
+    } else if (stage == 3L) {
+      # 4. Run all steps, then the digest compared
+      job$stage <- NULL
+      shiny::removeModal()
+      session$sendCustomMessage("lcqc_restore_done", list())
+      run <- ud$lcqc_run_all_steps
+      steps <- unique(c("baseline", "smooth", setdiff(as.character(unlist(a$content$steps)), c("read", "baseline", "smooth"))))
+      job$steps <- steps
+      # (nothing of this fresh session can be lost: the confirmation only shows the time of a deconvolution)
+      ok <- if (is.function(run)) run(confirm = "dconv" %in% steps, steps = steps, on_done = wb_done) else FALSE
+      if (!isTRUE(ok)) wb_finish(NULL)
+    }
+  }
+
+  wb_done <- function(res) {
+    ok <- is.list(res) && is.null(res$failed_step) && !isTRUE(res$stopped) && !isTRUE(res$review)
+    wb_finish(if (ok) res else NULL)
+  }
+
+  wb_finish <- function(res) {
+    a <- job$analysis
+    o <- job$origin
+    batch <- job$batch
+    steps <- job$steps
+    job$analysis <- NULL
+    job$mode <- NULL
+    job$origin <- NULL
+    job$batch <- NULL
+    job$stage <- NULL
+    if (is.null(a)) return(invisible(NULL))
+    ud <- session$userData
+    link <- wb_link()
+    saved <- a$content$results_digest
+    saved_with <- a$header$lcqc_version %||% "?"
+    if (!is.null(link)) link$batch_row <- batch
+    if (is.null(res)) {
+      ud$lcqc_f2_replay <- list(same = NA, digest = NA_character_, saved_digest = saved, steps = steps)
+      wb_alert(tr("Warning"), tr("Run all steps did not complete: the results were not compared with the saved ones."), "warning")
+      return(invisible(NULL))
+    }
+    snap_fun <- ud$lcqc_db_snapshot_fun
+    err <- NULL
+    live <- tryCatch(shiny::isolate({
+      snap <- if (is.function(snap_fun)) snap_fun() else {
+        # (the settings count for the settings hash only, not for the digest)
+        cur <- tryCatch(get_current_settings(input, i18n, rt_user = sync$infile$rt_user), error = function(e) list())
+        lcqc_analysis_snapshot(session, input, sync, cur)
+      }
+      db_f2_live(snap)
+    }), error = function(e) { err <<- conditionMessage(e); NULL })
+    same <- !is.null(live) && identical(live$digest, saved)
+    ud$lcqc_f2_replay <- list(same = same, digest = live$digest %||% NA_character_, saved_digest = saved, steps = steps,
+                              error = err)
+    if (!is.null(link)) {
+      # (the chip: blue "Opened from the database" when this LCQC computes the saved results, amber when not; a file
+      # opened from outside the database says nothing on the chip when the results are the same)
+      link$replay <- if (!same || !is.null(o$a_number)) list(a_number = o$a_number, same = same, saved_with = saved_with)
+      # the analysis as replayed is the base of the modified detection (its settings are the app's, not the batch's)
+      lo <- shiny::isolate(link$origin)
+      if (!is.null(lo) && !is.null(live)) {
+        lo$settings_sha256 <- live$settings_sha256
+        link$origin <- lo
+        if (exists("db_link_check_live", mode = "function")) tryCatch(db_link_check_live(session), error = function(e) NULL)
+      }
+    }
+    note <- if (isTRUE(job$blank_data)) paste0(" ", tr("The blank injection was given to the batch as data: it is not loaded in tab 4.")) else ""
+    job$blank_data <- NULL
+    if (same) {
+      wb_alert(tr("Success!"), paste0(tr("The analysis was processed again in the workbench: this LCQC computes the saved results."), note), "success")
+    } else {
+      wb_alert(tr("Warning"), paste0(sprintf(tr("This LCQC computes different results from the saved ones (saved with LCQC %s)"), saved_with), ". ",
+                                     tr("The saved results are kept."), note), "warning")
+    }
+    invisible(same)
+  }
 
   # The page has settled after a stage: run the next one
   shiny::observeEvent(input$lcqc_restore_pong, {
     a <- job$analysis
     if (is.null(a) || !identical(as.integer(input$lcqc_restore_pong), job$stage)) return()
+    if (identical(job$mode, "workbench")) return(wb_stage(job$stage))
     cont <- a$content
     stage <- job$stage
     if (stage %in% c(1L, 2L)) {

@@ -6,6 +6,12 @@
 #                                              of the archived file (background I/O process), then
 #                                              session$userData$lcqc_open_analysis(path, name, origin)
 #   overlay(ids)                               the overlay of the analyses' traces (this page's dialog)
+# Phase 3 (WP5 unit U-PAGESB): Replicate statistics -> Save as replicate group -> Request certificate, Evaluate against
+# method version..., Amend run value, Resolve identification, Acknowledge flags, Change specification..., Invalidate
+# group, Request certificate, Open in workbench (format 2), the One-off specification filter, the verdict-source icons
+# with the evaluation popover, the edited / one-off / group / batch marks, a format-2 row opening the stored-results
+# page, Set verdict of a grouped member through its group, the certificate-basis warning (5.9) and search hits of kind
+# "group" (its members selected). See db_analyses_p3() at the end of this file.
 #
 # Functions (also used by tests):
 #   db_key_metrics_default()          N (USP) min, Tf max, Rs (USP) min over the peaks with k >= 1
@@ -296,14 +302,17 @@ db_analyses_server <- function(id, i18n, sync, config, main_input, main_session,
            to = if (length(d) >= 2 && !is.na(d[2])) format(d[2]) else NULL,
            date_field = input$date_field %||% "saved", verdict = input$verdict, analyst = input$analyst %||% "",
            instrument = input$instrument %||% "", test_mix = input$test_mix %||% "", method_version = input$method_version %||% "",
-           current_only = !isFALSE(input$current_only), unlinked = isTRUE(input$unlinked))
+           current_only = !isFALSE(input$current_only), unlinked = isTRUE(input$unlinked), one_off = isTRUE(input$one_off))
     })
     filters_d <- debounce(filters, 400)
 
     query <- function(f, key_metrics = km(), limit = 5000L) {
       nz <- function(x) if (is.null(x) || !length(x) || !nzchar(x[1])) NULL else x[1]
       num <- function(x) { v <- nz(x); if (is.null(v)) NULL else as.numeric(v) }
-      db_call(lcqc::lcqc_db_analyses, text = nz(f$text), product = num(f$product), lot = nz(trimws(f$lot %||% "")),
+      # (One-off specification only: a database of LCQC 1.4.0, schema 2)
+      d <- isolate(ud$lcqc_db())
+      one_off <- isTRUE(f$one_off) && isTRUE(suppressWarnings(as.integer(d$schema %||% NA)) >= 2L)
+      db_call(lcqc::lcqc_db_analyses, spec_source = if (one_off) "one_off", text = nz(f$text), product = num(f$product), lot = nz(trimws(f$lot %||% "")),
               from = f$from, to = f$to, date_field = f$date_field %||% "saved", verdict = f$verdict,
               analyst = nz(f$analyst), instrument = num(f$instrument), test_mix = num(f$test_mix),
               method_version = num(f$method_version), current_only = !isFALSE(f$current_only),
@@ -346,9 +355,13 @@ db_analyses_server <- function(id, i18n, sync, config, main_input, main_session,
       date <- substr(if (identical(isolate(input$date_field), "injected")) r$injected_at else r$saved_at, 1, 16)
       state <- ifelse(!is.na(r$invalidated_at), paste0(tr("invalidated"), ": ", r$invalid_reason),
                       ifelse(!r$is_current, tr("re-processed"), ifelse(r$retested, tr("retested"), "")))
-      d <- data.frame(id = r$analysis_id, a = r$a_number, date = date, serial = ifelse(is.na(r$serial), "", r$serial),
+      # (Phase 3: the A-number carries the edited / one-off / group / batch marks; the verdict its source icon, a link to
+      # the evaluation popover)
+      d <- data.frame(id = r$analysis_id, a = paste0(htmltools::htmlEscape(r$a_number), db_hist_marks_html(r, tr)),
+                      date = date, serial = ifelse(is.na(r$serial), "", r$serial),
                       sku = ifelse(is.na(r$part_number), "", r$part_number), lot = ifelse(is.na(r$lot_number), "", r$lot_number),
-                      verdict = badge(r$verdict), relation = rel, method = mv,
+                      verdict = paste0(badge(r$verdict), db_hist_vsrc_html(r, db_lang(root), ns("ev_info"))),
+                      relation = rel, method = mv,
                       instrument = ifelse(is.na(r$instrument), "", r$instrument), analyst = ifelse(is.na(r$analyst), "", r$analyst),
                       version = r$lcqc_version, state = state, current = r$is_current & is.na(r$invalidated_at),
                       stringsAsFactors = FALSE, check.names = FALSE)
@@ -405,6 +418,9 @@ db_analyses_server <- function(id, i18n, sync, config, main_input, main_session,
       if (is.null(r)) return(NULL)
       r[match(ids, r$analysis_id), , drop = FALSE]
     }
+    # Phase 3 actions (replicate statistics, evaluate, amend, resolve, acknowledge, change specification, invalidate
+    # group, request certificate, open in workbench, the evaluation popover)
+    p3 <- db_analyses_p3(input, output, session, root, tr, trs, rows, sel_ids, selected, sel_rows)
 
     # ---- restoring the filters after an Open (4.6) ----
     observeEvent(ud$lcqc_db_history_restore(), {
@@ -417,6 +433,7 @@ db_analyses_server <- function(id, i18n, sync, config, main_input, main_session,
       updateCheckboxGroupInput(session, "verdict", selected = unlist(f$verdict) %||% character(0))
       updateCheckboxInput(session, "current_only", value = !isFALSE(f$current_only))
       updateCheckboxInput(session, "unlinked", value = isTRUE(f$unlinked))
+      updateCheckboxInput(session, "one_off", value = isTRUE(f$one_off))
       for (k in c("product", "instrument", "test_mix", "method_version")) if (nzchar(f[[k]] %||% "")) updateSelectInput(session, k, selected = f[[k]])
       if (length(f$selected)) sel_ids(as.numeric(unlist(f$selected)))
       ud$lcqc_db_history_restore(NULL)
@@ -429,6 +446,12 @@ db_analyses_server <- function(id, i18n, sync, config, main_input, main_session,
     observeEvent(input$open, {
       ids <- selected(1L, 1L)
       if (is.null(ids)) return()
+      # an analysis made by a batch (format 2) opens on the stored-results page: nothing in the workbench is replaced,
+      # so no confirmation (Phase 3, 3.4)
+      r <- sel_rows(ids)
+      if (NROW(r) && isTRUE(suppressWarnings(as.integer(r$format_version[1])) == 2L)) {
+        return(ud$lcqc_db_actions$open_stored(analysis_id = as.numeric(ids)))
+      }
       f <- filters()
       f$selected <- as.list(ids)
       ud$lcqc_db_actions$open(ids, history_filters = f)
@@ -677,6 +700,15 @@ db_analyses_server <- function(id, i18n, sync, config, main_input, main_session,
       if (!NROW(r)) return()
       change$kind <- kind
       change$row <- r
+      # (Phase 3: a member of a valid replicate group gets its verdict through the group (critique 13); a change of a
+      # certificate's basis warns first (5.9))
+      change$group <- if (identical(kind, "verdict") && isTRUE(p3$is_v2())) p3$group_of(r)
+      p3_note <- tagList(
+        if (kind %in% c("verdict", "invalidate", "link", "relation") && isTRUE(p3$is_v2())) p3$basis_warning(r),
+        if (!is.null(change$group)) div(class = "lcqc-db-warn", `data-group` = change$group, style = "margin-bottom: 6px;",
+                                        icon("layer-group"), " ",
+                                        sprintf(tr("%s is in the replicate group %s: the verdict is set for the whole group."),
+                                                r$a_number, change$group)))
       body <- switch(kind,
         verdict = radioButtons(ns("ch_verdict"), tr("Verdict"), inline = TRUE, selected = if (is.na(r$verdict)) "none" else r$verdict,
                                choices = stats::setNames(c("pass", "fail", "none"), c(tr("PASS"), tr("FAIL"), tr("undecided")))),
@@ -693,7 +725,7 @@ db_analyses_server <- function(id, i18n, sync, config, main_input, main_session,
       showModal(modalDialog(
         title = paste0(tr(title), ": ", r$a_number, if (!is.na(r$serial)) paste0(" (", r$serial, ")")),
         if (kind %in% c("verdict", "invalidate", "link", "relation")) shipped_note(r),
-        body, extra,
+        p3_note, body, extra,
         textInput(ns("ch_reason"), tr("Reason"), width = "100%"),
         footer = tagList(modalButton(tr("Cancel")), actionButton(ns("ch_go"), tr("Save the change"), class = "btn-primary")),
         easyClose = TRUE))
@@ -719,7 +751,11 @@ db_analyses_server <- function(id, i18n, sync, config, main_input, main_session,
       ok <- switch(kind,
         verdict = {
           v <- input$ch_verdict
-          db_call(lcqc::lcqc_db_set_verdict, id, if (identical(v, "none")) NA else v, reason = reason, row_version = rv, write = TRUE, session = root)
+          if (!is.null(change$group)) {
+            db_call(lcqc::lcqc_db_group_set_verdict, change$group, if (identical(v, "none")) NA else v, reason = reason, write = TRUE, session = root)
+          } else {
+            db_call(lcqc::lcqc_db_set_verdict, id, if (identical(v, "none")) NA else v, reason = reason, row_version = rv, write = TRUE, session = root)
+          }
         },
         invalidate = db_call(lcqc::lcqc_db_invalidate, id, reason = reason, row_version = rv, write = TRUE, session = root),
         link = {
@@ -865,6 +901,15 @@ db_analyses_server <- function(id, i18n, sync, config, main_input, main_session,
         sel_ids(as.numeric(nav$id))
       } else if (identical(nav$kind, "serial") && length(nav$label)) {
         updateTextInput(session, "text", value = nav$label)
+      } else if (isTRUE(nav$kind %in% c("group", "group_number")) && length(nav$id)) {
+        # a replicate group found by the search: its members are selected
+        ids <- db_call(function(d, g) lcqc::lcqc_db_read(d, function(con) {
+          DBI::dbGetQuery(con, "SELECT analysis_id FROM analysis WHERE group_id = ? ORDER BY injection_no, analysis_id",
+                          params = list(g))$analysis_id
+        }), as.numeric(nav$id[1]), alert = FALSE, session = root)
+        updateCheckboxInput(session, "current_only", value = FALSE)
+        updateDateRangeInput(session, "dates", start = Sys.Date() - 3650, end = Sys.Date())
+        sel_ids(as.numeric(ids %||% numeric(0)))
       }
     }, ignoreInit = TRUE)
     invisible(NULL)
@@ -879,4 +924,644 @@ db_write_csv <- function(d, file) {
   txt <- utils::capture.output(utils::write.csv(d, row.names = FALSE, na = "", fileEncoding = ""))
   writeBin(charToRaw(enc2utf8(paste0(paste(txt, collapse = "\r\n"), "\r\n"))), con)
   invisible(file)
+}
+
+# ---- Phase 3 (WP5 unit U-PAGESB; design/phase3_certificates_spec.md 2.3, 2.4, 5.9, 6.2 Analyses, 6.9) ----------------------
+#
+#   DB_GROUP_PROBLEMS                 texts of the codes that refuse a replicate group (lcqc_db_group_preview()$problems)
+#   db_json_chr(x), db_json_list(x)   a stored JSON text (flags; acks, run values, flag detail) as a vector / a list
+#   db_hist_marks_html(r, tr)         the marks after the A-number: peaks edited by hand, one-off specification, group and
+#                                     batch numbers
+#   db_hist_vsrc_html(r, lang, input_id)   the verdict-source icon of each row, a link that opens the evaluation popover
+#   db_row_group(db, r)               the G-number of the row's replicate group when the group is valid, else NULL
+#   db_ident_choices(db, id)          list(evaluated, peaks): the ambiguous (or contested) method peaks of the current
+#                                     evaluation, each with its candidates (detected peaks inside the window)
+#   db_basis_certs(db, r)             the issued certificates the analysis is the basis of ("CC-2027-00012 rev. 0") or NULL
+#   db_basis_warning(certs, a_number, tr)   the 5.9 warning shown before a change of a certificate's basis
+#   db_eval_info(db, id), db_eval_info_ui(info, r, lang, tr)   the evaluation popover: current specification results,
+#                                     flags with their detail and acknowledgements, every evaluation
+#   db_group_preview_ui(pv, input, ns, lang, tr)   the body of the Replicate statistics dialog
+#   db_analyses_p3(...)               the Phase 3 actions of the page (called by db_analyses_server())
+
+DB_GROUP_PROBLEMS <- c(
+  group_n = "A replicate group needs at least two analyses.",
+  invalidated = "An analysis is invalidated.",
+  not_current = "An analysis was processed again later: select the current one.",
+  same_injection = "Two analyses are of the same injection.",
+  group_column = "The analyses are of different columns.",
+  not_evaluated = "An analysis has no evaluation against a method version.",
+  group_version = "The analyses were evaluated against different method versions.",
+  grouped = "An analysis is already in a replicate group.",
+  group_spec = "The analyses were evaluated against different specification sets.",
+  group_incomplete = "Other current analyses of this column and method version must join the group or be invalidated."
+)
+
+db_json_chr <- function(x) {
+  if (is.null(x) || !length(x) || is.na(x[1]) || !nzchar(x[1])) return(character(0))
+  v <- tryCatch(jsonlite::fromJSON(x[1], simplifyVector = TRUE), error = function(e) NULL)
+  if (is.null(v)) character(0) else as.character(unlist(v))
+}
+
+db_json_list <- function(x) {
+  if (is.list(x)) return(x)
+  if (is.null(x) || !length(x) || is.na(x[1]) || !nzchar(x[1])) return(list())
+  v <- tryCatch(jsonlite::fromJSON(x[1], simplifyVector = FALSE), error = function(e) NULL)
+  if (is.list(v)) v else list()
+}
+
+db_hist_marks_html <- function(r, tr = function(x) x) {
+  n <- NROW(r)
+  if (!n) return(character(0))
+  col <- function(f) if (is.null(r[[f]])) rep(NA, n) else r[[f]]
+  esc <- function(x) htmltools::htmlEscape(as.character(x))
+  ed <- suppressWarnings(as.integer(col("n_peaks_edited")))
+  ex <- suppressWarnings(as.integer(col("n_peaks_excluded")))
+  edited <- (!is.na(ed) & ed > 0L) | (!is.na(ex) & ex > 0L)
+  out <- ifelse(edited, sprintf(' <span class="lcqc-db-hist-mark" data-mark="edited" title="%s">\u270e</span>',
+                                esc(tr("Peaks edited by hand"))), "")
+  out <- paste0(out, ifelse(col("spec_source") %in% "one_off",
+                            sprintf(' <span class="lcqc-db-hist-mark" data-mark="one_off" title="%s">1\u00d7</span>',
+                                    esc(tr("One-off spec"))), ""))
+  g <- col("g_number")
+  out <- paste0(out, ifelse(!is.na(g), sprintf(' <span class="lcqc-db-hist-sub" data-mark="group">%s</span>', esc(g)), ""))
+  b <- col("b_number")
+  paste0(out, ifelse(!is.na(b), sprintf(' <span class="lcqc-db-hist-sub" data-mark="batch">%s</span>', esc(b)), ""))
+}
+
+db_hist_vsrc_html <- function(r, lang = "en", input_id = NULL) {
+  n <- NROW(r)
+  if (!n) return(character(0))
+  vs <- if (is.null(r$verdict_source)) rep(NA_character_, n) else as.character(r$verdict_source)
+  ev <- if (is.null(r$eval_id)) rep(NA, n) else r$eval_id
+  icons <- list()
+  out <- character(n)
+  for (i in seq_len(n)) {
+    s <- vs[i]
+    has <- !is.na(s) && nzchar(s)
+    if (!has && is.na(ev[i])) next
+    key <- if (has) s else "none"
+    if (is.null(icons[[key]])) {
+      icons[[key]] <- if (has) as.character(db_verdict_source_icon(s, lang)) else as.character(icon("circle-info"))
+    }
+    out[i] <- if (is.null(input_id)) paste0(" ", icons[[key]]) else
+      sprintf(' <a href="#" class="lcqc-db-ev-link" data-id="%s" onclick="Shiny.setInputValue(\'%s\', %s, {priority: \'event\'}); return false;">%s</a>',
+              format(r$analysis_id[i], scientific = FALSE), input_id, format(r$analysis_id[i], scientific = FALSE), icons[[key]])
+  }
+  out
+}
+
+db_row_group <- function(db, r) {
+  g <- suppressWarnings(as.numeric(r$group_id[1]))
+  if (is.null(db) || !length(g) || is.na(g)) return(NULL)
+  x <- tryCatch(lcqc::lcqc_db_read(db, function(con) {
+    DBI::dbGetQuery(con, "SELECT invalidated_at FROM replicate_group WHERE group_id = ?", params = list(g))
+  }), error = function(e) NULL)
+  if (!NROW(x) || !is.na(x$invalidated_at[1])) return(NULL)
+  sprintf("G-%06d", as.integer(g))
+}
+
+db_ident_choices <- function(db, id) {
+  lcqc::lcqc_db_read(db, function(con) {
+    a <- DBI::dbGetQuery(con, "SELECT analysis_id, eval_id FROM analysis WHERE analysis_id = ?", params = list(as.numeric(id)))
+    if (!nrow(a) || is.na(a$eval_id)) return(list(evaluated = FALSE, peaks = list()))
+    idn <- DBI::dbGetQuery(con, "SELECT mp.peak_id, mp.uid, mp.name, mp.id_by, mp.lo, mp.hi, mp.anchor_id, i.flag, i.peak_no
+                                   FROM analysis_ident i JOIN method_peak mp ON mp.peak_id = i.peak_id
+                                  WHERE i.eval_id = ? ORDER BY mp.seq", params = list(a$eval_id))
+    pk <- DBI::dbGetQuery(con, "SELECT peak_no, rt, area_pct FROM analysis_peak WHERE analysis_id = ? ORDER BY peak_no",
+                          params = list(a$analysis_id))
+    amb <- idn[idn$flag %in% c("ambiguous", "contested"), , drop = FALSE]
+    peaks <- lapply(seq_len(nrow(amb)), function(k) {
+      m <- amb[k, ]
+      lo <- m$lo
+      hi <- m$hi
+      if (identical(m$id_by, "rrt")) {
+        art <- pk$rt[match(idn$peak_no[match(m$anchor_id, idn$peak_id)], pk$peak_no)]
+        lo <- lo * art
+        hi <- hi * art
+      }
+      cand <- if (length(lo) && !is.na(lo) && !is.na(hi)) pk[!is.na(pk$rt) & pk$rt >= lo & pk$rt <= hi, , drop = FALSE] else pk[0, ]
+      if (!nrow(cand)) cand <- pk
+      list(uid = m$uid, name = m$name, flag = m$flag, cand = cand)
+    })
+    list(evaluated = TRUE, peaks = peaks)
+  })
+}
+
+db_basis_certs <- function(db, r) {
+  cid <- suppressWarnings(as.numeric(r$column_id[1]))
+  if (is.null(db) || !length(cid) || is.na(cid)) return(NULL)
+  an <- tryCatch(lcqc::lcqc_db_column(db, cid)$analyses, error = function(e) NULL)
+  if (!NROW(an) || is.null(an$cert_numbers)) return(NULL)
+  v <- an$cert_numbers[match(as.numeric(r$analysis_id[1]), as.numeric(an$analysis_id))]
+  if (length(v) && !is.na(v) && nzchar(v)) v else NULL
+}
+
+db_basis_warning <- function(certs, a_number, tr = function(x) x) {
+  if (is.null(certs)) return(NULL)
+  div(class = "lcqc-db-warn lcqc-db-warn-red", `data-basis` = certs,
+      style = "padding: 4px 8px; border-radius: 4px; background: #fdecea; margin-bottom: 6px;",
+      icon("triangle-exclamation"), " ",
+      sprintf(tr("%s is the basis of certificate %s: after this change the certificate must be reviewed (reissued or voided)."),
+              a_number, certs))
+}
+
+db_eval_info <- function(db, id) {
+  ev <- lcqc::lcqc_db_evaluations(db, id)
+  list(evals = ev, specs = if (NROW(ev)) lcqc::lcqc_db_spec_results(db, id) else NULL)
+}
+
+db_eval_limits <- function(sp, lang = "en") {
+  f <- function(x, d) ifelse(is.na(x), "", db_fmt_num(x, lang, d))
+  lo <- f(sp$lower, sp$decimals)
+  hi <- f(sp$upper, sp$decimals)
+  ifelse(nzchar(lo) & nzchar(hi), paste0(lo, " \u2013 ", hi), ifelse(nzchar(lo), paste0("\u2265 ", lo),
+                                                                      ifelse(nzchar(hi), paste0("\u2264 ", hi), "")))
+}
+
+db_eval_info_ui <- function(info, r, lang = "en", tr = function(x) x) {
+  ev <- info$evals
+  if (!NROW(ev)) {
+    return(tags$p(class = "lcqc-db-muted", tr("This analysis has no evaluation against a method version yet.")))
+  }
+  cur <- ev[ev$current %in% TRUE, , drop = FALSE]
+  if (!nrow(cur)) cur <- ev[nrow(ev), , drop = FALSE]
+  vs <- if (is.null(r$verdict_source)) NA else r$verdict_source[1]
+  head <- tags$p(`data-auto` = cur$auto_verdict,
+                 tags$strong(tr("Automatic verdict")), ": ", db_lbl(lang, "auto_verdict", cur$auto_verdict),
+                 if (!is.na(vs)) tagList(" \u00b7 ", tags$strong(tr("Verdict")), ": ", db_rec_verdict_label(r$verdict, tr),
+                                         " (", db_lbl(lang, "verdict_source", vs), ")"),
+                 " \u00b7 ", paste0(cur$method_name, " v", cur$version_no),
+                 if (identical(cur$spec_source, "one_off")) tagList(" \u00b7 ", tr("One-off spec")))
+  sp <- info$specs
+  if (NROW(sp)) sp <- sp[sp$eval_id == cur$eval_id, , drop = FALSE]
+  spec_ui <- if (NROW(sp)) {
+    pk <- ifelse(is.na(sp$peak), "", sp$peak)
+    pk <- ifelse(is.na(sp$peak2), pk, paste0(pk, " / ", sp$peak2))
+    pass <- suppressWarnings(as.logical(sp$pass))
+    d <- data.frame(db_lbl(lang, "metric", sp$metric), pk, db_eval_limits(sp, lang),
+                    ifelse(is.na(sp$value_printed), "", sp$value_printed),
+                    ifelse(is.na(pass), ifelse(is.na(sp$problem), "", sp$problem), ifelse(pass, "\u2713", "\u2717")),
+                    stringsAsFactors = FALSE)
+    names(d) <- c(tr("Metric"), tr("Peak"), tr("Limits"), tr("Value"), tr("Conforms"))
+    tagList(tags$h5(tags$strong(tr("Specification results"))),
+            db_html_table(d, row_style = ifelse(pass %in% FALSE, "color: #c62828;", "")))
+  }
+  fl <- db_json_chr(cur$flags)
+  acks <- db_json_list(cur$acks)
+  flag_ui <- if (length(fl)) {
+    tagList(tags$h5(tags$strong(tr("Flags"))),
+            tags$ul(class = "lcqc-db-ev-flags", lapply(fl, function(f) {
+              tags$li(`data-flag` = f, db_flag_text(f, lang),
+                      if (!is.null(acks[[f]])) tags$span(class = "lcqc-db-muted", " \u00b7 ", tr("Acknowledged:"), " ",
+                                                         paste(as.character(unlist(acks[[f]])), collapse = " ")),
+                      lapply(db_flag_detail_text(f, cur$flag_detail, lang), function(l) {
+                        tags$div(class = "lcqc-db-muted", style = "font-size: 12px;", l)
+                      }))
+            })))
+  }
+  e2 <- ev[order(-ev$eval_no), , drop = FALSE]
+  hist <- data.frame(paste0("#", e2$eval_no, ifelse(e2$current %in% TRUE, " \u2022", "")),
+                     db_lbl(lang, "eval_cause", e2$cause), paste0(e2$method_name, " v", e2$version_no),
+                     db_lbl(lang, "auto_verdict", e2$auto_verdict), substr(e2$evaluated_at, 1, 16),
+                     ifelse(is.na(e2$evaluated_by), "", e2$evaluated_by), ifelse(is.na(e2$reason), "", e2$reason),
+                     stringsAsFactors = FALSE)
+  names(hist) <- c("#", tr("Cause"), tr("Method version"), tr("Automatic verdict"), tr("When"), tr("By"), tr("Reason"))
+  tagList(head, spec_ui, flag_ui, tags$h5(tags$strong(tr("Evaluations"))), db_html_table(hist))
+}
+
+db_group_preview_ui <- function(pv, input, ns, lang = "en", tr = function(x) x) {
+  if (is.null(pv)) return(NULL)
+  pr <- pv$problems
+  prob_ui <- if (NROW(pr)) {
+    tags$ul(class = "lcqc-db-group-problems", style = "color: #c62828;",
+            lapply(seq_len(nrow(pr)), function(i) {
+              code <- as.character(pr$code[i])
+              txt <- if (code %in% names(DB_GROUP_PROBLEMS)) tr(DB_GROUP_PROBLEMS[[code]]) else code
+              an <- paste(as.character(unlist(pr$analyses[[i]])), collapse = ", ")
+              tags$li(`data-code` = code, txt, if (nzchar(an)) paste0(" (", an, ")"))
+            }))
+  }
+  st <- pv$stats
+  stats_ui <- if (NROW(st)) {
+    q <- as.character(st$quantity)
+    ql <- ifelse(q == "rt", tr("Retention time"), ifelse(q == "area", tr("Area"), ifelse(q == "height", tr("Height"), q)))
+    num <- function(x) db_fmt_num(x, lang)
+    d <- data.frame(st$name, ql, as.integer(st$n), num(st$mean), num(st$sd), num(st$rsd), stringsAsFactors = FALSE)
+    names(d) <- c(tr("Peak"), tr("Quantity"), "n", tr("Mean"), tr("SD"), "%RSD")
+    db_html_table(d)
+  }
+  sp <- pv$specs
+  spec_ui <- if (NROW(sp)) {
+    pass <- suppressWarnings(as.logical(sp$pass))
+    d <- data.frame(db_lbl(lang, "metric", sp$metric), ifelse(is.na(sp$peak_name), "", sp$peak_name),
+                    db_eval_limits(sp, lang), ifelse(is.na(sp$value_printed), "", sp$value_printed),
+                    ifelse(is.na(pass), ifelse(is.na(sp$problem), "", sp$problem), ifelse(pass, "\u2713", "\u2717")),
+                    stringsAsFactors = FALSE)
+    names(d) <- c(tr("Metric"), tr("Peak"), tr("Limits"), tr("Value"), tr("Conforms"))
+    tagList(tags$h5(tags$strong(tr("Specifications")),
+                    if (!is.null(pv$auto_verdict)) tags$span(`data-auto` = pv$auto_verdict, " \u00b7 ", tr("Automatic verdict"), ": ",
+                                                             db_lbl(lang, "auto_verdict", pv$auto_verdict))),
+            db_html_table(d, row_style = ifelse(pass %in% FALSE, "color: #c62828;", "")))
+  }
+  fl <- as.character(unlist(pv$flags))
+  flag_ui <- if (length(fl)) tags$p(tags$strong(tr("Flags")), ": ", paste(db_flag_text(fl, lang), collapse = "; "))
+  m <- pv$missing
+  miss_ui <- if (NROW(m)) {
+    tagList(tags$h5(tags$strong(tr("Other current analyses of this column and method version"))),
+            tags$p(class = "lcqc-db-muted", tr("Each one must join the group or be invalidated with a reason, in the same step.")),
+            lapply(seq_len(nrow(m)), function(i) {
+              a <- m$analysis_id[i]
+              cid <- paste0("grp_m_", a)
+              div(class = "lcqc-db-group-missing", `data-analysis` = m$a_number[i],
+                  style = "display: flex; gap: 10px; align-items: center; flex-wrap: wrap;",
+                  tags$strong(m$a_number[i]),
+                  radioButtons(ns(cid), NULL, inline = TRUE, selected = shiny::isolate(input[[cid]]) %||% character(0),
+                               choiceValues = c("add", "invalidate"),
+                               choiceNames = list(tr("Add to the group"), tr("Invalidate"))),
+                  textInput(ns(paste0("grp_r_", a)), NULL, value = shiny::isolate(input[[paste0("grp_r_", a)]]) %||% "",
+                            placeholder = db_ui_text(tr("Reason")), width = "300px"))
+            }))
+  }
+  sel <- pv$analyses
+  tagList(
+    if (NROW(sel)) tags$p(tags$strong(tr("Analyses")), ": ", paste(sel$a_number, collapse = ", ")),
+    prob_ui, stats_ui, spec_ui, flag_ui, miss_ui,
+    textAreaInput(ns("grp_reason"), tr("Reason (needed when a member's verdict changes)"), width = "100%", rows = 2))
+}
+
+db_analyses_p3 <- function(input, output, session, root, tr, trs, rows, sel_ids, selected, sel_rows) {
+  ns <- session$ns
+  ud <- session$userData
+  lang <- function() db_lang(root)
+  cur_db <- function() shiny::isolate(ud$lcqc_db())
+  is_v2 <- function(d = cur_db()) !is.null(d) && isTRUE(suppressWarnings(as.integer(d$schema %||% NA)) >= 2L)
+  nz <- function(x) { x <- trimws(as.character(x %||% "")); if (length(x) && nzchar(x[1])) x[1] else NULL }
+  alert <- function(text, type = "info") db_alert(root, trs("Analyses"), text, type)
+  done <- function(res = NULL) {
+    db_modal_close(session)
+    if (is.list(res) && isTRUE(res$attention)) {
+      alert(trs("The column was put on the Attention list: its release basis changed."), "warning")
+    } else {
+      showNotification(trs("The change was saved."), type = "message", duration = 4)
+    }
+  }
+  need_v2 <- function() {
+    if (is_v2()) return(TRUE)
+    alert(trs("Certificates, batches and method specifications need the database upgrade of LCQC 1.4.0 (Database > Settings > Upgrade)."))
+    FALSE
+  }
+  need_write <- function() {
+    if (!need_v2()) return(FALSE)
+    if (db_writable(root)) return(TRUE)
+    db_call(function(d) NULL, write = TRUE, session = root)
+    FALSE
+  }
+  one_row <- function() {
+    ids <- selected(1L, 1L)
+    if (is.null(ids)) return(NULL)
+    r <- sel_rows(ids)
+    if (!NROW(r) || is.na(r$analysis_id[1])) NULL else r[1, , drop = FALSE]
+  }
+  st <- reactiveValues(row = NULL, target = NULL, ident = NULL, ack = NULL, spec = NULL, spec_pv = NULL)
+  ud$lcqc_db_p3_state <- st
+
+  output$p3_buttons <- renderUI({
+    ud$lcqc_db()
+    ud$lcqc_db_state()
+    if (is.null(ud$lcqc_db())) return(NULL)
+    if (!is_v2(ud$lcqc_db())) return(div(style = "display: inline-block;", db_p3_upgrade_note(tr)))
+    wb <- function(bid, label, icon_name) db_write_button(ns(bid), tr(label), icon_name, session = root, tr = trs)
+    tagList(actionButton(ns("p3_stats"), tr("Replicate statistics"), icon = icon("layer-group"), class = "btn-default btn-sm"),
+            wb("p3_evaluate", "Evaluate against method version...", "list-check"),
+            wb("p3_amend", "Amend run value", "pen-to-square"),
+            wb("p3_resolve", "Resolve identification", "crosshairs"),
+            wb("p3_ack", "Acknowledge flags", "flag"),
+            wb("p3_spec", "Change specification\u2026", "sliders"),
+            wb("p3_group_inv", "Invalidate group", "ban"),
+            wb("p3_request", "Request certificate", "certificate"),
+            actionButton(ns("p3_workbench"), tr("Open in workbench"), icon = icon("play"), class = "btn-default btn-sm"))
+  })
+
+  # ---- the evaluation popover (verdict-source icon of a row) ----
+  observeEvent(input$ev_info, {
+    id <- suppressWarnings(as.numeric(input$ev_info))
+    if (!length(id) || is.na(id)) return()
+    r <- sel_rows(id)
+    if (!NROW(r) || is.na(r$analysis_id[1])) return()
+    info <- db_call(db_eval_info, id, session = root)
+    if (is.null(info)) return()
+    ud$lcqc_db_eval_info <- info
+    db_modal(session, modalDialog(
+      title = paste0(tr("Evaluation"), ": ", r$a_number, if (!is.na(r$serial)) paste0(" (", r$serial, ")")),
+      size = "l", easyClose = TRUE, db_eval_info_ui(info, r, lang(), tr), footer = modalButton(tr("Close"))), "db_eval_info")
+  })
+
+  # ---- Replicate statistics -> Save as replicate group -> Request certificate (6.9) ----
+  grp <- reactiveValues(ids = NULL, pv = NULL, saved = NULL)
+  ud$lcqc_db_group_state <- grp
+  grp_preview <- function(ids) grp$pv <- db_call(lcqc::lcqc_db_group_preview, ids, session = root)
+  observeEvent(input$p3_stats, {
+    if (!need_v2()) return()
+    ids <- selected(2L, 50L)
+    if (is.null(ids)) return()
+    grp$ids <- ids
+    grp$saved <- NULL
+    grp_preview(ids)
+    if (is.null(grp$pv)) return()
+    db_modal(session, modalDialog(title = tagList(icon("layer-group"), " ", tr("Replicate statistics")), size = "l",
+                                  easyClose = FALSE, uiOutput(ns("grp_body")), footer = uiOutput(ns("grp_footer"))), "db_group")
+  })
+  output$grp_body <- renderUI({
+    s <- grp$saved
+    if (!is.null(s)) {
+      return(tags$p(`data-group` = s$g_number, icon("circle-check"), " ",
+                    sprintf(tr("The replicate group %s was saved (n = %d, automatic verdict: %s)."), s$g_number,
+                            as.integer(s$n %||% NA), db_lbl(lang(), "auto_verdict", s$auto_verdict %||% NA))))
+    }
+    db_group_preview_ui(grp$pv, input, ns, lang(), tr)
+  })
+  output$grp_footer <- renderUI({
+    if (!is.null(grp$saved)) {
+      return(tagList(modalButton(tr("Close")),
+                     db_write_button(ns("grp_request"), tr("Request certificate"), "certificate", session = root, tr = trs,
+                                     class = "btn-primary")))
+    }
+    tagList(modalButton(tr("Cancel")),
+            if (NROW(grp$pv$missing)) actionButton(ns("grp_check"), tr("Check again")),
+            db_write_button(ns("grp_save"), tr("Save as replicate group"), "floppy-disk", session = root, tr = trs,
+                            class = "btn-primary"))
+  })
+  grp_choices <- function() {
+    m <- shiny::isolate(grp$pv$missing)
+    out <- list(add = numeric(0), inv = list(), blank = character(0))
+    for (i in seq_len(NROW(m))) {
+      a <- m$analysis_id[i]
+      ch <- input[[paste0("grp_m_", a)]]
+      if (identical(ch, "add")) out$add <- c(out$add, a)
+      if (identical(ch, "invalidate")) {
+        rs <- nz(input[[paste0("grp_r_", a)]])
+        if (is.null(rs)) out$blank <- c(out$blank, m$a_number[i]) else out$inv[[m$a_number[i]]] <- rs
+      }
+    }
+    out
+  }
+  observeEvent(input$grp_check, {
+    ch <- grp_choices()
+    grp$ids <- unique(c(grp$ids, ch$add))
+    grp_preview(grp$ids)
+  })
+  observeEvent(input$grp_save, {
+    ch <- grp_choices()
+    if (length(ch$blank)) {
+      return(alert(sprintf(trs("Give a reason for each analysis to invalidate: %s"), paste(ch$blank, collapse = ", ")), "warning"))
+    }
+    members <- unique(c(grp$ids, ch$add))
+    res <- db_call(lcqc::lcqc_db_group_save, members, invalidate = ch$inv, reason = nz(input$grp_reason), write = TRUE,
+                   session = root)
+    if (is.null(res)) return()
+    res$g_number <- sprintf("G-%06d", as.integer(res$group_id))
+    res$column_id <- grp$pv$column_id
+    grp$saved <- res
+  })
+  observeEvent(input$grp_request, {
+    s <- grp$saved
+    if (is.null(s)) return()
+    db_modal_close(session)
+    ud$lcqc_db_actions$cert_request(s$column_id, basis = s$g_number)
+  })
+
+  # ---- Evaluate against method version... ----
+  observeEvent(input$p3_evaluate, {
+    if (!need_write()) return()
+    r <- one_row()
+    if (is.null(r)) return()
+    mv <- db_call(lcqc::lcqc_db_list, "method_version", include_inactive = TRUE, session = root)
+    mv <- if (NROW(mv)) mv[mv$status %in% c("approved", "retired"), , drop = FALSE] else mv
+    if (!NROW(mv)) return(alert(trs("There is no approved method version to evaluate against.")))
+    st$row <- r
+    sel <- if (!is.na(r$method_version_id) && r$method_version_id %in% mv$version_id) as.character(r$method_version_id)
+    db_modal(session, modalDialog(
+      title = paste0(tr("Evaluate against method version..."), " ", r$a_number), easyClose = FALSE,
+      selectInput(ns("ev_version"), tr("Method version"), selected = sel, width = "100%",
+                  choices = stats::setNames(as.character(mv$version_id), paste0(mv$method_name, " v", mv$version_no, " (", mv$status, ")"))),
+      tags$p(class = "lcqc-db-muted", tr("The analysis is evaluated from its stored results; earlier evaluations stay as they are.")),
+      db_basis_warning(db_basis_certs(cur_db(), r), r$a_number, tr),
+      db_reason_ui(ns, "ev_reason", "Reason", tr = tr, required = !is.na(r$verdict)),
+      footer = tagList(modalButton(tr("Cancel")), actionButton(ns("ev_go"), tr("Evaluate"), class = "btn-primary"))), "db_evaluate")
+  })
+  observeEvent(input$ev_go, {
+    r <- st$row
+    if (is.null(r)) return()
+    v <- suppressWarnings(as.numeric(input$ev_version))
+    res <- db_call(lcqc::lcqc_db_evaluate, r$analysis_id, version = if (length(v) && !is.na(v)) v, reason = nz(input$ev_reason),
+                   write = TRUE, session = root)
+    if (!is.null(res)) done(res)
+  })
+
+  # ---- Amend run value (the back pressure given late) ----
+  observeEvent(input$p3_amend, {
+    if (!need_write()) return()
+    r <- one_row()
+    if (is.null(r)) return()
+    ev <- db_call(lcqc::lcqc_db_evaluations, r$analysis_id, session = root)
+    if (is.null(ev)) return()
+    if (!nrow(ev)) return(alert(trs("This analysis has no evaluation against a method version yet: evaluate it first.")))
+    cur <- ev[ev$current %in% TRUE, , drop = FALSE]
+    if (!nrow(cur)) cur <- ev[nrow(ev), , drop = FALSE]
+    bp <- suppressWarnings(as.numeric(unlist(db_json_list(cur$run_values)$bp))[1])
+    st$row <- r
+    db_modal(session, modalDialog(
+      title = paste0(tr("Amend run value"), ": ", r$a_number), easyClose = FALSE,
+      numericInput(ns("am_bp"), tr("Back pressure"), value = if (length(bp) && !is.na(bp)) bp else NA, min = 0),
+      db_basis_warning(db_basis_certs(cur_db(), r), r$a_number, tr),
+      db_reason_ui(ns, "am_reason", "Reason", tr = tr),
+      footer = tagList(modalButton(tr("Cancel")), actionButton(ns("am_go"), tr("Save the change"), class = "btn-primary"))), "db_amend")
+  })
+  observeEvent(input$am_go, {
+    r <- st$row
+    if (is.null(r)) return()
+    v <- suppressWarnings(as.numeric(input$am_bp))
+    if (!length(v) || is.na(v)) return(alert(trs("Enter the back pressure."), "warning"))
+    res <- db_call(lcqc::lcqc_db_amend_run_values, r$analysis_id, list(bp = v), reason = nz(input$am_reason), write = TRUE,
+                   session = root)
+    if (!is.null(res)) done(res)
+  })
+
+  # ---- Resolve identification (an ambiguous peak chosen by hand) ----
+  observeEvent(input$p3_resolve, {
+    if (!need_write()) return()
+    r <- one_row()
+    if (is.null(r)) return()
+    amb <- db_call(db_ident_choices, r$analysis_id, session = root)
+    if (is.null(amb)) return()
+    if (!isTRUE(amb$evaluated)) return(alert(trs("This analysis has no evaluation against a method version yet: evaluate it first.")))
+    if (!length(amb$peaks)) return(alert(trs("No peak of this analysis needs resolving.")))
+    st$row <- r
+    st$ident <- amb$peaks
+    l <- lang()
+    pick <- lapply(seq_along(amb$peaks), function(k) {
+      p <- amb$peaks[[k]]
+      cd <- p$cand
+      lab <- paste0(trs("Peak"), " ", cd$peak_no, ": ", sprintf(trs("tR %s min"), db_fmt_num(cd$rt, l, 3)), ", ",
+                    db_fmt_num(cd$area_pct, l, 2), " %")
+      selectInput(ns(paste0("rs_", k)), paste0(p$name, " (", db_lbl(l, "flag", p$flag), ")"), width = "100%",
+                  choices = stats::setNames(as.character(cd$peak_no), lab))
+    })
+    db_modal(session, modalDialog(
+      title = paste0(tr("Resolve identification"), ": ", r$a_number), easyClose = FALSE,
+      tags$p(class = "lcqc-db-muted", tr("Choose the detected peak for each method peak that could not be identified.")),
+      pick, db_basis_warning(db_basis_certs(cur_db(), r), r$a_number, tr),
+      db_reason_ui(ns, "rs_reason", "Reason", tr = tr),
+      footer = tagList(modalButton(tr("Cancel")), actionButton(ns("rs_go"), tr("Save the change"), class = "btn-primary"))), "db_resolve")
+  })
+  observeEvent(input$rs_go, {
+    r <- st$row
+    pk <- st$ident
+    if (is.null(r) || !length(pk)) return()
+    choice <- list()
+    for (k in seq_along(pk)) {
+      v <- suppressWarnings(as.integer(input[[paste0("rs_", k)]]))
+      if (length(v) && !is.na(v)) choice[[pk[[k]]$uid]] <- v
+    }
+    if (!length(choice)) return()
+    res <- db_call(lcqc::lcqc_db_resolve_ident, r$analysis_id, choice, reason = nz(input$rs_reason), write = TRUE, session = root)
+    if (!is.null(res)) done(res)
+  })
+
+  # ---- Acknowledge flags (of the current evaluation; of the group when the analysis is in a valid one) ----
+  observeEvent(input$p3_ack, {
+    if (!need_write()) return()
+    r <- one_row()
+    if (is.null(r)) return()
+    target <- db_row_group(cur_db(), r) %||% r$a_number
+    ev <- db_call(lcqc::lcqc_db_evaluations, target, session = root)
+    if (is.null(ev)) return()
+    if (!nrow(ev)) return(alert(trs("This analysis has no evaluation against a method version yet: evaluate it first.")))
+    cur <- ev[ev$current %in% TRUE, , drop = FALSE]
+    if (!nrow(cur)) cur <- ev[nrow(ev), , drop = FALSE]
+    fl <- db_json_chr(cur$flags)
+    todo <- fl[db_flag_blocking(fl) & !fl %in% names(db_json_list(cur$acks))]
+    if (!length(todo)) return(alert(trs("No flag of this evaluation needs an acknowledgement.")))
+    fd <- db_json_list(cur$flag_detail)
+    def <- if (!is.null(fd$peak_edit$reasons)) list(peak_edit = unlist(fd$peak_edit$reasons))
+    st$ack <- list(eval_id = cur$eval_id, flags = todo, target = target)
+    l <- lang()
+    detail <- lapply(todo, function(f) {
+      lines <- db_flag_detail_text(f, cur$flag_detail, l)
+      if (length(lines)) tags$div(class = "lcqc-db-muted", style = "font-size: 12px; margin-bottom: 4px;",
+                                  tags$strong(db_flag_text(f, l)), lapply(lines, tags$div))
+    })
+    db_modal(session, modalDialog(
+      title = paste0(tr("Acknowledge flags"), ": ", target), easyClose = FALSE, detail,
+      db_acks_ui(ns, todo, l, id = "ak", default = def, tr = tr),
+      footer = tagList(modalButton(tr("Cancel")), actionButton(ns("ak_go"), tr("Acknowledge flags"), class = "btn-primary"))), "db_acknowledge")
+  })
+  observeEvent(input$ak_go, {
+    a <- st$ack
+    if (is.null(a)) return()
+    vals <- db_acks_value(input, a$flags, id = "ak")
+    if (length(vals) < length(a$flags)) return(alert(trs("Give a reason for each flag."), "warning"))
+    res <- db_call(lcqc::lcqc_db_acknowledge, a$eval_id, names(vals), unname(vals), write = TRUE, session = root)
+    if (!is.null(res)) done(res)
+  })
+
+  # ---- Change specification (a one-off specification for this test; critique 12) ----
+  observeEvent(input$p3_spec, {
+    if (!need_write()) return()
+    r <- one_row()
+    if (is.null(r)) return()
+    target <- db_row_group(cur_db(), r) %||% r$a_number
+    sp <- db_call(lcqc::lcqc_db_spec_set, target, session = root)
+    if (is.null(sp)) return()
+    if (!nrow(sp)) return(alert(trs("The method version has no specifications.")))
+    st$spec <- list(target = target, set = sp, row = r)
+    st$spec_pv <- NULL
+    l <- lang()
+    pk <- if (is.null(sp$peak_name)) rep(NA, nrow(sp)) else sp$peak_name
+    pk2 <- if (is.null(sp$peak2_name)) rep(NA, nrow(sp)) else sp$peak2_name
+    lab <- paste0(db_lbl(l, "metric", sp$metric), ifelse(is.na(pk), "", paste0(" \u00b7 ", pk)),
+                  ifelse(is.na(pk2), "", paste0(" / ", pk2)))
+    tab <- lapply(seq_len(nrow(sp)), function(i) {
+      div(style = "display: flex; gap: 8px; align-items: center;", `data-spec` = sp$uid[i],
+          div(style = "flex: 0 0 60px;", checkboxInput(ns(paste0("sp_use_", i)), tr("Use"), value = TRUE)),
+          div(style = "flex: 1 1 220px;", lab[i]),
+          div(style = "flex: 0 0 120px;", numericInput(ns(paste0("sp_lo_", i)), if (i == 1) tr("Lower limit") else NULL, value = sp$lower[i])),
+          div(style = "flex: 0 0 120px;", numericInput(ns(paste0("sp_hi_", i)), if (i == 1) tr("Upper limit") else NULL, value = sp$upper[i])))
+    })
+    db_modal(session, modalDialog(
+      title = paste0(tr("Change specification"), ": ", target), size = "l", easyClose = FALSE,
+      tags$p(class = "lcqc-db-muted", tr("The test is evaluated again at once against the changed specification.")),
+      tab, uiOutput(ns("sp_preview")), db_basis_warning(db_basis_certs(cur_db(), r), r$a_number, tr),
+      db_reason_ui(ns, "sp_reason", "Reason", tr = tr),
+      footer = tagList(modalButton(tr("Cancel")), actionButton(ns("sp_check"), tr("Check again")),
+                       actionButton(ns("sp_go"), tr("Use for this column only"), class = "btn-primary"))), "db_spec")
+  })
+  spec_table <- function() {
+    s <- st$spec$set
+    n <- nrow(s)
+    keep <- vapply(seq_len(n), function(i) !isFALSE(input[[paste0("sp_use_", i)]]), logical(1))
+    num <- function(id, old) { v <- input[[id]]; if (is.null(v)) old else suppressWarnings(as.numeric(v)) }
+    s$lower <- vapply(seq_len(n), function(i) num(paste0("sp_lo_", i), s$lower[i]), numeric(1))
+    s$upper <- vapply(seq_len(n), function(i) num(paste0("sp_hi_", i), s$upper[i]), numeric(1))
+    s[keep, , drop = FALSE]
+  }
+  observeEvent(input$sp_check, {
+    if (is.null(st$spec)) return()
+    st$spec_pv <- db_call(lcqc::lcqc_db_spec_preview, st$spec$target, spec_table(), session = root)
+  })
+  output$sp_preview <- renderUI({
+    pv <- st$spec_pv
+    if (is.null(pv)) return(NULL)
+    tags$p(`data-auto` = pv$auto_verdict %||% NA,
+           tags$strong(tr("Automatic verdict")), ": ", db_lbl(lang(), "auto_verdict", pv$auto_verdict %||% NA),
+           if (isTRUE(pv$unchanged)) tagList(" \u00b7 ", tr("This is the specification applied now.")))
+  })
+  observeEvent(input$sp_go, {
+    s <- st$spec
+    if (is.null(s)) return()
+    res <- db_call(lcqc::lcqc_db_spec_one_off, s$target, spec_table(), reason = nz(input$sp_reason), write = TRUE, session = root)
+    if (!is.null(res)) done(res)
+  })
+
+  # ---- Invalidate group ----
+  observeEvent(input$p3_group_inv, {
+    if (!need_write()) return()
+    r <- one_row()
+    if (is.null(r)) return()
+    g <- db_row_group(cur_db(), r)
+    if (is.null(g)) return(alert(trs("The selected analysis is not in a valid replicate group.")))
+    st$row <- r
+    st$target <- g
+    db_reason_modal(session, ns, "db_group_invalidate", paste0(tr("Invalidate group"), ": ", g),
+                    tr("The members go back to their own automatic verdicts; a new group can then be formed. This cannot be undone."),
+                    "gi_go", tr("Invalidate group"), tr = tr, reason_id = "gi_reason",
+                    extra = db_basis_warning(db_basis_certs(cur_db(), r), r$a_number, tr))
+  })
+  observeEvent(input$gi_go, {
+    if (is.null(st$target)) return()
+    res <- db_call(lcqc::lcqc_db_group_invalidate, st$target, reason = nz(input$gi_reason), write = TRUE, session = root)
+    if (!is.null(res)) done(res)
+  })
+
+  # ---- Request certificate (C1 cert_request; the basis is the row's valid group, else the analysis) ----
+  observeEvent(input$p3_request, {
+    if (!need_v2()) return()
+    r <- one_row()
+    if (is.null(r)) return()
+    if (is.na(r$column_id)) return(alert(trs("The selected analyses are not linked to a column.")))
+    ud$lcqc_db_actions$cert_request(r$column_id, basis = db_row_group(cur_db(), r) %||% r$a_number)
+  })
+
+  # ---- Open in workbench (an analysis made by a batch: format 2; C1 open_in_workbench) ----
+  observeEvent(input$p3_workbench, {
+    r <- one_row()
+    if (is.null(r)) return()
+    if (!isTRUE(suppressWarnings(as.integer(r$format_version)) == 2L)) {
+      return(alert(trs("Open in workbench replays an analysis made by a batch. Use Open for this analysis.")))
+    }
+    ud$lcqc_db_actions$open_in_workbench(analysis_id = as.numeric(r$analysis_id))
+  })
+
+  list(is_v2 = is_v2, group_of = function(r) db_row_group(cur_db(), r),
+       basis_warning = function(r) db_basis_warning(db_basis_certs(cur_db(), r), r$a_number, tr))
 }
