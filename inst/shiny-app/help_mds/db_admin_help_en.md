@@ -84,8 +84,8 @@ Every change is recorded with who (Windows login and your name), when, on which 
 entries are **chained by fingerprints**: changing or deleting an entry afterwards breaks the chain, and the full check
 finds it. Archived files are named by their fingerprint, so a swapped file is found when it is opened. What it does
 **not** prove: anyone who can write to the database file can change data with another program without an entry, or
-rewrite the whole chain. Protection against that (user accounts, signatures, external anchors) comes in a later version;
-until then, keep write access to the folder to the people who need it and keep a second backup.
+rewrite the whole chain. LCQC does not protect against that (it has no user accounts and no electronic signatures):
+keep write access to the folder to the people who need it and keep a second backup.
 
 #### Certificates (LCQC 1.4.0)
 The **Certificates** card holds the database-wide certificate settings; each change asks for a reason and is recorded.

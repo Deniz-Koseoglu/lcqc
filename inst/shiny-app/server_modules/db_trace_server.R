@@ -99,8 +99,20 @@ db_trace_server <- function(id, i18n, sync, config, main_input, main_session, ac
     cands <- reactiveVal(NULL)
 
     output$help <- renderUI(if (exists("db_help_icon", mode = "function")) db_help_icon("db_history_help", i18n))
-    # Verify a certificate PDF (5.6; the dialog is the certificate dialogs' action)
-    observeEvent(input$verify, ud$lcqc_db_actions$cert_verify_file())
+    # Verify a certificate PDF (5.6; the dialog is the certificate dialogs' action): only a database of LCQC 1.4.0
+    # (schema 2) has certificates; a read-only one is checked too, an older one gets the upgrade note
+    verify_ok <- reactive({
+      db <- ud$lcqc_db()
+      !is.null(db) && isTRUE(suppressWarnings(as.integer(db$schema %||% NA)) >= 2L)
+    })
+    observe(shinyjs::toggle("verify", condition = verify_ok()))
+    observeEvent(input$verify, {
+      if (!isTRUE(verify_ok())) {
+        r <- db_p3_ready(root, trs)
+        return(db_alert(root, trs("Verify a certificate PDF"), as.character(r), type = "info"))
+      }
+      ud$lcqc_db_actions$cert_verify_file()
+    })
 
     output$pick_value_ui <- renderUI({
       ud$lcqc_db_rev()

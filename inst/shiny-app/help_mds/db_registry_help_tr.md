@@ -6,7 +6,8 @@ kullanımdan kaldırılır, lotlar kapatılır, kolonlar hurdaya ayrılır veya 
 değişiklikte kimin, ne zaman, hangi bilgisayarda ve neden yaptığı saklanır.
 
 Üstteki **arama kutusu** bir seri numarasını, lot numarasını, sipariş referansını, iade (RMA) referansını, parça
-numarasını, donanım lotunu veya test karışımı lotunu bulur. **Enter**'a basın (barkod okuyucu bunu sizin yerinize
+numarasını, donanım lotunu, test karışımı lotunu, sertifika numarasını, doğrulama kodunu, toplu iş numarasını
+(*B-000012*) veya tekrar enjeksiyon grubu numarasını (*G-000034*) bulur. **Enter**'a basın (barkod okuyucu bunu sizin yerinize
 yapar); tek sonuç doğrudan sayfasını açar, birden çok sonuç seçmeniz için listelenir. Büyük/küçük harf, tire ve
 boşluklar dikkate alınmaz (*c18-0001*, *C18-0001*'i bulur).
 

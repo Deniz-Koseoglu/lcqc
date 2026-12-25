@@ -61,9 +61,12 @@ metinlerinin yanında gösterir. Bir kararın daha sonra değiştirilmesi gerek�
 veritabanı bunları analizle birlikte saklar.
 
 #### Spesifikasyonlarla (LCQC 1.4.0)
-Ürünün test yönteminin onaylanmış sürümünde spesifikasyonlar varsa sonuçlar **spesifikasyon tablosuna** dönüşür: analit,
+Ürünün test yönteminin sürümünde spesifikasyonlar varsa sonuçlar **spesifikasyon tablosuna** dönüşür: analit,
 parametre, spesifikasyon, yazdırıldığı şekliyle değer, sonuç ve sorun; tablonun üstünde **otomatik karar**, altında
-**işaretler** yer alır.
+**işaretler** yer alır. İletişim kutusu analizi, kolon etiketindeki **Uygula** ile uygulanan yöntem sürümüne göre
+denetler ve kaydeder ("uygulanan sürüm" olarak gösterilir); böyle bir sürüm yoksa ürünün varsayılan yönteminin onaylı
+sürümüne göre ("onaylı sürüm"). Giden kutusunda bekletilen bir analiz, sonradan kaydedildiğinde de uygulanan sürümünü ve
+değiştirilmiş spesifikasyonunu korur.
 
 **Karar**
 : Otomatik karara göre önceden seçilir. **Eksik** (bir değer eksik, örneğin karşı basınç) kararı açık bırakır.

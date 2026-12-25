@@ -144,6 +144,38 @@ test_that("engine == app on the Phase 3 synthetic test mixes (plain, impurity, s
   }
 })
 
+test_that("engine == app on an edited file: the same edit log in tab 4 and in lcqc_process(peak_edits =)", {
+  skip_if(!equiv_selected("edited"), "not selected")
+  f <- fake_testmix(serial = "C-001", split = TRUE)
+  s <- app_harness_settings(f)
+  pe <- lcqc_process(f, s, steps = "detect")$outputs$detect$results$Peak_Extents
+  expect_gte(nrow(pe), 2L)
+  #(the last peak deleted and the split naphthalene merged back into one peak)
+  nap <- which(abs(pe$rt_finmax - 6) < 0.2)
+  ed <- data.frame(action = "delete", rt_apex = pe$rt_finmax[nrow(pe)], how = NA_character_)
+  if (length(nap) >= 2L && pe$pk_ht[nap[2]] < pe$pk_ht[nap[1]]) {
+    ed <- rbind(ed, data.frame(action = "merge", rt_apex = pe$rt_finmax[nap[2]], how = "left"))
+  }
+  lg <- lcqc_peak_edits(ed)
+  #(Apply in tab 4 then the buttons; tab 8's lists of every peak and of neighbouring pairs are filled again from the
+  #edited peaks, as the engine pairs them: the merged peak with its new neighbour)
+  app <- app_harness_run(f, s, steps = equiv_steps, peak_edits = lg)
+  eng <- lcqc_process(f, s, steps = equiv_steps, peak_edits = lg)
+  expect_identical(eng$results_digest, app$digest)
+  expect_equal(eng$summary$peaks, app$summary$peaks, tolerance = 1e-12)
+  expect_equal(eng$summary$results, app$summary$results, tolerance = 1e-12)
+  for (st in c("baseline", "smooth", equiv_steps)) {
+    a <- equiv_table(st, app$outputs[[st]])
+    b <- equiv_table(st, eng$outputs[[st]])
+    if (is.data.frame(a)) rownames(a) <- NULL
+    if (is.data.frame(b)) rownames(b) <- NULL
+    expect_equal(b, a, tolerance = 1e-12, label = paste("edited test mix - result of step", st))
+  }
+  plain <- lcqc_process(f, s, steps = equiv_steps)
+  expect_false(identical(eng$results_digest, plain$results_digest))
+  expect_lt(nrow(eng$summary$peaks), nrow(plain$summary$peaks))
+})
+
 test_that("engine == app with deconvolution (a fused pair)", {
   skip_if(!equiv_selected("dconv"), "not selected")
   f <- fx("case_seconds_sample.csv")

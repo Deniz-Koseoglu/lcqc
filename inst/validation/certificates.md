@@ -46,7 +46,7 @@ at request and again at approval:
 | --- | --- |
 | basis | the basis is the column's deciding test (or a given analysis or replicate group of it), current: `basis_missing`, `basis_other_column`, `basis_invalidated`, `basis_reprocessed`, `group_invalid`; at approval also `basis_changed` (the evaluation or analyses differ from those of the request) |
 | verdict | an automatic pass against the specification actually applied: `no_evaluation`, `verdict_source` (a verdict set by hand or overridden), `not_passed`, `incomplete`, `verdict_not_pass`, `newer_test` |
-| flags | every blocking review flag acknowledged with a reason (at save, in a batch review, or in the request): `unacknowledged` |
+| flags | every blocking review flag acknowledged with a reason (at save, in a batch review, or in the request): `unacknowledged`; with `cert_four_eyes` on, hand peak edits that turned an automatic fail into a pass must be acknowledged by a login other than the one that made them (`four_eyes_edit`) |
 | column | not scrapped or void (`column_status`); a blocked lot and a shipped or returned column need a reason (`lot_blocked`, `shipped_reason`) |
 | method | the settings of the method version the evaluation names (a test recorded with another version, or saved by LCQC 1.3.0 without one, matches when its settings are that version's), or a deviation with a reference and a reason: `no_method_version`, `method_mismatch`, `deviation_incomplete` |
 | materials | the test mix in date on the test date (`test_mix_expired`, unless a deviation); instrument qualification only when `require_qualification` is on (decision Q10: off by default) |
@@ -168,6 +168,44 @@ box; no form number and no lookup URL.
   URL and the verification code as text beside it, and printed in the footer. Without a URL template there is no QR
   code.
 
+## 7b. In the app
+
+The app shows the package's rules and results; it decides nothing itself. Every write goes through the functions of
+section 2, which check again, so a dialog that is out of date cannot issue anything the rules refuse.
+
+* **Request** (column card, Analyses page, Save dialog, batch review): a dry run (`lcqc_db_certificate_check()`) shows
+  every rule as ok, warning or refused with its reason; blocking flags not acknowledged yet get a reason box (for hand
+  peak edits pre-filled with the reason given at Apply, and with the verdict the test would have without the edits);
+  a deviation reference and reason when a deviation rule appears; a reason for a shipped or returned column or a
+  blocked lot; *Preview* (un-numbered, watermarked); *Send the request*. A refusal shows the refusing rules and writes
+  nothing. **Bulk request** (Columns page) checks each listed column that passed without a certificate and requests the
+  ones that pass, listing the others with their reasons. The Save dialog offers *Request a certificate after saving*
+  only when the rules would pass, else greyed with the reasons; a refusal after saving is reported and nothing is
+  requested.
+* **Approvals page and Approve**: the pending requests, filtered by batch, lot and product; the tab's count is shown to
+  active signatories only. *Approve* is offered to active signatories only and shows per request the automatic
+  verdict, the flags with their acknowledgements and detail, any deviation, the specification results and whether
+  the approval would be a self-approval (or is blocked by `cert_four_eyes`). The approval runs as a background job
+  through `lcqc_db_certificate_approve()`; the result lists each request as issued (number, verification code) or
+  refused with its rule (the request stays pending). *Download* writes the issued renditions with `index.csv` into a
+  zip. *Reject* and *Withdraw* need a reason; *Withdraw and request again* is offered for a request whose basis or
+  template changed.
+* **Reissue, Void, Add language** (column card, issued certificates only): the guide line of section 2 on top; a
+  reason; for a void of a shipped column its shipments and "customer notified (date and how)"; Add language offers
+  the template's allowed languages not yet drawn and needs no approval.
+* **Template editor** (Products > Certificate templates): edits a draft only; the preview is drawn by the same code as
+  the certificate (marked as a preview, never numbered); a layout with errors cannot be approved, and a layout that
+  still holds the placeholder company data needs an explicit confirmation; approved versions are read-only
+  (*New version*); import and export of `.lcqctemplate` files. **Certificates card** (Settings): number formats with
+  the next number, time zone, `cert_four_eyes` and `require_qualification` (both off by default), the default template,
+  the signatory register and lapsing a reserved number, each change with a reason.
+* **Verification**: the search box finds a certificate by number or verification code and opens the column's card
+  with it marked; *Verify a certificate PDF* (Trace page) checks a file and/or a number or code with
+  `lcqc_db_certificate_verify()` and shows genuine, found, not the issued copy, superseded, void, unknown or altered
+  record. The trace of a column or lot lists its certificates (superseded and void struck through), requests and
+  evaluations.
+* A database not upgraded to the 1.4.0 schema shows an upgrade note instead of these screens, and the dialogs refuse.
+
 ## 8. Limits
 
 * Identity is the Windows login only; there is no re-authentication at approval.
@@ -199,3 +237,13 @@ box; no form number and no lookup URL.
 | Reviews of WP4: the method version the certificate names; the template version of the request; one judge of the firm rule and exclusive limits off the printed decimals refused; the approval rules again in the write; review after an evaluation is replaced; superseded and void in verification; distinct number formats; the lookup URL's length; the deep check against the archived renditions | `test-db-cert.R` |
 | Reviews of WP4: peak labels never overlap and stay in the frame; QR modules at least 0.33 mm, version 10 at most; footer verification line at 7 pt; empty peak-table columns left out; a note takes its table's last rows along; cairo required | `test-cert-pdf.R` |
 | Reviews of WP4: the encoder refuses an empty text, fractions and bad levels; whole symbols identical to zxing-cpp's; ABCDE123 1-H codewords | `test-qr.R` |
+| Hand peak edits: flags and their detail, the automatic verdict without the edits, four eyes for an edit that turned a fail into a pass (also on a replicate group), acknowledgements of edit flags left out of the payload | `test-db-peak-edits.R` |
+| Preview of a request, a column, an unsaved analysis and a draft template: never numbered, no verification code; the unsaved payload equals the saved one | `test-db-cert-preview.R` |
+| Request list for the approver (verdicts, flags, acknowledgements, self-approval, four-eyes block), certificate state of columns, next number and lapsed numbers, zip export | `test-db-p3-app-queries.R` |
+| Trace: evaluations, requests and certificates in the result, the PDF and the CSV | `test-db-trace-p3.R` |
+| App: Request dialog (rules, acknowledgements with the Apply reason, deviation, reason, preview, refusal), bulk request, Approve with background job and zip, self-approval and four-eyes block shown, Reject, Withdraw and request again, Reissue, Void with shipments, Add language, Verify a certificate PDF, Approvals page filters and badge, read-only for non-signatories | `test-shiny-db-cert.R` |
+| App: template editor (new, blocks, reorder, undo/redo, preview, save conflict, invalid layout blocks approval, placeholder confirmation, new version, import/export, "LCQC default"); Certificates card (formats, time zone, switches, default template, signatories, lapse) | `test-shiny-db-template.R`, `test-shiny-db-settings-cert.R` |
+| App: Save dialog (specification table, preselected verdict, required back pressure, acknowledgements, four eyes greyed, request after saving, applied method version, outbox) | `test-shiny-db-save-p3.R` |
+| App: column card certificates and requests, chips and bulk request, ship refused without a certificate or with one to review, search by number and verification code; Trace verify button and certificate sections | `test-shiny-db-pages-cols.R`, `test-shiny-db-pages-analyses.R` |
+| App: tab 9 Preview certificate of an unsaved analysis (watermarked, no number, no verification code) | `test-shiny-db-arm.R` |
+| App end to end: the lab's day (a lot's batch with a row processed by hand, Approvals by batch and zip; one file from Apply to ship; replicates, a forgotten back pressure and the bulk request; reissue, Russian copy, void, search and Verify); no database; a 1.3.0 database (upgrade prompt, Phase 3 actions refused, Verify hidden) | `test-shiny-p3-scenarios.R` |

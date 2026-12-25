@@ -61,9 +61,12 @@ specification texts of tab 9. A later change of a verdict needs a reason and is 
 and how many peaks were excluded. The PDF report never shows these edits; the database keeps them with the analysis.
 
 #### With specifications (LCQC 1.4.0)
-When the approved version of the product's test method has specifications, the results become the **specification
+When the version of the product's test method has specifications, the results become the **specification
 table**: analyte, parameter, specification, value as printed, result and problem, with the **automatic verdict**
-above it and the **flags** below it.
+above it and the **flags** below it. The dialog checks and records the analysis against the method version applied
+with **Apply** on the column chip (shown as "applied version"); without one, against the approved version of the
+product's default method ("approved version"). An analysis kept in the outbox keeps its applied version and its
+changed specification when it is saved later.
 
 **Verdict**
 : Preselected from the automatic verdict. **Incomplete** (a value is missing, for example the back pressure) leaves

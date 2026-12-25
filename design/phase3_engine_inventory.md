@@ -123,6 +123,11 @@ T7 `symmetry_results`, `symmetry_used` (T7:365, T7:530); T8 `rv` (T8:1665-1677: 
   click), and for a refusal it sees no change at all, so it also needs a timeout or a "refused" signal. The tab-7 and
   tab-8 peak boxes are refilled by `updateTextInput()` after a detection (T7:380-385, T8:1717-1726): the new lists
   reach `input$…` only after a browser round trip, so the chain must not press Calculate before they arrived.
+* *Amended (PE4, 2026-12-25):* tab 4 publishes the **edited** result: after Apply in the peak editor,
+  `sync$peak_detection$outputs` holds `lcqc_peak_edit(base, log)` (the unedited base stays in the module), and tabs 5-8
+  clear as after a detection; the tab-8 peak fields are remapped through `lcqc_peak_renumber()` (lists the app filled
+  itself are filled again from the edited peaks). Run all steps replays a kept log after its detection (peak editor
+  spec 5.5-5.7). Engine and app agree on an edited file (`test-engine-equivalence.R`, case "edited").
 * Buttons are disabled while a range check fails (`register_range_check()`, `utils/range_badges.R`, blank = invalid
   unless `allow_na = TRUE`), and each Apply re-checks and refuses (T2:471-475, T3:354-360, T4:2010-2022,
   T5:308-314, T6:671-677, T7:426-432, T8 per-metric `*_inputs_valid`, T8:413-458). Ranges with **dynamic** bounds
@@ -688,7 +693,10 @@ setting whose default reproduces today (settings upgrade in `lcqc_settings_upgra
    freeze those values into the version at creation.
 7. **Blank** — C (`ctx$blank` / `lcqc_process(blank = )`), picked with `blank_pick()` semantics; note the app picks
    the blank's columns from the **CSV** column selects even for instrument samples (T4:424).
-8. **Excluded peaks** — none in the engine (a hand-filtered analysis is an app row, spec 4.3).
+8. **Excluded peaks** — none in the engine (a hand-filtered analysis is an app row, spec 4.3). *Amended (PE4,
+   2026-12-25):* hand peak edits are in the engine: `lcqc_process(peak_edits =)` replays the edit log on the detection
+   result (`lcqc_peak_edit()`), as tab 4 does on Apply. Excluded peaks and hand-picked tab-8 pairs still are not: an
+   analysis that has them is an app row, and its evaluation's flag detail says so (`with_exclusions`).
 9. **Deconvolution peaks** — D (`decon_eligible_peaks()`, DTm:32-37, must move to the package); run `chrom_icf()`
    in-process with warnings to the log; the app's callr job and the 120 s confirmation are app-only.
 10. **Symmetry peaks** — D: baseline-resolved (`ptype == "B"`) peaks, not "all" (see §14.3).

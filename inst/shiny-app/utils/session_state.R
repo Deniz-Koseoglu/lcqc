@@ -329,8 +329,9 @@ lcqc_is_analysis_file <- function(file) {
 #      else link$armed from the file's own method), then
 #   4. Run all steps (the file's steps; its confirmation shows the time when
 #      deconvolution is a step), and the results digest compared with the saved
-#      one: link$replay = list(a_number, same, saved_with); 'batch' (list(workdir,
-#      seq, uid), a row of the batch review) goes to link$batch_row.
+#      one: link$replay = list(a_number, same, saved_with). 'batch' (list(workdir,
+#      seq, uid), a row of the batch review) is not kept: the package finds a
+#      row processed by hand by its raw file (lcqc_db_batch_hand_rows()).
 # Test hooks: session$userData$lcqc_restore_job (the stages: $stage, $mode) and
 # session$userData$lcqc_f2_replay (list(same, digest, saved_digest, steps)).
 lcqc_analysis_server <- function(input, session, sync, i18n) {
@@ -542,7 +543,6 @@ lcqc_analysis_server <- function(input, session, sync, i18n) {
   wb_finish <- function(res) {
     a <- job$analysis
     o <- job$origin
-    batch <- job$batch
     steps <- job$steps
     job$analysis <- NULL
     job$mode <- NULL
@@ -554,7 +554,6 @@ lcqc_analysis_server <- function(input, session, sync, i18n) {
     link <- wb_link()
     saved <- a$content$results_digest
     saved_with <- a$header$lcqc_version %||% "?"
-    if (!is.null(link)) link$batch_row <- batch
     if (is.null(res)) {
       ud$lcqc_f2_replay <- list(same = NA, digest = NA_character_, saved_digest = saved, steps = steps)
       wb_alert(tr("Warning"), tr("Run all steps did not complete: the results were not compared with the saved ones."), "warning")

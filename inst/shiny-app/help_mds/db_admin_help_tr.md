@@ -89,9 +89,9 @@ Sonrasında eski LCQC'li bilgisayarlar veritabanını yalnızca okuyabilir: her 
 Her değişiklik kimin (Windows oturum adı ve adınız), ne zaman, hangi bilgisayarda ve neden yaptığıyla kaydedilir ve
 geçmiş kayıtları **parmak izleriyle zincirlenir**: bir kaydı sonradan değiştirmek veya silmek zinciri kırar ve tam
 denetim bunu bulur. Arşiv dosyaları parmak izleriyle adlandırılır, bu yüzden değiştirilmiş bir dosya açılırken bulunur.
-Kanıtlamadığı ise: veritabanı dosyasına yazabilen herkes başka bir programla kayıt bırakmadan veri değiştirebilir ya da
-tüm zinciri yeniden yazabilir. Buna karşı koruma (kullanıcı hesapları, imzalar, harici çapalar) sonraki bir sürümde
-gelecek; o zamana kadar klasöre yazma iznini yalnızca ihtiyacı olanlara verin ve bir ikinci yedek tutun.
+**Kanıtlamadığı** ise: veritabanı dosyasına yazabilen herkes başka bir programla kayıt bırakmadan veri değiştirebilir ya da
+tüm zinciri yeniden yazabilir. LCQC buna karşı koruma sağlamaz (kullanıcı hesapları ve elektronik imzalar yoktur):
+klasöre yazma iznini yalnızca ihtiyacı olanlara verin ve bir ikinci yedek tutun.
 
 #### Sertifikalar (LCQC 1.4.0)
 **Sertifikalar** kartı, veritabanının genel sertifika ayarlarını içerir; her değişiklik bir gerekçe ister ve kaydedilir.

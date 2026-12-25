@@ -293,6 +293,12 @@ app_harness_run <- function(file, settings, blank = NULL, steps = setdiff(app_ha
       ud$lcqc_run_all_steps(from = run_all_from, keep_edits = keep_edits, confirm = FALSE, steps = c("baseline", "smooth", steps),
                             on_done = function(r) e$run_all_done <- r)
       echo(session, input, clicker)
+      #(while it waits, e.g. for the fields an armed method version fills, the browser's time passes)
+      for (k in 1:30) {
+        if (!isTRUE(shiny::isolate(ud$lcqc_run_all_state())$running)) break
+        session$elapse(1000)
+        echo(session, input, clicker)
+      }
     } else {
       if ("integ" %in% steps) press("integration-apply_integration")
       if ("dconv" %in% steps) {

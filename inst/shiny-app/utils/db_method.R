@@ -513,9 +513,12 @@ db_arm_spec_fill_safe <- function() {
 }
 
 # The method version of the linked column for the certificate preview: the armed one, else the product's approved one
+# (an arming from an analysis file's own method, whose version is not in this database, has no version id: the
+# product's approved version is used, as the Save dialog does)
 db_arm_preview_version <- function(link) {
   a <- link$armed
-  if (!is.null(a)) return(a$version_id)
+  vid <- if (!is.null(a)) suppressWarnings(as.numeric(a$version_id %||% NA)) else NA_real_
+  if (length(vid) == 1L && !is.na(vid)) return(a$version_id)
   link$method$version_id
 }
 

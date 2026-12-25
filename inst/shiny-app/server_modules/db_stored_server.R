@@ -13,7 +13,7 @@
 #       replays the file in the workbench (utils/session_state.R, session$userData$lcqc_open_workbench): after a
 #       confirmation when an analysis is open, the raw file, its settings, per-run values and method, then Run all
 #       steps and the results digest compared with the saved one (link$replay). 'batch' = list(workdir, seq, uid): the
-#       batch row remembered (link$batch_row).
+#       batch row it came from (not kept: the package finds a row processed by hand by its raw file).
 # Test hooks: session$userData$lcqc_f2_stored (list(file, name, analysis_id, origin, batch, data)) and the dialog name
 # "stored" in session$userData$lcqc_db_modal.
 

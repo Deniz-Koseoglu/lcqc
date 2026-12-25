@@ -5,7 +5,8 @@ instruments, test mixes, shipments and saved analyses. Nothing is ever deleted: 
 columns scrapped or voided, shipments undone. Every change keeps who made it, when, on which computer and why.
 
 The **search box** at the top finds a serial number, lot number, order reference, return (RMA) reference, part number,
-hardware lot or test-mix lot. Press **Enter** (a barcode scanner does this for you); one hit opens its page, several are
+hardware lot, test-mix lot, certificate number, verification code, batch number (*B-000012*) or replicate group
+number (*G-000034*). Press **Enter** (a barcode scanner does this for you); one hit opens its page, several are
 listed to choose from. Letter case, dashes and spaces are ignored (*c18-0001* finds *C18-0001*).
 
 #### Product lines and number patterns

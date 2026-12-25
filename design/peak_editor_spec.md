@@ -1223,6 +1223,12 @@ observeEvent(sync$peak_detection$outputs, {        # NULL set from outside (tabs
 * **Database Save** is disabled (with the reason) while the restore check of 3.4 step 2 failed.
 * **After Apply** (critique 2, 2): a notice with a button *Recompute integration and the later steps now*, which runs
   Phase 3's *Run all steps* from tab 5 (PE4; before that exists the button is not shown).
+* *Implementation note (WP5 wave 4, 2026-12-25; found by the edited-file equivalence test):* dropping every pair with
+  a gone member also dropped, after a merge, the pair "merged peak / next peak" that the engine computes (consecutive
+  pairs, R5), so the app's Rs, p/v and alpha had one pair fewer than `lcqc_process(peak_edits =)` and the automatic
+  verdict. Now a tab-8 list the app filled itself (every kept peak, or the neighbouring pairs of every kept peak, as
+  after a detection) is filled again from the edited peaks; lists the user chose are remapped as above, with the
+  notice. The old exclusions come from `lcqc_pe_renumber$excluded_before` (else the last exclusion set).
 
 ### 5.6 Displays outside the editor
 
@@ -1466,6 +1472,29 @@ tab 4) and the equivalence test on an edited file; 4.3 flag table; 4.5 "what the
 rule for fail → pass through edits; 7.1 API list; 9 tests; `phase3_engine_inventory.md` 0.3 (tab 4 publishes the
 edited result) and 13.8 (excluded peaks and edits).
 
+*Made 2026-12-25 (PE4 built):* the amendments are in `design/phase3_certificates_spec.md` as dated implementation
+notes at 1.2, 1.4, 1.5, 3.2 (signature), 3.3, 4.3 (three rows in the flag table), 4.5, 5.5, 7.1 and 9, and in
+`phase3_engine_inventory.md` at 0.3 and 13.8 (wave-4 gate).
+
+*Implementation note (PE4, 2026-12-25): deviations from 6.1-6.3 as built.*
+* **Three flag codes** instead of one `peaks_excluded` with per-row blocking: `peak_edit` (blocking), `peaks_excluded`
+  (information) and `peaks_excluded_unclaimed` (blocking: an excluded peak with an area share >= the version's
+  `unassigned_max_pct` that no method window claims; never without a limit). The flag table has one blocking value per
+  code. The flags are raised only with an evaluation (a linked version with specifications); re-evaluations carry them.
+* **Area shares of excluded peaks** come from the detection's `top_pa` (share among all detected peaks), not from tab
+  5's integration, which drops excluded peaks.
+* **Bundle** `peak_edits = list(log, map, counts)`, not the log alone (the flag detail needs the map), plus
+  `peaks_excluded_peaks`. The detail is stored in the new column `evaluation.flag_detail` (canonical JSON, hashed in the
+  evaluation's `results_sha256`) and `analysis.peak_edits_sha256` hashes the log's computing columns.
+* **Fail -> pass** may also come from exclusions or hand-picked pairs (the engine has neither): the detail's
+  `with_exclusions` says so and the text names the excluded peaks too. The automatic verdict is cached per file and
+  version and is "not available" for a version with deconvolution or when the run fails.
+* **Four-eyes** (Q5) as written, with the acknowledgement's author taken from the evaluation's `evaluated_by` or the
+  request's `requested_by` (unknown counts as the editor); logins compare case-insensitively and with or without the
+  domain. Acknowledgements of the three flags never reach the certificate payload (Q2).
+* Save dialog line, chip `Edited by hand (N)`, "edited" marks on the Analyses list and the column card, Run all steps
+  keep/discard and *Recompute now*: built as in 5.5-5.7 (phase3 spec notes at 3.3, 6.2 and 6.5).
+
 ## 7. API summary
 
 Package (exported): `lcqc_peak_edit()`, `lcqc_peak_edits()`, `lcqc_peak_edit_bounds()`,
@@ -1640,6 +1669,9 @@ Bundle fields, 0002 columns, manifest v2 fields with `peak_edits_sha256`, the tw
 `peaks_excluded` rule, automatic verdict in the `peak_edit` detail and the four-eyes rule, `lcqc_process(peak_edits =
 )`, Save dialog line, chip, Run all steps keep/discard and the "Recompute now" button; the spec amendments of 6.5.
 **Acceptance:** DB tests (record, migration, manifest, flags), the equivalence test on an edited file.
+**Built 2026-12-25** with Phase 3 WP5: package side in wave 1 (12db991: `test-engine-peak-edits.R`,
+`test-db-peak-edits.R`), Run all steps keep/discard and *Recompute now* in wave 1, the Save dialog line, chip and
+marks in waves 2-3 (6ff70c3, 14ce174), the equivalence test on an edited file in wave 4; deviations in 6.5.
 
 ### PE5 — Browser check and review — about 0.5 session
 The guarded browser test; a review pass over the diff.

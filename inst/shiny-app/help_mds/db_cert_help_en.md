@@ -28,7 +28,7 @@ deviation reference (your own number, e.g. DV-0042) and a reason. It is then pri
 **Preview** gives the PDF as it would print, marked "Preview – not a certificate" and without a number.
 
 **Request certificates (several columns)**
-: One row per selected column with its check. Columns that can be requested are requested together; the others stay
+: From the Columns page: one row per listed column that passed and has no certificate, with its check. Columns that can be requested are requested together; the others stay
 listed with the reason.
 
 #### Approvals page

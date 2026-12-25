@@ -1734,9 +1734,19 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       pe_renum$seq <- rn$seq
       pe_renum$refill <- FALSE
       pe_renum$excl <- sort(unique(as.integer(rn$excluded)))
-      t8_pe_remap(as.integer(rn$map), pe_renum$excl)
+      old_excl <- if (!is.null(rn$excluded_before)) as.integer(rn$excluded_before) else .last_excl_set
+      t8_pe_remap(as.integer(rn$map), pe_renum$excl, old_excl)
     }, ignoreNULL = FALSE, ignoreInit = TRUE, priority = 100)
-    t8_pe_remap <- function(map, excl) {
+    # (a peak list the app filled itself - every peak kept, or the neighbouring pairs of every peak kept, as after a
+    # detection - is filled again from the peaks kept now, as the engine pairs them (lcqc_process(peak_edits =)): a merge
+    # then pairs the merged peak with its new neighbour instead of dropping both of its pairs. Lists the user chose are
+    # carried over as below.)
+    t8_pe_chain <- function(ids) {
+      if (length(ids) < 2) return(c("", ""))
+      c(paste(ids[-length(ids)], collapse = ","), paste(ids[-1], collapse = ","))
+    }
+    t8_pe_txt <- function(x) if (is.null(x)) "" else gsub("\\s+", "", paste(x, collapse = ","))
+    t8_pe_remap <- function(map, excl, old_excl = integer(0)) {
       tr <- function(x) as.character(i18n_r()$t(x))
       cleared <- character(0); dropped <- character(0)
       # (single peak numbers: the dead-time peaks of the four metrics)
@@ -1767,13 +1777,29 @@ performance_metrics_server <- function(id, sync, config, i18n) {
         }
       }
       # (peak lists: the retention factors, and the pairs of resolution, peak-to-valley ratio and separation factor)
-      r <- lcqc_pe_remap_list(isolate(input$retf_peaks_manual), map, excl)
-      if (!is.null(r)) {
-        updateTextInput(session, "retf_peaks_manual", value = r$text)
-        if (length(r$gone)) dropped <- c(dropped, sprintf("%s (%s)", tr("Retention Factors"), paste(r$gone, collapse = ", ")))
+      old_kept <- setdiff(seq_along(map), old_excl)
+      new_pk <- isolate(sync$peak_detection$outputs$results$Peak_Extents$peak)
+      new_kept <- if (is.null(new_pk)) integer(0) else setdiff(as.integer(new_pk), excl)
+      auto <- length(old_kept) >= 2 && length(new_kept) >= 2
+      old_chain <- t8_pe_chain(old_kept)
+      new_chain <- t8_pe_chain(new_kept)
+      if (auto && identical(t8_pe_txt(isolate(input$retf_peaks_manual)), paste(old_kept, collapse = ","))) {
+        updateTextInput(session, "retf_peaks_manual", value = paste(new_kept, collapse = ","))
+      } else {
+        r <- lcqc_pe_remap_list(isolate(input$retf_peaks_manual), map, excl)
+        if (!is.null(r)) {
+          updateTextInput(session, "retf_peaks_manual", value = r$text)
+          if (length(r$gone)) dropped <- c(dropped, sprintf("%s (%s)", tr("Retention Factors"), paste(r$gone, collapse = ", ")))
+        }
       }
       for (m in list(c("res", "Resolution"), c("pv", "Peak-to-Valley Ratio"), c("sepf", "Separation Factors"))) {
         ids2 <- paste0(m[1], c("_peaks1_manual", "_peaks2_manual"))
+        if (auto && identical(t8_pe_txt(isolate(input[[ids2[1]]])), old_chain[1]) &&
+            identical(t8_pe_txt(isolate(input[[ids2[2]]])), old_chain[2])) {
+          updateTextInput(session, ids2[1], value = new_chain[1])
+          updateTextInput(session, ids2[2], value = new_chain[2])
+          next
+        }
         pr <- lcqc_pe_remap_pairs(isolate(input[[ids2[1]]]), isolate(input[[ids2[2]]]), map, excl)
         if (!is.null(pr$a)) updateTextInput(session, ids2[1], value = pr$a$text)
         if (!is.null(pr$b)) updateTextInput(session, ids2[2], value = pr$b$text)

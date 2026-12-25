@@ -306,11 +306,6 @@
       "tr": "Geri çağırma listesi (bu kolonların sevk edildiği tüm siparişler)"
     },
     {
-      "en": "Lot, serial, order or return reference, hardware lot or test-mix lot",
-      "ru": "Партия, серийный номер, номер заказа или возврата, партия корпусов или тестовой смеси",
-      "tr": "Lot, seri, sipariş veya iade referansı, donanım lotu veya test karışımı lotu"
-    },
-    {
       "en": "or",
       "ru": "или",
       "tr": "veya"

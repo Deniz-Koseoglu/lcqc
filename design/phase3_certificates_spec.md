@@ -896,6 +896,15 @@ Notes on the DDL:
 * `meta.cert_four_eyes`, `meta.require_qualification` (not seeded = 0)
   and `meta.company_tz` are database-wide settings (6.11).
 
+*Implementation note (PE4, 2026-12-25; peak editor spec 6.2):* migration 0002 (unreleased, amended in place) also
+adds `analysis.n_peaks_edited` and `analysis.n_peaks_excluded` (INTEGER >= 0; NULL = recorded before 1.4.0, 0 = none;
+the edited count is `lcqc_peak_edit_summary()$n_peaks`, not log rows), `analysis.peak_edits_sha256` (64 hex characters
+or NULL: SHA-256 of `.lcqc_canonical_json()` of the log's computing columns action, rt_apex, limit, rt_to, how, rt_lo,
+rt_hi, rt_new; record-only columns change nothing) and `evaluation.flag_detail` (canonical JSON object or NULL: the
+detail of the hand-edit flags, 4.3). The three analysis columns are in the 0002 `analysis_identity_frozen` trigger. A
+schema-2 development database made before this change lacks them and must be made again (no add-column step, since
+0002 is unreleased).
+
 ### 1.3 Status values and transitions (additions)
 
 **Lot**: unchanged (`open | blocked | closed`). "Certified" is a derived badge: the lot has an issued
@@ -961,6 +970,17 @@ acknowledgement outside a batch or a request (`lcqc_db_acknowledge()`) is a new 
 `results_sha256` and the acknowledgements added, because evaluations are never changed (4.3). Both have labels in
 `lcqc_labels()` (RU/TR for the WP6 review).
 
+*Implementation note (PE4 and WP5, 2026-12-25):* list `flag` gains `peak_edit` (blocking, stage processing),
+`peaks_excluded` (information) and `peaks_excluded_unclaimed` (blocking): three codes instead of the peak editor spec's
+one `peaks_excluded` whose blocking is decided per row, because the flag table holds one blocking value per code (4.3).
+Label groups added for the app: `db_rule` (the `lcqc_db_rule` refusal codes `override_pass`, `spec_new`,
+`spec_identity`, `spec_unchanged`, `spec_set`, `group_spec`, `version_not_current`, `draft_exists`, `draft_older`,
+`four_eyes_edit`, with `{login}`), `cert_state` (issued, review, pending, none, passed_none) and `method_check` (the
+codes of `lcqc_method_check()`, 7.1); `cert_rule` gains `four_eyes_edit`. The lot certificate labels
+(`document_kind`, `cert_kind`) name a lot of columns (column QC only). The refusal codes of a replicate group preview
+(group_n, invalidated, not_current, same_injection, group_column, not_evaluated, group_version, grouped, group_spec,
+group_incomplete) have no label group: the Analyses page words them itself.
+
 ### 1.5 Record manifests (version 2)
 
 `analysis.manifest_version` selects the field list of `lcqc_record_manifest()`. Version 1 is unchanged, so the
@@ -989,6 +1009,11 @@ BEFORE INSERT trigger on the result tables was added (the DDL of 1.2 is unchange
 added to an old evaluation. From WP1 rest on, `lcqc_db_record()` writes every new analysis with manifest
 version 2 (with or without an evaluation), and every Phase 3 write that sets a version-2 field (verdict source,
 evaluation, group) moves the analysis to version 2 in the same statement.
+
+*Implementation note (PE4, 2026-12-25):* manifest version 2 also holds `n_peaks_edited`, `n_peaks_excluded` and
+`peak_edits_sha256` (likewise in `.lcqc_manifest_v2_only`); every new record writes them (0, 0, NA without edits), so
+the record hash covers the edits themselves. An evaluation's `flag_detail`, when not NULL, is hashed into its
+`results_sha256` after the spec rows, and the full check recomputes it (`.lcqc_db_eval_hash_bad`).
 
 ### 1.6 What LCQC 1.3.0 sees
 
@@ -1566,7 +1591,7 @@ A missing void marker with t0 mode "peak" gives no k (`no_value`), never a k com
 
 ```
 lcqc_process(file, settings, method = NULL, column = list(), conditions = list(), blank = NULL, steps = NULL,
-             format = "auto", progress = NULL)
+             format = "auto", progress = NULL, peak_edits = NULL)          # peak_edits: PE4
     # method = lcqc_db_method_definition() or list(peaks, specs, version fields); NULL = settings only
     # -> S3 'lcqc_run': list(file = list(name, sha256, md5, size, bytes), metadata, chrom, outputs = <named list of
     #    chrom_* return values>, ident, unassigned, summary, spec = <lcqc_spec_eval() result or NULL>, auto_verdict,
@@ -1588,6 +1613,23 @@ lcqc_file_meta(file, format = "auto")   # list(sample_name, sample_id, acquired_
   format it adds the acquisition method name and the sequence / vial / injection number where the format has them
   (WP2 checks Shimadzu ASCII and binary, ANDI, CSV: none for CSV), and the pressure hint.
 
+*Implementation note (PE4, 2026-12-25; peak editor spec 6.3; `R/engine.R`, `R/analysis_summary.R`,
+`test-engine-peak-edits.R`):* `peak_edits` is a peak-edit log or the bundle element of that name. After
+`chrom_detect()` the engine calls `lcqc_peak_edit(det, log, match = "exact", on_fail = "error", blank = <the
+detection's blank>, plot = FALSE)`, raises `target_short` from the base, adds flag `peak_edit` and writes one
+`peak edit: <text>` line per row into the notes of the `detect` log row. It is a per-run input, never part of the
+settings or `settings_sha256`. A table that is not a log, or a row that does not apply at detection, is refused with
+`lcqc_process_args` (`arg = "peak_edits"`). `lcqc_run_replay()` passes `bundle$peak_edits$log`.
+* Bundle (`lcqc_results_bundle_legacy()`), each element only when non-empty: `peak_edits = list(log, map, counts)`
+  (changed from "the log": the flag detail needs the map; `counts = lcqc_peak_edit_summary()`), `peaks_excluded`
+  (count) and `peaks_excluded_peaks = data.frame(peak_no, rt, area_pct)`, the area share among all detected peaks from
+  the detection's `top_pa` (not from tab 5, which drops excluded peaks). The digest definition is unchanged.
+* `lcqc_analysis_summary()`: `meta$n_peaks_edited`, `meta$n_peaks_excluded` (0 none), `meta$peak_edits_sha256` (NA
+  none); `summary$peak_edits` and `summary$peaks_excluded` when present.
+* Internals for the app: `.lcqc_content_run_inputs(content, dir)` (raw files, settings, method, column, conditions,
+  blank, steps and edits of a format-1 or format-2 content), `.lcqc_unedited_run(content, method)` and
+  `.lcqc_app_file_process(content, method, steps)`.
+
 ### 3.3 The app: Run all steps, and the equivalence test
 
 * **Run all steps** (status bar, next to the method chip; enabled once a file is loaded). In
@@ -1603,6 +1645,37 @@ lcqc_file_meta(file, format = "auto")   # list(sample_name, sample_id, acquired_
   (9, `helper-app-harness.R`) and `lcqc_process()` on the same settings give the same `lcqc_results_digest()`; *Run
   all steps* after *Apply* gives the same digest as pressing the buttons. Any later change to a tab or a builder that
   breaks this fails the suite.
+
+*Implementation note (WP5 and PE4, 2026-12-25; `utils/db_engine_run.R`, the status bar, `test-shiny-run-all.R`,
+`test-peak-editor-tab4.R`):*
+* Entry point `session$userData$lcqc_run_all_steps(from = NULL, keep_edits = NULL, confirm = TRUE, on_done = NULL,
+  steps = NULL)` (TRUE when started or the confirmation is shown); state `lcqc_run_all_state` (running, step,
+  failed_step, done_steps, review, stopped). Root inputs `lcqc_run_all_*` are never saved with an analysis.
+* Each press is sent after the flush that finished the step before, so refilled fields (tab 8, an armed method) reach
+  the browser first; while an arming fill is pending (`lcqc_db_link$fill_pending`, 6.5) the chain waits. A step's own
+  result is cleared before its press: a press that leaves no result fails the step, one with no answer within 30 s
+  fails with "did not start". Viscosity counts as done once pressed. Deconvolution waits for its job and stops at once
+  on a failed, refused or cancelled job (tab 6's `ud$lcqc_decon_state`); tab 6's long-run question is answered
+  "Run anyway" once, since the confirmation already gave the estimate.
+* Steps: the armed version's steps, else `.lcqc_method_steps_of(NULL)`, in both cases plus every step done on this
+  chromatogram; baseline and smooth always; `from = "integ"` keeps the steps from integ on.
+* The confirmation appears only when something is lost (exclusions; tab-8 pairs and lists that differ from what a new
+  detection fills in; held manual peak edits) or deconvolution is a step. With manual edits it asks **keep** (default:
+  the log is replayed exactly on the new detection; when a row no longer applies, the chain stops after tab 4 with the
+  editor open on the extent-matched log, `review = TRUE`) or **discard**. Tab 4 seams: `lcqc_pe$run_start()`,
+  `replay(log)`, `run_end(log)`, `review_open()`.
+* After every Apply in the peak editor the notice offers **Recompute integration and the later steps now** =
+  `lcqc_run_all_steps(from = "integ")`. Tab 4 passes the database login (`lcqc_db_actor()$login`, `DOMAIN\user`) as the
+  edit rows' `by`, which the four-eyes rule compares (5.5).
+* Harness: `app_harness_run(..., run_all, run_all_from, keep_edits, peak_edits, before_run_all, extra_files,
+  extra_server)` and `app_harness_run(workbench =)` (3.4). Tested: Run all steps = the buttons, keep = Apply + buttons,
+  discard = unedited, Recompute from integ = Apply + buttons, a log that does not replay stops after tab 4. The
+  equivalence test on an edited file (harness with `peak_edits` against `lcqc_process(peak_edits =)`) is added to
+  `test-engine-equivalence.R` in WP5's last wave. *Built in wave 4:* "engine == app on an edited file"
+  (`LCQC_FULL_TESTS`, `LCQC_EQUIV_FILES = "edited"`; the split test mix with its last peak deleted and the split
+  naphthalene merged): same digest, peak table, results and every step's table. It found that tab 8 dropped the pair
+  "merged peak / next peak" after Apply (fixed; peak editor spec 5.5 note). While Run all steps waits (for example for
+  the fields an armed version fills) the harness lets the session's time pass (`session$elapse(1000)`, up to 30 s).
 
 ### 3.4 Batch-made analysis files (format 2) and opening them
 
@@ -1701,6 +1774,32 @@ content = list(kind = "engine", raw_files = list(list(name, bytes, md5, role)), 
   (9 steps) median 0.36 s (max 2.4 s), 20 files in sequence 9.7 s; with every step but dconv median 0.36 s. The
   target (median < 3 s) is a test (`test-engine.R`).
 
+*Implementation note (WP5, 2026-12-25; `utils/db_replay.R`, `server_modules/db_stored_server.R`,
+`utils/session_state.R`, `test-shiny-db-stored.R`):*
+* The **stored-results page** is a large dialog, action `open_stored(analysis_id, file, name, origin)`, so that it opens
+  from Save/load and the batch review too, which have no page area. Header (serial, files, saved at/by/computer, LCQC
+  version, batch uid, seq and group, method version uid, steps, automatic verdict), the chromatogram of the bundle's
+  trace with the named peaks, flags, named peaks, specification results and the run log, all read from the file; the
+  specification results are `lcqc_spec_eval()` of the stored summary with the file's method and back pressure, so they
+  equal the run's `auto_verdict`. Opened from the batch wizard it has *Back to the batch*. *Open* of a format-2 file
+  (Save/load, database) routes here; a format-1 file given to it goes to the usual Open.
+  `lcqc_analysis_read(file, engine = TRUE)` reads format 2 (the default still refuses, as before).
+* **Open in workbench** (`open_in_workbench(analysis_id, file, batch, origin)` -> `ud$lcqc_open_workbench()`): asks
+  first when data are loaded, does the clean-session reload, then four stages: (1) the file's settings through
+  `lcqc_apply_method(legacy = TRUE)`, the data source taken from the raw file's format; (2) the raw file to tab 1 and the
+  blank to tab 4 (a blank given to the batch as a data frame cannot go there: the final alert says so); (3) per-run
+  values to the tab 8/9 inputs (not tracked as link fields) and the method armed: `arm_version()` when the open
+  database has the file's version uid, else an arming from the file itself (`from_file = TRUE`, version id NA, which
+  the Save dialog ignores); (4) Run all steps with the file's steps (confirmation only with deconvolution). The live
+  digest is then compared with `content$results_digest`.
+* Chip: `link$replay = list(a_number, same, saved_with)` is set when the results differ or the analysis came from the
+  database (blue "Opened from the database: A-…", amber "This LCQC computes different results …"); a file from outside
+  the database with the same results sets none. The origin's settings hash becomes the replayed analysis's, so a save
+  is a re-processing of it. `link$batch_row` was removed in wave 4 (nothing read it): the batch save finds a
+  hand-processed row by its raw SHA-256 (4.3, `lcqc_db_batch_hand_rows()`). The `batch` argument of Open in workbench
+  stays (the stored-results page's "Back to the batch").
+* *Load only its settings* of a format-2 file loads its settings, upgraded as a method file.
+
 ---
 
 ## 4. Batch processing
@@ -1789,6 +1888,9 @@ groups) with the %RSD columns; `auto_verdict`; flags.
 | `serial_unknown` | blocks *Next* | the row must be registered, chosen or excluded |
 | `mixed_acq_method` | no | 4.1 |
 | `no_bp` | no | a back-pressure spec but no value: the verdict is `incomplete` until a value is given |
+| `peak_edit` | yes | peaks edited by hand in tab 4 (PE4; app saves only, batches never edit); detail in `evaluation.flag_detail` |
+| `peaks_excluded` | no | peaks excluded by hand (PE4), each with its area share |
+| `peaks_excluded_unclaimed` | yes | an excluded peak with an area share >= `unassigned_max_pct` that no method window claims (PE4) |
 | `error:<step>` | (item not saved) | processing error |
 
 A **blocking** flag needs an acknowledgement on that row with a reason before a certificate can be requested for it
@@ -1887,6 +1989,39 @@ SHA-256 (`analysis_raw_file`, valid, same column, saved after the batch started)
   8.9 s (`lcqc_process()` median 0.36-0.39 s per file, analysis files written with xz); target < 90 s
   (`test-db-batch.R`). A real `callr` worker runs the same batch with identical digests (`LCQC_FULL_TESTS=true`).
 
+*Implementation note (PE4, 2026-12-25; `R/db_eval.R`, `R/db_analysis.R`, `test-db-peak-edits.R`):*
+* The three hand-edit flags are raised in `.lcqc_eval_compute()`, so only with an evaluation (a linked version with
+  specifications). Re-evaluations (amend, resolve, evaluate, one-off, also against another version) carry them from the
+  previous evaluation's detail; an analysis first evaluated after saving gets `peak_edit` / `peaks_excluded` from its
+  row counts (automatic verdict not available, reason `not_recorded`). A replicate group takes its members' flags; the
+  group evaluation has no detail of its own (the members' evaluations keep it).
+* `peaks_excluded_unclaimed`: an excluded peak blocks when `area_pct >= unassigned_max_pct` of the version (NULL:
+  never) and no method window claims its rt (rt windows as given, rrt windows on the identified anchor's rt).
+* **Automatic verdict** (record and record check, outside the write transaction): when the summary has edits and the
+  version has specifications and is not a draft, `lcqc_process()` runs on the file's raw chromatogram, settings, blank
+  and per-run values with the version's definition and `peak_edits = NULL`, evaluated against the same specification
+  set. Cached per (file SHA-256, version uid), 20 entries, so the Save dialog's repeated checks evaluate only the
+  specifications. A version whose steps include `dconv`: not available (`deconvolution`); any failure: not available
+  (`processing`).
+* `evaluation.flag_detail` (canonical JSON, keys sorted): `peak_edit` = `{n, counts {moved, merged, deleted, joined,
+  separated, split, added}, by [logins], reasons, lines (lcqc_peak_edit_text(), EN), peaks [{old, new, fate, into,
+  area_share (0-1), ht_ratio, valley_ratio, possible_split, sn_own}], automatic {verdict, failing [{spec_uid, metric,
+  value_printed, limit_lower, limit_upper, problem}]} | "not_available", automatic_reason (deconvolution, processing,
+  not_run, other_version, not_recorded), edited_verdict, fail_to_pass (sticky across re-evaluations),
+  with_exclusions}`; `peaks_excluded` = `{n, unassigned_max_pct, peaks [{peak_no, rt, area_pct (percent), claimed,
+  blocking}]}`. A fail -> pass may also come from exclusions or hand-picked pairs (the engine has neither):
+  `with_exclusions` says when exclusions exist, and the detail text says "edits or exclusions" then. The Apply reasons
+  (`peak_edit$reasons`) are the default text of the acknowledgement everywhere. `lcqc_db_record_check()` returns the
+  detail parsed and `peak_edits = list(n_peaks, moved, merged, deleted, joined, separated, split, added, n_excluded)`;
+  `lcqc_db_evaluations()` and `lcqc_db_record()` return it as JSON text.
+
+*Implementation note (WP5 wave 3, 2026-12-25):* the review's "processed by hand: A-…" is built:
+`lcqc_db_batch_hand_rows(db, batch)` (exported; `batch` = an `lcqc_batch` or its working folder) returns
+`data.frame(seq, serial, column_id, analysis_id, a_number)` with exactly the rule of `lcqc_db_batch_save()` (both call
+`.lcqc_batch_hand_con()`): the row's raw chromatogram saved as a valid analysis of its column after the batch started,
+outside any batch and not used by another batch. The wizard reads it again after every database write and shows it in
+the Decision column.
+
 ### 4.4 Save (and request certificates)
 
 `lcqc_db_batch_save(db, batch, instrument, test_mix, analyst, decisions = NULL, reasons = list(), acks = list(),
@@ -1918,6 +2053,9 @@ shows on the Batches page with *Resume* (needs its working folder) or *Abandon* 
 * Each engine-made analysis keeps its own `.lcqc` (format 2) with the raw bytes.
 * The batch's `settings_sha256` is the version's. Each analysis's `method_match` is computed by
   `lcqc_method_match()` (2.1), the same way for engine and hand-processed rows.
+* (PE4) A hand-processed row with peak edits keeps them like any app save: `analysis.n_peaks_edited`,
+  `n_peaks_excluded`, `peak_edits_sha256` (in manifest v2), the flags with their detail in the evaluation, and the edit
+  log in the `.lcqc` file's results bundle. Engine-made rows never have edits (0, 0, NA).
 
 *Implementation note (WP3 Build B, 4.4-4.5; `R/db_batch.R`, `R/batch_report.R`, `tests/testthat/test-db-batch.R`,
 `tests/testthat/test-batch-report.R`):*
@@ -2287,6 +2425,25 @@ Dialog guide line (R24): *Reissue* = the certificate was wrong but the test is r
 the certificate must not exist (wrong column, wrong data); *Retest* = a new injection; *Add language* = another
 rendition of the same certificate.
 
+*Implementation note (PE4, 2026-12-25; peak editor spec 6.1, Q5):* four-eyes for hand edits. With
+`meta.cert_four_eyes = 1` and `fail_to_pass` in the `peak_edit` detail, an acknowledgement of `peak_edit` by a login
+listed in the detail's `by` is refused (`lcqc_db_record(acks =)`, `lcqc_db_acknowledge()`: class `lcqc_db_rule`, code
+`four_eyes_edit`, field `login`), and rule 3 refuses (`flags`, code `four_eyes_edit`, parameter `login`) when every
+acknowledgement of it comes from an editor: evaluation acknowledgements count as given by that evaluation's
+`evaluated_by`, request acknowledgements by `cert_request.requested_by` (passed to `.lcqc_cert_request_in()` for new
+requests, dry runs, reissues and at approval); unknown counts as an editor. A group evaluation's acknowledgement is
+checked against every member's detail. Logins compare case-insensitively, and `DOMAIN\user` equals `user` when one
+side has no domain. With four-eyes off (the default) nothing changes. Acknowledgements of the three hand-edit flags are
+left out of the payload's `flags_acknowledged` (5.6): hand edits are never printed (Q2 of the peak editor spec).
+
+*Implementation note (WP5, 2026-12-25):* `lcqc_db_certificate_requests(..., product = NULL)` adds per request
+`auto_verdict`, `verdict`, `flags` (blocking flags of the basis evaluations and batch items), `acks` (merged from the
+evaluation, batch item and request; the request's own JSON text is now `request_acks`), `flag_detail` (parsed),
+`analysis_numbers`, `group_number`, `batch_numbers`, `self_approval` and `four_eyes_block`; built from the stored
+`basis_json` with a few IN queries (200 pending requests: 0.23-0.31 s). `lcqc_db_certificate_preview(db, request,
+column, basis, payload, lang, file, template, as = c("pdf", "png"), page, dpi)` draws any payload, request, column or
+template version (drafts included) un-numbered: number, dates, verification code and payload hash removed.
+
 ### 5.6 Payload, renditions and verification
 
 The payload is the canonical JSON (sorted keys, `auto_unbox`, `digits = NA`, the canonicaliser of the settings hash)
@@ -2553,6 +2710,51 @@ statements are stored for every language, and numbers as values plus printed str
 
 Each row is an acceptance scenario of WP5 (9), driven with testServer, as in Phase 2.
 
+*Implementation note (WP5, 2026-12-25):* where each row is tested (unit tests; every 1.4.0 row also end to end over
+the real modules in `test-shiny-p3-scenarios.R`, WP5 wave 4):
+
+| Row | Unit tests |
+|---|---|
+| Set up a product's test method | `test-shiny-db-method.R` |
+| Test the 20 columns of lot L and request certificates | `test-shiny-db-batch.R` (from `batch_wizard(lot =)`) |
+| Approve them | `test-shiny-db-cert.R` |
+| One column, one file | `test-shiny-db-arm.R` (Apply), `test-shiny-run-all.R` (Run all steps), `test-shiny-db-save-p3.R` (Save and request) |
+| 5 replicate injections | `test-shiny-db-batch.R` (batch), `test-shiny-db-pages-analyses.R` (Analyses) |
+| Back pressure forgotten / ambiguous peak | `test-shiny-db-pages-analyses.R` |
+| Reissue after a template correction | `test-shiny-db-template.R` (template), `test-shiny-db-cert.R` (reissue), `test-shiny-db-pages-cols.R` (card) |
+| Add a Russian copy; Void a certificate | `test-shiny-db-cert.R`, `test-shiny-db-pages-cols.R` |
+| A customer sends a certificate | `test-shiny-p3-foundation.R` (search), `test-shiny-db-pages-cols.R` (card), `test-shiny-db-pages-analyses.R` and `test-shiny-db-cert.R` (verify from Trace) |
+| Ship passed columns | `test-shiny-db-pages-cols.R` |
+| Find columns that passed but have no certificate | `test-shiny-db-pages-cols.R` (chip), `test-shiny-db-cert.R` (bulk request) |
+| Lot certificate | 1.4.1 (Q6) |
+
+*Implementation note (WP5 wave 4, 2026-12-25; `test-shiny-p3-scenarios.R`):* end to end, one testServer session runs
+the Save dialog and the whole Database tab (`db_server("db")`: every page and the shared certificate dialogs), so the
+clicks go through the pages' own actions; drawing is mocked and jobs run synchronously; no browser.
+* "6.1 lot L from the Lot page ...": test the columns of lot L (3 columns, not 20, to keep it short) and approve them:
+  Lot page -> wizard -> run -> review; one row saved by hand from the Save dialog with the batch's raw file ->
+  "Processed by hand: A-..." in the review -> *Save and request* -> Approvals filtered by the batch -> *Approve* ->
+  zip; then the hand row's request without the filter (the batch filter leaves it out: that request rests on the
+  hand-saved analysis, not one the batch saved).
+* "6.1 one column, one file ...": the app harness with the database's link: chip *Apply* arms the version, Run all
+  steps fills the peak-number fields and waits for them, *Save* with the request; the column card's *Ship* is refused
+  ("No issued certificate") until Approvals -> *Approve*, then ships (the row "Ship passed columns").
+* "6.1 replicates, back pressure forgotten and passed without a certificate ...": Analyses -> group -> *Request
+  certificate* (basis = the group); *Amend run value* -> pass; chip "Passed, no certificate" -> *Request
+  certificates...* -> bulk request; approve. The "ambiguous peak" half of that row (*Resolve identification*) is
+  tested on the Analyses page module only (`test-shiny-db-pages-analyses.R`).
+* "6.1 column card: reissue ..., add a Russian copy, void a shipped column; a customer's certificate by search and by
+  Verify": template v2 approved -> *Reissue* (request on template v2) -> approve (superseded / issued); *Add language*
+  RU; *Void* with "customer notified"; the search box with the number finds both revisions (the issued one is picked)
+  and opens the card with it marked; Trace -> *Verify a certificate PDF* -> genuine.
+* "no database: ..." (the Database tab offers the setup, Phase 3 actions refuse, Save is hidden, Run all steps works)
+  and "a database of LCQC 1.3.0 (the real fixture): ..." (`fixtures/db/db-1.3.0.sqlite`: the "Database upgrade
+  needed" banner and Settings' *Upgrade*; Batches and Approvals show the note and refuse; Trace hides *Verify*; Columns
+  without the Phase 3 toolbar or chips; search opens the card without a certificate section).
+* "tab 9 Preview certificate with an analysis file's own method armed uses the product's approved version".
+* Not built (not asked by 6.1 or 6.2 for 1.4.0): *Change specification...* on the column card (it is on the Analyses
+  page and in the Save dialog) and selecting rows for *Request certificates...* (the chip's list is requested).
+
 ### 6.2 Where it lives
 
 * **Database > Batches** (new page after Columns in `LCQC_DB_PAGES`, icon `layer-group`): the batches (number, date,
@@ -2582,6 +2784,39 @@ Each row is an acceptance scenario of WP5 (9), driven with testServer, as in Pha
   in tab 9, *Preview certificate* when the linked version has a peak table and a template. The tab-9 report itself is
   unchanged.
 
+*Implementation note (WP5, 2026-12-25; B1, U-ARM, U-PAGESA, U-PAGESB):*
+* **Shell.** `LCQC_DB_PAGES`: columns, batches, analyses, approvals (`badge = TRUE`), lots, products, registers, trace,
+  settings. A page server may return `list(badge = reactive(n))`; `db_server()` renders the count (nothing for NULL, NA
+  or 0). Shared modules `LCQC_DB_SHARED = c("cert_dialogs", "stored")` have a UI slot below the pills and a server
+  started after the pages. Page actions are a registry, `session$userData$lcqc_db_actions` (batch_wizard, batch_show,
+  job_show, cert_request, cert_bulk_request, cert_reissue, cert_void, cert_add_language, cert_download, cert_preview,
+  cert_approve, cert_reject, cert_withdraw, cert_verify_file, open_stored, open_in_workbench, arm_version); a module
+  that handles only some `job_show` kinds passes the others to the one registered before it. Every Phase 3 element
+  shows only on a schema-2 database (`db_p3_ready()`; a 1.3.0-schema database shows the upgrade note instead).
+* **Columns.** Tiles: ✓ / ⧗ / ! from `lcqc_db_list(db, "column")$cert_state` (issued; pending; review = issued but the
+  basis changed) and "1×" for a one-off specification. Chips filter `cert_state` (passed_none, pending, review) and
+  `spec_source = "one_off"`. *Request certificates…* takes the **listed** columns in state passed_none (the table has
+  no multi-select); none: a warning, no dialog. Card: a red banner per issued certificate to review (Reissue, Void),
+  the Certificates section and pending requests (Withdraw), "✎ Edited (n)" and "1× One-off spec" per analysis. The
+  Ship dialog checks the ship gate first and names no_certificate / certificate_review / no_template per column.
+  "Change specification…" is on the Analyses page, not on the card.
+* **Lots**: *Test columns of this lot…*. **Registers**: instrument `qualified_until`, `qualification_ref`.
+* **Analyses**: a second toolbar row (Replicate statistics, Evaluate against method version…, Amend run value, Resolve
+  identification, Acknowledge flags, Change specification…, Invalidate group, Request certificate, Open in workbench);
+  filter "One-off specification only"; marks after the A-number (edited, one-off, G-, B-). The "popover" is a modal
+  opened by the verdict-source icon (DT cells re-render). The certificate-basis warning of 5.9 (red) appears in every
+  dialog that changes a certificate's basis. Resolve identification reads the current evaluation's identification
+  with read-only SQL in the app (no exported function returns it with the windows). A format-2 row opens the
+  stored-results page without the replace confirmation.
+* **Trace**: *Verify a certificate PDF*; search kinds certificate, verification code and batch (a batch traces its lot;
+  without a lot its columns, one by one); sections Batches, Certificates (superseded and void struck through),
+  Certificate requests and Evaluations.
+* **Main window chip** (`utils/db_link.R`): `Method: <label> · <k> named peaks [Apply]` until a version with named peaks
+  is armed, then green without the button; an identification line (`4/4 peaks named`, `3/4 · naphthalene missing · 1
+  unassigned peak`, ambiguous peaks); `Edited by hand (N)`; the replay line of 3.4. `db_link_method_match()` uses
+  `lcqc_method_match(named = TRUE)` for a version with named peaks. The batch badge (`db_job_badge`) sits in the status
+  bar next to *Run all steps*.
+
 ### 6.3 Method editor (version detail)
 
 * **Peaks**: an editable table (seq, name, RU name, TR name, role, by rt/rrt, target, from, to, anchor, pick,
@@ -2600,6 +2835,26 @@ Each row is an acceptance scenario of WP5 (9), driven with testServer, as in Pha
 * *Try on files…* opens the batch wizard in dry-run mode with this draft.
 * Approved versions are read-only. *New version from current settings* copies these sections (with lineage).
 
+*Implementation note (WP5, 2026-12-25; `db_method_editor_server.R`, hosted by the Products page,
+`test-shiny-db-method.R`):*
+* **Limits are one text cell** read by `lcqc_spec_parse()` (">= 12000", "0.90-1.30", "< 2", "<= 180 bar"; a unit after
+  the number fills an empty unit) instead of the lower, upper, ≥/> and ≤/< columns above; stored limits are shown with
+  `lcqc_spec_format()` in the session language. Steps are not editable (the package derives them).
+* Checks: `lcqc_method_check()` on every edit, plus unreadable limits, in three groups: before saving (Save refuses
+  only these, as the package does), before approval (detection, replicates, reference analysis, steps, anchor not by
+  rt) and confirmations (warnings, confirmed in a dialog at *Approve*; the confirmations are recorded).
+* *Take peaks*: tab 9's selection (empty or "all": every peak), names (missing: "Peak <n>"), concentrations; windows
+  target ± 3 %; pick `flag`; the void marker is the first peak with k < 0.3; a row with a known name keeps its uid and
+  lineage. *Take specs*: tab 9's ticked metrics split per peak; RS is between a peak and the one before it; the void
+  marker gets none; missing types (k, Rs, alpha, p-v, n_peaks, rt, bp) are added with empty limits to fill or remove.
+* The live column uses the analysis loaded in the workbench whether or not the version is armed. The reference
+  analysis picker lists the 300 newest current analyses. Save is refused on a stale `row_version` (conflict alert;
+  *Undo changes* reloads); a reload from another computer replaces the model only without unsaved edits.
+* *Try on files…* = `batch_wizard(version =, dry_run = TRUE)`; *Preview certificate* = the loaded analysis of a linked
+  column under the saved definition, else `lcqc_cert_sample_payload()` with the version's template.
+* The Products page also has the line's certificate template, the product's USP class and storage solvent, and the
+  sub-tab *Certificate templates* (6.4).
+
 ### 6.4 Template and lot specification editors
 
 **Templates** (a list of templates with their versions and statuses; *New* (blank or from a shipped layout),
@@ -2612,6 +2867,26 @@ version* from an approved one. Templates are assigned on the product line form (
 **Lot specifications** (per product line): the items table (metric, peak by name -> lineage, statistic, limits,
 decimals, release/info), the method and equivalent versions, the basis (tested / passed) and the
 minimum number of columns; *Approve* / *Retire*; *New version*.
+
+*Implementation note (WP5, 2026-12-25; `db_templates_server.R`, `www/js/lcqc-sortable.js`,
+`test-shiny-db-template.R`):*
+* The editor (`db_templates_ui/server`) is the Products page's *Certificate templates* sub-tab. List: *New template…*
+  (Blank = the required blocks only, since an empty block list validates to the compact layout; Compact; Detailed;
+  Two languages side by side; column templates only, lot templates come with 1.4.1), *Import…*, *Open*. On first use
+  of a writable schema-2 database without a column template, "LCQC default" (compact, draft) is created and made the
+  default template; a banner stays until a template is approved.
+* Blocks are added by drag or *Add* (after the selected block), reordered by drag, Alt+Up/Down or Move up/down, set
+  to half width, removed; each settings input is bound once to its path in the layout, and the panels re-render only on
+  selection, undo/redo, add/remove and load, so typing is not interrupted. Undo/redo: 50 layout states (logo, name
+  and change note are pending fields cleared by Save). Preview: debounced 0.5 s, PNG at 96 dpi through
+  `lcqc_db_certificate_preview(template = list(layout, logo, images))`; sample = the newest passing column that uses
+  this template, else synthetic; a layout with errors is not drawn; a click on the page selects the block.
+* **Evaluation printing is not offered**: `lcqc_template_validate()` drops `evaluation_print` (Q4: a one-off
+  specification stays a mark inside LCQC). Deviation printing (reference / nothing) and the retest-after-return note
+  are offered. *Approve* needs a saved draft; errors open a list; the placeholder confirmation is asked only while the
+  layout still has the placeholder company data. *Export* writes the stored version. Leaving with unsaved changes asks
+  first (also the browser on close). Drag and drop and the keys have no browser test (9); testServer covers the input
+  protocol, and a manual check belongs to WP6.
 
 ### 6.5 The single-file path
 
@@ -2638,6 +2913,57 @@ minimum number of columns; *Approve* / *Retire*; *New version*.
   Without specifications the dialog is as in 1.3.0.
 * Tab 9's spec text fields show "from method v3" when filled from the version (they are still only report texts).
 
+*Implementation note (WP5, 2026-12-25; arming in `utils/db_method.R`, `utils/db_link.R`, `test-shiny-db-arm.R`):*
+* Arming (`session$userData$lcqc_db_link$armed`: version id and uid, label, peaks, specs, cert, steps,
+  `unassigned_max_pct`, settings, conditions, `db_uid`) is set by Apply and by the action `arm_version(version_id)`; it
+  stays across new files and is cleared when another database opens. After each integration the fill writes tab 8's
+  four dead-time fields (the void marker), `retf_ref` (the reference peak), `retf_peaks_manual` (every kept peak), the
+  Rs / p-v / alpha pairs (consecutive kept peaks plus every pair a specification names, the engine's own
+  `.lcqc_engine_pairs`) and tab 9's peak indices, names (in the session language) and concentrations. A field is
+  written when blank, unchanged since the arming wrote it, or holding a value the app writes itself; otherwise it is
+  kept and listed on the chip with *Use method values* / *Keep*. After an editor Apply (renumbering) a fill writes
+  nothing. `fill_pending` is TRUE until every written value came back as an input (or 5 s), and Run all steps waits for
+  it. The peak editor gets the armed windows (`ud$lcqc_pe_method_windows(det)`).
+* **Deviation: tab 9's specification fields are not written.** `rpr$spec_*` are part of the settings hash
+  (`.lcqc_settings_hash_core()` drops only `LCQC_PEAK_NUMBER_FIELDS`), so writing them would turn the method match to 0
+  and record a deviation (F1). Tab 9 lists them instead ("Specifications from method …"). The write path exists and
+  switches itself on (`db_arm_spec_fill_safe()`) once the package leaves `rpr$spec_*` out of the named-version
+  comparison.
+* Tab 9's **Preview certificate** (shown for a linked column whose version has peaks, specifications and a template)
+  is a button and a dialog with *Download*: snapshot -> `lcqc_cert_payload_file(run_values = list(bp = tab 9),
+  method_version =)` -> `lcqc_db_certificate_preview(payload =)`. `lcqc_cert_payload_file()` evaluates the unsaved
+  analysis itself (`.lcqc_eval_compute()`, one read) so that an explicit version works; the payload is marked
+  `sample`, `preview_unsaved`, and an unsaved payload without a chromatogram is drawn with the "no chromatogram" box.
+  (Wave 4: an arming from an analysis file's own method, which has no version id, previews against the product's
+  approved version, as the Save dialog does; `db_arm_preview_version()`.)
+
+*Implementation note (WP5, 2026-12-25; Save dialog, `db_save_server.R`, `utils/db_flag_detail.R`,
+`test-shiny-db-save-p3.R`):*
+* **Version**: the dialog checks and records against the version armed in this session (`link$armed$version_id`, when
+  armed on this database and not from a file), shown "(applied version)"; else the approved version of the product's
+  default method, "(approved version)". `lcqc_db_record_check(method_version =)` takes it (a draft is reported and
+  matched but not evaluated; an unknown version is `lcqc_db_not_found`). An outbox entry keeps its own version and its
+  changed specification: on reopening, *Change specification* opens at once with the entry's values.
+* Verdict preselected from `auto_verdict`; incomplete -> "Decide later" with the note; the preselection follows the
+  automatic verdict until the user picks another. PASS against an automatic fail or incomplete is refused in the
+  dialog; FAIL against PASS needs a reason. Back pressure is shown when the set has a `bp` specification and required
+  when the evaluation's bp result is `no_value` (so a psi method with a bar value in tab 9 also asks).
+* *Change specification…*: every change re-runs the record check with `specs =` (the automatic-verdict cache makes the
+  unedited run once per file and version); a set the rules refuse keeps the previous table and blocks Save.
+* Flags: `db_acks_ui()` per blocking flag; `peak_edit` pre-filled with the Apply reasons (an untouched pre-filled box
+  counts as given); with four-eyes on, `fail_to_pass` and this login among the editors, the box is disabled with the
+  `four_eyes_edit` text and the flag is not sent. `db_flag_detail_text(flag, detail, lang)` writes the detail lines
+  (counts, verdict without and with the edits, failing specifications, changed peaks, exclusions) in the session's
+  language, also used by the certificate dialogs and the Analyses page. The edited-peaks line appears on every save,
+  also without specifications and outbox-only.
+* *Request a certificate after saving* approximates 5.5 before the analysis exists (automatic pass, no FAIL chosen,
+  purpose test, a column without problems, lot not blocked, flags acknowledged, `method_match` not FALSE and the test
+  mix not expired, a template resolves); the languages are the template's allowed ones. A refusal after saving is a
+  warning ("The analysis is saved, but the certificate was not requested: …"). The 5.9 warning appears when the
+  retest or re-processing replaces a certificate's basis; no reason is asked (`lcqc_db_record()` has no field for it).
+* A retest relation needs the `retest_reason` select. A 1.3.0-schema database shows the 1.3.0 dialog with the
+  edited-peaks line.
+
 ### 6.6 Batches page and wizard
 
 A large `db_modal` in five steps, with *Back* at every step:
@@ -2657,6 +2983,28 @@ A large `db_modal` in five steps, with *Back* at every step:
    *Acknowledge*, *Override verdict* (reason). Then *Save* or *Save and request certificates* (languages). *Batch
    report* (PDF) before and after saving; before saving it is marked "not saved".
 
+*Implementation note (WP5, 2026-12-25; `utils/db_batch_wizard.R`, `db_batches_server.R`, `test-shiny-db-batch.R`):*
+* Action `batch_wizard(lot, product, version, dry_run, files, workdir)`; `version` NULL = the approved version of the
+  default method of the product (or of the lot's first column's product). `dry_run` (*Try on files*): drafts offered, a
+  folder under `tempdir()`, no Save buttons, a read-only database allowed. No database, schema 1, or a read-only
+  database (not dry): an alert, no dialog.
+* Jobs: `db_bg_job("batch_run", …, "lcqc_batch_run")` and `db_bg_job("batch_save", …, "lcqc_db_batch_save")` (package
+  function names only: the worker loads lcqc without the app). `lcqc_job_status()` reads `save.json` for kind
+  `batch_save`, so the badge shows the save's own progress. Working folders `<batch_workdir>/<time>-<pid>-<n>`; the
+  review (decisions, acknowledgements, retest reasons, run settings, languages) is kept beside the folder in
+  `.<folder>.review.rds`, because the package refuses foreign files inside it and a resumed save needs the same
+  decisions; removed once saved.
+* Deviations: row edits are an inline panel under the plan table (a second modal would replace the wizard); run values
+  typed in step 3 go to `lcqc_batch_run(run_values =)` so the hand edits of step 2 are kept, and a value changed in the
+  review re-runs only that item; the instrument is preselected from the files' instrument names (one hit) else the
+  default instrument; thumbnails are inline SVG of the run's traces (group members overlaid), not drawn over the
+  product reference (no reference trace without a saved reference analysis). Batch-wide reasons (`raw_duplicate`,
+  `blocked_lot`, `test_mix_expired`) are asked only after a refusal names them; the test-mix deviation reference is
+  asked by the request dialog (5.5 rule 6), not here.
+* Not built: a one-off specification per column in the review (change it after saving, on the Analyses page).
+* The method read back from a working folder's `method.json` does not give the same batch method key, so the app
+  resumes a folder with the version's definition read from the database by its uid (package fix pending).
+
 ### 6.7 Certificate dialogs and the Approvals page
 
 Shared by the card, the Columns toolbar (bulk), the Save dialog, the batch review and the Approvals page
@@ -2672,6 +3020,31 @@ Shared by the card, the Columns toolbar (bulk), the Save dialog, the batch revie
 * **Reject**, **Withdraw**, **Reissue**, **Void**, **Add language**: a reason (`db_reason_modal`) where needed; the
   guide line of 5.5 at the top of each.
 * **Concession**: not in 1.4.0 (Q4, 5.9).
+
+*Implementation note (WP5, 2026-12-25; `db_cert_server.R` (shared module `cert_dialogs`), `db_approvals_server.R`,
+`test-shiny-db-cert.R`):*
+* `cert_request(column_id, basis, acks, langs, reason, on_done)`: the dry run per rule, template and version, the
+  template's allowed languages (default preselected), reason boxes for flags not acknowledged yet (sticky once shown,
+  pre-filled with the Apply reasons), the automatic-verdict line of hand edits, deviation reference and reason when a
+  deviation code appears or something was typed, a reason for `shipped_reason` / `lot_blocked`; *Check again*,
+  *Preview*, **Send the request** (the English key "Request" is a noun elsewhere). A refusal replaces the shown rules.
+* `cert_bulk_request(column_ids)`: one check per column, "Request n certificates", per row the number or the refusal.
+* `cert_reissue`, `cert_void` (shipments listed, "Customer notified (date and how)"), `cert_add_language` (allowed
+  languages minus the renditions): only for issued certificates, the 5.5 guide line on top. `cert_download`,
+  `cert_preview` (`preview_<…>.pdf`), `cert_reject`, `cert_withdraw(request_id, column_id, again)` ("Request again after
+  withdrawing", for `basis_changed` / `template_changed`), `cert_verify_file()` (file and/or number or code; results
+  labelled by `lcqc_labels(lang, "cert_verify")`).
+* `cert_approve(request_ids)`: active signatories only; one card per request (automatic verdict, basis, batch,
+  requester, deviation, reason, blocking flags with acknowledgement and detail lines, self-approval or the four-eyes
+  block, the specification results); *Approve (n)* runs `lcqc_db_certificate_approve()` in `db_bg_job("cert_approve")`;
+  the results list number, serial, issued or the refusing rule, and the verification code; *Download* =
+  `lcqc_db_certificate_export(zip =)` (renditions and `index.csv`, stored zip written in R, `R/zip.R`). Four-eyes-blocked
+  requests are sent too; the package refuses them and they stay pending.
+* Approvals page: `lcqc_db_certificate_requests(status = "pending")` read once per database change (also the badge,
+  NULL for non-signatories and schema 1), filtered in memory by batch ("B-000012", "b12", "12"), lot number (no child
+  lots) and part number. Preview, Approve and Reject for signatories; Withdraw and "Withdraw and request again" for
+  one's own requests or any for a signatory. `db_navigate("approvals", kind = "batch", label =)` fills the batch filter.
+  200 pending requests: first render 0.36 s, a filter change 55 ms.
 
 ### 6.8 Lot certificate dialog (1.4.1 by default)
 
@@ -2689,6 +3062,15 @@ not selected and not in a valid group is listed, and must be added or invalidate
 reason is needed when any member's existing verdict changes. Then *Request certificate*. Analyses of different
 versions or columns are refused, with the reason.
 
+*Implementation note (WP5, 2026-12-25; `db_analyses_server.R`, `test-shiny-db-pages-analyses.R`):* the dialog reads
+`lcqc_db_group_preview(db, analyses)` (exported: `ok`, `problems` by code, `missing`, the stats, the specifications with
+their results, flags, automatic verdict; stats are given even when only `group_incomplete` is in the way). Each missing
+analysis gets add / invalidate (none preselected) and a reason; *Check again* previews with the added ones; *Save as
+replicate group* = `lcqc_db_group_save(analyses, invalidate = list(A-number = reason), reason)`, an undecided one left
+to the package's `group_incomplete` refusal. After the save: the G-number and *Request certificate* with basis "G-…".
+*Invalidate group* and a member's *Set verdict* go through `lcqc_db_group_invalidate()` /
+`lcqc_db_group_set_verdict()`.
+
 ### 6.10 Trace, search and verification
 
 * The forward trace of a lot lists its batches (number, date, items, excluded items with reasons), the certificates
@@ -2698,6 +3080,20 @@ versions or columns are refused, with the reason.
 * `lcqc_db_search()` kinds: `certificate_number`, `verify_code`, `batch_number` (B-…), `group_number` (G-…).
 * *Verify a certificate PDF* (5.6).
 
+*Implementation note (WP5, 2026-12-25):* the search kinds are named `certificate` (id = document_id; a certificate
+number or verification code typed: label "Certificate number" / "Verification code"), `batch` (id = batch_id; label
+"B-000012 (n_columns / n_files)") and `group` (id = group_id; label "G-000034 (serial, n = 3)"), exact only; "B-000012",
+"b12" and "G 34" are accepted; the app also routes `certificate_number`, `verify_code`, `batch_number` and
+`group_number`. Routing: certificate -> the column's card with the row marked (a lot certificate -> the lot), batch ->
+Batches detail, group -> Analyses with the members selected. `lcqc_db_trace()` returns `evaluations` (every
+evaluation of the traced analyses and their groups: test, cause, version, automatic verdict, flags, acks, flag
+detail, results hash, when, by, current, spec source), `certificates` with lot certificates, requester, approver and
+time, self-approval, deviation reference and superseded number, and `requests` with kind, lot, languages, supersedes
+and document; the trace PDF and CSV print evaluations and requests, labelled in the report's language
+(`test-db-trace-p3.R`). A batch has no trace root of its own. (Wave 4: *Verify a certificate PDF* works only on a
+schema-2 database: on a 1.3.0 database the button is hidden and a click gives the upgrade note; a read-only 1.4.0
+database still verifies.)
+
 ### 6.11 Settings
 
 *Certificates* card: number formats (with a live example and the next number), company time zone, the **signatory
@@ -2706,6 +3102,15 @@ logged; the current login is offered as a new entry), "always a second person" (
 qualification required" (`require_qualification`), the default template, lapsed numbers. "Batch working folder"
 (default `<data dir>/batches`) and the number of batch workers are per-PC preferences. There is no "approver name on
 this PC" (R1).
+
+*Implementation note (WP5, 2026-12-25; `db_settings_server.R` `db_setc_card()`, `test-shiny-db-settings-cert.R`):* the
+card shows the number formats with the next number (`lcqc_db_cert_next_number(format = typed)`), time zone, the two
+switches (four-eyes and qualification; no other compliance switch), the default template, the signatory register
+(add, edit, retire, reactivate with a reason) and the numbers: lapsed ones with reason and time, and numbers reserved
+without a pending request, which can be lapsed here (`lcqc_db_cert_lapse()`, the only ones it accepts). Only changed
+values are sent, with one reason. The per-PC preferences are `batch_workdir` (NULL = `<lcqc_data_dir()>/batches`),
+`batch_workers` (1-16) and `batch_test_mix` (the test mix last used). A 1.3.0-schema database shows the upgrade note;
+the batch preferences stay.
 
 ---
 
@@ -2875,6 +3280,36 @@ saved from it is refused with `lcqc_db_reason_needed` (code `retest_reason`) unt
 `override_pass`, `spec_new`, `spec_identity`, `spec_unchanged`, `spec_set`, `group_spec`, `version_not_current`,
 `draft_exists`, `draft_older` (no labels yet for refusal codes: WP5/WP6). See the notes of 2.3 and 2.4.
 
+*Implementation note (PE4 and WP5, 2026-12-25):* API added or changed for the app (labels for the refusal codes are
+now in `lcqc_labels(lang, "db_rule")`, 1.4):
+```
+lcqc_process(..., peak_edits = NULL)                         # 3.2
+lcqc_db_record_check(db, file, column, summary, new_column, run_values, specs, method_version = NULL)
+                                                             # -> also peak_edits, evaluation$flag_detail (4.3)
+lcqc_db_certificate_preview(db, request = NULL, column = NULL, basis = NULL, payload = NULL, lang = NULL,
+                            file = NULL, template = NULL, as = c("pdf", "png"), page = 1L, dpi = 96)   # un-numbered
+lcqc_cert_payload_file(db, file, column, run_values = NULL, specs = NULL, langs = NULL, summary = NULL,
+                       method_version = NULL, instrument = NULL, test_mix = NULL, analyst = NULL)   # unsaved analysis
+lcqc_db_certificate_requests(..., product = NULL)            # + verdicts, flags, acks, flag_detail, numbers (5.5)
+lcqc_db_certificate_export(db, ids, dir = NULL, lang = NULL, name = ..., zip = NULL)   # dir optional with zip
+lcqc_db_cert_next_number(db, kind = c("column_certificate", "lot_certificate"), format = NULL, at = Sys.time())
+lcqc_db_cert_numbers(db, kind = NULL, status = NULL)         # used / reserved / lapsed, newest first
+lcqc_db_group_preview(db, analyses)                          # 6.9
+lcqc_method_check(peaks, specs = NULL, cert = NULL)          # data.frame(code, severity, table, row, field, message)
+lcqc_db_batch_hand_rows(db, batch)                           # 4.3
+lcqc_job_status(job)                                         # + save (save.json of a batch_save job)
+lcqc_db_list(db, "column")                                   # + cert_state, cert_number; filter cert_state
+lcqc_db_column(db, id)$analyses                              # + verdict source, group, batch, eval, edit counts,
+                                                             #   cert_numbers (issued certificates on the analysis)
+lcqc_db_search()                                             # + kinds batch, group (6.10)
+lcqc_db_trace()                                              # + evaluations; requests and certificates widened
+lcqc_db_analyses() / .lcqc_analysis_select()                 # + format_version, auto_verdict, verdict_source,
+                                                             #   group, batch, injection_no, eval_id, edit counts
+```
+`lcqc_cert_payload_file()` duplicates the peak-value and spec-row logic of `R/db_cert_payload.R` for the unsaved
+analysis (an equality test guards it). Zip files are written by `.lcqc_zip_store()` (`R/zip.R`, stored entries,
+CRC-32 through `digest` when installed, else in R).
+
 ### 7.2 App (`inst/shiny-app/`)
 
 | File | Content |
@@ -2901,6 +3336,27 @@ saved from it is refused with `lcqc_db_reason_needed` (code `retest_reason`) unt
 `app.R` is not edited: every new app file is a `db_*` file, found by name (`app.R:110-116`); pages are found through
 `LCQC_DB_PAGES`. The functional test harness sources a fixed list (`test-shiny-functional.R:307-309`); the new
 `helper-app-harness.R` sources what it needs itself.
+
+*Implementation note (WP5, 2026-12-25):* the files as built differ from the table:
+* `utils/db_jobs.R` (new) holds `db_bg_job()`, `db_bg_job_cancel()`, `db_bg_jobs()`, `db_job_progress()` and the
+  status-bar badge `db_job_badge_server()` (not `db_pages.R` or the Batches page). `utils/db_p3.R` (new) holds the
+  shared helpers (`db_lang`, `db_lbl`, `db_flag_text`, `db_rule_rows_ui`, `db_acks_ui` / `db_acks_value`,
+  `db_verdict_source_icon`, `db_cert_mark`, `db_fmt_num`, `db_p3_ready`, `db_p3_upgrade_note`);
+  `utils/db_flag_detail.R` (new) `db_flag_detail_text()` and `db_save_tr()`.
+* `utils/db_engine_run.R` holds Run all steps only; the replay helpers are in `utils/db_replay.R` (new) with the
+  stored-results dialog in `server_modules/db_stored_server.R` / `ui_modules/db_stored_ui.R` (new, shared module
+  `stored`), and the workbench stages in `utils/session_state.R`.
+* `utils/db_batch_wizard.R` (new) holds the wizard; `db_batches_server.R` the page. The method editor is
+  `server_modules/db_method_editor_server.R` + `ui_modules/db_method_editor_ui.R`; the template editor
+  `db_templates_server.R` + `db_templates_ui.R` (no lot specification editor: 1.4.1); the certificate dialogs
+  `db_cert_server.R` + `db_cert_ui.R` (shared module `cert_dialogs`, no lot certificate dialog: 1.4.1).
+* `tab6_deconvolution_server.R` changed after all (a job-state reactive for Run all steps), and `tab4_peak_detect_server.R`
+  (the Run all steps seams, Recompute now, the login); `utils/data_loading.R` was changed in WP2, not in WP5.
+* `www/i18n`: `zz_p3_common`, `_run`, `_arm`, `_batch`, `_cert`, `_method`, `_save`, `_template`, `_stored`,
+  `_pages_cols`, `_pages_analyses`, `_a3` (`.json`), reconciled in wave 4: no `zz_p3_*` key is in another file or
+  twice (`test-shiny-p3-i18n.R`); 86 English keys of the pre-1.4.0 files repeat across files with identical texts and
+  stay. The shipped `translation.json` was regenerated with the app's `merge_translation_jsons(output_dir = www/i18n)`:
+  it lacked 1 777 of the 3 612 keys (the app merges at start into a temporary folder, so it was not affected).
 
 ---
 
@@ -2942,6 +3398,18 @@ label, else a named list of them. Groups: every code list of `lcqc_db_codes()` (
 taken from the app's `zz_db_*.json` where it had them), `metric` (the codes of `lcqc_spec_metrics()`), `unit` and
 `flag_help`. `lcqc_flags()` has two extra columns, `suffix` (`peak`, `step` or empty) and `stage`; `serial_unknown`
 and `error` are marked blocking. Certificate words (sections, decision rule) are left to WP4.
+
+*Implementation note (WP5, 2026-12-25):* app strings are in twelve `zz_p3_*.json` files (7.2). Help: besides the three
+files above, `db_template_help_{en,ru,tr}.md` (templates, layout editor, placeholders) is a fourth Phase 3 file, so
+signatories, numbering and the Certificates card are in `db_admin_help`; `db_record_help` (Save dialog with
+specifications, applied version, outbox), `db_registry_help` (Columns, Lots, Registers additions), `db_history_help`
+(Analyses and Trace additions), `tab4_help` (Run all steps, Recompute now) and `tab9_help` (method specifications,
+Preview certificate) gained sections. Fixed terms as used in the screens and help: "Incomplete" / "Не завершено" /
+"Eksik"; certificate = "паспорт" / "sertifika"; Request certificate = "Запросить паспорт" / "Sertifika talep et";
+Approve = "Утвердить" / "Onayla"; rendition = "языковая версия" / "dil kopyası"; batch = "пакет" / "toplu iş". The
+help states the user's decisions: every column ships with a certificate, templates ship with placeholders only, no
+second person is required (`cert_four_eyes` optional, off), hand peak edits never appear on the PDF report or the
+certificate, column QC only.
 
 
 ---
@@ -2998,6 +3466,22 @@ with 500 saved batches and 200 pending requests.
 **Manual checks in WP6**: a certificate printed on paper in RU and TR and read by a native speaker who knows QC (terms
 of 5.10); a 20-column batch on the network-share test setup of Phase 2 (two clients), with one client approving while
 the other saves; the approval flow with two Windows logins.
+
+*Implementation note (PE4 and WP5, 2026-12-25):* the WP5 tests were split by screen instead of the two files of the
+table: `test-shiny-p3-foundation.R` (pages, badges, actions, search routing, condition texts, jobs),
+`test-shiny-run-all.R` and `test-peak-editor-tab4.R` (Run all steps, keep/discard, Recompute now),
+`test-shiny-db-arm.R` (arming, chip, tab 9 preview), `test-shiny-db-method.R`, `test-shiny-db-template.R`,
+`test-shiny-db-settings-cert.R`, `test-shiny-db-save-p3.R`, `test-shiny-db-batch.R`, `test-shiny-db-cert.R` (dialogs and
+Approvals), `test-shiny-db-stored.R` (format 2, Open in workbench), `test-shiny-db-pages-cols.R`,
+`test-shiny-db-pages-analyses.R`, and in wave 4 `test-shiny-p3-scenarios.R` (the 6.1 rows end to end, no database,
+1.3.0 schema; 6.1 note), `test-shiny-p3-i18n.R` (zz_p3_* keys, literals of the Phase 3 and Database files, help keys
+and files) and the edited-file case of `test-engine-equivalence.R` (3.3 note). Package side: `test-engine-peak-edits.R`,
+`test-db-peak-edits.R` (bundle, summary, schema, manifest, the three flags, automatic verdict, four-eyes),
+`test-db-cert-preview.R`, `test-db-p3-app-queries.R`, `test-db-trace-p3.R`, `test-batch-job-save.R`, and additions to
+`test-db-record.R` and `test-db-batch.R`. Each screen unit has a schema-1 smoke test (some with the
+`fixtures/db/db-1.3.0.sqlite` file, others with a database object marked schema 1). Measured: 200 pending requests
+list in 0.23-0.31 s and the Approvals page renders in 0.36 s (above the 300 ms target); the page timings with 500
+saved batches and 200 pending requests were not built in WP5 (heavy on memory) and are left to WP6.
 
 ---
 
@@ -3101,6 +3585,17 @@ version-1 record with a version-2 field set (`auto_verdict`, `verdict_source`, `
 * **Acceptance**: every 1.4.0 row of 6.1 passes as a testServer scenario; with no database the app behaves as 1.3.0
   (Run all steps still works); with a 1.3.0-schema database the upgrade prompt appears and nothing else changes; the
   i18n conflict test passes.
+
+*Implementation note (WP5, 2026-12-25):* built in four waves with PE4: wave 1 the package gaps (bundle, schema and
+flags of the hand edits, previews, queries, labels), the app foundation (pages, actions, jobs, shared helpers) and Run
+all steps (12db991); wave 2 the template editor and Certificates card, certificate dialogs and Approvals, trace
+additions, Batches page and wizard, Save dialog, arming and tab 9 preview, method editor and Products page (6ff70c3);
+wave 3 format-2 stored results and Open in workbench, Columns / Lots / Registers and Analyses / Trace additions, the
+armed version in the Save dialog and the batch hand rows (14ce174); wave 4 the 6.1 scenarios end to end (6.1 note),
+the i18n reconciliation and the regenerated `translation.json`, the edited-file equivalence test (which found and
+fixed tab 8's pair lists after Apply), *Verify* only on a schema-2 database, the tab-9 preview of a file's own method,
+`link$batch_row` removed, and these notes. Left to WP6: the page timings of 9. Not built (1.4.1, Q6): lot certificate dialog, lot specification editor, lot
+"certified" badge, reference overlay. See the notes of 3.3-3.4, 4.3, 5.5 and 6.x for deviations.
 
 ### WP6 — Release integration — about 1 session
 * RU/TR review of all new keys and of `lcqc_labels()` and the certificate terms by a QC-literate native speaker; help

@@ -165,12 +165,11 @@ test_that("Open in workbench: settings, raw file, per-run values and the file's 
     expect_identical(got$run$steps, c("baseline", "smooth", a$content$steps))
     expect_false(got$run$confirm)
     expect_null(job$stage)
-    # the digest is the saved one: nothing on the chip for a file from outside the database, the batch row kept
+    # the digest is the saved one: nothing on the chip for a file from outside the database
     rp <- ud$lcqc_f2_replay
     expect_true(rp$same)
     expect_identical(rp$digest, run$results_digest)
     expect_null(shiny::isolate(link$replay))
-    expect_identical(shiny::isolate(link$batch_row), list(workdir = "w", seq = 1L, uid = "b-uid-2"))
     expect_match(f2_alert_texts(alerts)[1], "this LCQC computes the saved results", fixed = TRUE)
 
     # a forced digest difference (the app computes other results): the amber chip
@@ -242,7 +241,6 @@ test_that("From the database: the stored page of A-number, Open in workbench lin
     got$on_done(list(done_steps = "x"))
     rp <- shiny::isolate(link$replay)
     expect_identical(rp, list(a_number = a_number, same = TRUE, saved_with = x$run$lcqc_version))
-    expect_null(shiny::isolate(link$batch_row))
     # the Analyses page's Open in workbench (analysis_id) with an analysis open: confirmed first
     ud$lcqc_sync$infile$completed <- TRUE
     asked <- NULL

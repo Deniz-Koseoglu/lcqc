@@ -1,6 +1,6 @@
 ### Raporlama
 
-Bu modül, **kalite güvence sertifikası** olarak kullanılmak üzere HPLC kolonları için özlü .PDF performans raporlarını dışa aktarmak için kullanılır. Rapor doğrudan LCQC'nin yerleşik PDF motoru tarafından oluşturulur; bu nedenle başka bir yazılıma (Quarto veya LaTeX gibi) gerek yoktur. Rapor, uygulamada seçili olan dilde yazılır ve **LC_Col_Report_&lt;tarih ve saat&gt;.pdf** adıyla kaydedilir. Sağlanan seçenekler çoğunlukla açıklayıcıdır ve aşağıda listelenmiştir.
+Bu modül, **kalite güvence raporu** olarak kullanılmak üzere HPLC kolonları için özlü .PDF performans raporlarını dışa aktarmak için kullanılır. Veritabanı ile numaralı kolon sertifikası ayrı bir belgedir (aşağıda *Sertifika önizlemesi*'ne bakın). Rapor doğrudan LCQC'nin yerleşik PDF motoru tarafından oluşturulur; bu nedenle başka bir yazılıma (Quarto veya LaTeX gibi) gerek yoktur. Rapor, uygulamada seçili olan dilde yazılır ve **LC_Col_Report_&lt;tarih ve saat&gt;.pdf** adıyla kaydedilir. Sağlanan seçenekler çoğunlukla açıklayıcıdır ve aşağıda listelenmiştir.
 
 #### Rapor Seçenekleri
 Bu modül, kullanıcının rapora hangi pik verilerini dahil edeceğini seçmesine, isim ve konsantrasyon ataması seçenekleriyle birlikte olanak tanır.

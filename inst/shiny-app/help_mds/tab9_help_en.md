@@ -1,6 +1,6 @@
 ### Reporting
 
-This module is used to export concise .PDF performance reports for HPLC columns to serve as a **quality assurance certificate**.
+This module is used to export concise .PDF performance reports for HPLC columns to serve as a **quality assurance report**. With a database, the numbered column certificate is a separate document (see *Preview certificate* below).
 The report is drawn directly by LCQC's built-in PDF engine, so no other software (such as Quarto or LaTeX) is needed. It is written
 in the language currently selected in the app and saved as **LC_Col_Report_&lt;date and time&gt;.pdf**.
 The provided options are mostly self-explanatory and are listed below.
