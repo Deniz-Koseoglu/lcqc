@@ -11,8 +11,8 @@
     {"en": "Make the method", "ru": "Создать методику", "tr": "Yöntemi oluştur"},
     {"en": "void marker", "ru": "маркер мёртвого времени", "tr": "ölü hacim işaretleyicisi"},
     {"en": "Wavelength", "ru": "Длина волны", "tr": "Dalga boyu"},
-    {"en": "Characterisation: saved with purpose Other, never a release test", "ru": "Характеризация: сохраняется с назначением «Другое», никогда не является выпускным испытанием", "tr": "Karakterizasyon: Diğer amacıyla kaydedilir, hiçbir zaman sevk testi olmaz"},
-    {"en": "Release test", "ru": "Выпускное испытание", "tr": "Sevk testi"},
+    {"en": "Characterisation: saved with purpose Other, never a release test", "ru": "Характеризация: сохраняется с назначением «Другое», никогда не является выпускным испытанием", "tr": "Karakterizasyon: Diğer amacıyla kaydedilir, hiçbir zaman serbest bırakma testi olmaz"},
+    {"en": "Release test", "ru": "Выпускное испытание", "tr": "Serbest bırakma testi"},
     {"en": "Solutes (expected order)", "ru": "Вещества (ожидаемый порядок)", "tr": "Bileşikler (beklenen sıra)"},
     {"en": "Reference", "ru": "Источник", "tr": "Kaynak"},
     {"en": "Benzylamine elutes near the void in this run: check in the method editor that the void marker and benzylamine have the right peaks.", "ru": "В этом анализе бензиламин элюируется вблизи мёртвого времени: проверьте в редакторе методики, что маркеру мёртвого времени и бензиламину назначены правильные пики.", "tr": "Bu analizde benzilamin ölü hacme yakın elüe olur: yöntem düzenleyicisinde ölü hacim işaretleyicisinin ve benzilaminin doğru piklere sahip olduğunu kontrol edin."},
@@ -37,6 +37,6 @@
     {"en": "Tanaka radar", "ru": "Лепестковая диаграмма Танаки", "tr": "Tanaka radar grafiği"},
     {"en": "Each axis from 0 to 1.1 times the largest value shown. The analyses of one column are averaged.", "ru": "Каждая ось от 0 до 1,1 × наибольшего показанного значения. Анализы одной колонки усредняются.", "tr": "Her eksen 0'dan gösterilen en büyük değerin 1,1 katına kadar. Bir kolonun analizlerinin ortalaması alınır."},
     {"en": "Test-mix profile", "ru": "Профиль тестовой смеси", "tr": "Test karışımı profili"},
-    {"en": "Per run the newest current analysis (the mean of its replicate group). Characterisation runs never decide a release.", "ru": "Для каждого анализа смеси — самый новый действующий анализ (среднее по его группе повторов). Характеризационные анализы никогда не решают выпуск.", "tr": "Her analiz için en yeni geçerli analiz (tekrar grubunun ortalaması). Karakterizasyon analizleri hiçbir zaman sevk kararı vermez."}
+    {"en": "Per run the newest current analysis (the mean of its replicate group). Characterisation runs never decide a release.", "ru": "Для каждого анализа смеси — самый новый действующий анализ (среднее по его группе повторных вводов). Характеризационные анализы никогда не решают выпуск.", "tr": "Her analiz için en yeni geçerli analiz (tekrar enjeksiyon grubunun ortalaması). Karakterizasyon analizleri hiçbir zaman serbest bırakma kararı vermez."}
   ]
 }

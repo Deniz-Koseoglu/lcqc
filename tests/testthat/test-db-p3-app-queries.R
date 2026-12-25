@@ -119,6 +119,13 @@ test_that("requests for the Approvals page: verdicts, blocking flags and acknowl
   expect_identical(r$four_eyes_block, c(FALSE, FALSE))
   r2 <- as_login(db, "TESTDOM\\qcm", function(d) lcqc_db_certificate_requests(d))
   expect_identical(r2$self_approval, c(FALSE, FALSE))
+  # logins compare ignoring letter case and surrounding spaces (normalised once for all rows, WP6 performance); the
+  # saver of the test counts as well as the requester
+  r2b <- as_login(db, "TESTDOM\\qcm", function(d) {
+    d$actor$login <- " testdom\\TESTER "
+    lcqc_db_certificate_requests(d)
+  })
+  expect_identical(r2b$self_approval, c(TRUE, TRUE))
   lcqc_db_cert_settings(db, list(four_eyes = TRUE), reason = "second person")
   expect_identical(lcqc_db_certificate_requests(db)$four_eyes_block, c(TRUE, TRUE))
   # product filter
@@ -139,6 +146,13 @@ test_that("requests for the Approvals page: verdicts, blocking flags and acknowl
   # 200 pending requests list quickly (target < 300 ms on the app's PC; generous here)
   t <- system.time(for (i in 1:3) lcqc_db_certificate_requests(db))[["elapsed"]] / 3
   expect_lt(t, 2)
+  # self-approval through the saver of the test: requested by another login, saved by the test actor
+  rec_testmix(db, "C18-0003", method_version = x$fm$version, run_values = list(bp = 150))
+  as_login(db, "TESTDOM\\qcm", function(d) lcqc_db_certificate_request(d, "C18-0003"))
+  sa <- function(login) as_login(db, login, function(d) lcqc_db_certificate_requests(d, column = "C18-0003")$self_approval)
+  expect_identical(lcqc_db_certificate_requests(db, column = "C18-0003")$self_approval, TRUE)
+  expect_identical(sa("TESTDOM\\QCM"), TRUE)
+  expect_identical(sa("TESTDOM\\rev"), FALSE)
 })
 
 test_that("export into a zip: renditions and index.csv, read back with utils::unzip()", {

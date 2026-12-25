@@ -47,6 +47,10 @@ Bu bölüm, kullanıcının raporda görüntülenecek statik bilgileri seçmesin
 #### Rapor Oluşturma
 **Dışa Aktarma Dizini** varsayılan olarak ana klasörünüzdür (Windows'ta *Belgeler*). **Gözat** ile başka bir klasör seçilebilir veya yol alana yapıştırılabilir; **Sıfırla** ana klasöre geri döner. Henüz var olmayan bir klasör oluşturulur; klasör yazılabilir olmalıdır. Sürücü harfi olmadan yazılan bir klasör (örn. *Raporlarım*) program klasörüne değil, ana klasöre yerleştirilir; alan ardından tam yolunu gösterir ve rapor oluşturulduktan sonraki mesaj dosyanın nereye kaydedildiğini belirtir. Son olarak **Rapor Oluştur**'a tıklayın.
 <br></br>
+#### Kromatogramı ANDI olarak kaydet (.cdf)
+Bir kromatogram yüklendiğinde **Kromatogramı ANDI olarak kaydet (.cdf)**, onu okunduğu haliyle (taban çizgisi düzeltmesinden önce) son pik tablosu ve pik adlarıyla birlikte, diğer kromatografi programlarının ve LIMS'lerin okuduğu bir ANDI netCDF dosyası (ASTM E1947) olarak kaydeder. Veritabanı gerekmez. Birçok kayıtlı analiz için aynı anda Veritabanı sayfalarındaki *LIMS için dışa aktar...* düğmesini kullanın.
+<br></br>
+
 #### Veritabanı ile: yöntem spesifikasyonları ve sertifika önizlemesi
 Kromatogramın kolonu veritabanına bağlıysa ve ürününün yöntem sürümünde adlandırılmış pikler varsa, kolon etiketindeki
 **Uygula** yöntemi yükler ve pik tablosunu devreye alır: her integrasyondan sonra pikler alıkonma süresi pencereleriyle

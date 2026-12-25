@@ -1,8 +1,8 @@
 ### Standart test karışımları
 
-LCQC kolon testi için üç standart test karışımı bilir: **NIST SRM 870** (kolon performans test karışımı, bir sevk
-testi), **Engelhardt testi** ve **Tanaka testi** (dört analiz). Son ikisi bir sabit fazı karakterize eder; sevk testi
-değildir. LCQC bunlardan alıkonma faktörlerini, seçicilikleri, tabak sayılarını ve asimetriyi hesaplar. Hiçbir miktar
+LCQC kolon testi için üç standart test karışımı bilir: **NIST SRM 870** (kolon performans test karışımı, bir serbest
+bırakma testi), **Engelhardt testi** ve **Tanaka testi** (dört analiz). Son ikisi bir sabit fazı karakterize eder;
+serbest bırakma testi değildir. LCQC bunlardan alıkonma faktörlerini, seçicilikleri, tabaka sayılarını ve asimetriyi hesaplar. Hiçbir miktar
 tayini yapmaz.
 
 #### Test karışımından yeni yöntem
@@ -40,7 +40,7 @@ işaretleyicisiyle alıkonma faktörlerini hesaplar.
 
 #### Bir analizi kaydetme
 Karakterizasyon karışımından (Tanaka, Engelhardt) bir yöntemle yapılan analiz **Diğer** amacıyla kaydedilir (Kaydet
-iletişim kutusu bunu önceden seçer), böylece bir kolonun sevk edilip edilmeyeceğine hiçbir zaman karar vermez.
+iletişim kutusu bunu önceden seçer), böylece bir kolonun serbest bırakılıp bırakılmayacağına hiçbir zaman karar vermez.
 
 #### Test karışımı parametreleri (Analizler)
 Analizleri seçin ve *Test karışımı parametreleri*'ne basın: her parametre için bir satır ve her analiz için bir sütun
@@ -54,4 +54,4 @@ değer vermedi).
 
 #### Kolon kartı
 Bir kolonun kartı, kolonun bir test karışımı analizi olduğunda bir **Test karışımı profili** bölümü gösterir: her
-analiz için en yeni geçerli analiz (tekrar grubunun ortalaması) ve Tanaka radar grafiği.
+analiz için en yeni geçerli analiz (tekrar enjeksiyon grubunun ortalaması) ve Tanaka radar grafiği.

@@ -43,6 +43,11 @@ yüksekliğine göre normalize edin, kaydırarak üst üste dizin, ürünün ref
 karşı. Noktalar karara göre renklendirilir; pencerede tek bir pik bulunmayan analizler içi boş gösterilir. Ortalama ve
 ± 3 SS çizgileri ile istatistikler (n, ortalama, SS, BSS, en küçük, en büyük) gösterilir; CSV dışa aktarımı.
 
+LCQC 1.4.0 veritabanında pik, **Yöntemin adlandırılmış piki** de olabilir (yöntemin tüm sürümlerinde aynı adlandırılmış
+pik) ve **k_ratio** (bir adlandırılmış pikin k değerinin diğerininkine oranı, *Pik çifti* altında) seçilebilir.
+**Kontrol kartı olarak aç**, sonucu Veritabanı > Eğilimler sayfasında açar: kolon başına bir nokta, kontrol sınırları ve
+süreç yeterliliği (o sayfanın yardımına bakın).
+
 #### Değişiklikler (her biri gerekçeyle, kaydedilir)
 **Karar ver**, **Geçersiz kıl** (analiz görünür kalır ancak artık hesaba katılmaz; geri alınamaz), **Kolona bağla**
 (veya bağlantıyı kaldır), **İlişkiyi düzelt** (başka bir analizin yeniden testi veya yeniden işlemesi) ve **Ürün
@@ -88,6 +93,16 @@ oluşturulur.
 **Sertifika talep et** ve **Çalışma alanında aç**
 : Sertifika talep et, analizin kolonu için talep iletişim kutusunu açar. Toplu işle yapılmış bir analiz kayıtlı
 sonuçlar sayfasında açılır (onay gerekmez); **Çalışma alanında aç** dosyasını 1-9. sekmelerde yeniden işler.
+
+#### LIMS için dışa aktarma ve test karışımı parametreleri (LCQC 1.4.0)
+**LIMS için dışa aktar...**
+: Seçili analizleri veya geçerli filtredeki tüm analizleri CSV, JSON ya da ANDI kromatogramları (bir zip dosyasında
+.cdf dosyaları) olarak bir LIMS veya başka bir kromatografi programı için yazar. Veritabanı salt okunur açıkken de
+çalışır. Hiçbir şey otomatik olarak dışa aktarılmaz. İletişim kutusunun kendi yardımı vardır.
+
+**Test karışımı parametreleri**
+: Standart bir test karışımından (NIST SRM 870, Engelhardt, Tanaka) yapılmış bir yöntemin analizleri için:
+parametreleri bir tablo olarak (CSV ile) ve Tanaka için en fazla 8 kolonun radar grafiği.
 
 #### İzlenebilirlik
 Bir lot, seri numarası, sipariş veya iade referansı, donanım lotu, test karışımı lotu, sertifika numarası, doğrulama

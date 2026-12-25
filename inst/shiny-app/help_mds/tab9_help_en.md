@@ -119,6 +119,12 @@ A folder typed without a drive letter (e.g. *My reports*) is placed in the home 
 shows its full path, and the message after the report is made shows where the file was saved.
 Finally, click **Generate Report**.
 <br></br>
+#### Save chromatogram as ANDI (.cdf)
+Once a chromatogram is loaded, **Save chromatogram as ANDI (.cdf)** saves it as read (before baseline correction) with
+the final peak table and the peak names, as an ANDI netCDF file (ASTM E1947) that other chromatography programs and
+LIMS read. No database is needed. For many saved analyses at once, use *Export for LIMS...* on the Database pages.
+<br></br>
+
 #### With a database: method specifications and Preview certificate
 When the column of the chromatogram is linked to the database and its product's method version has named peaks, **Apply**
 on the column chip loads the method and arms its peak table: after each integration the peaks are identified by their

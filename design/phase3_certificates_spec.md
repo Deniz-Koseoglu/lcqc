@@ -3605,6 +3605,21 @@ fixed tab 8's pair lists after Apply), *Verify* only on a schema-2 database, the
 * **Acceptance**: no untranslated key; the self-test passes in a clean Windows Sandbox for an ASCII and a non-ASCII
   user; the manual checks recorded in `inst/validation/`.
 
+*Implementation note (WP6, 2026-12-25):* NEWS (upgrading from 1.3.0, Phase 3, the peak editor), desktop README and
+DEVELOPER notes, Phase 6 mentions on the help pages, RU/TR term fixes with `translation.json` regenerated, and
+`test-i18n-consistency.R` (machine checks of every RU/TR text: none empty, placeholders kept, no mixed scripts, 15
+fixed terms). The NEWS line "overridden fails are marked inside LCQC and can ship" follows Q11 instead: a fail is
+released through a one-off or new specification, and a verdict set by hand can only turn a pass into a fail. The
+upgrade keeps `min_reader_schema` at 1, so LCQC 1.3.0 opens an upgraded database read-only. Self-test: five 1.4.0
+checks (schema-2 database in a non-ASCII folder, an engine-processed analysis recorded with its automatic pass, a
+certificate approved and verified by file and code, control chart, CSV/JSON/ANDI exports, test-mix presets; about
+4 s), passed in a developer run (`LCQC_SELFTEST_LIB`); `Test-InSandbox.ps1 -UserTests` requires them. The page timings
+of 9 are met (`inst/validation/performance_1.4.0.md`, `bench/p3_perf_bench.R`, `test-perf-pages.R`); the request
+list now normalises the logins once (Approvals page 0.13 s median with 200 pending requests). Full suite
+(`test_local`, LCQC_FULL_TESTS) 117 files, 1341 tests, 33591 passed, 0 failed, 0 errors, 15 skipped; the new and
+changed test files also pass under `test_file()`. Left for the user: the RU/TR native review and the other checks of
+`inst/validation/manual_checks_1.4.0.md`, the version bump, the desktop build and the Windows Sandbox run.
+
 **Size.** 1.4.0 as recommended (Q6): WP0 0.1 + WP1 2.5 + WP2 3-4 + WP3 2 + WP4 3.5 + WP5 4-4.5 + WP6 1 = **about
 16-17 sessions** (QR code moved in, about +0.5; concessions dropped, about -0.3; block layout engine in WP4 about +0.7
 and the layout editor with live preview in WP5 about +1). 1.4.1 (lot certificate and lot specifications, reference

@@ -9,6 +9,7 @@ Toplu iş, birçok kolonu aynı anda test eder: LCQC bir klasördeki her kromato
 * **Bu bilgisayardaki kaydedilmemiş toplu işler**, işlenmiş ama kaydedilmemiş çalışma klasörleridir (pencere kapatıldı, işlem durduruldu ya da bilgisayar kapandı). *Aç* toplu işi sihirbazda gösterir, *Kaydetmeye devam et* durmuş bir kaydı sürdürür, *Kilidi aç* bir çökmeden ya da başka bir bilgisayardan kalan kilidi kaldırır, *Sil* klasörü siler.
 * *Kaydediliyor* durumunda kalan bir toplu işte (kayıt iki kolon arasında durmuş) **Kaydetmeye devam et** (çalışma klasörünün bulunduğu bilgisayarda) ve **Vazgeç...** (gerekçe gerekli; daha önce kaydedilen kolonlar kayıtlı kalır) bulunur.
 * Bir toplu iş numarasıyla arama (örneğin `B-000012` ya da `b12`) o toplu işi burada açar.
+* Bir toplu işin ayrıntısındaki **LIMS için dışa aktar...**, toplu işin analizlerini CSV, JSON veya ANDI kromatogramları (bir zip dosyasında .cdf dosyaları) olarak yazar; iletişim kutusunun kendi yardımı vardır.
 
 #### Sihirbaz
 

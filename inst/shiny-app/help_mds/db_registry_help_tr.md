@@ -80,6 +80,18 @@ bir sonraki kromatogram dosyasını bu kolona bağlar. ✎ pikleri elle düzenle
 spesifikasyon** ise belirleyici testi tek seferlik bir spesifikasyona göre değerlendirilmiş bir kolonu gösterir (yalnızca
 LCQC içinde; sertifikası bu limitleri basar).
 
+#### Eğilimler, dışa aktarma ve test karışımları (LCQC 1.4.0)
+* Bir ürünün ayrıntısındaki **Eğilimler**, ürünün kontrol kartlarını Veritabanı > Eğilimler sayfasında açar; bir lotun
+  başlığındaki **Ürün eğiliminde** bunları bu lot vurgulanmış olarak açar.
+* Bir lotun başlığındaki **LIMS için dışa aktar...**, lotun ve alt lotlarının analizlerini CSV, JSON veya ANDI
+  kromatogramları olarak yazar (veritabanı salt okunur açıkken de).
+* **Test karışımından yeni yöntem...** (Ürünler ve yöntemler, test yöntemleri), yerleşik bir standart test karışımından
+  (NIST SRM 870, Engelhardt, Tanaka) bir test yöntemi oluşturur ve taslağını yöntem düzenleyicisinde açar.
+* Kolonda standart bir test karışımının analizleri varsa kolon kartı, Tanaka radar grafiğiyle birlikte bir **Test
+  karışımı profili** gösterir.
+
+Bunların her birinin kendi yardımı vardır.
+
 #### Sertifikalar
 Her kolon yalnızca sertifikayla sevk edilir. **Toplu iş ile test et...** bir dosya klasöründen birçok kolonu test eder;
 **Sertifikaları talep et...** listelenen ve uygun olup sertifikası olmayan her kolon için bir sertifika talep eder (her

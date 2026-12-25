@@ -6,6 +6,80 @@ batches and column certificates (`design/phase3_certificates_spec.md`), the peak
 (`design/phase6_trending_exports_testmixes_spec.md`). LCQC 1.3.0 is built from the tag `v1.3.0-rc2`, not from this version: this version
 upgrades a database to schema 2.
 
+## Upgrading from 1.3.0
+
+* **Make a backup first.** LCQC 1.4.0 adds tables to the database (schema 2). A 1.3.0 database opens read-only until
+  someone with write access chooses *Upgrade the database* (Database > Settings). Before upgrading, press *Back up now*
+  and keep that copy; LCQC also writes its own copy to `lcqc-backups\before-schema-<version>-<time>.sqlite` and then
+  upgrades in one step: if anything goes wrong, the database is left as it was.
+* **Update every PC together.** After the upgrade, PCs with LCQC 1.3.0 open the database read-only: they can look
+  things up but cannot save. A 1.3.0 PC that had the database open during the upgrade is refused at its next save
+  ("upgraded by a newer LCQC; nothing was saved"). There is no way back to schema 1 except restoring the backup, which
+  loses everything saved after it.
+* Analysis files made by a batch (below) are a newer file format that only LCQC 1.4.0 opens.
+
+## Test methods, batches and column certificates (Phase 3)
+
+* **Verdicts become automatic when specifications exist.** A product's test method version now knows the test mix
+  by name (which peak is the void marker, which is toluene, naphthalene and so on, each found in a retention-time
+  window) and holds the specifications (for example N of naphthalene at least 12 000, tailing factor 0.90-1.30, back
+  pressure at most 180 bar, Rs at least 2.0, and %RSD limits for replicate injections). When a test is saved against
+  an approved version with specifications, LCQC judges it itself: the Save dialog lists every specification with its
+  value and PASS or FAIL, and the verdict is preselected. A result LCQC cannot decide (a missing peak, a missing back
+  pressure) is *Incomplete*. Tests saved without specifications work as before.
+* **A failed column is released by changing the specification, never by printing a false result.** In the Save
+  dialog (or later, on the Analyses page) a limit can be changed for this column only, as a *one-off specification*,
+  or saved as a new specification in a new method version. A column released with a one-off specification is marked
+  inside LCQC only (1x in the lists and on the column card; nobody is notified), and its certificate prints the limits
+  that were actually applied. A verdict set by hand can only turn a pass into a fail.
+* **Batches.** *New batch...* on the new Batches page (or *Test columns of this lot...* on a lot) processes a whole
+  folder of test files in the background with the approved method version. Each file is matched to its column from
+  the Sample ID, the Sample Name, the file name or a pasted list; when these disagree, LCQC stops and asks. Several
+  files of one serial count as replicate injections. You review one row per column with every specification and
+  every doubtful point flagged, then save all columns in one click, with the certificate requests if you wish. A
+  stopped batch resumes where it stopped.
+* **Run all steps.** After *Apply method* in the main window, one button runs tabs 2-8 for the loaded file.
+* **Certificates need approval by a registered signatory.** A certificate is first *requested* (one column, many
+  columns, or a whole batch), then *approved* on the new Approvals page by a person registered as a signatory with
+  their Windows login (Database > Settings > Certificates). Only then is the numbered column test certificate (PDF)
+  made: company block, column and test conditions, chromatogram, named peak table, specification table with PASS or
+  FAIL, overall result, analyst and approver, decision rule, a verification code and a QR code. English, Russian,
+  Turkish or two languages side by side; another language can be added later under the same number. A second person
+  is not required (self-approval is recorded); *Always a second person* is a setting, off by default.
+* **Every column ships with a certificate.** Shipping is refused for a column without an issued certificate, and for
+  one whose certificate must be reviewed because something behind it changed (an analysis invalidated, a retest, an
+  amended value): the column is then marked "certificate to review", and the certificate is reissued (same number,
+  next revision; the old one stays, marked superseded) or voided with a reason. A certificate is never deleted.
+* **Certificate numbering.** Column certificates are numbered `CC-2027-00001`, `CC-2027-00002`, ... by default (the
+  format can be changed on the Certificates card): the counter restarts each calendar year in the company's time
+  zone. A number is reserved when the certificate is requested; a rejected or withdrawn request leaves its number
+  *lapsed* with the reason, so every number is on a certificate, on a pending request or lapsed, and the list has no
+  unexplained gaps.
+* **Templates.** LCQC ships placeholder templates only (placeholder logo, company block, form number and
+  statements). Each manufacturer lays out its own in the template editor (blocks added, removed and dragged into order,
+  with a live preview), approves it, and can export and import it. Certificates can be exported with file names for a
+  website, and *Verify a certificate PDF* (Trace) tells a genuine certificate from a changed or unknown one.
+* Also new: replicate groups with %RSD on the Analyses page, *Evaluate against method version...*, flags that must be
+  acknowledged before a certificate can be requested, instrument qualification dates, and the column card's
+  Certificates section. Lot certificates come with LCQC 1.4.1.
+* Package: new `lcqc_process()` (all processing steps of one file without the app), `lcqc_identify_peaks()`,
+  `lcqc_spec_parse()`, `lcqc_spec_eval()`, `lcqc_rsd_limit()`, `lcqc_replicate_stats()`, `lcqc_labels()`, the batch
+  functions (`lcqc_batch_plan()`, `lcqc_batch_run()`, `lcqc_db_batch_save()`, ...), the certificate functions
+  (`lcqc_db_certificate_request()`, `lcqc_db_certificate_approve()`, `lcqc_db_certificate_verify()`, ...) and the
+  template functions (`lcqc_template_read()`, `lcqc_db_template_save()`, ...).
+
+## Peak editor (tab 4)
+
+* *Edit peaks* on the peak detection tab opens the chromatogram with its peaks and the baselines as tab 5 will
+  integrate them. Drag a peak's start or end, move the drop line between fused peaks, separate or join groups, merge,
+  delete, split or add a peak, with undo, redo and reset; *Apply* (with a short reason) passes the edited peaks on to
+  tabs 5-9. LCQC refuses an edit that would break the analysis and says why.
+* Hand edits are saved in the complete analysis (.lcqc), never in a method file. A saved analysis with edited peaks
+  is marked with a pencil and a flag that shows the verdict without the edits; hand edits never appear on the PDF
+  report or the certificate.
+* Package: new `lcqc_peak_edit()`, `lcqc_peak_edits()`, `lcqc_peak_edit_bounds()`, `lcqc_peak_edit_summary()` and
+  related functions.
+
 ## Trends and control charts (Phase 6)
 
 * New page **Database > Trends**. Pick a part number and a result: a result of a named peak of the product's test

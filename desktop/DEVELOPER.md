@@ -86,7 +86,26 @@ dependency, which the build reports.
   * `LCQC.exe --selftest` runs `app/selftest.R`: the bundled library only, Shimadzu `.lcd`/`.gcd`/`.qgd`
     and ANDI `.cdf` import, the processing pipeline (detection, integration, plates, symmetry,
     resolution), a PDF report with the built-in engine, the app loading and every module initialising in
-    a mock session, and that none of this wrote anything into the installed package folder. An error that
+    a mock session, and that none of this wrote anything into the installed package folder. From 1.4.0, five
+    more checks run after the PDF report (so the last check covers them too), about 4 s in all:
+    *1.4.0 database* creates a schema-2 database in a temporary folder with a non-ASCII name
+    (`LCQC Database Çıktı`), finds the largest peak of `extdata/simlc1.csv` with `lcqc_process()` and makes an
+    approved method version (the app's `default_settings.json`) with that peak named and one fixed release
+    specification on its rt (±10 %), a product with that default method, a lot, column `ST-0001`, an approved
+    default template, and the actor `SELFTEST\qc` registered as a signatory; *1.4.0 analysis* processes the
+    file against the method, writes the `.lcqc` (`lcqc_run_write()`) and records it with `lcqc_db_record()`:
+    the evaluation must be an automatic pass; *1.4.0 certificate* requests an English certificate (the
+    `unassigned_peak` flag of the file's unnamed peaks acknowledged), approves it with the real PDF drawing,
+    and verifies the PDF by the file and by its verification code (both "genuine"); *1.4.0 trends and exports*
+    draws a control chart (one point, limits from the method), exports CSV and JSON and writes an ANDI `.cdf`
+    that `read_chrom()` reads back; *1.4.0 test-mix presets parsed* reads every preset run. The temporary
+    folder is deleted afterwards (`[WARN]` if it cannot be). The database checks build on each other: after a
+    failure the later ones fail with "needs the check before it". Without a bundle, install the sources into
+    a library of their own and name it in `LCQC_SELFTEST_LIB`; from the folder above the sources:
+    `R CMD INSTALL --no-docs --no-multiarch --no-byte-compile --library=<lib> lcqc`, then
+    `LCQC_SELFTEST_LIB=<lib> Rscript lcqc/desktop/app/selftest.R`. That library goes in front of the R
+    installation's libraries and the "Bundled R library only" check prints `[SKIP]`; the variable is ignored
+    when `LCQC_DESKTOP=1` (the launcher), so a bundled run is unchanged. An error that
     closes the mock session (a module failing at start-up) fails the check, with its message. Warnings that
     only appear in the mock session are reported as `[WARN]`: a mock session lacks the browser's input
     values. If R cannot start at all, the dialog says why (the error or R's exit code and last log lines).
@@ -112,8 +131,10 @@ support.
 1. Run the full test suite, including the heavy regression tests that `check()` skips:
    `Sys.setenv(LCQC_FULL_TESTS = "true"); devtools::test()`. When the database code changed, also run levels 1
    and 2 of `inst/validation/db_network_share.md` (the stress script locally, then with two SMB clients) and
-   record the results there. Then add the release to `NEWS.md`, bump `Version` in DESCRIPTION and commit
-   everything (`git status` clean).
+   record the results there. For 1.4.0, also fill in the manual checks of
+   `inst/validation/manual_checks_1.4.0.md` (paper certificates read by native speakers, a batch on the network
+   share with two clients, approval with two Windows logins, an ANDI file in a CDS or LIMS, the browser checks).
+   Then add the release to `NEWS.md`, bump `Version` in DESCRIPTION and commit everything (`git status` clean).
 2. Tag and push: `git tag v<ver>` then `git push origin master v<ver>`.
 3. Build, signed, saving the package set and the sources:
    `Rscript desktop/build_desktop.R --freeze --sources --sign-thumbprint=<thumbprint>`. To keep the previous
@@ -130,7 +151,8 @@ support.
    database code changed, add `-UserTests` (about 40 minutes more; `-SkipStandard` runs only these): inside the
    sandbox it creates local users with non-ASCII names, installs and runs LCQC as each of them, with 8.3 short
    names on and then off (`fsutil 8dot3name set 1`, the "Türker Ayan" case), and checks `LCQC_DATA_DIR` (ASCII; the
-   private `%ProgramData%\LCQC\users\<SID>` folder and its permissions), the self-test, "Create in Documents", a
+   private `%ProgramData%\LCQC\users\<SID>` folder and its permissions), the self-test (with its database
+   line and, from 1.4.0, the *1.4.0 database*, *analysis*, *certificate* and *trends* lines passed), "Create in Documents", a
    database reopening after a restart, a non-ASCII `LCQC_DB_PATH`, and that uninstalling keeps the preferences,
    the outbox and the databases.
 5. Publish a GitHub release `v<ver>` with the setup and the portable zip attached, and offer `sources\` from
@@ -138,6 +160,39 @@ support.
    release", so publishing it is what tells users about the new version.
 
 Keep the `AppId` in `LCQC.iss` unchanged forever. It is how an update finds the existing installation.
+
+## What LCQC 1.4.0 adds
+
+LCQC 1.4.0 adds test methods with named peaks and specifications, batches and column certificates
+(`design/phase3_certificates_spec.md`), the tab-4 peak editor (`design/peak_editor_spec.md`), and trends, LIMS
+exports and standard test mixes (`design/phase6_trending_exports_testmixes_spec.md`). No new R package is needed:
+the bundle's package set is unchanged (`pdftools` is used only by the tests and is not bundled).
+
+**Package parts** (`R/`): `engine.R`, `engine_args.R`, `settings_upgrade.R`, `read_csv.R` (processing without the
+app: `lcqc_process()`, `lcqc_step_args()`); `method_spec.R`, `spec_format.R`, `replicates.R`, `method_check.R`
+(named peaks, specifications, %RSD limits, rounding and the decision rule); `batch.R`, `batch_job.R`,
+`batch_report.R`, `db_batch.R` (batches and the background job runner); `db_cert*.R`, `cert_template.R`,
+`cert_pdf.R`, `cert_labels.R`, `qr.R` (requests, approval, numbering, templates and the layout engine, the PDF,
+verification); `peak_edit.R` (the peak editor); `trend_spc.R`, `trend_plot.R`, `trend_report.R`, `trend_labels.R`
+(control charts and capability); `export.R`, `export_labels.R`, `netcdf_write.R` (LIMS exports and the ANDI writer);
+`testmix.R`, `testmix_labels.R` (the test-mix presets in `inst/testmixes/`). The placeholder certificate templates
+are in `inst/templates/`, the export layout documents in `inst/schemas/`. `labels.R` (`lcqc_labels()`) holds the
+code labels in English, Russian and Turkish. App strings are in `inst/shiny-app/www/i18n/zz_p3_*.json`,
+`zz_p6_*.json` and `zz_peak_editor.json`; the help pages in `inst/shiny-app/help_mds/`.
+
+**Tests.** The Phase 3 package tests (`test-spec.R`, `test-rsd.R`, `test-ident.R`, `test-engine*.R`,
+`test-db-methods.R`, `test-db-eval.R`, `test-db-group.R`, `test-db-batch.R`, `test-db-cert*.R`, `test-cert-pdf.R`,
+`test-db-peak-edits.R`, ...), the app tests by screen (`test-shiny-db-*.R`, `test-shiny-p3-*.R`, `test-shiny-run-all.R`,
+`test-peak-editor-tab4.R`), the Phase 6 tests (`test-spc.R`, `test-db-trend.R`, `test-export.R`, `test-testmix.R`,
+`test-shiny-db-trends.R`, `test-shiny-db-export.R`, `test-shiny-db-testmix.R`, `test-shiny-db-p6-hooks.R`) and
+`test-i18n-consistency.R` (machine checks of the Russian and Turkish texts: none empty, placeholders kept, fixed
+terms used consistently). The 1.3.0 database fixture `tests/testthat/fixtures/db/db-1.3.0.sqlite` checks the
+upgrade.
+
+**Upgrading a shared database.** The first 1.4.0 PC with write access offers *Upgrade the database* (schema 1 to 2,
+after a snapshot to `lcqc-backups\before-schema-2-<time>.sqlite`, in one transaction). Afterwards PCs with 1.3.0
+open the database read-only, so update every PC that shares it at the same time. Ask the users for a backup
+(*Back up now*) first. Certificates (PDFs) are stored in `lcqc-archive` like every other document.
 
 ## How it works at run time
 
@@ -325,8 +380,11 @@ Updates keep it. Uninstalling leaves it, and with it the program folder; delete 
 
 Per user and PC, outside the database: `preferences.json` (which database, its identity and the last change
 counter seen, the display name, the chosen instrument and test mix, the column choices of the history
-viewer), `outbox\` (analyses that could not be saved while the database was offline, waiting to be saved) and
-`cache\` (chromatogram traces fetched from the archive). The launcher always sets `LCQC_DATA_DIR` to this
+viewer, and from 1.4.0 the defaults of the LIMS export), `outbox\` (analyses that could not be saved while the
+database was offline, waiting to be saved), `cache\` (chromatogram traces fetched from the archive) and, from 1.4.0,
+`batches\` (the working folders of batches: their files and results until the batch is saved; a batch can only be
+resumed on the PC that holds its folder; the folder and the number of batch workers can be changed on the Database
+*Settings* page, and should stay on a local disk). The launcher always sets `LCQC_DATA_DIR` to this
 folder, as an ASCII path because R mishandles some non-ASCII paths: `%LOCALAPPDATA%\LCQC` when that path is
 ASCII, else its 8.3 short form, else `%ProgramData%\LCQC\users\<user SID>`, created readable by that user,
 SYSTEM and administrators only (the same rule as the temporary folder above). Any value set by IT is replaced.

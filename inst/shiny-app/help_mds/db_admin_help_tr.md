@@ -113,3 +113,9 @@ klasöre yazma iznini yalnızca ihtiyacı olanlara verin ve bir ikinci yedek tut
 #### Bu bilgisayardaki toplu işler
 Toplu iş çalışma klasörü (varsayılan olarak LCQC veri klasöründeki *batches*) ve toplu iş çalışanı sayısı yalnızca bu
 bilgisayarda saklanır. Bir toplu iş, kaydedilene kadar dosyalarını ve sonuçlarını orada tutar; yerel bir klasör kullanın.
+
+#### LIMS dışa aktarımı (bu bilgisayar)
+**LIMS dışa aktarımı** kartı, *LIMS için dışa aktar...* iletişim kutusunun bu bilgisayardaki varsayılanlarını tutar:
+biçim (CSV, JSON veya ANDI kromatogramları), CSV ayırıcısı ve bazı tablolama programlarının gerektirdiği bayt sırası
+işareti (BOM). Hiçbir şey otomatik olarak dışa aktarılmaz: Analizler, Toplu işler veya Lotlar sayfasından ya da bir
+betikte `lcqc_db_export()` ile dışa aktarın.

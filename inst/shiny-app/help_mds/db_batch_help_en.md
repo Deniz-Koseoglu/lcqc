@@ -9,6 +9,7 @@ A batch tests many columns at once: LCQC processes every chromatogram file of a 
 * **Unsaved batches on this computer** are working folders that were run but not saved (closed, stopped, or the computer was switched off). *Open* shows them in the wizard, *Resume save* continues a save that stopped, *Unlock* removes a lock left after a crash or by another computer, *Discard* deletes the folder.
 * A batch left in *Saving* (the save stopped between two columns) has **Resume save** (on the computer with its working folder) and **Abandon...** (a reason is needed; the columns saved before stay saved).
 * Searching for a batch number (for example `B-000012` or `b12`) opens that batch here.
+* **Export for LIMS...** in a batch's detail writes the batch's analyses as CSV, JSON or ANDI chromatograms (.cdf files in a zip file); the dialog has its own help.
 
 #### The wizard
 

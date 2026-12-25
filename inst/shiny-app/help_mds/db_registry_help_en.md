@@ -73,6 +73,18 @@ download or invalidate one), documents and the full timeline. *Test this column*
 load to this column. ✎ marks an analysis whose peaks were edited by hand; **1× One-off spec** marks a column whose
 deciding test was judged against a one-off specification (inside LCQC only; its certificate prints those limits).
 
+#### Trends, exports and test mixes (LCQC 1.4.0)
+* **Trends** in a product's detail opens the product's control charts on the Database > Trends page; **In product
+  trend** in a lot's header opens them with this lot highlighted.
+* **Export for LIMS...** in a lot's header writes the analyses of the lot and its child lots as CSV, JSON or ANDI
+  chromatograms (also on a read-only database).
+* **New method from a test mix...** (Products & methods, test methods) makes a test method from a built-in standard
+  test mix (NIST SRM 870, Engelhardt, Tanaka) and opens its draft in the method editor.
+* The column card shows a **Test-mix profile** when the column has analyses of a standard test mix, with the Tanaka
+  radar plot.
+
+Each of these has its own help.
+
 #### Certificates
 Every column ships with a certificate. **Test a batch...** tests many columns from a folder of files; **Request
 certificates...** requests one for each listed column that passed and has none (each column is checked; the refused

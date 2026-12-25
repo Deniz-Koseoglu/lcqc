@@ -710,8 +710,15 @@ lcqc_db_certificate_requests <- function(db, status = "pending", column = NULL, 
                                 .lcqc_id_list(an$analysis_id), ")"))
   }
   blocking <- lcqc_flags()$flag[lcqc_flags()$blocking]
-  login <- .lcqc_txt1(db$actor$login)
-  same <- function(a, b) !is.na(a) & !is.na(b) & tolower(trimws(a)) == tolower(trimws(b))
+  # (logins compared ignoring letter case and surrounding spaces; normalised once for all rows: trimws() per row and
+  # login took most of the time of 200 requests, WP6 performance)
+  norm <- function(x) tolower(trimws(x))
+  login_n <- norm(.lcqc_txt1(db$actor$login))
+  req_n <- norm(d$requested_by)
+  if (!is.null(an)) {
+    an$created_n <- norm(an$created_by)
+    an$saved_n <- norm(an$saved_by)
+  }
   four <- .lcqc_cert_meta(con)$four_eyes
   ackl <- function(j) { x <- .lcqc_json_read(j, simplify = FALSE); if (is.list(x)) x else list() }
   for (i in seq_len(n)) {
@@ -745,8 +752,8 @@ lcqc_db_certificate_requests <- function(db, status = "pending", column = NULL, 
       if (length(bn)) d$batch_numbers[i] <- paste(.lcqc_b_number(bn), collapse = ", ")
     }
     if (!is.null(g) && nrow(g)) d$group_number[i] <- .lcqc_g_number(g$group_id[1])
-    savers <- if (!is.null(ai) && nrow(ai)) unique(stats::na.omit(c(ai$created_by, ai$saved_by))) else character()
-    d$self_approval[i] <- !is.na(login) && (any(same(login, d$requested_by[i])) || any(same(login, savers)))
+    savers <- if (!is.null(ai) && nrow(ai)) unique(stats::na.omit(c(ai$created_n, ai$saved_n))) else character()
+    d$self_approval[i] <- !is.na(login_n) && (isTRUE(req_n[i] == login_n) || login_n %in% savers)
     d$four_eyes_block[i] <- four && d$self_approval[i] && identical(d$status[i], "pending")
   }
   d

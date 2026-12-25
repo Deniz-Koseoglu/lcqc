@@ -17,6 +17,12 @@ gösterilir (değiştirmek için yeni bir sürüm oluşturun).
 6. *Dosyalarda dene...* kayıtlı taslağı herhangi bir dosyada hiçbir şey kaydetmeden çalıştırır.
 7. *Onayla*.
 
+Standart bir test karışımı (NIST SRM 870, Engelhardt, Tanaka) için Ürünler ve yöntemler sayfasındaki **Test
+karışımından yeni yöntem...**, adlandırılmış pikleri ve koşulları doldurulmuş taslağı oluşturur; taslak burada açılır.
+Ardından **Parametreleri bilgi spesifikasyonu olarak ekle** (Spesifikasyonlar), test karışımı parametrelerini (örneğin
+Tanaka'nın hidrofobikliği ve seçicilikleri) girdiğiniz limitlerle bilgi spesifikasyonları olarak ekler; böylece onaylı
+sürümün analizleri değerlendirilir. Test karışımı iletişim kutusunun yardımına bakın.
+
 #### Pikler
 Her adlandırılmış pik için bir satır: numara, adlar (EN, RU, TR), **rol** (ölü hacim işaretçisi, referans pik veya
 analit), **tanımlama** şekli (alıkonma süresi penceresi veya alıkonma süresiyle tanımlanan bir **dayanak pike** göre

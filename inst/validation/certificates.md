@@ -247,3 +247,14 @@ section 2, which check again, so a dialog that is out of date cannot issue anyth
 | App: column card certificates and requests, chips and bulk request, ship refused without a certificate or with one to review, search by number and verification code; Trace verify button and certificate sections | `test-shiny-db-pages-cols.R`, `test-shiny-db-pages-analyses.R` |
 | App: tab 9 Preview certificate of an unsaved analysis (watermarked, no number, no verification code) | `test-shiny-db-arm.R` |
 | App end to end: the lab's day (a lot's batch with a row processed by hand, Approvals by batch and zip; one file from Apply to ship; replicates, a forgotten back pressure and the bulk request; reissue, Russian copy, void, search and Verify); no database; a 1.3.0 database (upgrade prompt, Phase 3 actions refused, Verify hidden) | `test-shiny-p3-scenarios.R` |
+| Schema 2: the certificate tables, their triggers (frozen payload, one pending request and one issued certificate per column), partial unique indexes and `v_certificate_basis` | `test-db-schema.R` |
+| Upgrade of a 1.3.0 database (`fixtures/db/db-1.3.0.sqlite`): data, record hashes and event chain kept, `company_tz` set; LCQC 1.3.0 then opens it read-only and does not check its records | `test-db-migration.R` |
+| A one-off specification: the limits applied are those printed; a pass by hand against the evaluation refused | `test-db-oneoff.R` |
+| Certificate words: every code of `lcqc_labels()` (`cert_term`, `cert_section`, `cert_field`, `cert_rule`, ...) in EN, RU and TR, placeholders kept, the fixed terms (certificate, approve, request, rendition, Incomplete, verdict) used the same way in the labels and the app texts | `test-i18n-consistency.R`, `test-shiny-p3-i18n.R` |
+| Performance: the Batches and Approvals pages with 500 saved batches and 200 pending requests (heavy, `LCQC_FULL_TESTS`); the other timings of the design's section 9 (processing, batch, save, approval of 20 certificates, one drawing) are measured by `bench/p3_perf_bench.R` (not a test; run by hand) | `test-perf-pages.R` |
+| Desktop: the self-test of a bundle (`desktop/app/selftest.R`) builds a schema-2 database in a folder with a non-ASCII name, records an analysis processed by `lcqc_process()`, requests and approves a certificate, draws its PDF and finds it again by its verification code | `LCQC.exe --selftest` (Windows Sandbox: `desktop/sandbox/Test-InSandbox.ps1`) |
+
+What the tests cannot check is listed with its steps in `manual_checks_1.4.0.md` and recorded there before release: the
+certificates on paper in Russian and Turkish read by a native speaker who knows column QC, a 20-column batch on the
+network share with two clients (one approving while the other saves), the approval with two Windows logins, and the
+self-test in Windows Sandbox for an ASCII and a non-ASCII user name.

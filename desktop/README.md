@@ -51,6 +51,29 @@ file and run it; it replaces the old version.
 To switch the check off, click the LCQC icon at the top-left corner of the window and untick
 *Check for updates automatically*.
 
+**Updating to 1.4.0 with a database.** LCQC 1.4.0 changes the database layout. Back up the database first
+(*Settings* on the Database tab, *Back up now*), then choose *Upgrade the database* there. Afterwards, PCs that still
+run LCQC 1.3.0 can only look at the database, not save to it, so update every PC that shares it at the same time.
+
+## New in LCQC 1.4.0
+
+* **Test methods and automatic verdicts.** *Database > Products & methods*: a test method version names the peaks of
+  your test mix and holds the specifications; saved tests are then judged PASS or FAIL by LCQC.
+* **Batches.** *Database > Batches*: test a whole folder of column test files at once, review, and save.
+* **Column certificates.** Requested when saving, approved on *Database > Approvals* by a person registered as a
+  signatory (*Database > Settings*, Certificates card), and kept in the database; each column's certificates are on
+  its column card. After approving, *Download* gives the PDFs in one zip file, named by certificate number (for
+  example for your website). The PDFs are also kept in the database's `lcqc-archive` folder. Certificate layouts:
+  *Products & methods*, Certificate templates.
+* **Peak editor.** *Edit peaks* on the peak detection tab: move peak limits and baselines, merge, delete, split or
+  add peaks.
+* **Trends.** *Database > Trends*: control charts of a product, column by column and lot by lot.
+* **Exports for a LIMS.** *Export for LIMS...* on the Analyses, Batches and Lots pages (CSV, JSON or ANDI .cdf files);
+  *Save chromatogram as ANDI (.cdf)* in the report tab.
+* **Standard test mixes.** *New method from a test mix...* on *Products & methods* (NIST SRM 870, Engelhardt, Tanaka).
+
+Each page has a help button (?) with the details.
+
 ## Database: columns, lots and saved analyses
 
 LCQC can keep records of your products, lots, column serial numbers and saved analyses, so that you can find
@@ -71,8 +94,8 @@ without a database*.
 
 Keep the three together and do not rename them. If your Documents folder is synced to OneDrive, LCQC
 suggests `C:\Users\<you>\LCQC Database` instead, because cloud-synced folders damage databases. This PC's
-own settings (which database it uses, your name, analyses waiting to be saved) are kept apart from the
-database, in `%LOCALAPPDATA%\LCQC`.
+own settings (which database it uses, your name, analyses waiting to be saved, batches not saved yet) are kept
+apart from the database, in `%LOCALAPPDATA%\LCQC`.
 
 **Sharing it between a few PCs.** A handful of PCs on the office network can use the database at the same
 time. No server program is needed, only a shared folder:
@@ -120,8 +143,8 @@ made is not in it.
 
 Open Windows *Settings → Apps*, find LCQC, and choose *Uninstall*. For the portable version, just delete
 the folder.
-Neither deletes your reports and method files, nor the database, its archive and backups, or this PC's
-database settings.
+Neither deletes your reports and method files, nor the database, its archive (with the certificates) and backups,
+or this PC's database settings and unsaved batches.
 
 ## If something goes wrong
 

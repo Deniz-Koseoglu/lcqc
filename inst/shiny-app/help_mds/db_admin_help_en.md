@@ -107,3 +107,8 @@ The **Certificates** card holds the database-wide certificate settings; each cha
 #### Batches on this computer
 The batch working folder (by default *batches* in the LCQC data folder) and the number of batch workers are kept on
 this computer only. A batch keeps its files and results there until it is saved; use a local folder.
+
+#### LIMS export (this computer)
+The **LIMS export** card holds this computer's defaults for the *Export for LIMS...* dialog: the format (CSV, JSON or
+ANDI chromatograms), the CSV separator and the byte order mark that some spreadsheet programs need. Nothing is exported
+automatically: export from the Analyses, Batches or Lots page, or with `lcqc_db_export()` in a script.

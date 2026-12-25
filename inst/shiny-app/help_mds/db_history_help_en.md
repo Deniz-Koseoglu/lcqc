@@ -42,6 +42,11 @@ resolution from the archive.
 or the serial number. Points are coloured by verdict; analyses with no single peak in the window are hollow. The
 mean and ± 3 SD lines and the statistics (n, mean, SD, RSD, min, max) are shown; CSV export.
 
+With an LCQC 1.4.0 database the peak can also be a **Named peak of the method** (the same named peak through all
+versions of the method), and **k_ratio** (the k of one named peak divided by the k of another, under *Pair of peaks*)
+can be chosen. **Open as control chart** opens the result on the Database > Trends page: one point per column, control
+limits and capability (see the help of that page).
+
 #### Changes (each with a reason, recorded)
 **Set verdict**, **Invalidate** (the analysis stays visible but no longer counts; cannot be undone), **Link to column**
 (or remove the link), **Correct relation** (retest or re-processing of another analysis) and **Set as product
@@ -84,6 +89,16 @@ automatic verdict first. A new specification for every test is made in the metho
 **Request certificate** and **Open in workbench**
 : Request certificate opens the request dialog for the analysis's column. An analysis made by a batch opens on the
 stored-results page (no confirmation needed); **Open in workbench** processes its file again in tabs 1-9.
+
+#### Export for LIMS and test-mix parameters (LCQC 1.4.0)
+**Export for LIMS...**
+: Writes the selected analyses, or every analysis of the current filter, as CSV, as JSON or as ANDI chromatograms
+(.cdf files in a zip file) for a LIMS or another chromatography program. It also works on a read-only database.
+Nothing is exported automatically. The dialog has its own help.
+
+**Test-mix parameters**
+: For analyses of a method made from a standard test mix (NIST SRM 870, Engelhardt, Tanaka): their parameters as a
+table (with CSV) and, for Tanaka, a radar plot of up to 8 columns.
 
 #### Trace
 Type or scan a lot, serial number, order or return reference, hardware lot, test-mix lot, certificate number,

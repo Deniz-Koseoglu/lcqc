@@ -404,7 +404,7 @@ function Test-UserSelftest($u, [string]$label) {
   Step "$label self-test" $res.ok "exit $($res.exit), $($res.seconds) s $($res.detail)"
   $log = Get-StepLog $u $res
   $log | Where-Object { $_ -match '\[(PASS|WARN|FAIL)\]' } | ForEach-Object { Write-Line ('       ' + ($_ -replace '^.*?\[R\]\s*', '').Trim()) }
-  foreach ($c in 'Required packages load', 'Per-PC data folder', 'Documents folder for', 'Database \(create') {
+  foreach ($c in 'Required packages load', 'Per-PC data folder', 'Documents folder for', 'Database \(create', '1\.4\.0 database', '1\.4\.0 analysis', '1\.4\.0 certificate', '1\.4\.0 trends') {
     $line = $log | Where-Object { $_ -match ('\[(PASS|FAIL)\] ' + $c) } | Select-Object -First 1
     Step "$label self-test line '$($c -replace '\\', '')'" ([bool]($line -match '\[PASS\]')) $(if ($line) { '' } else { 'line missing' })
   }
@@ -564,7 +564,7 @@ try {
     # 4. Self-test and smoke test ------------------------------------------------------------------------
     $t0 = Get-Date
     $rc = Invoke-Exe $exe @('--selftest', '--quiet', '--timeout=900') 1200
-    Step 'Self-test (file import, processing, PDF report, every module)' ($rc -eq 0) "exit $rc, $(Secs $t0) s"
+    Step 'Self-test (file import, processing, PDF report, database, 1.4.0 certificate and exports, every module)' ($rc -eq 0) "exit $rc, $(Secs $t0) s"
     $lf = Get-NewestLog '*-selftest.log' $t0
     if ($lf) { Select-String -Path $lf.FullName -Pattern '\[(PASS|WARN|FAIL)\]' | ForEach-Object { Write-Line ('       ' + $_.Line.Trim()) } }
     Test-Smoke $exe 'installed app'

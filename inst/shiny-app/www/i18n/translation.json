@@ -14053,7 +14053,7 @@
     },
     {
       "en": "Replicate groups",
-      "ru": "Группы повторных инжекций",
+      "ru": "Группы повторных вводов",
       "tr": "Tekrar enjeksiyon grupları"
     },
     {
@@ -14214,7 +14214,7 @@
     {
       "en": "The serial number, product and lot are needed to register a column.",
       "ru": "Для регистрации колонки нужны серийный номер, продукт и партия.",
-      "tr": "Bir kolonu sicile kaydetmek için seri numarası, ürün ve parti gerekli."
+      "tr": "Bir kolonu sicile kaydetmek için seri numarası, ürün ve lot gerekli."
     },
     {
       "en": "The verdict of this column is set to fail.",
@@ -17449,12 +17449,12 @@
     {
       "en": "Characterisation: saved with purpose Other, never a release test",
       "ru": "Характеризация: сохраняется с назначением «Другое», никогда не является выпускным испытанием",
-      "tr": "Karakterizasyon: Diğer amacıyla kaydedilir, hiçbir zaman sevk testi olmaz"
+      "tr": "Karakterizasyon: Diğer amacıyla kaydedilir, hiçbir zaman serbest bırakma testi olmaz"
     },
     {
       "en": "Release test",
       "ru": "Выпускное испытание",
-      "tr": "Sevk testi"
+      "tr": "Serbest bırakma testi"
     },
     {
       "en": "Solutes (expected order)",
@@ -17578,8 +17578,8 @@
     },
     {
       "en": "Per run the newest current analysis (the mean of its replicate group). Characterisation runs never decide a release.",
-      "ru": "Для каждого анализа смеси — самый новый действующий анализ (среднее по его группе повторов). Характеризационные анализы никогда не решают выпуск.",
-      "tr": "Her analiz için en yeni geçerli analiz (tekrar grubunun ortalaması). Karakterizasyon analizleri hiçbir zaman sevk kararı vermez."
+      "ru": "Для каждого анализа смеси — самый новый действующий анализ (среднее по его группе повторных вводов). Характеризационные анализы никогда не решают выпуск.",
+      "tr": "Her analiz için en yeni geçerli analiz (tekrar enjeksiyon grubunun ortalaması). Karakterizasyon analizleri hiçbir zaman serbest bırakma kararı vermez."
     },
     {
       "en": "Trends",

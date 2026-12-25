@@ -16,6 +16,12 @@ version to change it).
 6. *Try on files...* runs the saved draft on any files without saving anything.
 7. *Approve*.
 
+For a standard test mix (NIST SRM 870, Engelhardt, Tanaka), **New method from a test mix...** on the Products & methods
+page makes the draft with the named peaks and conditions filled in; it opens here. **Add parameters as info specs**
+(Specifications) then adds the test-mix parameters (for example Tanaka's hydrophobicity and selectivities) as
+information specifications with the limits you type, so that the analyses of the approved version are evaluated. See
+the help of the test-mix dialog.
+
 #### Peaks
 One row per named peak: number, names (EN, RU, TR), **role** (void marker, reference peak or analyte), how it is
 **identified** (retention time window, or relative retention window to an **anchor peak**, which must be identified by

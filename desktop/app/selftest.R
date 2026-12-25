@@ -6,7 +6,12 @@
 # Output lands in %LOCALAPPDATA%\LCQC\desktop\logs\*-selftest.log.
 # Each check prints "[PASS] ..." or "[FAIL] ...". Exit status 0 = all passed.
 
-.libPaths(.Library)
+# Developer run (not the bundle): LCQC_SELFTEST_LIB names a library with lcqc installed from the sources, put in
+# front of the R installation's libraries; the bundle check is then skipped. From the folder above the sources:
+#     R CMD INSTALL --no-docs --no-multiarch --no-byte-compile --library=<lib> lcqc
+#     LCQC_SELFTEST_LIB=<lib> Rscript lcqc/desktop/app/selftest.R
+dev_lib <- if (identical(Sys.getenv("LCQC_DESKTOP"), "1")) "" else Sys.getenv("LCQC_SELFTEST_LIB")
+if (nzchar(dev_lib)) .libPaths(c(dev_lib, .libPaths())) else .libPaths(.Library)
 options(warn = 1, device = function(...) grDevices::pdf(file = NULL))
 failed <- 0L
 
@@ -29,6 +34,7 @@ quiet <- function(expr) suppressWarnings(suppressMessages({ out <- NULL; invisib
 
 cat(sprintf("LCQC desktop self-test | R %s | R_HOME %s\n", getRversion(), np(R.home())))
 
+if (nzchar(dev_lib)) cat(sprintf("[SKIP] Bundled R library only - developer run with LCQC_SELFTEST_LIB=%s\n", np(dev_lib))) else
 check("Bundled R library only", {
   lp <- .libPaths()
   if (!all(vapply(lp, under, logical(1), root = R.home()))) stop("foreign library on .libPaths(): ", paste(lp, collapse = "; "))
@@ -180,6 +186,121 @@ check("PDF report (built-in engine)", {
   kb <- file.info(f)$size / 1024
   unlink(out, recursive = TRUE)
   sprintf("%.0f kB", kb)
+})
+
+# LCQC 1.4.0: a test method with a named peak and a specification, an analysis processed by the engine and evaluated,
+# a certificate approved by a signatory and verified, the trends and LIMS exports, the test-mix presets. The checks
+# share one database (in p3) in a temporary folder with a non-ASCII name; each one after the first needs the one
+# before it, so a failure there makes the later ones fail with "needs ...".
+p3 <- new.env()
+p3$root <- file.path(tempdir(), "selftest-p3")
+p3_need <- function(what) if (is.null(p3[[what]])) stop("needs the check before it (", what, ")")
+
+check("1.4.0 database: schema 2, product, approved test method (named peak, fixed specification), template, signatory", local({
+  dir <- file.path(p3$root, "LCQC Database \u00c7\u0131kt\u0131")
+  db <- quiet(lcqc::lcqc_db_create(file.path(dir, "lcqc.sqlite"),
+                                   actor = lcqc::lcqc_db_actor(login = "SELFTEST\\qc", name = "LCQC self-test")))
+  sv <- db$schema
+  if (!identical(as.integer(sv), 2L)) stop("schema version ", sv, ", not 2")
+  # The settings of the app's defaults; a first run without a method finds the largest peak of the example file,
+  # which becomes the method's named peak (rt within +/- 3 %) with a fixed release specification on its rt.
+  sf <- system.file("shiny-app", "config", "default_settings.json", package = "lcqc")
+  settings <- c(list(lcqc_version = as.character(utils::packageVersion("lcqc"))), jsonlite::read_json(sf))
+  raw_file <- file.path(p3$root, "simlc1.csv")
+  file.copy(system.file("extdata", "simlc1.csv", package = "lcqc"), raw_file)
+  r0 <- quiet(lcqc::lcqc_process(raw_file, settings))
+  pk <- r0$summary$peaks
+  if (!NROW(pk)) stop("no peak found in the example file")
+  rt <- pk$rt[which.max(pk$height)]
+  line <- lcqc::lcqc_db_line_save(db, list(name = "Self-test line", serial_pattern = "ST-####"))
+  method <- lcqc::lcqc_db_method_save(db, "Self-test method")
+  v <- lcqc::lcqc_db_method_version_new(db, method, settings, conditions = list(wl = "UV 254 nm"), change_note = "self-test")
+  d <- lcqc::lcqc_db_method_definition(db, v)
+  lcqc::lcqc_db_method_definition_save(db, v, row_version = d$version$row_version,
+    peaks = data.frame(uid = NA_character_, name = "main peak", role = "analyte", target = rt, stringsAsFactors = FALSE),
+    specs = data.frame(uid = NA_character_, seq = 1L, metric = "rt", peak = "main peak", lower = round(rt * 0.9, 2),
+                       upper = round(rt * 1.1, 2), decimals = 2L, limit_rule = "fixed", severity = "release",
+                       stringsAsFactors = FALSE))
+  quiet(lcqc::lcqc_db_method_version_status(db, v, "approved", confirm = TRUE))
+  product <- lcqc::lcqc_db_product_save(db, list(part_number = "ST-P1", name = "Self-test product", line = line,
+                                                 default_method = method))
+  lot <- lcqc::lcqc_db_lot_save(db, list(lot_number = "ST-L1", line = line))
+  cols <- lcqc::lcqc_db_columns_add(db, "ST-0001", product = product, lot = lot)
+  if (!isTRUE(all(cols$ok))) stop("the column was not added")
+  tp <- lcqc::lcqc_db_template_save(db, list(name = "Self-test template"))
+  lcqc::lcqc_db_template_status(db, tp$tversion_id, "approved", confirm = "placeholder")
+  lcqc::lcqc_db_cert_settings(db, list(default_template = tp$template_id), reason = "self-test")
+  lcqc::lcqc_db_signatory_save(db, "SELFTEST\\qc", "LCQC self-test", title = "QC", reason = "self-test")
+  def <- lcqc::lcqc_db_method_definition(db, v)
+  if (!identical(def$version$status, "approved")) stop("the method version is ", def$version$status)
+  p3$db <- db; p3$settings <- settings; p3$raw_file <- raw_file; p3$version <- v; p3$def <- def
+  p3$product <- product; p3$column <- cols$column_id[1]
+  sprintf("schema %s, named peak at %.2f min", sv, rt)
+}))
+
+check("1.4.0 analysis: lcqc_process() with the method, recorded with its evaluation (automatic pass)", local({
+  p3_need("db")
+  run <- quiet(lcqc::lcqc_process(p3$raw_file, p3$settings, method = p3$def))
+  if (!identical(run$auto_verdict, "pass")) stop("the engine's verdict is ", run$auto_verdict)
+  f <- lcqc::lcqc_run_write(run, file.path(p3$root, "ST-0001.lcqc"))
+  rec <- quiet(lcqc::lcqc_db_record(p3$db, f, column = p3$column, method_version = p3$version))
+  if (is.na(rec$eval_id)) stop("no evaluation recorded")
+  if (!identical(c(rec$auto_verdict, rec$verdict, rec$verdict_source), c("pass", "pass", "auto"))) {
+    stop("verdict ", rec$verdict, " (", rec$verdict_source, "), automatic ", rec$auto_verdict)
+  }
+  p3$rec <- rec
+  sprintf("%d peaks, %.1f s in the engine, column %s", NROW(run$summary$peaks), run$seconds, rec$column_status)
+}))
+
+check("1.4.0 certificate: request, approval by a registered signatory, PDF drawn and found again by its code", local({
+  p3_need("rec")
+  # (the example file's other peaks are not named in the method: their blocking flag is acknowledged with the request)
+  q <- quiet(lcqc::lcqc_db_certificate_request(p3$db, p3$column, langs = "en",
+                                               acks = list(unassigned_peak = "self-test: the other peaks are not named")))
+  ap <- quiet(lcqc::lcqc_db_certificate_approve(p3$db, q$request_id))
+  if (!isTRUE(ap$ok[1])) stop("approval refused: ", ap$code[1], " ", ap$error[1])
+  pdf <- lcqc::lcqc_db_certificate_file(p3$db, ap$document_id[1], lang = "en")
+  sig <- readBin(pdf, "raw", 5L)
+  if (!identical(rawToChar(sig), "%PDF-") || file.info(pdf)$size < 5000) stop("the drawn certificate is no PDF")
+  by_file <- lcqc::lcqc_db_certificate_verify(p3$db, file = pdf)
+  by_code <- lcqc::lcqc_db_certificate_verify(p3$db, text = ap$verify_code[1])
+  if (!identical(by_file$result[1], "genuine") || !identical(by_file$verify_code[1], ap$verify_code[1])) {
+    stop("the PDF was not recognised (", by_file$result[1], ")")
+  }
+  if (!identical(by_code$result[1], "genuine") || !identical(by_code$number[1], ap$number[1])) {
+    stop("the verification code was not found (", by_code$result[1], ")")
+  }
+  p3$cert <- ap
+  sprintf("%s, code %s, %.0f kB", ap$number[1], ap$verify_code[1], file.info(pdf)$size / 1024)
+}))
+
+check("1.4.0 trends and exports: control chart, CSV and JSON export, ANDI .cdf written and read back", local({
+  p3_need("rec")
+  cc <- lcqc::lcqc_db_control_chart(p3$db, p3$product, "rt", list(by = "named", lineage = p3$def$peaks$lineage_uid[1]))
+  if (NROW(cc$points) != 1L) stop("control chart: ", NROW(cc$points), " point(s), not 1")
+  if (!identical(cc$spec$source, "method")) stop("control chart: no specification limits from the method")
+  csv <- lcqc::lcqc_db_export(p3$db, file.path(p3$root, "export.csv"), product = p3$product)
+  js <- lcqc::lcqc_db_export(p3$db, file.path(p3$root, "export.json"), format = "json", product = p3$product)
+  if (!identical(c(attr(csv, "n_analyses"), attr(js, "n_analyses")), c(1L, 1L))) stop("the exports do not hold the analysis")
+  if (nrow(utils::read.csv(csv)) < 1L) stop("the CSV export is empty")
+  jsonlite::fromJSON(js, simplifyVector = FALSE)
+  idx <- quiet(lcqc::lcqc_db_export_andi(p3$db, p3$rec$analysis_id, dir = file.path(p3$root, "andi")))
+  if (!is.na(idx$problem[1])) stop("ANDI: ", idx$problem[1])
+  back <- quiet(lcqc::read_chrom(idx$path[1]))
+  if (is.null(back)) stop("the ANDI file was not read back")
+  sprintf("ANDI %d points, %d peaks", as.integer(idx$n_points[1]), as.integer(idx$n_peaks[1]))
+}))
+unlink(p3$root, recursive = TRUE, force = TRUE)   # (archive files are read-only; every connection is closed)
+if (dir.exists(p3$root)) cat("[WARN] the 1.4.0 database folder could not be deleted:", np(p3$root), "\n")
+rm(p3)
+
+check("1.4.0 test-mix presets parsed", {
+  pr <- lcqc::lcqc_testmix_presets()
+  if (!NROW(pr)) stop("no presets")
+  n <- vapply(seq_len(nrow(pr)), function(i) length(lcqc::lcqc_testmix_preset(pr$preset[i], pr$run[i])$runs[[1]]$solutes),
+              integer(1))
+  if (!identical(n, as.integer(pr$n_solutes))) stop("the solutes of a preset run do not match the list")
+  sprintf("%d presets, %d runs", length(unique(pr$preset)), nrow(pr))
 })
 
 check("Background deconvolution worker (callr)", {
