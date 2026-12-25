@@ -57,12 +57,14 @@ db_analyses_ui <- function(id, i18n) {
         btn("overlay", "Overlay", "layer-group"),
         btn("compare", "Compare", "table-columns"),
         btn("trend", "Trend", "chart-line"),
+        btn("tm_params", "Test-mix parameters", "flask"),
         # (the edit buttons are drawn by the server: greyed out with the reason on a read-only database)
         uiOutput(ns("write_buttons"), inline = TRUE),
         btn("download_lcqc_prep", "Download .lcqc", "download"),
         div(style = "display: none;", downloadButton(ns("download_lcqc"), "download")),
         downloadButton(ns("export_table"), tr("Export table (CSV)"), class = "btn-default btn-sm"),
         downloadButton(ns("export_results"), tr("Export results (CSV)"), class = "btn-default btn-sm"),
+        db_lims_button(ns("lims"), tr),
         btn("trace_report", "Trace report", "route"),
         btn("import_old", "Import older analyses...", "file-import")),
     # (Phase 3: replicate statistics, evaluations, flags, specification, certificates; drawn by the server, greyed out

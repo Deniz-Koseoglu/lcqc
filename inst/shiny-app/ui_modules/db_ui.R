@@ -18,6 +18,7 @@ LCQC_DB_PAGES <- list(
   list(value = "analyses", label = "Analyses", icon = "chart-line"),
   list(value = "approvals", label = "Approvals", icon = "stamp", badge = TRUE),
   list(value = "lots", label = "Lots", icon = "boxes-stacked"),
+  list(value = "trends", label = "Trends", icon = "chart-area"),
   list(value = "products", label = "Products & methods", icon = "flask"),
   list(value = "registers", label = "Registers", icon = "list-check"),
   list(value = "trace", label = "Trace", icon = "route"),

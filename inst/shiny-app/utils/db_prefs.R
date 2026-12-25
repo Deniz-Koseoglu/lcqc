@@ -8,6 +8,7 @@
 #                            R session only and there is no outbox). Holds preferences.json, outbox/ and cache/.
 #   lcqc_prefs_get(key, default = NULL), lcqc_prefs_set(key, value), lcqc_prefs_all()
 #   lcqc_prefs_seen(uid) / lcqc_prefs_seen_set(uid, seq, max = TRUE)   change_seq seen per database uid (3.2)
+#   lcqc_prefs_lims() / lcqc_prefs_lims_set(format, sep, bom)   defaults of the LIMS export dialog (Phase 6)
 #   lcqc_db_path_resolve()   the database path: user preference > LCQC_DB_PATH > site-settings.json in
 #                            LCQC_INSTALL_DIR > none (attribute 'source': "user", "env", "site", "none", "user_none")
 #   lcqc_documents_dir()     the Documents folder (LCQC_DOCUMENTS_B64 from the launcher, else lcqc_home())
@@ -15,7 +16,8 @@
 #                            cloud-sync folder: attribute 'reason' = "cloud"); NA when no folder is known
 #
 # Keys of preferences.json: db_path, db_uid_seen, change_seq_seen (named list uid -> number), display_name,
-# instrument_id, test_mix_id, single_pc, history_columns, key_metrics, no_database, backup_reminder_at. Values are
+# instrument_id, test_mix_id, single_pc, history_columns, key_metrics, no_database, backup_reminder_at, lims_format, lims_sep,
+# lims_bom. Values are
 # read back with jsonlite::read_json(simplifyVector = FALSE): a vector comes back as a list (unlist() it). Nothing of
 # this goes into method files, .lcqc files or config/default_settings.json.
 #
@@ -118,6 +120,27 @@ lcqc_prefs_seen_set <- function(uid, seq, max = TRUE) {
   if (!is.list(all)) all <- list()
   all[[uid]] <- new
   lcqc_prefs_set("change_seq_seen", all)
+}
+
+# The defaults of the "Export for LIMS..." dialog (Phase 6, utils/db_lims_export.R): list(format = "csv" | "json" |
+# "andi", sep = "comma" | "semicolon" | "tab", bom = TRUE/FALSE); unknown or missing values give CSV, comma, no BOM.
+lcqc_prefs_lims <- function() {
+  one <- function(k, ok, def) {
+    v <- as.character(unlist(lcqc_prefs_get(k)))[1]
+    if (length(v) && !is.na(v) && v %in% ok) v else def
+  }
+  list(format = one("lims_format", c("csv", "json", "andi"), "csv"),
+       sep = one("lims_sep", c("comma", "semicolon", "tab"), "comma"),
+       bom = isTRUE(as.logical(unlist(lcqc_prefs_get("lims_bom", FALSE)))[1]))
+}
+
+# Stores the defaults of the LIMS export (the defaults themselves are not stored: the key is removed).
+lcqc_prefs_lims_set <- function(format = "csv", sep = "comma", bom = FALSE) {
+  format <- if (length(format) && isTRUE(format[1] %in% c("csv", "json", "andi"))) format[1] else "csv"
+  sep <- if (length(sep) && isTRUE(sep[1] %in% c("comma", "semicolon", "tab"))) sep[1] else "comma"
+  lcqc_prefs_set("lims_format", if (format == "csv") NULL else format)
+  lcqc_prefs_set("lims_sep", if (sep == "comma") NULL else sep)
+  lcqc_prefs_set("lims_bom", if (isTRUE(bom)) TRUE else NULL)
 }
 
 # The database path in effect (3.7), NA when none; attribute 'source'.

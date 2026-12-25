@@ -583,11 +583,14 @@ db_columns_card_outputs <- function(input, output, session, card, card_id, open_
       div(class = "lcqc-db-section", tags$h5(tags$strong(tr("Shipments"))), sh_tab),
       div(class = "lcqc-db-section", tags$h5(tags$strong(tr("Analyses"))), an_tab,
           div(style = "display: none;", downloadButton(ns("an_download"), "download"))),
+      # Phase 6 (E3): the Test-mix profile, only when the column has analyses of a test-mix preset (utils/db_testmix.R)
+      if (p3) uiOutput(ns("card_testmix")),
       div(class = "lcqc-db-section", tags$h5(tags$strong(tr("Documents"))), doc_tab),
       div(class = "lcqc-db-section", tags$h5(tags$strong(tr("Timeline"))), db_history_table(cd$events, tr))
     )
   })
 
+  db_testmix_card_server(input, output, session, card, i18n)
   cur <- function() shiny::isolate(card())
   back <- function() {
     id <- shiny::isolate(card_id())

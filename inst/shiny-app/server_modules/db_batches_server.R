@@ -10,6 +10,7 @@
 #   * Detail (lcqc_db_batch()): header, items (file, serial, role, state, source, A- and G-numbers, flags with their
 #     acknowledgements, reason), replicate groups, certificate requests, the batch report (PDF, in the language of the
 #     app); Resume / Abandon (reason) for a batch left in "saving".
+#   * Export for LIMS... (Phase 6, utils/db_lims_export.R): the batch's analyses as CSV / JSON / ANDI zip.
 #   * Navigation: kind "batch" (search hits B-000012, id = batch_id) shows that batch; the action batch_show(id) does
 #     the same from other pages.
 # A database not yet upgraded to LCQC 1.4.0 shows the upgrade note only.
@@ -237,11 +238,19 @@ db_batches_server <- function(id, i18n, sync, config, main_input, main_session =
               if (!is.na(r$comment)) tagList(tags$span(tr("Comment")), tags$span(r$comment))),
           div(class = "lcqc-db-toolbar",
               if (identical(r$status, "saved")) downloadButton(ns("report_dl"), tr("Batch report"), class = "btn-default btn-sm"),
+              # (Phase 6: the batch's analyses for a LIMS, utils/db_lims_export.R)
+              if (any(!is.na(it$a_number))) db_lims_button(ns("lims"), tr),
               if (saving) tagList(
                 db_write_button(ns("resume"), tr("Resume save"), "floppy-disk", session, tr, class = "btn-primary btn-sm"),
                 db_write_button(ns("abandon"), tr("Abandon..."), "ban", session, tr, class = "btn-danger btn-sm"))),
           tags$h5(tags$strong(tr("Files"))), items, groups, requests)
     })
+    db_lims_export_server(input, output, session, tr = tr, i18n = i18n, scopes = function() {
+      x <- detail()
+      n <- sum(!is.na(x$items$a_number))
+      list(batch = db_lims_scope("batch", sprintf(tr("Every analysis of this batch (%d)"), n),
+                                 filter = list(batch = as.numeric(x$run$batch_id)), n = n, ask_current = TRUE))
+    }, stem = function() detail()$run$number)
     output$report_dl <- downloadHandler(
       filename = function() paste0(isolate(detail())$run$number, "-", lang(), ".pdf"),
       content = function(file) lcqc::lcqc_batch_report(isolate(detail()), file, lang = lang()))

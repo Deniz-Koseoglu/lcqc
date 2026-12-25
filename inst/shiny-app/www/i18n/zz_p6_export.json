@@ -1,0 +1,32 @@
+{
+  "translation": [
+    { "en": "Export for LIMS...", "ru": "Экспорт для LIMS...", "tr": "LIMS için dışa aktar..." },
+    { "en": "Export for LIMS", "ru": "Экспорт для LIMS", "tr": "LIMS için dışa aktarma" },
+    { "en": "No analyses to export.", "ru": "Нет анализов для экспорта.", "tr": "Dışa aktarılacak analiz yok." },
+    { "en": "The selected analyses (%d)", "ru": "Выбранные анализы (%d)", "tr": "Seçili analizler (%d)" },
+    { "en": "Every analysis of the current filter (%d)", "ru": "Все анализы текущего фильтра (%d)", "tr": "Geçerli filtredeki tüm analizler (%d)" },
+    { "en": "Every analysis of this lot and its child lots", "ru": "Все анализы этой партии и её дочерних партий", "tr": "Bu lotun ve alt lotlarının tüm analizleri" },
+    { "en": "Every analysis of this batch (%d)", "ru": "Все анализы этого пакета (%d)", "tr": "Bu toplu işin tüm analizleri (%d)" },
+    { "en": "Format", "ru": "Формат", "tr": "Biçim" },
+    { "en": "CSV (one row per value)", "ru": "CSV (одна строка на значение)", "tr": "CSV (her değer için bir satır)" },
+    { "en": "JSON (one object per analysis)", "ru": "JSON (один объект на анализ)", "tr": "JSON (her analiz için bir nesne)" },
+    { "en": "ANDI chromatograms (.cdf files in a zip file)", "ru": "Хроматограммы ANDI (файлы .cdf в zip-архиве)", "tr": "ANDI kromatogramları (bir zip dosyasında .cdf dosyaları)" },
+    { "en": "Only analyses that count (not invalidated, superseded or retested)", "ru": "Только действующие анализы (не признанные недействительными, не заменённые и не повторённые)", "tr": "Yalnızca geçerli analizler (geçersiz sayılmamış, yerine yenisi konmamış veya yeniden test edilmemiş)" },
+    { "en": "Separator", "ru": "Разделитель", "tr": "Ayırıcı" },
+    { "en": "Comma (,)", "ru": "Запятая (,)", "tr": "Virgül (,)" },
+    { "en": "Semicolon (;)", "ru": "Точка с запятой (;)", "tr": "Noktalı virgül (;)" },
+    { "en": "Byte order mark (for spreadsheet programs)", "ru": "Метка порядка байтов (BOM, для табличных программ)", "tr": "Bayt sırası işareti (BOM, tablolama programları için)" },
+    { "en": "As acquired (the channel used, before baseline correction)", "ru": "Как зарегистрирован (использованный канал, до коррекции базовой линии)", "tr": "Kaydedildiği gibi (kullanılan kanal, taban çizgisi düzeltmesinden önce)" },
+    { "en": "Processed (baseline-corrected and smoothed)", "ru": "Обработанный (с коррекцией базовой линии и сглаживанием)", "tr": "İşlenmiş (taban çizgisi düzeltilmiş ve yumuşatılmış)" },
+    { "en": "The CSV and JSON layouts are fixed and versioned (lcqc-results, version 1), so a LIMS import keeps working. Nothing is exported automatically.", "ru": "Структура файлов CSV и JSON фиксирована и имеет номер версии (lcqc-results, версия 1), поэтому импорт в LIMS продолжает работать. Автоматически ничего не экспортируется.", "tr": "CSV ve JSON dosyalarının yapısı sabittir ve sürüm numarası taşır (lcqc-results, sürüm 1); böylece LIMS içe aktarması çalışmaya devam eder. Hiçbir şey otomatik olarak dışa aktarılmaz." },
+    { "en": "%d of %d chromatograms were written. Not written:", "ru": "Записано хроматограмм: %d из %d. Не записаны:", "tr": "%d / %d kromatogram yazıldı. Yazılamayanlar:" },
+    { "en": "%d analyses exported.", "ru": "Экспортировано анализов: %d.", "tr": "%d analiz dışa aktarıldı." },
+    { "en": "LIMS export", "ru": "Экспорт для LIMS", "tr": "LIMS dışa aktarımı" },
+    { "en": "Default format", "ru": "Формат по умолчанию", "tr": "Varsayılan biçim" },
+    { "en": "The defaults of the Export for LIMS... dialog on this computer. Nothing is exported automatically: export from the Analyses, Batches or Lots page, or with lcqc_db_export() in a script.", "ru": "Значения по умолчанию окна «Экспорт для LIMS...» на этом компьютере. Автоматически ничего не экспортируется: экспортируйте со страниц «Анализы», «Пакеты» или «Партии» либо функцией lcqc_db_export() в скрипте.", "tr": "Bu bilgisayarda \"LIMS için dışa aktar...\" penceresinin varsayılanları. Hiçbir şey otomatik olarak dışa aktarılmaz: Analizler, Toplu işler veya Lotlar sayfasından ya da bir betikte lcqc_db_export() ile dışa aktarın." },
+    { "en": "Save chromatogram as ANDI (.cdf)", "ru": "Сохранить хроматограмму в формате ANDI (.cdf)", "tr": "Kromatogramı ANDI olarak kaydet (.cdf)" },
+    { "en": "The chromatogram as read (before baseline correction) with the final peak table, as an ANDI netCDF file that other chromatography software and LIMS read.", "ru": "Хроматограмма в прочитанном виде (до коррекции базовой линии) с итоговой таблицей пиков, в виде файла ANDI netCDF, который читают другие хроматографические программы и LIMS.", "tr": "Okunduğu hâliyle kromatogram (taban çizgisi düzeltmesinden önce) ve son pik tablosu; diğer kromatografi yazılımlarının ve LIMS sistemlerinin okuduğu bir ANDI netCDF dosyası olarak." },
+    { "en": "The chromatogram could not be written: %s", "ru": "Не удалось записать хроматограмму: %s", "tr": "Kromatogram yazılamadı: %s" },
+    { "en": "No chromatogram could be written.", "ru": "Не удалось записать ни одной хроматограммы.", "tr": "Hiçbir kromatogram yazılamadı." }
+  ]
+}

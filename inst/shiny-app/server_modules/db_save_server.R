@@ -180,7 +180,9 @@ db_save_server <- function(id = "db_save", sync, config, main_input, main_sessio
         tx <- db_state_text(st, trs)
         paste0(tx$title, ". ", trs("The analysis can be kept on this computer and saved to the database later."))
       }
-      x <- list(serial = serial, verdict = form$verdict, purpose = form$purpose, comment = form$comment,
+      # Phase 6 (E3): a method version from a characterisation test mix (Tanaka, Engelhardt) preselects purpose Other
+      purpose <- form$purpose %||% tryCatch(db_testmix_purpose(root, method_version_now()), error = function(e) NULL)
+      x <- list(serial = serial, verdict = form$verdict, purpose = purpose, comment = form$comment,
                 analyst = form$analyst %||% analysts[1], analysts = analysts, oper_note = oper_note,
                 instruments = ins_ch, instrument = ins_sel, test_mixes = mix_ch, test_mix = mix_sel,
                 report = rep, attach = form$attach, results = db_save_results_table(job$summary), specs = specs,

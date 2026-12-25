@@ -20,6 +20,8 @@
 #   db_open_analysis(root, analysis_id, history_filters, confirm)   the Open action
 #   db_overlay_figure(traces, labels, normalise, offset, ref, peak_rt)   the plotly overlay
 #   db_trend_figure(trend, x, tr)     the plotly trend (verdict colours, flagged points hollow, mean and +/- 3 SD)
+# Phase 6: the Trend dialog offers k_ratio and the named peak of the method (db_trend_named_peaks() of the selection's
+# products, server_modules/db_trends_server.R); Open as control chart goes to the Trends page with that chart.
 #   db_lcqc_fresh_header(db, id, file, dest)   Download .lcqc: the archived file with header$registry as the database
 #                                     says now (2.6), payload and its MD5 unchanged
 #   db_lcqc_prepare(root, id, on_done)   the archived file fetched in the I/O process, then given its fresh header
@@ -78,7 +80,10 @@ db_key_metric_col <- function(km) {
 db_metric_label <- function(metric, tr = function(x) x) {
   m <- lcqc::lcqc_metric_map()
   l <- m$label[m$metric == metric]
-  if (length(l)) as.character(tr(l[1])) else metric
+  if (length(l)) return(as.character(tr(l[1])))
+  # (metrics outside the map, e.g. k_ratio of LCQC 1.4.0: the package's label in the app's language)
+  l <- tryCatch(db_lbl(db_lang(shiny::getDefaultReactiveDomain()), "metric", metric), error = function(e) NULL)
+  if (length(l) && !is.na(l[1])) l[1] else metric
 }
 
 # ---- the Open action (4.6) ------------------------------------------------------------------------------------------------
@@ -421,6 +426,8 @@ db_analyses_server <- function(id, i18n, sync, config, main_input, main_session,
     # Phase 3 actions (replicate statistics, evaluate, amend, resolve, acknowledge, change specification, invalidate
     # group, request certificate, open in workbench, the evaluation popover)
     p3 <- db_analyses_p3(input, output, session, root, tr, trs, rows, sel_ids, selected, sel_rows)
+    # Phase 6: the test-mix parameters of the selection (utils/db_testmix.R)
+    db_testmix_analyses_server(input, output, session, root, i18n, function() selected(1L, 50L))
 
     # ---- restoring the filters after an Open (4.6) ----
     observeEvent(ud$lcqc_db_history_restore(), {
@@ -634,18 +641,26 @@ db_analyses_server <- function(id, i18n, sync, config, main_input, main_session,
       db_call(lcqc::lcqc_db_trend, metric, peak, lot = lot, product = product, ids = if (identical(scope, "selection")) ids,
               session = root)
     }
+    # (Phase 6: the named peaks of the selection's products, followed across method versions by lineage)
     observeEvent(input$trend, {
       ids <- selected(1L)
       if (is.null(ids)) return()
       k <- km()
-      metrics <- unique(c(vapply(k, `[[`, "", "metric"), "N_USP", "Tf", "As", "Rs_USP", "alpha", "k", "SN", "W50", "HETP_USP", "pv", "t0"))
+      metrics <- unique(c(vapply(k, `[[`, "", "metric"), "N_USP", "Tf", "As", "Rs_USP", "alpha", "k", "k_ratio", "SN", "W50", "HETP_USP", "pv", "t0"))
+      r <- sel_rows(ids)
+      pk <- db_trend_named_peaks(if (NROW(r)) r$product_id, db_lang(root), root)
+      pch <- if (nrow(pk)) stats::setNames(pk$lineage, pk$name) else character(0)
       showModal(modalDialog(
         title = tagList(icon("chart-line"), " ", tr("Trend")), size = "l", easyClose = TRUE,
         div(style = "display: flex; gap: 12px; flex-wrap: wrap;",
             selectInput(ns("tr_metric"), tr("Metric"), choices = stats::setNames(metrics, vapply(metrics, db_metric_label, "", tr = tr)), width = "200px"),
             selectInput(ns("tr_by"), tr("Peak"), width = "200px", selected = k[[1]]$peak$by %||% "min",
-                        choices = stats::setNames(c("min", "max", "rt", "rrt", "name", "no"),
-                                                  c(tr("min over peaks with k \u2265 1"), tr("max over peaks with k \u2265 1"), "tR \u00b1 %", "RRT \u00b1 %", tr("peak name"), tr("peak no.")))),
+                        choices = stats::setNames(c("min", "max", "rt", "rrt", "name", "no", if (length(pch)) "named"),
+                                                  c(tr("min over peaks with k \u2265 1"), tr("max over peaks with k \u2265 1"), "tR \u00b1 %", "RRT \u00b1 %", tr("peak name"), tr("peak no."),
+                                                    if (length(pch)) tr("Named peak of the method")))),
+            if (length(pch)) conditionalPanel(sprintf("input['%s'] == 'named'", ns("tr_by")), style = "display: flex; gap: 12px;",
+                                              selectInput(ns("tr_named"), tr("Named peak"), choices = pch, width = "180px"),
+                                              selectInput(ns("tr_named2"), tr("Second peak"), choices = c(stats::setNames("", tr("(none)")), pch), width = "180px")),
             textInput(ns("tr_value"), tr("tR, RRT, name or no."), value = as.character(k[[1]]$peak$rt %||% ""), width = "140px"),
             radioButtons(ns("tr_scope"), tr("Over"), inline = TRUE,
                          choices = stats::setNames(c("selection", "lot", "product"), c(tr("the selection"), tr("the lot"), tr("the product")))),
@@ -653,10 +668,16 @@ db_analyses_server <- function(id, i18n, sync, config, main_input, main_session,
                          choices = stats::setNames(c("saved", "injected", "serial"), c(tr("Date saved"), tr("Injection date"), tr("Serial number"))))),
         plotly::plotlyOutput(ns("tr_plot"), height = "380px"),
         uiOutput(ns("tr_stats")),
-        footer = tagList(downloadButton(ns("tr_csv"), tr("Export CSV")), modalButton(tr("Close")))))
+        footer = tagList(actionButton(ns("tr_cc"), tr("Open as control chart"), icon = icon("chart-area")),
+                         downloadButton(ns("tr_csv"), tr("Export CSV")), modalButton(tr("Close")))))
     })
-    trend_peak <- function(by, value) {
+    trend_peak <- function(by, value, named = NULL, named2 = NULL) {
       v <- trimws(value %||% "")
+      if (identical(by, "named")) {
+        p <- list(by = "named", lineage = named)
+        if (nzchar(named2 %||% "")) p$lineage2 <- named2
+        return(p)
+      }
       switch(by, rt = list(by = "rt", rt = as.numeric(v), tol = 0.03), rrt = list(by = "rrt", rrt = as.numeric(v), tol = 0.03),
              name = list(by = "name", name = v), no = list(by = "no", no = as.integer(v)), list(by = by))
     }
@@ -664,8 +685,26 @@ db_analyses_server <- function(id, i18n, sync, config, main_input, main_session,
       req(input$tr_metric, input$tr_by, input$tr_scope)
       by <- input$tr_by
       if (by %in% c("rt", "rrt", "no", "name") && !nzchar(trimws(input$tr_value %||% ""))) return()
+      if (identical(by, "named") && !nzchar(input$tr_named %||% "")) return()
       ids <- isolate(sel_ids())
-      trend(tryCatch(run_trend(input$tr_metric, trend_peak(by, input$tr_value), input$tr_scope, ids), error = function(e) NULL))
+      trend(tryCatch(run_trend(input$tr_metric, trend_peak(by, input$tr_value, input$tr_named, input$tr_named2), input$tr_scope, ids),
+                     error = function(e) NULL))
+    })
+    # Open as control chart: the Trends page with the product of the selection and this metric and named peak(s)
+    observeEvent(input$tr_cc, {
+      r <- sel_rows(isolate(sel_ids()))
+      pid <- if (NROW(r)) stats::na.omit(r$product_id)[1] else NA
+      metric <- input$tr_metric %||% ""
+      column <- identical(db_trend_metric_scope(metric), "column")
+      named <- identical(input$tr_by, "named") && nzchar(input$tr_named %||% "")
+      if (is.na(pid)) return(db_alert(root, trs("Trend"), trs("The selected analyses belong to no product."), "info"))
+      if (!column && !named) {
+        return(db_alert(root, trs("Trend"), trs("A control chart follows a named peak of the method: choose Named peak of the method."), "info"))
+      }
+      ud$lcqc_db_trend_open <- list(metric = metric, peak_lineage = if (!column) input$tr_named,
+                                    peak2_lineage = if (!column && nzchar(input$tr_named2 %||% "")) input$tr_named2)
+      removeModal()
+      db_navigate("trends", kind = "product", id = as.numeric(pid), session = root)
     })
     output$tr_plot <- plotly::renderPlotly({
       t <- trend()
@@ -820,6 +859,10 @@ db_analyses_server <- function(id, i18n, sync, config, main_input, main_session,
         d$a_number <- sprintf("A-%06d", as.integer(d$analysis_id))
         db_write_csv(d[, c("a_number", setdiff(names(d), "a_number"))], file)
       })
+    # Phase 6: LIMS export of the selection or of every row of the current filter (utils/db_lims_export.R)
+    db_lims_export_server(input, output, session, tr = tr, i18n = i18n,
+                          scopes = function() db_lims_scopes_rows(sel_ids(), rows()$analysis_id, tr),
+                          stem = function() format(Sys.Date()))
 
     # ---- Trace report of the selection's columns ----
     observeEvent(input$trace_report, {

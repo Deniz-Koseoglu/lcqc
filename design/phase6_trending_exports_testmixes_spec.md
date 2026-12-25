@@ -218,6 +218,24 @@ include failed, rules, *Set limits…* / *Clear limits…* (reason; `db_write_bu
 page product detail *Trends*; Lots page lot header *In product trend* (the lot highlighted); the Analyses page Trend
 dialog gains the named-peak selector and *Open as control chart*. The quick trend's mean ± 3 SD stays as it is.
 
+*Implementation note (Phase 6 wave 2, 2026-12-25), E1.* `ui_modules/db_trends_ui.R`, `server_modules/db_trends_server.R`
+(page after Lots in `LCQC_DB_PAGES`). Chart list = saved charts (`lcqc_db_trend_charts()`) plus charts made in the
+session, marked "not saved" (lock icon when limits are fixed). *Add chart*: metrics from `lcqc_spec_metrics()` grouped
+peak / pair / column (no replicate scope); peaks = named peaks of all versions of the product's default method by
+lineage (newest name, RU/TR names when given); `k_ratio` refuses without a second peak. Controls: per column / per lot,
+order date / serial, From / To, include failed, rules 1-8. Plotly I chart (`db_trend_cc_figure()`: lots as bands, the
+highlighted lot yellow, version changes purple dotted, limits dashed while provisional, OOS red, OOC orange, flagged
+hollow, excluded diamond), MR chart, capability table, rule-hit list (a row opens the analysis, or the lot on a lot
+chart; a click on a plot point does nothing), lot table with SD within / between. Writes through `db_write_button`
+and `db_call(lcqc_db_trend_charts, ..., reason, write = TRUE)`: *Save chart...*, *Set limits...* (refused below 8
+baseline points; the points left out of the baseline share the one change reason), *Clear limits...*, *Remove
+chart...* (`delete = TRUE`; an unsaved chart is just dropped). Fixed limits apply only to the chart kind they were set
+on. Read-only database: trial limits only (as 2.3), write buttons off. *Export CSV* (`db_trend_csv()`), *PDF report*
+(every listed chart). Links arrive as `session$userData$lcqc_db_trend_open` + `db_navigate("trends", kind = "product")`:
+Products (*Trends* in the product detail header), Lots (*In product trend* per product of the lot; Results gain *Named
+peak of the method* with `per = "column"`, and `k_ratio`), Analyses (Trend dialog: named peak, `k_ratio`, *Open as
+control chart*; the Key metrics dialog has no `k_ratio`, as it has no named-peak selector).
+
 ## 3. Part 2 — exports for a LIMS
 
 ### 3.1 Results: one internal export object, two writers
@@ -317,6 +335,19 @@ boundary; missing -> NC_FILL_FLOAT; `peak_area_percent` from areas when absent. 
 Analyses page toolbar, the Batches page detail and the Lots page lot header. Settings page card *LIMS export*
 (default format, separator, BOM; per-PC preferences). Tab 9: *Save chromatogram as ANDI (.cdf)* for the open
 analysis (`lcqc_write_andi()` on the loaded chromatogram and peak table). No automatic drop folder (D6).
+
+*Implementation note (Phase 6 wave 2, 2026-12-25), E2 and gate.* `utils/db_lims_export.R`. `db_lims_button()` is a plain
+button: export is a read and works on a read-only database. Dialog: CSV / JSON / ANDI zip, scope, "Only analyses that
+count" (lot and batch scopes, default on), separator and BOM (CSV), raw or processed signal (ANDI). The selection and
+"every row of the current filter" (the rows the Analyses table query returned, at most 5000) are exported as listed
+(`current_only = FALSE`). CSV / JSON bytes from `.lcqc_db_export_object()` + `.lcqc_export_csv()` / `.lcqc_export_json()`;
+ANDI by `lcqc_db_export_andi(zip =)` inside the download (no background job); unreadable analyses are listed in a
+warning. Per-PC preferences `lcqc_prefs_lims()` (`lims_format`, `lims_sep`, `lims_bom`; utils/db_prefs.R) and the
+Settings card. Tab 9 (shown once a chromatogram is loaded): the chromatogram as read, peaks of `db_arm_live()`
+(integration else detection, excluded peaks out) named by the armed identification, metadata of the file and tab 9;
+`sample_type` is not set (no purpose before saving). Buttons: Batches detail (E2), Analyses toolbar after *Export
+results (CSV)* and the Lots lot header after *History* (placed at the gate). Gate fix: "No chromatogram could be
+written." is translated.
 
 ### 3.5 Allotrope ASM (deferred)
 
@@ -432,6 +463,24 @@ Column card: *Test-mix profile* section, shown only when the column has such ana
 radar, plotly `scatterpolar`). Analyses page: *Test-mix parameters* on a selection (table; radar overlay for
 Tanaka). Trends page: any test-mix parameter is a chart (`k_ratio` or `k` of named peaks).
 
+*Implementation note (Phase 6 wave 2, 2026-12-25), E3 and gate.* `utils/db_testmix.R`. *New method from a test mix...*
+(methods toolbar, `db_write_button`, schema 2 only; placed at the gate): preset / run picker showing kind, solutes,
+conditions, the preset's open `confirm` items and, for Tanaka run 4, the benzylamine-near-void warning; name (empty =
+preset title), "Set the peak windows from the loaded chromatogram", optional test-mix lot / expiry ->
+`lcqc_db_method_from_testmix()`. When `peaks_saved` is FALSE the method editor gets the peaks with their lineages as
+unsaved edits (`editor$seed()`); the new method and version rows are then selected through DT proxies
+(`db_testmix_select_new()`, not testable without a browser; otherwise the user clicks the row). Method editor,
+Specifications: *Add parameters as info specs* (only when the named peaks hold preset lineages; one limit box per
+parameter, empty boxes skipped, severity info, decimals and EN/RU/TR labels of the preset) = option (b) of 11; option
+(a) not built. Analyses: *Test-mix parameters* (placed at the gate; wide table, CSV, Tanaka radar of <= 8 columns, the
+analyses of one column averaged; uses the package internals `.lcqc_named_values`, `.lcqc_testmix_unevaluated`,
+`.lcqc_testmix_param_rows`, `.lcqc_testmix_all`, `.lcqc_testmix_solutes`). Column card (schema 2): *Test-mix profile*
+when a preset profile has `n_inj > 0`, plotly `scatterpolar`. Save dialog: purpose preselected `other` when the armed
+version came from a characterisation preset (`db_testmix_purpose()`). `k_ratio` arming needed no change (`retf` step,
+the void marker sets the dead-time fields, every kept peak gets k; `DB_ARM_PAIR_METRICS` unchanged; tested). The
+table's flag texts have their own keys ("Run not measured", "Peaks not identified", "Named peak not found", "No value
+computed").
+
 ## 5. Data model
 
 None in the schema; migration 0002 untouched. Additions are codes and data only: metric code `k_ratio`
@@ -463,6 +512,14 @@ label groups. Phase 6 ships in 1.4.0 together with Phase 3 (decided 2026-12-25),
     problems; method from preset on a synthetic run; parameters for SRM 870 / Engelhardt; Tanaka profile from four
     analyses incl. a missing run; radar data scaling.
   * App: `test-shiny-db-trends.R`, `test-shiny-db-export.R`, `test-shiny-db-testmix.R` (testServer).
+
+*Implementation note (Phase 6 wave 2, 2026-12-25), gate.* `zz_p6_trends.json` (45 keys), `zz_p6_export.json` (28),
+`zz_p6_testmix.json` (38): every key in EN/RU/TR and in no other file; the three help pages are registered in
+helpfiles.json. `test-shiny-p3-i18n.R` now also checks the `zz_p6_*` files, that every i18n file parses and is not
+empty, and the three help keys; the shipped `translation.json` was regenerated with `merge_translation_jsons()` (3 726
+keys, 114 new, none lost). `test-shiny-p3-foundation.R` expects ten Database pages. `test-shiny-db-p6-hooks.R` covers
+the hooks placed at the gate (Analyses and Lots export, the Lots export on a read-only database, Test-mix parameters,
+New method from a test mix on the Products & methods page).
 
 ## 7. Work packages (order: A, then B/C/D in parallel, then E1/E2/E3 in parallel, then F)
 
@@ -526,49 +583,39 @@ release, one desktop build). The questions as asked:
   with a note.
 * Phase 3 section 11 hooks are being removed; nothing here uses them.
 
-## 11. App wave inputs (from wave 1, 2026-12-25)
+## 11. What is left (after wave 2, 2026-12-25)
 
-Package side (A-D) is built and gated; the app (E1-E3) and help/NEWS (F) follow. Gate: `devtools::document()` added
+Parts 1-3 are built: the package in wave 1, the app, help pages, i18n and NEWS in wave 2 (implementation notes in 2.5,
+3.4, 4.4 and 6). Wave 2 gate: hooks of E2 / E3 placed on the Analyses, Lots and Products pages; `devtools::document()`
+(NAMESPACE and man unchanged); full suite (`test_local`, LCQC_FULL_TESTS) 115 files, 1336 tests, 33445
+passed, 0 failed, 0 errors, 15 skipped (as in wave 1); the new and changed app test files also pass under
+`test_file()` (p6-hooks 20, p3-i18n 122, p3-foundation 151, db-trends 162, db-export 58). Wave 1 gate: `devtools::document()` added
 22 exports (NAMESPACE otherwise unchanged); full suite (`test_local`, LCQC_FULL_TESTS) 111 files, 1320 tests, 33024
 passed, 0 failed, 0 errors, 15 skipped (browser, vendor data, Python: as before); the four new files also pass under
-`test_file()` (spc 157, db-trend 158, testmix 375, export 6529). Inputs:
+`test_file()` (spc 157, db-trend 158, testmix 375, export 6529). Left:
 
-* **Decision needed (E1/E3): test-mix analyses have no evaluation.** `lcqc_db_record()` evaluates only non-draft
-  versions with specifications (R/db_analysis.R, the `nrow(def$specs) && status != "draft"` test). Test-mix methods ship
-  without specs, so their analyses store no identification: the named selector (Trends, key metrics) gives "no
-  evaluation" for them; only `lcqc_db_testmix_profile()` works round it. Options: (a) store the identification of a
-  version with named peaks and no specs, without an automatic verdict (record change; the verdict must stay unset, not
-  "pass"); (b) E3's *Add parameters as info specs* makes the version evaluable once approved (an info spec still needs
-  a limit, DDL). Not changed in wave 1 because (a) changes what recording stores and the verdict rules.
-* **E1 Trends** (server_modules/db_analyses_server.R): add `k_ratio` to the metric lists at :641 (Trend dialog) and
-  :840 (Compare); add the named selector (method peaks of the product's versions by lineage; lineage2 for pair metrics)
-  to `tr_by` / `trend_peak()`; the trend CSV (:684) now has a `flag` column. Lots page (db_lots_server.R:220-230) may use
-  `per = "column"` with the named selector. New page `trends`: plotly I chart from `cc$points` (hover: serial,
-  lot_number, a_number, g_number, value, rules); *Set limits* = `lcqc_db_trend_charts(db, product, list(uid, ...,
-  limits = cc$freeze), reason)`, *Clear* = `limits = NULL`, delete = `list(uid, delete = TRUE)`; read-only: trial or saved
-  limits shown, buttons off; notes are `lcqc_labels(lang, "spc_stat")` codes.
-* **E1/E3 arming**: check that tab-8 arming (utils/db_method.R `DB_ARM_PAIR_METRICS`, :193 and :299) turns on retention
-  factors (retf, void marker) for a version with a `k_ratio` spec (the engine does via `.lcqc_metric_step`; k_ratio
-  needs no peak pairs). The method editor's metric picker (db_method_editor_server.R:587) already lists `k_ratio` under
-  pair; `db_metric_label()` / `db_lbl()` label it with no change.
-* **E2 Exports**: dialog on Analyses / Batches / Lots with `.lcqc_db_export_object()` + `.lcqc_export_csv()` /
-  `.lcqc_export_json()` (bytes for downloadHandler) or `lcqc_db_export()`; note `current_only` also filters given ids
-  (pass `current_only = FALSE` for an explicit selection that shows invalidated rows); ANDI zip via
-  `lcqc_db_export_andi(db, ids, zip = )`. Settings card (format, separator, BOM; per PC). Tab 9: `lcqc_write_andi(chrom,
-  file, peaks = <peak table with a name column>, meta = list(sample_name, sample_id, operator_name,
-  injection_date_time_stamp, company_method_name, detector_name, detector_unit, source_file_reference, sample_type))`.
-* **E3 Test mixes**: preset/run picker -> `lcqc_db_method_from_testmix()`; when `peaks_saved` is FALSE open the method
-  editor with the returned `peaks` (keep `lineage_uid`); Save dialog preselects purpose `other` when the version's method
-  came from a characterisation preset (detect by `lcqc_testmix_lineage()` of its method peaks); plotly radar may reuse
-  `attr(g, "lcqc_radar")`; Tanaka run 4: benzylamine elutes near the void, so the automatic void rule may need the
-  editor.
-* **F**: NEWS (1.4.0: named selector, `per = "column"`, `k_ratio`, control charts, LIMS export and
-  `lcqc_export_schema()`, ANDI writer, test-mix presets); help pages; Q9 native review of the RU/TR labels of
-  `k_ratio`, `spc_rule`, `spc_stat` and `testmix`.
+* **Decision for the user: test-mix analyses without specifications are not evaluated.** `lcqc_db_record()` evaluates
+  only non-draft versions with specifications (R/db_analysis.R, the `nrow(def$specs) && status != "draft"` test), so a
+  test-mix method used without specs stores no identification: the named selector (Trends, key metrics) gives "no
+  evaluation" for its analyses; `lcqc_db_testmix_profile()` and *Test-mix parameters* work round it. Built: option (b),
+  *Add parameters as info specs* (the version is evaluated once approved; an info spec needs a limit, DDL). Not built:
+  option (a), storing the identification of a version with named peaks and no specs with the verdict left unset; it
+  changes what recording stores and the verdict rules.
+* **Decision for the user: saved limits on a read-only database.** Built as 2.3 (trial limits only); showing the saved
+  limits is one `if` in `make_cc()` (server_modules/db_trends_server.R).
+* **Check once in the app** (no browser tests here): *New method from a test mix...* opens the new draft in the method
+  editor (DT row selection); the Trends plotly charts and hover; the LIMS dialog's downloads.
+* **Q9 native review** of the RU/TR texts: the `zz_p6_*` keys, the help pages `db_trends_help`, `db_export_help`,
+  `db_testmix_help`, and the labels of `k_ratio`, `spc_rule`, `spc_stat` and `testmix`.
+* **Later, if asked**: `k_ratio` in the Analyses Key metrics dialog (needs a named-peak selector there); one reason per
+  point left out of a baseline; a click on a Trends plot point opening the analysis; the ANDI zip as a background job
+  for large selections; one wording for the trend and test-mix flag texts.
+* (done in wave 2: the E1 Trends page and links, the k_ratio arming check, the E2 exports, the E3 test mixes, NEWS and
+  help pages; see the notes in 2.5, 3.4, 4.4, 6.)
 * **Confirm before release (user / literature)**: ANDI: import one exported .cdf into a user's CDS or LIMS (names not
   confirmed are listed in the 3.3 note). Engelhardt: 55:45 w/w or v/v; 40 °C (some vendor notes: ambient); toluidines
   or ethylanilines (Agilent lists o-, m-, p-toluidine, a Merck page ethylanilines); the expected elution order.
   Tanaka: 40 °C (Merck's application uses 30 °C); buffer salts of runs 3/4 (20 mM K2HPO4/KH2PO4 pH 7.6; KH2PO4/H3PO4
   pH 2.7); o-terphenyl relative to pentylbenzene in run 1 (Kimata 1989 and Euerby 2003 full texts were not reached).
 * **Deferred**: `lcqc_db_lot_stats()` (1.4.1) reuses `.lcqc_trend_column_values()`; replicate-group spec results in
-  the export (optional field later); Allotrope ASM (3.5).
+  the export (optional field later); Allotrope ASM (3.5). Phase 3's WP6 (release integration) follows Phase 6.

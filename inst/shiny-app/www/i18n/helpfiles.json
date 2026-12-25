@@ -114,6 +114,21 @@
       "en": "db_template_help_en",
       "ru": "db_template_help_ru",
       "tr": "db_template_help_tr"
+    },
+    {
+      "en": "db_trends_help_en",
+      "ru": "db_trends_help_ru",
+      "tr": "db_trends_help_tr"
+    },
+    {
+      "en": "db_export_help_en",
+      "ru": "db_export_help_ru",
+      "tr": "db_export_help_tr"
+    },
+    {
+      "en": "db_testmix_help_en",
+      "ru": "db_testmix_help_ru",
+      "tr": "db_testmix_help_tr"
     }
   ]
 }

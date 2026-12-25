@@ -477,6 +477,8 @@ report_ui <- function(id, config, i18n) {
           # (Phase 3: Preview certificate, shown when the linked column's method version has named peaks, specifications
           # and a certificate template; design/phase3_certificates_spec.md 6.2)
           uiOutput(ns("arm_preview_ui")),
+          # (Phase 6: Save chromatogram as ANDI (.cdf); utils/db_lims_export.R)
+          uiOutput(ns("andi_ui")),
           div(
             id = ns("render_log_div"),
             htmlOutput(ns("render_log"))

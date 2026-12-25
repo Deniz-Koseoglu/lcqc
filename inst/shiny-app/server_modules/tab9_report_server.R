@@ -1748,5 +1748,9 @@ report_server <- function(id, sync, config, i18n) {
       filename = function() "certificate_preview.pdf",
       content = function(file) file.copy(arm_preview_file(), file, overwrite = TRUE))
 
+    # ---- Phase 6 (design/phase6_trending_exports_testmixes_spec.md 3.4): Save chromatogram as ANDI (.cdf), the open
+    # chromatogram with the final peak table (utils/db_lims_export.R; no database needed)
+    if (exists("db_lims_tab9_server", mode = "function")) db_lims_tab9_server(input, output, session, sync, tr = arm_tr)
+
 }) # Close moduleServer
 } # Close report_output_server

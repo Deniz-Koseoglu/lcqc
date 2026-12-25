@@ -6,7 +6,9 @@
 # file is archived in the background I/O process, kind 'media_coa'); the lot page: header, properties, documents,
 # the columns as tiles (a click opens the column card on the Columns page), Results (the current result of every
 # column: key metrics with a peak selector, stats row, trend, CSV) and Forward trace (Trace page). With LCQC 1.4.0
-# (schema 2) the header has Test columns of this lot... (ud$lcqc_db_actions$batch_wizard(lot = <lot_id>)).
+# (schema 2) the header has Test columns of this lot... (ud$lcqc_db_actions$batch_wizard(lot = <lot_id>)). Phase 6: In
+# product trend (the Trends page with the lot highlighted) and, in Results, the named peak of the method (one point per
+# column, lcqc_db_trend(per = "column")).
 #
 # Navigation: kind 'lot' with the lot id shows that lot.
 
@@ -168,8 +170,18 @@ db_lots_server <- function(id, i18n, sync, config, main_input, main_session = NU
               wb("attach", tr("Attach CoA"), "paperclip"),
               # (Phase 3, 6.1 "Test the 20 columns of lot L": the batch wizard with this lot)
               if (db_cols_schema2(session)) wb("test_lot", tr("Test columns of this lot..."), "layer-group", "btn-primary btn-sm"),
+              # (Phase 6: the control chart of each product of the lot, the lot highlighted)
+              lapply(seq_len(nrow(prods)), function(i) {
+                tags$button(type = "button", class = "btn btn-default btn-sm lcqc-db-lot-trend",
+                            `data-product` = prods$product_id[i],
+                            onclick = sprintf("Shiny.setInputValue('%s', %s, {priority: 'event'})", ns("in_trend"),
+                                              as.numeric(prods$product_id[i])),
+                            icon("chart-area"), " ", tr("In product trend"),
+                            if (nrow(prods) > 1L) paste0(" (", prods$part_number[i], ")"))
+              }),
               actionButton(ns("trace"), tr("Forward trace"), icon = icon("route"), class = "btn-default btn-sm"),
-              actionButton(ns("history"), tr("History"), icon = icon("clock-rotate-left"), class = "btn-default btn-sm")),
+              actionButton(ns("history"), tr("History"), icon = icon("clock-rotate-left"), class = "btn-default btn-sm"),
+              db_lims_button(ns("lims"), tr)),
           div(class = "lcqc-db-section", tags$h5(tags$strong(tr("Properties"))), props),
           div(class = "lcqc-db-section", tags$h5(tags$strong(tr("Documents"))), doc_tab),
           div(class = "lcqc-db-section", tags$h5(tags$strong(tr("Columns"))), tags$p(db_lot_summary(x$columns, l$lot_number, tr)),
@@ -185,6 +197,15 @@ db_lots_server <- function(id, i18n, sync, config, main_input, main_session = NU
       l <- isolate(lot())$lot
       ud$lcqc_db_actions$batch_wizard(lot = as.numeric(l$lot_id))
     })
+    # Phase 6: LIMS export of the lot's analyses (utils/db_lims_export.R)
+    db_lims_export_server(input, output, session, tr = tr, i18n = i18n,
+                          scopes = function() db_lims_scope_lot(lot()$lot$lot_id, tr),
+                          stem = function() lot()$lot$lot_number)
+    observeEvent(input$in_trend, {
+      l <- isolate(lot())$lot
+      ud$lcqc_db_trend_open <- list(lot = as.numeric(l$lot_id))
+      db_navigate("trends", kind = "product", id = as.numeric(input$in_trend), session = session)
+    })
     observeEvent(input$trace, {
       l <- isolate(lot())$lot
       db_navigate("trace", kind = "lot", id = l$lot_id, label = l$lot_number, session = session)
@@ -197,18 +218,33 @@ db_lots_server <- function(id, i18n, sync, config, main_input, main_session = NU
     })
 
     # ---- results of the lot's columns (lot review, 4.1) ----
+    # (Phase 6: the named peaks of the lot's products' test methods, followed across method versions)
+    lot_peaks <- reactive({
+      x <- lot()
+      req(!is.null(x))
+      db_trend_named_peaks(x$products$product_id, db_lang(session), session)
+    })
     output$res_controls <- renderUI({
       req(!is.null(sel()))
+      pk <- lot_peaks()
+      pch <- if (nrow(pk)) stats::setNames(pk$lineage, pk$name) else character(0)
+      mch <- db_metric_choices(tr)
+      if (!"k_ratio" %in% mch) mch <- c(mch, stats::setNames("k_ratio", db_metric_label("k_ratio", tr)))
       div(class = "lcqc-db-filters",
-          selectInput(ns("res_metric"), tr("Metric"), choices = db_metric_choices(tr), selected = "N_USP", width = "260px"),
+          selectInput(ns("res_metric"), tr("Metric"), choices = mch, selected = "N_USP", width = "260px"),
           selectInput(ns("res_by"), tagList(tr("Peak"), " ", input_help(content = tr(DB_PEAK_SELECTOR_HELP), title = tr("Peak"))),
                       width = "250px", choices = stats::setNames(
-            c("min", "max", "rt", "no"), c(tr("Lowest value (peaks with k \u2265 1)"), tr("Highest value (peaks with k \u2265 1)"),
-                                           tr("Retention time window (\u00b1 3 %)"), tr("Peak number")))),
+            c("min", "max", "rt", "no", if (length(pch)) "named"),
+            c(tr("Lowest value (peaks with k \u2265 1)"), tr("Highest value (peaks with k \u2265 1)"),
+              tr("Retention time window (\u00b1 3 %)"), tr("Peak number"), if (length(pch)) tr("Named peak of the method")))),
           conditionalPanel(sprintf("input['%s'] == 'rt'", ns("res_by")),
                            numericInput(ns("res_rt"), tr("Retention time (min)"), value = NA, width = "150px")),
           conditionalPanel(sprintf("input['%s'] == 'no'", ns("res_by")),
-                           numericInput(ns("res_no"), tr("Peak number"), value = 1, min = 1, width = "120px")))
+                           numericInput(ns("res_no"), tr("Peak number"), value = 1, min = 1, width = "120px")),
+          if (length(pch)) conditionalPanel(sprintf("input['%s'] == 'named'", ns("res_by")),
+                           selectInput(ns("res_named"), tr("Named peak"), choices = pch, width = "180px"),
+                           selectInput(ns("res_named2"), tr("Second peak"), choices = c(stats::setNames("", tr("(none)")), pch),
+                                       width = "180px")))
     })
     results <- reactive({
       x <- lot()
@@ -216,7 +252,13 @@ db_lots_server <- function(id, i18n, sync, config, main_input, main_session = NU
       cols <- x$columns
       ids <- stats::na.omit(cols$deciding_analysis_id)
       metric <- input$res_metric %||% "N_USP"
-      peak <- db_peak_selector(input$res_by, input$res_rt, input$res_no)
+      named <- identical(input$res_by, "named") && nzchar(input$res_named %||% "")
+      peak <- if (named) {
+        pk <- lot_peaks()
+        p2 <- input$res_named2 %||% ""
+        c(list(by = "named", lineage = input$res_named), if (nzchar(p2)) list(lineage2 = p2),
+          list(label = paste(pk$name[match(c(input$res_named, if (nzchar(p2)) p2), pk$lineage)], collapse = "/")))
+      } else db_peak_selector(input$res_by, input$res_rt, input$res_no)
       km <- list(list(metric = "N_USP", peak = list(by = "min")), list(metric = "Tf", peak = list(by = "max")),
                  list(metric = "Rs_USP", peak = list(by = "min")))
       if (!(metric %in% c("N_USP", "Tf", "Rs_USP")) || !identical(peak$by, switch(metric, Tf = "max", "min")))
@@ -224,7 +266,11 @@ db_lots_server <- function(id, i18n, sync, config, main_input, main_session = NU
       a <- if (length(ids)) db_call(lcqc::lcqc_db_analyses, lot = x$lot$lot_id, key_metrics = km, current_only = TRUE,
                                     limit = 100000L, session = session, alert = FALSE) else NULL
       if (!is.null(a)) a <- a[a$analysis_id %in% ids, , drop = FALSE]
-      tc <- if (length(ids)) db_call(lcqc::lcqc_db_trend, metric, peak, ids = ids, session = session, alert = FALSE)
+      # (a named peak: one point per column of the lot, the deciding test or the mean of its replicate group)
+      tc <- if (length(ids)) {
+        if (named) db_call(lcqc::lcqc_db_trend, metric, peak, lot = x$lot$lot_id, per = "column", session = session, alert = FALSE)
+        else db_call(lcqc::lcqc_db_trend, metric, peak, ids = ids, session = session, alert = FALSE)
+      }
       list(columns = cols, analyses = a, km = km, trend = tc, metric = metric)
     })
     res_df <- reactive({

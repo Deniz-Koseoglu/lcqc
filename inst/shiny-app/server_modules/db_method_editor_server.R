@@ -25,7 +25,10 @@
 #   current_fun  function() -> NULL or list(summary, bundle, tab9, column_id, file, snapshot): the analysis loaded in
 #                the workbench (default db_meth_current(): the snapshot of the Save dialog, tab 9's inputs and the
 #                linked column). Tests inject their own.
-# Returns list(dirty = reactive(TRUE when there are unsaved edits)); session$userData$lcqc_meth holds the model's
+# Returns list(dirty = reactive(TRUE when there are unsaved edits), seed(version_id, peaks): the named peaks (with their
+# lineages) a version made from a test mix gets as unsaved edits when it is opened, Phase 6 E3);
+# "Add parameters as info specs" (Specifications; utils/db_testmix.R) adds the parameters of the test-mix preset whose
+# lineages the named peaks hold as information specifications with the limits typed. session$userData$lcqc_meth holds the model's
 # reactives (peaks, specs, cert, problems, live, dirty) for tests.
 
 `%||%` <- function(x, y) if (is.null(x)) y else x
@@ -407,6 +410,7 @@ db_method_editor_server <- function(id, i18n, version = shiny::reactive(NULL), a
                          pk = db_meth_pk_empty(), sp = db_meth_sp_empty(), cert = list(), dirty = FALSE,
                          pk_struct = 0L, sp_struct = 0L, cert_struct = 0L)
     keys <- local({ n <- 0L; function(k = 1L) { out <- n + seq_len(k); n <<- n + k; out } })
+    seed_env <- new.env(parent = emptyenv())
     seen <- new.env(parent = emptyenv())
 
     db_now <- reactive(ud$lcqc_db())
@@ -430,6 +434,16 @@ db_method_editor_server <- function(id, i18n, version = shiny::reactive(NULL), a
       ed$sp <- db_meth_sp_from_def(d$specs, keys(NROW(d$specs)), lang())
       ed$cert <- db_meth_cert_from_def(d)
       ed$dirty <- FALSE
+      # Phase 6 (E3): a version just made from a test mix whose peaks were not saved gets them here, with their
+      # lineages, as unsaved edits (db_testmix_method_server() -> seed())
+      sd <- seed_env$x
+      if (!is.null(sd) && identical(as.numeric(sd$vid), as.numeric(d$version$version_id))) {
+        seed_env$x <- NULL
+        if (!NROW(d$peaks) && NROW(sd$peaks)) {
+          ed$pk <- db_testmix_pk_model(sd$peaks, keys(NROW(sd$peaks)))
+          ed$dirty <- TRUE
+        }
+      }
       ed$pk_struct <- ed$pk_struct + 1L
       ed$sp_struct <- ed$sp_struct + 1L
       ed$cert_struct <- ed$cert_struct + 1L
@@ -501,7 +515,8 @@ db_method_editor_server <- function(id, i18n, version = shiny::reactive(NULL), a
                                             actionButton(ns("sp_take"), tr("Take specs from tab 9"),
                                                          icon = icon("arrow-down"), class = "btn-default btn-sm"),
                                             actionButton(ns("sp_add"), tr("Add specification"), icon = icon("plus"),
-                                                         class = "btn-default btn-sm")),
+                                                         class = "btn-default btn-sm"),
+                                            uiOutput(ns("sp_tm_btn"), inline = TRUE)),
                                div(class = "lcqc-meth-scroll", uiOutput(ns("sp_grid"))),
                                uiOutput(ns("sp_live"))),
                       tabPanel(tr("Certificate"), value = "cert", uiOutput(ns("cert_form")))))
@@ -1039,6 +1054,55 @@ db_method_editor_server <- function(id, i18n, version = shiny::reactive(NULL), a
       ud$lcqc_db_actions$batch_wizard(version = isolate(ed$vid), dry_run = TRUE)
     })
 
-    list(dirty = reactive(isTRUE(ed$dirty)))
+    # ---- Phase 6 (E3): Add parameters as info specs (named peaks of a test-mix preset; limits typed by the user) ----
+    tm <- reactiveValues(rows = NULL, gen = 0L)
+    output$sp_tm_btn <- renderUI({
+      ed$pk_struct
+      if (!editable() || !nrow(db_testmix_info_rows(isolate(ed$pk)))) return(NULL)
+      actionButton(ns("sp_tm"), tr("Add parameters as info specs"), icon = icon("flask"), class = "btn-default btn-sm")
+    })
+    observeEvent(input$sp_tm, {
+      req(editable())
+      rows <- db_testmix_info_rows(isolate(ed$pk), isolate(ed$sp), lang())
+      if (!nrow(rows)) return(db_alert(session, title(), trp("The named peaks hold no parameters of a test-mix preset."), "info"))
+      tm$rows <- rows
+      tm$gen <- tm$gen + 1L
+      db_modal(session, db_testmix_info_modal(ns, rows, tm$gen, trp, lang()), "method_testmix_specs")
+    })
+    observeEvent(input$sp_tm_ok, {
+      req(editable(), !is.null(tm$rows))
+      rows <- tm$rows
+      lim <- vapply(seq_len(nrow(rows)), function(i) {
+        v <- input[[paste0("tm_lim_", tm$gen, "_", i)]]
+        if (.db_meth_blank(v) || isTRUE(rows$exists[i])) "" else trimws(as.character(v[1]))
+      }, "")
+      use <- which(nzchar(lim))
+      if (!length(use)) {
+        return(db_alert(session, title(), trp("Type a limit for at least one parameter: an information specification needs a limit."), "warning"))
+      }
+      sp <- isolate(ed$sp)
+      s0 <- next_seq(sp$seq)
+      kk <- keys(length(use))
+      for (j in seq_along(use)) {
+        i <- use[j]
+        r <- db_meth_sp_row(kk[j], s0 + j - 1, rows$metric[i], rows$peak[i], rows$peak2[i], lim[i])
+        r$decimals <- rows$decimals[i]
+        r$severity <- "info"
+        r$label <- rows$label[i]
+        r$label_ru <- rows$label_ru[i]
+        r$label_tr <- rows$label_tr[i]
+        sp <- rbind(sp, r)
+      }
+      ed$sp <- sp
+      ed$sp_struct <- ed$sp_struct + 1L
+      ed$dirty <- TRUE
+      tm$rows <- NULL
+      db_modal_close(session)
+      updateTabsetPanel(session, "sec", selected = "specs")
+      notify(sprintf(trp("%s specifications added."), length(use)))
+    })
+
+    list(dirty = reactive(isTRUE(ed$dirty)),
+         seed = function(vid, peaks) { seed_env$x <- list(vid = vid, peaks = peaks); invisible(TRUE) })
   })
 }

@@ -1,9 +1,59 @@
 # lcqc (development version)
 
 Work towards LCQC 1.4.0, not released: product test methods with named peaks and specifications, replicate %RSD,
-batches and column certificates (`design/phase3_certificates_spec.md`), and the peak editor of tab 4
-(`design/peak_editor_spec.md`). LCQC 1.3.0 is built from the tag `v1.3.0-rc2`, not from this version: this version
+batches and column certificates (`design/phase3_certificates_spec.md`), the peak editor of tab 4
+(`design/peak_editor_spec.md`), and trends, LIMS exports and standard test mixes
+(`design/phase6_trending_exports_testmixes_spec.md`). LCQC 1.3.0 is built from the tag `v1.3.0-rc2`, not from this version: this version
 upgrades a database to schema 2.
+
+## Trends and control charts (Phase 6)
+
+* New page **Database > Trends**. Pick a part number and a result: a result of a named peak of the product's test
+  method (for example the retention time of naphthalene, the tailing of toluene, or `k_ratio`, the k of one named peak
+  divided by the k of another) or a column result. Each tested column is one point in test order, with its lots as
+  bands, the centre line, the control limits and the specification limits. Points that break a run rule (Nelson rules
+  1 to 8; rules 1 to 3 are on by default) or the specification are marked. Below the chart: the moving-range chart, a
+  table per lot with the spread within and between lots, and the capability (Cp, Cpk with its 95 % range, Pp, Ppk and
+  the number of columns out of specification). A chart can also show one point per lot.
+* The limits are trial limits from the points shown until you press *Set limits...* (with a reason, from at least 8
+  points; points can be left out). Saved charts and fixed limits are kept in the database for everyone and logged in
+  the history; *Clear limits...* goes back to trial limits. A read-only database shows trial limits. *Charts from the
+  specifications* makes one chart per release specification of the approved method version. A chart exports to CSV,
+  and all charts of a product print to one PDF trend report in English, Russian or Turkish.
+* Links: *Trends* in the product detail (Products & methods); *In product trend* in the lot header, with the lot
+  highlighted; the Analyses page Trend dialog can follow a named peak of the method, offers `k_ratio` and opens the
+  result as a control chart; the Lots page Results can show a named peak with one point per column.
+* Package: `lcqc_db_trend()` follows a named peak of the method across its versions and can give one point per column
+  (`per = "column"`); new `lcqc_spc()`, `lcqc_capability()`, `lcqc_trend_lots()`, `lcqc_db_control_chart()`,
+  `lcqc_db_trend_charts()`, `lcqc_control_chart_plot()` and `lcqc_trend_report()`; new specification metric `k_ratio`.
+
+## Exports for a LIMS (Phase 6)
+
+* *Export for LIMS...* on the Analyses page (the selection or every row of the filter), the Lots page (the lot and its
+  child lots) and the Batches page (the batch): the results as CSV (one row per value) or JSON (one object per
+  analysis), both with a fixed, versioned layout (`lcqc-results` version 1; the layout documents come with the
+  package), or the chromatograms as ANDI netCDF (.cdf) files in a zip file. It also works on a read-only database.
+  Nothing is exported automatically; a script can call `lcqc_db_export()`.
+* Database > Settings: a *LIMS export* card with this computer's default format, separator and byte order mark.
+* Tab 9: *Save chromatogram as ANDI (.cdf)* saves the open chromatogram with its final peak table and peak names; no
+  database is needed.
+* Package: new `lcqc_db_export()`, `lcqc_export_schema()`, `lcqc_write_andi()` and `lcqc_db_export_andi()`.
+
+## Standard test mixes (Phase 6)
+
+* *New method from a test mix...* on the Products & methods page makes a test method from a built-in recipe: NIST
+  SRM 870, the Engelhardt test, or one of the four runs of the Tanaka test. The peak names (English, Russian,
+  Turkish), the void marker and the conditions are filled in; the peak windows come from the loaded chromatogram when
+  you choose so, and the limits are yours. Tanaka and Engelhardt describe a column's surface: their analyses are saved
+  with purpose *Other* and never decide a column's release.
+* Method editor: *Add parameters as info specs* adds the test-mix parameters (for example Tanaka's hydrophobicity and
+  selectivities) as information specifications with the limits you type, so the analyses of the approved version are
+  evaluated.
+* *Test-mix parameters* on the Analyses page shows the parameters of the selected analyses as a table (with CSV) and,
+  for Tanaka, a radar plot of up to 8 columns. The column card shows a *Test-mix profile* with the Tanaka radar.
+* Package: new `lcqc_testmix_presets()`, `lcqc_testmix_preset()`, `lcqc_testmix_peaks()`, `lcqc_testmix_lineage()`,
+  `lcqc_testmix_params()`, `lcqc_testmix_radar()`, `lcqc_testmix_report()`, `lcqc_db_method_from_testmix()` and
+  `lcqc_db_testmix_profile()`.
 
 # lcqc 1.3.0
 

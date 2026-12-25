@@ -282,6 +282,21 @@
       "tr": "db_template_help_tr"
     },
     {
+      "en": "db_trends_help_en",
+      "ru": "db_trends_help_ru",
+      "tr": "db_trends_help_tr"
+    },
+    {
+      "en": "db_export_help_en",
+      "ru": "db_export_help_ru",
+      "tr": "db_export_help_tr"
+    },
+    {
+      "en": "db_testmix_help_en",
+      "ru": "db_testmix_help_ru",
+      "tr": "db_testmix_help_tr"
+    },
+    {
       "en": "The chromatogram was truncated between RT thresholds: %s, %s.",
       "ru": "Хроматограмма была обрезана между RT порогами: %s, %s.",
       "tr": "Kromatogram RT eşikleri arasında kırpıldı: %s, %s."
@@ -17235,6 +17250,561 @@
       "en": "Print the note on a retest after return",
       "ru": "Печатать отметку о повторном испытании после возврата",
       "tr": "İadeden sonra yeniden test notunu yazdır"
+    },
+    {
+      "en": "Export for LIMS...",
+      "ru": "Экспорт для LIMS...",
+      "tr": "LIMS için dışa aktar..."
+    },
+    {
+      "en": "Export for LIMS",
+      "ru": "Экспорт для LIMS",
+      "tr": "LIMS için dışa aktarma"
+    },
+    {
+      "en": "No analyses to export.",
+      "ru": "Нет анализов для экспорта.",
+      "tr": "Dışa aktarılacak analiz yok."
+    },
+    {
+      "en": "The selected analyses (%d)",
+      "ru": "Выбранные анализы (%d)",
+      "tr": "Seçili analizler (%d)"
+    },
+    {
+      "en": "Every analysis of the current filter (%d)",
+      "ru": "Все анализы текущего фильтра (%d)",
+      "tr": "Geçerli filtredeki tüm analizler (%d)"
+    },
+    {
+      "en": "Every analysis of this lot and its child lots",
+      "ru": "Все анализы этой партии и её дочерних партий",
+      "tr": "Bu lotun ve alt lotlarının tüm analizleri"
+    },
+    {
+      "en": "Every analysis of this batch (%d)",
+      "ru": "Все анализы этого пакета (%d)",
+      "tr": "Bu toplu işin tüm analizleri (%d)"
+    },
+    {
+      "en": "Format",
+      "ru": "Формат",
+      "tr": "Biçim"
+    },
+    {
+      "en": "CSV (one row per value)",
+      "ru": "CSV (одна строка на значение)",
+      "tr": "CSV (her değer için bir satır)"
+    },
+    {
+      "en": "JSON (one object per analysis)",
+      "ru": "JSON (один объект на анализ)",
+      "tr": "JSON (her analiz için bir nesne)"
+    },
+    {
+      "en": "ANDI chromatograms (.cdf files in a zip file)",
+      "ru": "Хроматограммы ANDI (файлы .cdf в zip-архиве)",
+      "tr": "ANDI kromatogramları (bir zip dosyasında .cdf dosyaları)"
+    },
+    {
+      "en": "Only analyses that count (not invalidated, superseded or retested)",
+      "ru": "Только действующие анализы (не признанные недействительными, не заменённые и не повторённые)",
+      "tr": "Yalnızca geçerli analizler (geçersiz sayılmamış, yerine yenisi konmamış veya yeniden test edilmemiş)"
+    },
+    {
+      "en": "Separator",
+      "ru": "Разделитель",
+      "tr": "Ayırıcı"
+    },
+    {
+      "en": "Comma (,)",
+      "ru": "Запятая (,)",
+      "tr": "Virgül (,)"
+    },
+    {
+      "en": "Semicolon (;)",
+      "ru": "Точка с запятой (;)",
+      "tr": "Noktalı virgül (;)"
+    },
+    {
+      "en": "Byte order mark (for spreadsheet programs)",
+      "ru": "Метка порядка байтов (BOM, для табличных программ)",
+      "tr": "Bayt sırası işareti (BOM, tablolama programları için)"
+    },
+    {
+      "en": "As acquired (the channel used, before baseline correction)",
+      "ru": "Как зарегистрирован (использованный канал, до коррекции базовой линии)",
+      "tr": "Kaydedildiği gibi (kullanılan kanal, taban çizgisi düzeltmesinden önce)"
+    },
+    {
+      "en": "Processed (baseline-corrected and smoothed)",
+      "ru": "Обработанный (с коррекцией базовой линии и сглаживанием)",
+      "tr": "İşlenmiş (taban çizgisi düzeltilmiş ve yumuşatılmış)"
+    },
+    {
+      "en": "The CSV and JSON layouts are fixed and versioned (lcqc-results, version 1), so a LIMS import keeps working. Nothing is exported automatically.",
+      "ru": "Структура файлов CSV и JSON фиксирована и имеет номер версии (lcqc-results, версия 1), поэтому импорт в LIMS продолжает работать. Автоматически ничего не экспортируется.",
+      "tr": "CSV ve JSON dosyalarının yapısı sabittir ve sürüm numarası taşır (lcqc-results, sürüm 1); böylece LIMS içe aktarması çalışmaya devam eder. Hiçbir şey otomatik olarak dışa aktarılmaz."
+    },
+    {
+      "en": "%d of %d chromatograms were written. Not written:",
+      "ru": "Записано хроматограмм: %d из %d. Не записаны:",
+      "tr": "%d / %d kromatogram yazıldı. Yazılamayanlar:"
+    },
+    {
+      "en": "%d analyses exported.",
+      "ru": "Экспортировано анализов: %d.",
+      "tr": "%d analiz dışa aktarıldı."
+    },
+    {
+      "en": "LIMS export",
+      "ru": "Экспорт для LIMS",
+      "tr": "LIMS dışa aktarımı"
+    },
+    {
+      "en": "Default format",
+      "ru": "Формат по умолчанию",
+      "tr": "Varsayılan biçim"
+    },
+    {
+      "en": "The defaults of the Export for LIMS... dialog on this computer. Nothing is exported automatically: export from the Analyses, Batches or Lots page, or with lcqc_db_export() in a script.",
+      "ru": "Значения по умолчанию окна «Экспорт для LIMS...» на этом компьютере. Автоматически ничего не экспортируется: экспортируйте со страниц «Анализы», «Пакеты» или «Партии» либо функцией lcqc_db_export() в скрипте.",
+      "tr": "Bu bilgisayarda \"LIMS için dışa aktar...\" penceresinin varsayılanları. Hiçbir şey otomatik olarak dışa aktarılmaz: Analizler, Toplu işler veya Lotlar sayfasından ya da bir betikte lcqc_db_export() ile dışa aktarın."
+    },
+    {
+      "en": "Save chromatogram as ANDI (.cdf)",
+      "ru": "Сохранить хроматограмму в формате ANDI (.cdf)",
+      "tr": "Kromatogramı ANDI olarak kaydet (.cdf)"
+    },
+    {
+      "en": "The chromatogram as read (before baseline correction) with the final peak table, as an ANDI netCDF file that other chromatography software and LIMS read.",
+      "ru": "Хроматограмма в прочитанном виде (до коррекции базовой линии) с итоговой таблицей пиков, в виде файла ANDI netCDF, который читают другие хроматографические программы и LIMS.",
+      "tr": "Okunduğu hâliyle kromatogram (taban çizgisi düzeltmesinden önce) ve son pik tablosu; diğer kromatografi yazılımlarının ve LIMS sistemlerinin okuduğu bir ANDI netCDF dosyası olarak."
+    },
+    {
+      "en": "The chromatogram could not be written: %s",
+      "ru": "Не удалось записать хроматограмму: %s",
+      "tr": "Kromatogram yazılamadı: %s"
+    },
+    {
+      "en": "No chromatogram could be written.",
+      "ru": "Не удалось записать ни одной хроматограммы.",
+      "tr": "Hiçbir kromatogram yazılamadı."
+    },
+    {
+      "en": "New method from a test mix...",
+      "ru": "Новая методика из тестовой смеси...",
+      "tr": "Test karışımından yeni yöntem..."
+    },
+    {
+      "en": "New method from a test mix",
+      "ru": "Новая методика из тестовой смеси",
+      "tr": "Test karışımından yeni yöntem"
+    },
+    {
+      "en": "Test mix and run",
+      "ru": "Тестовая смесь и анализ",
+      "tr": "Test karışımı ve analiz"
+    },
+    {
+      "en": "Empty: the name of the test mix (and run)",
+      "ru": "Пусто: название тестовой смеси (и анализа)",
+      "tr": "Boş: test karışımının (ve analizin) adı"
+    },
+    {
+      "en": "Set the peak windows from the loaded chromatogram",
+      "ru": "Задать окна пиков по загруженной хроматограмме",
+      "tr": "Pik pencerelerini yüklü kromatogramdan ayarla"
+    },
+    {
+      "en": "No processed chromatogram is loaded: the named peaks open in the method editor without windows.",
+      "ru": "Обработанная хроматограмма не загружена: именованные пики откроются в редакторе методики без окон.",
+      "tr": "İşlenmiş kromatogram yüklü değil: adlandırılmış pikler yöntem düzenleyicisinde pencere olmadan açılır."
+    },
+    {
+      "en": "Register the test mix (optional)",
+      "ru": "Зарегистрировать тестовую смесь (необязательно)",
+      "tr": "Test karışımını kaydet (isteğe bağlı)"
+    },
+    {
+      "en": "The method gets a draft version with the current settings, the conditions of the test mix and its named peaks. No specifications are added: their limits are yours (method editor, Add parameters as info specs).",
+      "ru": "Методика получает черновую версию с текущими настройками, условиями тестовой смеси и её именованными пиками. Спецификации не добавляются: их пределы задаёте вы (редактор методики, «Добавить параметры как информационные спецификации»).",
+      "tr": "Yöntem, geçerli ayarlar, test karışımının koşulları ve adlandırılmış pikleriyle bir taslak sürüm alır. Spesifikasyon eklenmez: sınırlarını siz belirlersiniz (yöntem düzenleyicisi, Parametreleri bilgi spesifikasyonu olarak ekle)."
+    },
+    {
+      "en": "Make the method",
+      "ru": "Создать методику",
+      "tr": "Yöntemi oluştur"
+    },
+    {
+      "en": "void marker",
+      "ru": "маркер мёртвого времени",
+      "tr": "ölü hacim işaretleyicisi"
+    },
+    {
+      "en": "Wavelength",
+      "ru": "Длина волны",
+      "tr": "Dalga boyu"
+    },
+    {
+      "en": "Characterisation: saved with purpose Other, never a release test",
+      "ru": "Характеризация: сохраняется с назначением «Другое», никогда не является выпускным испытанием",
+      "tr": "Karakterizasyon: Diğer amacıyla kaydedilir, hiçbir zaman sevk testi olmaz"
+    },
+    {
+      "en": "Release test",
+      "ru": "Выпускное испытание",
+      "tr": "Sevk testi"
+    },
+    {
+      "en": "Solutes (expected order)",
+      "ru": "Вещества (ожидаемый порядок)",
+      "tr": "Bileşikler (beklenen sıra)"
+    },
+    {
+      "en": "Reference",
+      "ru": "Источник",
+      "tr": "Kaynak"
+    },
+    {
+      "en": "Benzylamine elutes near the void in this run: check in the method editor that the void marker and benzylamine have the right peaks.",
+      "ru": "В этом анализе бензиламин элюируется вблизи мёртвого времени: проверьте в редакторе методики, что маркеру мёртвого времени и бензиламину назначены правильные пики.",
+      "tr": "Bu analizde benzilamin ölü hacme yakın elüe olur: yöntem düzenleyicisinde ölü hacim işaretleyicisinin ve benzilaminin doğru piklere sahip olduğunu kontrol edin."
+    },
+    {
+      "en": "Some conditions of this test mix could not be checked against the original paper: confirm them before you approve the method.",
+      "ru": "Некоторые условия этой тестовой смеси не удалось сверить с оригинальной статьёй: подтвердите их перед утверждением методики.",
+      "tr": "Bu test karışımının bazı koşulları orijinal makaleyle karşılaştırılamadı: yöntemi onaylamadan önce bunları doğrulayın."
+    },
+    {
+      "en": "Choose a test mix and run.",
+      "ru": "Выберите тестовую смесь и анализ.",
+      "tr": "Bir test karışımı ve analiz seçin."
+    },
+    {
+      "en": "Method %s made with a draft version: check the named peaks, add the specifications, then approve.",
+      "ru": "Методика %s создана с черновой версией: проверьте именованные пики, добавьте спецификации, затем утвердите.",
+      "tr": "%s yöntemi taslak sürümle oluşturuldu: adlandırılmış pikleri kontrol edin, spesifikasyonları ekleyin, ardından onaylayın."
+    },
+    {
+      "en": "No peak was found for:",
+      "ru": "Не найден пик для:",
+      "tr": "Şunlar için pik bulunamadı:"
+    },
+    {
+      "en": "Set the windows in the method editor and save the definition.",
+      "ru": "Задайте окна в редакторе методики и сохраните определение.",
+      "tr": "Pencereleri yöntem düzenleyicisinde ayarlayın ve tanımı kaydedin."
+    },
+    {
+      "en": "Add parameters as info specs",
+      "ru": "Добавить параметры как информационные спецификации",
+      "tr": "Parametreleri bilgi spesifikasyonu olarak ekle"
+    },
+    {
+      "en": "Already a specification",
+      "ru": "Уже есть спецификация",
+      "tr": "Zaten bir spesifikasyon var"
+    },
+    {
+      "en": "Type the limits you accept for each parameter (for example >= 1.5, <= 1.30 or 0.8-1.2). Parameters left empty are not added. The rows are information specifications: they are printed and trended, but never decide pass or fail.",
+      "ru": "Введите допустимые пределы для каждого параметра (например, >= 1.5, <= 1.30 или 0.8-1.2). Пустые параметры не добавляются. Строки — информационные спецификации: они печатаются и отслеживаются в трендах, но никогда не решают «годен/не годен».",
+      "tr": "Her parametre için kabul ettiğiniz sınırları yazın (örneğin >= 1.5, <= 1.30 veya 0.8-1.2). Boş bırakılan parametreler eklenmez. Satırlar bilgi spesifikasyonlarıdır: yazdırılır ve trendlerde izlenir, ancak hiçbir zaman geçti/kaldı kararı vermez."
+    },
+    {
+      "en": "The named peaks hold no parameters of a test-mix preset.",
+      "ru": "Именованные пики не содержат параметров предустановленной тестовой смеси.",
+      "tr": "Adlandırılmış pikler hazır bir test karışımının parametrelerini içermiyor."
+    },
+    {
+      "en": "Type a limit for at least one parameter: an information specification needs a limit.",
+      "ru": "Введите предел хотя бы для одного параметра: информационной спецификации нужен предел.",
+      "tr": "En az bir parametre için sınır yazın: bir bilgi spesifikasyonu sınır gerektirir."
+    },
+    {
+      "en": "Run not measured",
+      "ru": "Анализ не выполнен",
+      "tr": "Analiz yapılmadı"
+    },
+    {
+      "en": "Peaks not identified",
+      "ru": "Пики не идентифицированы",
+      "tr": "Pikler tanımlanmadı"
+    },
+    {
+      "en": "Named peak not found",
+      "ru": "Именованный пик не найден",
+      "tr": "Adlandırılmış pik bulunamadı"
+    },
+    {
+      "en": "No value computed",
+      "ru": "Значение не вычислено",
+      "tr": "Değer hesaplanmadı"
+    },
+    {
+      "en": "Test-mix parameters",
+      "ru": "Параметры тестовой смеси",
+      "tr": "Test karışımı parametreleri"
+    },
+    {
+      "en": "Test-mix parameters need the database upgrade of LCQC 1.4.0 (Database > Settings > Upgrade).",
+      "ru": "Для параметров тестовой смеси нужно обновление базы данных LCQC 1.4.0 (База данных > Настройки > Обновление).",
+      "tr": "Test karışımı parametreleri LCQC 1.4.0 veritabanı yükseltmesini gerektirir (Veritabanı > Ayarlar > Yükselt)."
+    },
+    {
+      "en": "None of the selected analyses was made with a method from a test mix preset.",
+      "ru": "Ни один из выбранных анализов не выполнен по методике из предустановленной тестовой смеси.",
+      "tr": "Seçilen analizlerin hiçbiri hazır bir test karışımından oluşturulan bir yöntemle yapılmadı."
+    },
+    {
+      "en": "The radar plot shows at most 8 columns: select fewer.",
+      "ru": "Лепестковая диаграмма показывает не более 8 колонок: выберите меньше.",
+      "tr": "Radar grafiği en fazla 8 kolon gösterir: daha az seçin."
+    },
+    {
+      "en": "Tanaka radar",
+      "ru": "Лепестковая диаграмма Танаки",
+      "tr": "Tanaka radar grafiği"
+    },
+    {
+      "en": "Each axis from 0 to 1.1 times the largest value shown. The analyses of one column are averaged.",
+      "ru": "Каждая ось от 0 до 1,1 × наибольшего показанного значения. Анализы одной колонки усредняются.",
+      "tr": "Her eksen 0'dan gösterilen en büyük değerin 1,1 katına kadar. Bir kolonun analizlerinin ortalaması alınır."
+    },
+    {
+      "en": "Test-mix profile",
+      "ru": "Профиль тестовой смеси",
+      "tr": "Test karışımı profili"
+    },
+    {
+      "en": "Per run the newest current analysis (the mean of its replicate group). Characterisation runs never decide a release.",
+      "ru": "Для каждого анализа смеси — самый новый действующий анализ (среднее по его группе повторов). Характеризационные анализы никогда не решают выпуск.",
+      "tr": "Her analiz için en yeni geçerli analiz (tekrar grubunun ortalaması). Karakterizasyon analizleri hiçbir zaman sevk kararı vermez."
+    },
+    {
+      "en": "Trends",
+      "ru": "Тренды",
+      "tr": "Eğilimler"
+    },
+    {
+      "en": "Choose a product",
+      "ru": "Выберите продукт",
+      "tr": "Bir ürün seçin"
+    },
+    {
+      "en": "Add chart",
+      "ru": "Добавить карту",
+      "tr": "Kart ekle"
+    },
+    {
+      "en": "Charts from the specifications",
+      "ru": "Карты по спецификациям",
+      "tr": "Spesifikasyonlardan kartlar"
+    },
+    {
+      "en": "No charts yet: Add chart, or Charts from the specifications.",
+      "ru": "Карт пока нет: «Добавить карту» или «Карты по спецификациям».",
+      "tr": "Henüz kart yok: «Kart ekle» veya «Spesifikasyonlardan kartlar»."
+    },
+    {
+      "en": "not saved",
+      "ru": "не сохранена",
+      "tr": "kaydedilmedi"
+    },
+    {
+      "en": "The peaks are the named peaks of the product's test method, followed across its versions. A pair metric needs the second peak (without it: the pair that ends at the peak); k_ratio is k(second peak) / k(peak). Column metrics need no peak.",
+      "ru": "Пики — это именованные пики методики испытания продукта, прослеживаемые по всем её версиям. Показателю пары нужен второй пик (без него берётся пара, которая оканчивается этим пиком); k_ratio = k(второй пик) / k(пик). Показателям колонки пик не нужен.",
+      "tr": "Pikler, ürünün test yönteminin adlandırılmış pikleridir ve yöntemin tüm sürümlerinde izlenir. Bir pik çifti ölçütü ikinci piki gerektirir (o olmadan: bu pikte biten çift alınır); k_ratio = k(ikinci pik) / k(pik). Kolon ölçütleri pik gerektirmez."
+    },
+    {
+      "en": "The product's test method has no named peaks: only column metrics can be charted.",
+      "ru": "В методике испытания продукта нет именованных пиков: карты можно строить только для показателей колонки.",
+      "tr": "Ürünün test yönteminde adlandırılmış pik yok: yalnızca kolon ölçütleri için kart çizilebilir."
+    },
+    {
+      "en": "Choose a peak.",
+      "ru": "Выберите пик.",
+      "tr": "Bir pik seçin."
+    },
+    {
+      "en": "k_ratio needs a second peak.",
+      "ru": "Для k_ratio нужен второй пик.",
+      "tr": "k_ratio için ikinci bir pik gerekir."
+    },
+    {
+      "en": "The product has no approved test method version.",
+      "ru": "У продукта нет утверждённой версии методики испытания.",
+      "tr": "Ürünün onaylı bir test yöntemi sürümü yok."
+    },
+    {
+      "en": "The approved method version has no release specifications to chart.",
+      "ru": "В утверждённой версии методики нет спецификаций для выпуска, по которым можно построить карты.",
+      "tr": "Onaylı yöntem sürümünde kart çizilecek serbest bırakma spesifikasyonu yok."
+    },
+    {
+      "en": "%d charts added from the specifications of %s.",
+      "ru": "Добавлено карт: %d (по спецификациям %s).",
+      "tr": "%d kart eklendi (%s spesifikasyonlarından)."
+    },
+    {
+      "en": "Order",
+      "ru": "Порядок",
+      "tr": "Sıra"
+    },
+    {
+      "en": "Test date",
+      "ru": "Дата испытания",
+      "tr": "Test tarihi"
+    },
+    {
+      "en": "Include failed columns",
+      "ru": "С колонками, не прошедшими испытание",
+      "tr": "Testi geçemeyen kolonlar dahil"
+    },
+    {
+      "en": "limits of this chart",
+      "ru": "пределы этой карты",
+      "tr": "bu kartın sınırları"
+    },
+    {
+      "en": "Lot highlighted:",
+      "ru": "Выделена партия:",
+      "tr": "Vurgulanan lot:"
+    },
+    {
+      "en": "no tested column of this lot in the chart",
+      "ru": "на карте нет испытанных колонок этой партии",
+      "tr": "kartta bu lotun test edilmiş kolonu yok"
+    },
+    {
+      "en": "Clear",
+      "ru": "Снять",
+      "tr": "Kaldır"
+    },
+    {
+      "en": "Save chart...",
+      "ru": "Сохранить карту...",
+      "tr": "Kartı kaydet..."
+    },
+    {
+      "en": "Set limits...",
+      "ru": "Зафиксировать пределы...",
+      "tr": "Sınırları sabitle..."
+    },
+    {
+      "en": "Clear limits...",
+      "ru": "Снять пределы...",
+      "tr": "Sınırları kaldır..."
+    },
+    {
+      "en": "Remove chart...",
+      "ru": "Удалить карту...",
+      "tr": "Kartı kaldır..."
+    },
+    {
+      "en": "PDF report",
+      "ru": "Отчёт PDF",
+      "tr": "PDF raporu"
+    },
+    {
+      "en": "Save chart",
+      "ru": "Сохранить карту",
+      "tr": "Kartı kaydet"
+    },
+    {
+      "en": "The chart is saved for the product with its settings, for everyone who uses this database.",
+      "ru": "Карта сохраняется для продукта вместе с её настройками, для всех, кто работает с этой базой данных.",
+      "tr": "Kart, ayarlarıyla birlikte ürün için kaydedilir; bu veritabanını kullanan herkes görür."
+    },
+    {
+      "en": "The chart is saved.",
+      "ru": "Карта сохранена.",
+      "tr": "Kart kaydedildi."
+    },
+    {
+      "en": "Set limits",
+      "ru": "Зафиксировать пределы",
+      "tr": "Sınırları sabitle"
+    },
+    {
+      "en": "The control limits are fixed from the baseline points shown (%d points: centre %s, sigma within %s). Later points are checked against them.",
+      "ru": "Контрольные пределы фиксируются по показанным базовым точкам (%d точек: центр %s, внутригрупповая сигма %s). Последующие точки проверяются по ним.",
+      "tr": "Kontrol sınırları gösterilen temel noktalardan sabitlenir (%d nokta: merkez %s, grup içi sigma %s). Sonraki noktalar bu sınırlara göre kontrol edilir."
+    },
+    {
+      "en": "Leave out of the baseline (for the reason below)",
+      "ru": "Исключить из базовых точек (по причине ниже)",
+      "tr": "Temel noktalardan çıkar (aşağıdaki gerekçeyle)"
+    },
+    {
+      "en": "The control limits are set.",
+      "ru": "Контрольные пределы зафиксированы.",
+      "tr": "Kontrol sınırları sabitlendi."
+    },
+    {
+      "en": "Clear limits",
+      "ru": "Снять пределы",
+      "tr": "Sınırları kaldır"
+    },
+    {
+      "en": "The chart goes back to trial limits from its first points.",
+      "ru": "Карта возвращается к пробным пределам по её первым точкам.",
+      "tr": "Kart, ilk noktalarından hesaplanan deneme sınırlarına döner."
+    },
+    {
+      "en": "The control limits are cleared.",
+      "ru": "Контрольные пределы сняты.",
+      "tr": "Kontrol sınırları kaldırıldı."
+    },
+    {
+      "en": "Remove chart",
+      "ru": "Удалить карту",
+      "tr": "Kartı kaldır"
+    },
+    {
+      "en": "The saved chart and its limits are removed for everyone who uses this database.",
+      "ru": "Сохранённая карта и её пределы удаляются для всех, кто работает с этой базой данных.",
+      "tr": "Kaydedilmiş kart ve sınırları, bu veritabanını kullanan herkes için kaldırılır."
+    },
+    {
+      "en": "The chart is removed.",
+      "ru": "Карта удалена.",
+      "tr": "Kart kaldırıldı."
+    },
+    {
+      "en": "Named peak of the method",
+      "ru": "Именованный пик методики",
+      "tr": "Yöntemin adlandırılmış piki"
+    },
+    {
+      "en": "Named peak",
+      "ru": "Именованный пик",
+      "tr": "Adlandırılmış pik"
+    },
+    {
+      "en": "Open as control chart",
+      "ru": "Открыть как контрольную карту",
+      "tr": "Kontrol kartı olarak aç"
+    },
+    {
+      "en": "The selected analyses belong to no product.",
+      "ru": "Выбранные анализы не относятся ни к одному продукту.",
+      "tr": "Seçilen analizler hiçbir ürüne ait değil."
+    },
+    {
+      "en": "A control chart follows a named peak of the method: choose Named peak of the method.",
+      "ru": "Контрольная карта строится по именованному пику методики: выберите «Именованный пик методики».",
+      "tr": "Kontrol kartı yöntemin adlandırılmış bir pikini izler: «Yöntemin adlandırılmış piki» seçeneğini seçin."
+    },
+    {
+      "en": "In product trend",
+      "ru": "В тренде продукта",
+      "tr": "Ürün eğiliminde"
+    },
+    {
+      "en": "Pair of peaks",
+      "ru": "Пара пиков",
+      "tr": "Pik çifti"
     },
     {
       "en": "Select a peak or a limit; drag a limit sideways to move it",

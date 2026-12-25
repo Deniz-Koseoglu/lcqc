@@ -7,6 +7,8 @@
 # Phase 3 (WP5 unit U-TPL): the Certificates card (number formats with the next number, company time zone, "always a
 # second person", "instrument qualification required", default template, signatory register, lapsed and open numbers)
 # and the batch preferences of this computer (working folder, workers).
+# Phase 6 (unit E2): the LIMS export card (default format, separator, byte order mark of this computer;
+# utils/db_lims_export.R).
 
 db_settings_ui <- function(id, i18n) {
   ns <- NS(id)
@@ -20,6 +22,7 @@ db_settings_ui <- function(id, i18n) {
     div(class = "lcqc-db-card", uiOutput(ns("outbox"))),
     div(class = "lcqc-db-card", uiOutput(ns("cert"))),
     div(class = "lcqc-db-card", uiOutput(ns("batch_prefs"))),
+    div(class = "lcqc-db-card", uiOutput(ns("lims"))),
     div(class = "lcqc-db-card", uiOutput(ns("pc")))
   )
 }

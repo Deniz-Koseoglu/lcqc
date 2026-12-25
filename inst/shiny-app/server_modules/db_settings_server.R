@@ -474,6 +474,8 @@ db_settings_server <- function(id, i18n, sync, config, main_input, main_session 
       db_app_disconnect(session, no_database = TRUE)
     })
     db_setc_card(input, output, session, i18n, active)
+    # (Phase 6: the LIMS export defaults of this computer, utils/db_lims_export.R)
+    db_lims_settings_card(input, output, session, tr = tr, notify = notify)
     invisible(NULL)
   })
 }

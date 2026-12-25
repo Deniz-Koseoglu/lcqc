@@ -7,13 +7,13 @@ html_of <- function(x) as.character(x$html %||% x)
 
 # ---- pages, badges, shared modules, search routing -----------------------------------------------------------------
 
-test_that("nine pages; a page's badge and a shared module are used when defined", {
+test_that("ten pages; a page's badge and a shared module are used when defined", {
   e <- db_app_test_env()
   db_test_local()
   html <- as.character(e$db_ui("db", db_test_tr))
   pages <- vapply(e$LCQC_DB_PAGES, `[[`, "", "value")
-  expect_identical(pages, c("columns", "batches", "analyses", "approvals", "lots", "products", "registers", "trace",
-                            "settings"))
+  expect_identical(pages, c("columns", "batches", "analyses", "approvals", "lots", "trends", "products", "registers",
+                            "trace", "settings"))
   for (p in pages) expect_match(html, sprintf('data-value="%s"', p), fixed = TRUE)
   expect_match(html, 'id="db-approvals_badge"', fixed = TRUE)
   expect_false(grepl('id="db-batches_badge"', html, fixed = TRUE))

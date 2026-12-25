@@ -33,17 +33,23 @@ i18n_p3_files <- function(app) {
                      "utils/session_state.R")))
 }
 
-test_that("every zz_p3_* key has EN, RU and TR texts and is in no other file; repeated keys have one text per language", {
+test_that("every zz_p3_* and zz_p6_* key has EN, RU and TR texts and is in no other file; repeated keys have one text per language", {
   skip_if(shiny_app_dir == "", "Shiny app directory not found")
   dir <- file.path(shiny_app_dir, "www", "i18n")
+  #every i18n file parses and is not empty
+  for (f in list.files(dir, "[.]json$", full.names = TRUE)) {
+    expect_gt(length(jsonlite::read_json(f, simplifyVector = FALSE)$translation), 0L, label = basename(f))
+  }
   ent <- i18n_entries(dir)
-  p3 <- ent[grepl("^zz_p3_", ent$file), , drop = FALSE]
+  #(Phase 6, design/phase6_trending_exports_testmixes_spec.md: the zz_p6_* files follow the same rules)
+  expect_true(all(c("zz_p6_trends.json", "zz_p6_export.json", "zz_p6_testmix.json") %in% ent$file))
+  p3 <- ent[grepl("^zz_p[36]_", ent$file), , drop = FALSE]
   expect_gt(nrow(p3), 0L)
   bad <- p3[is.na(p3$ru) | !nzchar(p3$ru) | is.na(p3$tr) | !nzchar(p3$tr) | is.na(p3$en) | !nzchar(p3$en), , drop = FALSE]
   expect_identical(nrow(bad), 0L, info = paste(bad$file, bad$en, collapse = " | "))
-  #a Phase 3 key is in one file, once
+  #a Phase 3 or Phase 6 key is in one file, once
   dup <- p3$en[duplicated(p3$en)]
-  other <- intersect(p3$en, ent$en[!grepl("^zz_p3_", ent$file)])
+  other <- intersect(p3$en, ent$en[!grepl("^zz_p[36]_", ent$file)])
   expect_length(dup, 0L)
   expect_length(other, 0L)
   if (length(c(dup, other))) message("Phase 3 keys in more than one place: ", paste(unique(c(dup, other)), collapse = " | "))
@@ -69,7 +75,8 @@ test_that("every literal text of the Phase 3 and Database files is a key; Phase 
   #the help keys these files open: listed in helpfiles.json, one file per language
   code <- paste(unlist(lapply(src, readLines, warn = FALSE, encoding = "UTF-8")), collapse = "\n")
   hk <- unique(sub('^db_help_icon\\(\\s*"', "", regmatches(code, gregexpr('db_help_icon\\(\\s*"[a-z0-9_]+', code))[[1]]))
-  expect_true(all(c("db_method_help", "db_batch_help", "db_cert_help", "db_template_help") %in% hk))
+  expect_true(all(c("db_method_help", "db_batch_help", "db_cert_help", "db_template_help",
+                    "db_trends_help", "db_export_help", "db_testmix_help") %in% hk))
   hf <- jsonlite::read_json(file.path(dir, "helpfiles.json"))$translation
   hf_en <- vapply(hf, function(x) as.character(x$en %||% ""), "")
   for (k in hk) {

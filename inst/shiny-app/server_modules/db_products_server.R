@@ -5,7 +5,8 @@
 #                  policy warn / refuse; Retire / Reactivate (reason); History.
 #   Products:      part number, name, line, phase, L, i.d., dp, pore, hardware, default test method; the lots used
 #                  for the product with their column counts ("every lot of every SKU"); Retire / Reactivate; History;
-#                  Import. Editing a product that has columns needs a reason.
+#                  Import. Editing a product that has columns needs a reason. Trends (Phase 6): the product's
+#                  control charts on the Trends page.
 #   Test methods:  methods -> versions (draft / approved / retired). New version from current settings (the app's
 #                  settings as the Save/load dialog saves them, per-run fields blanked by the package, plus the tab-9
 #                  test conditions; a change note is required), Approve (retires the approved one before it),
@@ -264,7 +265,10 @@ db_products_server <- function(id, i18n, sync, config, main_input, main_session 
         db_html_table(df)
       } else tags$p(class = "lcqc-db-muted", tr("No columns yet."))
       div(class = "lcqc-db-section",
-          tags$h4(s$part_number, " \u2014 ", s$name, " ", db_badge("record", s$status, tr)),
+          tags$h4(s$part_number, " \u2014 ", s$name, " ", db_badge("record", s$status, tr),
+                  # (Phase 6: the product's control charts on the Trends page)
+                  actionButton(ns("p_trends"), tr("Trends"), icon = icon("chart-area"), class = "btn-default btn-sm",
+                               style = "margin-left: 8px;")),
           div(class = "lcqc-db-kv",
               tags$span(tr("Dimensions")), tags$span(db_product_dims(s)),
               if (p3() && "usp_class" %in% names(s)) tagList(
@@ -313,6 +317,10 @@ db_products_server <- function(id, i18n, sync, config, main_input, main_session 
         footer = tagList(modalButton(trp("Cancel")), actionButton(ns("pf_save"), trp("Save"), class = "btn-primary"))
       ), if (is.null(p)) "product_new" else "product_edit")
     }
+    observeEvent(input$p_trends, {
+      id <- isolate(p_sel_id())
+      if (!is.null(id)) db_navigate("trends", kind = "product", id = as.numeric(id), session = session)
+    })
     observeEvent(input$p_new, product_form())
     observeEvent(input$p_edit, product_form(isolate(p_sel())))
     observeEvent(input$pf_save, {
@@ -376,6 +384,7 @@ db_products_server <- function(id, i18n, sync, config, main_input, main_session 
       ud$lcqc_db()
       m <- m_sel()
       tagList(wb("m_new", tr("New test method"), "plus", "btn-success btn-sm"),
+              db_testmix_method_button(ns, session, tr),
               if (!is.null(m)) tagList(wb("m_edit", tr("Edit"), "pen"),
                                        wb("v_new", tr("New version from current settings"), "file-circle-plus", "btn-primary btn-sm")))
     })
@@ -555,6 +564,10 @@ db_products_server <- function(id, i18n, sync, config, main_input, main_session 
       v <- v_sel()
       if (is.null(v)) NULL else v$version_id
     }), active = active, main_input = main_input, main_session = main_session, sync = sync, current_fun = current_fun)
+    # Phase 6: New method from a test mix... (utils/db_testmix.R); the new draft opens in the editor
+    db_testmix_method_server(input, output, session, i18n, settings_fun = settings_fun, editor = meth,
+                             current_fun = current_fun,
+                             on_created = db_testmix_select_new(session, methods, m_sel, versions))
     # The certificate templates (WP5 U-TPL) as a sub-tab.
     db_templates_server("templates", i18n = i18n, sync = sync, config = config, main_input = main_input,
                         main_session = main_session, active = reactive(isTRUE(active()) && identical(input$tab, "templates")))
