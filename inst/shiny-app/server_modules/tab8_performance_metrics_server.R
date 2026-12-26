@@ -497,7 +497,7 @@ performance_metrics_server <- function(id, sync, config, i18n) {
                   label = label_tooltip_help(
                     i18n_r()$t("Calculation Method"),
                     i18n_r()$t("Theoretical plates calculation algorithm"),
-                    i18n_r()$t("Select the method(s) for calculating theoretical plates: the half-height width of the harmonized USP/EP/JP (USP), the tangent width of the USP before 2022 (TAN), full peak width, 5-sigma, inflection point, area-height, or EMG-based."),
+                    i18n_r()$t("Select the method(s) for calculating theoretical plates: the half-height width of the harmonized USP/EP/JP (USP), the tangent width of the USP before 2022 (TAN), full peak width, 5-sigma, inflection point, area-height, EMG-based, or statistical moments (MOM, which can be added to All)."),
                     i18n_r()$t("Calculation Method")),
                   choices = tplate_choices(), selected = sel, multiple = TRUE)
     })
@@ -759,6 +759,113 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       updateNumericInput(session, "tplate_ec_var", value = round(m$ec_var, 2))
       showNotification(sprintf(i18n_r()$t("Instrument measured at %s mL/min: extra-column volume %s µL, variance %s µL² (sigma %s µL). Load a column run to use them."),
                                flow, signif(m$ec_vol, 4), signif(m$ec_var, 4), signif(m$sigma, 3)), type = "message", duration = 12)
+    }, ignoreInit = TRUE)
+
+    # The instrument's extra-column values in the database (LCQC 1.5.0, database schema 3): taken from an instrument,
+    # or saved to one (the Registers page shows and edits them too; batches run on an instrument use its values).
+    # Shown only when a database of schema 3 or later is open.
+    ec_db <- function() {
+      get <- session$userData$lcqc_db
+      db <- if (is.function(get)) get() else NULL
+      if (!is.null(db) && isTRUE(suppressWarnings(as.integer(db$schema %||% NA)) >= 3L)) db else NULL
+    }
+    output$tplate_ec_db_ui <- renderUI({
+      if (is.null(ec_db())) return(NULL)
+      div(style = "margin: -8px 0 15px 0; display: flex; gap: 6px; flex-wrap: wrap;",
+          actionButton(ns("tplate_ec_from_db"), i18n_r()$t("From an instrument..."), icon = icon("database"), class = "btn-sm btn-default",
+                       title = i18n_r()$t("Take the extra-column values saved for an instrument in the database.")),
+          actionButton(ns("tplate_ec_to_db"), i18n_r()$t("Save to an instrument..."), icon = icon("floppy-disk"), class = "btn-sm btn-default",
+                       title = i18n_r()$t("Save these extra-column values for an instrument in the database: batches run on it use them for the corrected plate numbers (Nc).")))
+    })
+    # The instrument of the loaded file (its match text), else the only one registered; NULL when neither
+    ec_file_instrument <- function() {
+      md <- tryCatch(isolate(sync$infile$metadata), error = function(e) NULL)
+      fname <- tryCatch(isolate(sync$status_bar$file_name), error = function(e) NULL)
+      one <- function(x) if (is.null(x) || !length(x) || is.na(x[1])) NA_character_ else as.character(x[1])
+      texts <- c(instrument_name = one(if (is.list(md)) (if (!is.null(md$instrument_name)) md$instrument_name else md$system_name)),
+                 file_name = one(if (!is.null(fname) && !identical(fname, "-")) fname else if (is.list(md)) md$file_name))
+      hit <- db_call(lcqc::lcqc_db_find_instrument, texts, alert = FALSE, session = session)
+      if (NROW(hit) == 1L) return(as.character(hit$instrument_id[1]))
+      d <- db_call(lcqc::lcqc_db_default_instrument, alert = FALSE, session = session)
+      if (NROW(d)) as.character(d$instrument_id[1]) else NULL
+    }
+    ec_fmt <- function(x) if (is.null(x) || !length(x) || is.na(x[1])) "\u2014" else format(signif(as.numeric(x[1]), 4), trim = TRUE)
+    observeEvent(input$tplate_ec_from_db, {
+      ins <- db_call(lcqc::lcqc_db_list, "instrument", alert = FALSE, session = session)
+      ins <- if (NROW(ins) && "ec_variance_ul2" %in% names(ins)) ins[!is.na(ins$ec_variance_ul2) & ins$status != "retired", , drop = FALSE] else NULL
+      if (!NROW(ins)) {
+        showNotification(i18n_r()$t("No instrument in the database has extra-column values yet. Measure them here with a union run and save them to an instrument, or enter them on the Registers page."),
+                         type = "warning", duration = 12)
+        return()
+      }
+      lab <- paste0(ins$name, " \u2014 ", vapply(ins$ec_volume_ul, ec_fmt, ""), " \u00b5L, ", vapply(ins$ec_variance_ul2, ec_fmt, ""), " \u00b5L\u00b2",
+                    ifelse(is.na(ins$ec_measured_on), "", paste0(" (", ins$ec_measured_on, ")")))
+      sel <- ec_file_instrument()
+      showModal(modalDialog(
+        title = i18n_r()$t("Extra-column values of an instrument"), easyClose = TRUE,
+        selectInput(ns("tplate_ec_ins"), i18n_r()$t("Instrument"), choices = stats::setNames(as.character(ins$instrument_id), lab),
+                    selected = if (!is.null(sel) && sel %in% as.character(ins$instrument_id)) sel else NULL, width = "100%"),
+        footer = tagList(modalButton(i18n_r()$t("Cancel")),
+                         actionButton(ns("tplate_ec_use"), i18n_r()$t("Use these values"), class = "btn-primary"))))
+    }, ignoreInit = TRUE)
+    observeEvent(input$tplate_ec_use, {
+      v <- db_call(lcqc::lcqc_db_instrument_dispersion, as.numeric(input$tplate_ec_ins), session = session)
+      removeModal()
+      if (is.null(v)) return()
+      updateNumericInput(session, "tplate_ec_vol", value = if (is.na(v$ec_vol)) NA else v$ec_vol)
+      updateNumericInput(session, "tplate_ec_var", value = v$ec_var)
+      showNotification(sprintf(i18n_r()$t("Extra-column values of %s entered: volume %s µL, variance %s µL². Click Calculate."),
+                               v$name, ec_fmt(v$ec_vol), ec_fmt(v$ec_var)), type = "message", duration = 10)
+    }, ignoreInit = TRUE)
+    observeEvent(input$tplate_ec_to_db, {
+      vv <- input$tplate_ec_var
+      if (.is_missing_num(vv) || !isTRUE(vv >= 0)) {
+        showNotification(i18n_r()$t("Enter the extra-column variance first, or measure it from a union run."), type = "warning")
+        return()
+      }
+      ins <- db_call(lcqc::lcqc_db_list, "instrument", alert = FALSE, session = session)
+      ins <- if (NROW(ins)) ins[ins$status != "retired", , drop = FALSE] else NULL
+      if (!NROW(ins)) {
+        showNotification(i18n_r()$t("No instrument is registered: add it on the Registers page of the database first."), type = "warning", duration = 10)
+        return()
+      }
+      sel <- ec_file_instrument()
+      flow <- input$addmets_flow
+      showModal(modalDialog(
+        title = i18n_r()$t("Save the extra-column values to an instrument"), easyClose = FALSE,
+        selectInput(ns("tplate_ec_save_ins"), i18n_r()$t("Instrument"), choices = stats::setNames(as.character(ins$instrument_id), ins$name),
+                    selected = if (!is.null(sel) && sel %in% as.character(ins$instrument_id)) sel else NULL, width = "100%"),
+        tags$p(sprintf(i18n_r()$t("Extra-column volume %s µL, variance %s µL²."), ec_fmt(input$tplate_ec_vol), ec_fmt(vv))),
+        fluidRow(column(6, numericInput(ns("tplate_ec_save_flow"), i18n_r()$t("Measured at flow rate (mL/min)"),
+                                        value = if (.is_missing_num(flow)) NA else flow, min = 0, step = 0.01)),
+                 column(6, suppressWarnings(dateInput(ns("tplate_ec_save_on"), i18n_r()$t("Measured on"), value = Sys.Date())))),
+        uiOutput(ns("tplate_ec_save_old")),
+        tags$p(class = "text-muted", style = "font-size: 12px;",
+               i18n_r()$t("Batches run on this instrument use these values for the corrected plate numbers (Nc). The change is kept in the instrument's history.")),
+        footer = tagList(modalButton(i18n_r()$t("Cancel")),
+                         actionButton(ns("tplate_ec_save"), i18n_r()$t("Save"), class = "btn-primary"))))
+    }, ignoreInit = TRUE)
+    output$tplate_ec_save_old <- renderUI({
+      id <- input$tplate_ec_save_ins
+      req(id)
+      v <- db_call(lcqc::lcqc_db_instrument_dispersion, as.numeric(id), alert = FALSE, session = session)
+      if (is.null(v)) return(NULL)
+      tags$p(class = "text-warning", style = "font-size: 12px;",
+             sprintf(i18n_r()$t("Replaces the values saved for it: volume %s µL, variance %s µL² (%s)."),
+                     ec_fmt(v$ec_vol), ec_fmt(v$ec_var), if (is.na(v$measured_on)) "\u2014" else v$measured_on))
+    })
+    observeEvent(input$tplate_ec_save, {
+      ev <- input$tplate_ec_vol
+      fl <- input$tplate_ec_save_flow
+      on <- input$tplate_ec_save_on
+      vals <- list(ec_volume_ul = if (.is_missing_num(ev)) NA else ev, ec_variance_ul2 = input$tplate_ec_var,
+                   ec_flow_ml_min = if (.is_missing_num(fl)) NA else fl,
+                   ec_measured_on = if (is.null(on) || !length(on) || is.na(on[1])) NA else format(as.Date(on[1])))
+      db_call(lcqc::lcqc_db_register_save, "instrument", vals, id = as.numeric(input$tplate_ec_save_ins), write = TRUE,
+              session = session, success = function(x) {
+                removeModal()
+                showNotification(i18n_r()$t("The extra-column values were saved for the instrument."), type = "message")
+              })
     }, ignoreInit = TRUE)
 
     output$tplate_show_widths_ui <- renderUI({
@@ -1634,19 +1741,20 @@ performance_metrics_server <- function(id, sync, config, i18n) {
       # })
 
     #SELECT INPUT CONTEXTUAL "ALL" OPTION REMOVER(S)
-    #Theoretical Plate method
+    #Theoretical Plate method ("all" stands for every width- and area-based method; the statistical moments (MOM, LCQC
+    #1.5.0) are not part of it and may be chosen with it)
     observe({
       if(!any(input$tplate_method %in% "all") & length(input$tplate_method) >= 1) {
         observe({
-          if("all" %in% input$tplate_method) updateSelectizeInput(session, "tplate_method", selected = "all")
+          if("all" %in% input$tplate_method) updateSelectizeInput(session, "tplate_method", selected = c("all", intersect(input$tplate_method, "MOM")))
         })
       }
     })
 
     observe({
-      if("all" %in% input$tplate_method & length(input$tplate_method) == 1) {
+      if("all" %in% input$tplate_method & length(setdiff(input$tplate_method, "MOM")) == 1) {
         observe({
-          if(length(input$tplate_method) > 1) updateSelectizeInput(session, "tplate_method",
+          if(length(setdiff(input$tplate_method, c("all", "MOM"))) > 0) updateSelectizeInput(session, "tplate_method",
                                                                           selected = input$tplate_method[!input$tplate_method %in% "all"])
         })
       }
@@ -3411,8 +3519,9 @@ performance_metrics_server <- function(id, sync, config, i18n) {
 
     observe({
       selected_tplate_methods <- input$tplate_method
-      if ("all" %in% selected_tplate_methods && length(selected_tplate_methods) > 1) {
-        updateSelectizeInput(session, "tplate_method", selected = "all")
+      # (MOM may stay with "all": it is not part of it)
+      if ("all" %in% selected_tplate_methods && length(setdiff(selected_tplate_methods, c("all", "MOM"))) > 0) {
+        updateSelectizeInput(session, "tplate_method", selected = c("all", intersect(selected_tplate_methods, "MOM")))
       }
     })
 

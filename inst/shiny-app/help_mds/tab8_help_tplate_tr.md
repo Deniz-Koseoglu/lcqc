@@ -1,6 +1,6 @@
 ### Teorik Plakalar
 
-Bu modül, uyumlaştırılmış **USP/EP/JP**'nin **yarı yükseklik genişliği** (**USP**), 2022 öncesi USP'nin **teğet genişliği** (**TAN**), **5-sigma** (**S5**), Alan-Yükseklik (**AH**) ve **Üstel Modifiye Gauss** (**EMG**) gibi çeşitli yöntemler kullanarak teorik plaka sayısı $N$, **Teorik Plakaya Eşdeğer Yükseklik ($HETP$)**, indirgenmiş plaka yüksekliği $h$ ve ayırma empedansı $E$'yi hesaplar.
+Bu modül, uyumlaştırılmış **USP/EP/JP**'nin **yarı yükseklik genişliği** (**USP**), 2022 öncesi USP'nin **teğet genişliği** (**TAN**), **5-sigma** (**S5**), Alan-Yükseklik (**AH**), **Üstel Modifiye Gauss** (**EMG**) ve **istatistiksel momentler** (**MOM**) gibi çeşitli yöntemler kullanarak teorik plaka sayısı $N$, **Teorik Plakaya Eşdeğer Yükseklik ($HETP$)**, indirgenmiş plaka yüksekliği $h$ ve ayırma empedansı $E$'yi hesaplar; isteğe bağlı olarak cihaza göre düzeltme ve gradyan pik kapasitesi de hesaplanır (aşağıya bakın).
 
 Teorik plaka sayısı $N$, daha yüksek teorik plaka sayısının daha iyi kolon verimliliğini temsil ettiği yaygın olarak kullanılan bir kolon performans indeksidir. LCQC'de birkaç hesaplama yöntemi uygulanmaktadır.
 
@@ -58,7 +58,7 @@ $$ E = (10^8/5.54^2)\times(\Delta p t_0/\eta)\times(W_{50}/t_R)^4 $$
 
 $$ N_{MOM} = M_1^2/M_2 $$
 
-Böylece kuyruklanan bir pik, yarı yükseklik yöntemlerinin olduğundan yüksek verdiği değer yerine gerçek, daha düşük plaka sayısını alır. Momentler gürültüye ve pikin nerede kesildiğine duyarlıdır: iyi ayrılmış ve sinyal/gürültü oranı iyi olan piklerde kullanın. MOM adıyla seçilir; **Tümü** içinde yer almaz.
+Böylece kuyruklanan bir pik, yarı yükseklik yöntemlerinin olduğundan yüksek verdiği değer yerine gerçek, daha düşük plaka sayısını alır. Momentler gürültüye ve pikin nerede kesildiğine duyarlıdır: iyi ayrılmış ve sinyal/gürültü oranı iyi olan piklerde kullanın. MOM adıyla seçilir; **Tümü** içinde yer almaz, ancak onunla birlikte seçilebilir.
 
 #### Cihazın bant genişlemesi için düzeltme (Nc)
 
@@ -70,7 +70,9 @@ Düzeltilmiş plaka sayıları seçilen her yöntem için **Nc** olarak eklenir 
 
 Cihazı ölçmek için kolonu ölü hacmi sıfır bir bağlantı parçasıyla değiştirin ve kolon testinin akış hızında, enjeksiyon hacminde ve dedektör ayarlarında küçük, tutulmayan bir işaretleyici (örneğin urasil) enjekte edin. Bu çalışmayı yükleyin, pikini bulun, akış hızını **Ek Performans Metrikleri** altında girin ve **Bu kromatogramdan ölç** düğmesine tıklayın: **Kolon dışı hacim (µL)** ve **Kolon dışı varyans (µL²)** pikin momentlerinden doldurulur. Borular, dedektör hücresi veya akış hızı değiştiğinde yeniden ölçün.
 
-Bu iki değer yönteme değil cihaza aittir: bir analizle birlikte kaydedilirler ama yöntem sürümünde asla saklanmazlar; bir yöntem uygulandığında bu bilgisayarın değerleri korunur. Seri bu sekmedeki değerleri kullanır. Düzeltilmiş bir plaka sayısı için spesifikasyon varsa (örneğin *Plaka sayısı N, cihaz düzeltmeli (USP)*), sertifika düzeltilmiş değeri gösterir.
+Bu iki değer yönteme değil cihaza aittir: bir analizle birlikte kaydedilirler ama yöntem sürümünde asla saklanmazlar; bir yöntem uygulandığında bu bilgisayarın değerleri korunur. Bir toplu iş, veritabanında toplu işin cihazı için kayıtlı değerleri, bunlar yoksa bu sekmedeki değerleri kullanır. Düzeltilmiş bir plaka sayısı için spesifikasyon varsa (örneğin *Plaka sayısı N, cihaz düzeltmeli (USP)*), sertifika düzeltilmiş değeri gösterir.
+
+Veritabanı ile değerler cihaz başına saklanabilir: **Bir cihaza kaydet...** bu sekmenin iki değerini, ölçümün akış hızı ve tarihiyle birlikte veritabanındaki bir cihaza kaydeder (yüklü dosyanın cihazı önceden seçilidir ve yerine geçeceği değerler gösterilir); **Bir cihazdan...** ise bunları bir cihaz için kaydedilmiş değerlerle doldurur. Veritabanının **Tanımlar** sayfası da bunları gösterir ve düzenler; cihazın geçmişi her değişikliği saklar. Varyans hacim biriminde (µL²) saklanır, bu yüzden başka akış hızlarında da geçerlidir.
 
 #### Pik kapasitesi (gradyan testleri)
 

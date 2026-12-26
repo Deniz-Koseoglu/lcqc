@@ -151,7 +151,9 @@ performance_metrics_ui <- function(id, config, i18n) {
           div(style = "margin: -6px 0 15px 0;",
               actionButton(ns("tplate_ec_measure"), i18n$t("Measure from this chromatogram"), icon = icon("ruler-horizontal"),
                            class = "btn-sm btn-default",
-                           title = i18n$t("Load the run made with a zero-dead-volume union in place of the column, detect its peak, enter its flow rate under Additional Performance Metrics, then click here.")))
+                           title = i18n$t("Load the run made with a zero-dead-volume union in place of the column, detect its peak, enter its flow rate under Additional Performance Metrics, then click here."))),
+          # (with a database of schema 3: the values of an instrument, or saved to one)
+          uiOutput(ns("tplate_ec_db_ui"))
         ),
         div(
           id = ns("apply_tplate_div"),

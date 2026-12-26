@@ -777,11 +777,15 @@ db_batw_server <- function(id, i18n) {
       if (is.null(def)) return(invisible(FALSE))
       wd <- isolate(w$workdir) %||% db_batw_new_workdir(isolate(w$dry))
       w$workdir <- wd
-      # (the instrument's extra-column volume and variance belong to this PC's instrument, not to the method version:
-      # tab 8's values go with the run as conditions, for the corrected plate numbers)
+      # (the instrument's extra-column volume and variance belong to the instrument, not to the method version: those
+      # the database holds for the batch's instrument (schema 3), else tab 8's values, go with the run as conditions,
+      # for the corrected plate numbers)
       root <- if (is.function(session$rootScope)) session$rootScope() else session
       ec <- vapply(c(ec_vol = "performance-tplate_ec_vol", ec_var = "performance-tplate_ec_var"),
                    function(id) suppressWarnings(as.numeric(isolate(root$input[[id]]))[1] %||% NA_real_), numeric(1))
+      ins <- suppressWarnings(as.numeric(db_val(isolate(w$settings$instrument))))
+      ins_ec <- if (length(ins) == 1L && !is.na(ins)) db_call(lcqc::lcqc_db_instrument_dispersion, ins, alert = FALSE, session = session)
+      if (!is.null(ins_ec)) ec <- c(ec_vol = ins_ec$ec_vol, ec_var = ins_ec$ec_var)
       if (isTRUE(ec[["ec_var"]] >= 0)) {
         def$conditions$ec_var <- ec[["ec_var"]]
         if (isTRUE(ec[["ec_vol"]] >= 0)) def$conditions$ec_vol <- ec[["ec_vol"]]

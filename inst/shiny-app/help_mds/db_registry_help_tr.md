@@ -130,6 +130,14 @@ Bir cihaz kalifikasyonunu taşıyabilir: **Kalifikasyon geçerlilik tarihi** (ge
 işaretlenir) ve **Kalifikasyon belgesi** (örneğin OQ/PQ rapor numarası). İkisi de isteğe bağlıdır; yalnızca *Ayarlar >
 Sertifikalar* kalifiye bir cihaz gerektirdiğinde denetlenir.
 
+#### Cihazın bant genişlemesi (LCQC 1.5.0)
+Bir cihaz, kolon yerine ölü hacmi sıfır bir bağlantı parçasıyla ölçülen kendi bant genişlemesini de taşıyabilir:
+**Kolon dışı hacim (µL)**, **Kolon dışı varyans (µL²)**, ölçüldüğü akış hızı ve tarih (Tanımlar, *Düzenle*; ya da
+ölçümden hemen sonra 8. sekmede, Teorik Plakalar, **Bir cihaza kaydet...**). Bu cihazda çalıştırılan bir toplu iş, bu
+değerleri cihaza göre düzeltilmiş plaka sayıları (Nc) için kullanır; 8. sekme bunları **Bir cihazdan...** ile alır.
+Dördü de isteğe bağlıdır ve her değişiklik cihazın geçmişinde saklanır. LCQC 1.4.0 ile oluşturulmuş bir veritabanı bu
+alanları yükseltildiğinde kazanır.
+
 #### CSV veya Excel'den içe aktarma
 **İçe aktar...**, ürün serilerini, ürünleri, lotları, kolonları, cihazları veya test karışımlarını bir .csv, .txt,
 .xlsx veya .xls dosyasından okur. İlk satır sütun adlarını içerir; İngilizce, Rusça ve Türkçe adlar otomatik olarak

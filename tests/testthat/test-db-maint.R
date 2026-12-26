@@ -226,13 +226,13 @@ test_that("restoring a snapshot with an older schema places a complete copy that
   db <- local_test_db()
   withr::local_options(lcqc.db_snapshot_quiet_s = 0)
   db_test_seed(db)
-  m2 <- list(version = 3L, name = "0003_test", min_reader = 1L, sql = "CREATE TABLE zz_new (id INTEGER PRIMARY KEY)",
+  m2 <- list(version = 4L, name = "0004_test", min_reader = 1L, sql = "CREATE TABLE zz_new (id INTEGER PRIMARY KEY)",
              r = NULL)
-  local_mocked_bindings(LCQC_DB_SCHEMA = 3L)
+  local_mocked_bindings(LCQC_DB_SCHEMA = 4L)
   old <- lcqc_db_open(db$path, actor = test_db_actor())
   expect_identical(old$readonly_reason, "upgrade")
   up <- lcqc_db_upgrade(old, migrations = c(.lcqc_db_migrations, list(m2)))
-  snap <- list.files(up$backups, pattern = "^before-schema-3-", full.names = TRUE)
+  snap <- list.files(up$backups, pattern = "^before-schema-4-", full.names = TRUE)
   expect_length(snap, 1L)
   new <- lcqc_db_restore(up, snap)
   expect_identical(new$readonly_reason, "upgrade")

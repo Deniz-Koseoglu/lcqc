@@ -111,16 +111,23 @@ Ph. Eur. 2.2.46 and JP, \eqn{R_s = 1.18 (t_{R2} - t_{R1})/(W_{0.5,1} + W_{0.5,2}
 pair that ends with the peak and starts with the nearest earlier peak; shown as \emph{R}s). They are left out like the other
 metrics when \code{det}, \code{rrt} or \code{rs} is not given, or \code{"NM"} without a column length (\code{len} of
 \code{\link{chrom_tplate}}). A peak without a value (e.g. the first peak for \code{"RS"}, or the dead-time peak) shows a dash.
+The plate number from statistical moments \code{"MOM"} (column \code{N_MOM} of \code{tpl}) and the plate numbers corrected
+for the instrument's extra-column volume and variance \code{"NC_USP"}, \code{"NC_TAN"}, \code{"NC_EP"}, \code{"NC_AH"},
+\code{"NC_S5"}, \code{"NC_EMG"} and \code{"NC_MOM"} (columns \code{Nc_USP} etc. of \code{tpl}; shown as \emph{N}c) are
+also chosen by name (LCQC 1.5.0); they are left out when \code{\link{chrom_tplate}} did not calculate them (method
+\code{"MOM"}; \code{ec_var} and \code{flow} for the corrected plate numbers).
 At most 7 metrics fit in the table (\code{.rpt_max_mets}, from the page width at the default font size, with room for the
 peak names): more metrics with results give an error of class \code{"lcqc_report_too_many_metrics"}.
 When none of the chosen metrics is available, the function stops with an error of class \code{"lcqc_report_no_metrics"}.}
 
 \item{exmets}{\strong{Optional} \code{character} vector of \strong{additional} column-specific metrics to display
-at the bottom of the first page. \strong{Only relevant if} \code{ext} is provided.
+at the bottom of the first page. \strong{Only relevant if} \code{ext} is provided (except \code{"Peak Capacity"}).
 Possible values are \code{"Linear Velocity"}, \code{"Packing Porosity"}, \code{"Flow Resistance"}, \code{"Permeability"}
 and/or \code{"Specific Permeability"}, or \code{"all"}. They are printed with 2 decimals (linear velocity in mm/s, packing
 porosity, permeability in mm\eqn{^2} s\eqn{^{-1}} bar\eqn{^{-1}}), the flow resistance as a whole number and the specific
-permeability in units of \eqn{10^{-8}} mm\eqn{^2} with 2 decimals; the units are written in Cyrillic in Russian.}
+permeability in units of \eqn{10^{-8}} mm\eqn{^2} with 2 decimals; the units are written in Cyrillic in Russian.
+\code{"Peak Capacity"} (LCQC 1.5.0) is the gradient peak capacity of \code{tpl} (\code{\link{chrom_tplate}} with a gradient
+time \code{tg}), printed as a whole number; it needs no \code{ext}, and is left out when it was not calculated.}
 
 \item{add_tpa}{A \code{logical} switch indicating whether to add the TPA plots of the reported peaks after the first page(s)
 of the report (defaults to \code{FALSE}). They are taken from \code{sym}; when \code{sym} holds no TPA plots for the

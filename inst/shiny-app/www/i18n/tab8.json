@@ -531,9 +531,9 @@
       "tr": "Teğet Genişliği, 2022 öncesi USP (TAN)"
     },
     {
-      "en": "Select the method(s) for calculating theoretical plates: the half-height width of the harmonized USP/EP/JP (USP), the tangent width of the USP before 2022 (TAN), full peak width, 5-sigma, inflection point, area-height, or EMG-based.",
-      "ru": "Выберите метод(ы) расчёта числа теоретических тарелок: ширина на полувысоте гармонизированных USP/EP/JP (USP), ширина по касательным USP до 2022 г. (TAN), полная ширина пика, 5-сигма, точка перегиба, площадь-высота или на основе EMG.",
-      "tr": "Teorik plaka hesaplama yöntem(ler)ini seçin: uyumlaştırılmış USP/EP/JP'nin yarı yükseklik genişliği (USP), 2022 öncesi USP'nin teğet genişliği (TAN), tam pik genişliği, 5-sigma, dönüm noktası, alan-yükseklik veya EMG tabanlı."
+      "en": "Select the method(s) for calculating theoretical plates: the half-height width of the harmonized USP/EP/JP (USP), the tangent width of the USP before 2022 (TAN), full peak width, 5-sigma, inflection point, area-height, EMG-based, or statistical moments (MOM, which can be added to All).",
+      "ru": "Выберите метод(ы) расчёта числа теоретических тарелок: ширина на полувысоте гармонизированных USP/EP/JP (USP), ширина по касательным USP до 2022 г. (TAN), полная ширина пика, 5-сигма, точка перегиба, площадь-высота, на основе EMG или статистические моменты (MOM, можно добавить к «Все доступные»).",
+      "tr": "Teorik plaka hesaplama yöntem(ler)ini seçin: uyumlaştırılmış USP/EP/JP'nin yarı yükseklik genişliği (USP), 2022 öncesi USP'nin teğet genişliği (TAN), tam pik genişliği, 5-sigma, dönüm noktası, alan-yükseklik, EMG tabanlı veya istatistiksel momentler (MOM, Tümü'ne eklenebilir)."
     },
     {
       "en": "Tangent Width, USP before 2022",

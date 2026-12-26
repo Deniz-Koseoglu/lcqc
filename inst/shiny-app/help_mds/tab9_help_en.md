@@ -45,7 +45,7 @@ Metrics from 5 different methods are available:
 **Area-Height (AH)**, **5-Sigma (S5)**, and/or **Exponentially-Modified Gaussian (EMG)**.
 Only **USP** is ticked by default: one plate number is usually enough for a column report. All five are calculated by default in
 module **8. Performance Metrics**, from which the data are taken, so another one can be added here without going back to that module.
-The plate numbers from statistical moments (MOM), the plate numbers corrected for the instrument (Nc) and the gradient peak capacity of module **8. Performance Metrics** are not printed on this report: they are saved with the analysis, and specifications, trends, exports and certificates can use them.
+Three more plate numbers can be ticked (off by default): **MOM**, the plate number from statistical moments, which makes no assumption about the peak shape, and **Nc (USP)** and **Nc (MOM)**, the USP and moment plate numbers corrected for the instrument's own band broadening (the plate number of the column alone). They are calculated in module **8. Performance Metrics** only when asked for there: MOM with the method **Statistical Moments (MOM)**, Nc with the instrument's **Extra-Column Variance** and the flow rate. A ticked one that was not calculated is named under the boxes, and the report is made without it, with a message. Their specifications are filled from an applied method like the others.
 At most **7 metrics** (of all sections together) can be ticked: that is as many columns as the results table of the report holds
 at a readable size next to the peak names. The count is shown above the metrics; a box ticked beyond seven is unticked again with
 a message. The report shows the observed values and their specification in one table, the limits in a muted blue: when all columns
@@ -92,7 +92,9 @@ Five more per-peak metrics can be added to the results table, each with its own 
 #### Column-Specific Metrics
 The checkbox allows optional inclusion of column-specific additional metrics from module **8. Performance Metrics**. It is available
 once any of them has been calculated there; the metrics that were calculated are included: linear velocity (mm/s), packing porosity
-and permeability with 2 decimals, flow resistance as a whole number.
+and permeability with 2 decimals, flow resistance as a whole number. **Add Gradient Peak Capacity** adds the gradient peak capacity
+(a whole number) to the same block; it is calculated in module **8. Performance Metrics** (Theoretical Plates) when a **Gradient Time**
+is entered there. Without it, a note under the box says so and the report is made without it.
 <br></br>
 #### Report Content
 This section allows the user to select static information to display in the report, such as the column serial number, mobile phase,

@@ -374,7 +374,10 @@ report_server <- function(id, sync, config, i18n) {
       metric_NM  = config$rpr$spec_NM,
       metric_RRT = config$rpr$spec_RRT,
       metric_K   = config$rpr$spec_K %||% "",
-      metric_RS  = config$rpr$spec_RS %||% ""
+      metric_RS  = config$rpr$spec_RS %||% "",
+      metric_MOM = config$rpr$spec_MOM %||% "",
+      metric_NC_USP = config$rpr$spec_NC_USP %||% "",
+      metric_NC_MOM = config$rpr$spec_NC_MOM %||% ""
     )
     # Loading a settings file or the defaults (update_rpr_inputs() in
     # settings_server.R) replaces the stash with the loaded specifications,
@@ -401,7 +404,10 @@ report_server <- function(id, sync, config, i18n) {
         c(metric = "metric_NM",  spec = "spec_NM"),
         c(metric = "metric_RRT", spec = "spec_RRT"),
         c(metric = "metric_K",   spec = "spec_K"),
-        c(metric = "metric_RS",  spec = "spec_RS")
+        c(metric = "metric_RS",  spec = "spec_RS"),
+        c(metric = "metric_MOM", spec = "spec_MOM"),
+        c(metric = "metric_NC_USP", spec = "spec_NC_USP"),
+        c(metric = "metric_NC_MOM", spec = "spec_NC_MOM")
       )
       for (p in pairs) {
         local({
@@ -451,7 +457,8 @@ report_server <- function(id, sync, config, i18n) {
     # size): a box ticked beyond that is unticked again with a message (the
     # boxes ticked before are kept), and the count is shown under the metrics.
     report_max_mets <- tryCatch(lcqc:::.rpt_max_mets, error = function(e) 7L)
-    report_all_mets <- c("USP", "TAN", "AH", "S5", "EMG", "As", "Tf", "SN", "NM", "RRT", "K", "RS")
+    # (in the order of the columns of the results table)
+    report_all_mets <- c("USP", "TAN", "AH", "S5", "EMG", "MOM", "NC_USP", "NC_MOM", "As", "Tf", "SN", "NM", "RRT", "K", "RS")
     ticked_before <- character(0)
     observe({
       ticked <- report_all_mets[vapply(report_all_mets, function(m) isTRUE(input[[paste0("metric_", m)]]), logical(1))]
@@ -729,6 +736,45 @@ report_server <- function(id, sync, config, i18n) {
         i18n_r()$t("EMG — Plate count from the Exponentially Modified Gaussian model (Foley-Dorsey)."))
     })
 
+    # The plate number from statistical moments and the plate numbers corrected for the instrument (LCQC 1.5.0): they
+    # are calculated in Performance Metrics (Theoretical Plates) only when asked for there (the MOM method; the
+    # instrument's extra-column values)
+    output$metric_MOM_ui <- renderUI({
+      current <- isolate(input$metric_MOM)
+      val <- if (!is.null(current)) current else isTRUE(config$rpr$metric_MOM)
+      metric_checkbox_server("metric_MOM", "MOM", val,
+        i18n_r()$t("MOM — plate number from the statistical moments of the peak: N = M1² / M2, with no assumption about the peak shape, so a tailing peak gets its true, lower plate number. Tick Statistical Moments (MOM) among the methods of Theoretical Plates in Performance Metrics."))
+    })
+    output$metric_NC_USP_ui <- renderUI({
+      current <- isolate(input$metric_NC_USP)
+      val <- if (!is.null(current)) current else isTRUE(config$rpr$metric_NC_USP)
+      metric_checkbox_server("metric_NC_USP", HTML("<i>N</i><sub>c</sub> (USP)"), val,
+        i18n_r()$t("Nc (USP) — the USP plate number corrected for the instrument's own band broadening: the plate number of the column alone. Needs the instrument's extra-column variance (and the flow rate) in Performance Metrics (Theoretical Plates)."))
+    })
+    output$metric_NC_MOM_ui <- renderUI({
+      current <- isolate(input$metric_NC_MOM)
+      val <- if (!is.null(current)) current else isTRUE(config$rpr$metric_NC_MOM)
+      metric_checkbox_server("metric_NC_MOM", HTML("<i>N</i><sub>c</sub> (MOM)"), val,
+        i18n_r()$t("Nc (MOM) — the plate number from statistical moments corrected for the instrument's own band broadening: the most exact plate number of the column alone. Needs Statistical Moments (MOM) and the instrument's extra-column variance (and the flow rate) in Performance Metrics (Theoretical Plates)."))
+    })
+    # A ticked one that was not calculated is named under the boxes (the report leaves it out)
+    new_plate_missing <- reactive({
+      tp <- sync$metrics$tplate_outputs
+      cols <- if (is.list(tp) && is.data.frame(tp$results)) colnames(tp$results) else character(0)
+      need <- c(MOM = "N_MOM", NC_USP = "Nc_USP", NC_MOM = "Nc_MOM")
+      names(need)[vapply(names(need), function(m) isTRUE(input[[paste0("metric_", m)]]) && !(need[[m]] %in% cols), logical(1))]
+    })
+    new_plate_msg <- function(miss) {
+      lab <- c(MOM = "MOM", NC_USP = "Nc (USP)", NC_MOM = "Nc (MOM)")
+      sprintf(i18n_r()$t("Not calculated for these results, so left out of the report: %s. Calculate it in Performance Metrics (Theoretical Plates): MOM needs the Statistical Moments (MOM) method, Nc the instrument's extra-column variance and the flow rate."),
+              paste(lab[miss], collapse = ", "))
+    }
+    output$new_plate_note_ui <- renderUI({
+      miss <- new_plate_missing()
+      if (!length(miss) || is.null(sync$metrics$tplate_outputs)) return(NULL)
+      tags$p(class = "text-warning", style = "font-size: 12px; margin: 2px 0 6px 0;", new_plate_msg(miss))
+    })
+
     output$metric_As_ui <- renderUI({
       current <- isolate(input$metric_As)
       val <- if (!is.null(current)) current else config$rpr$metric_As
@@ -757,6 +803,22 @@ report_server <- function(id, sync, config, i18n) {
       checkboxInput(ns("add_addmets"),
         label_with_tooltip(i18n_r()$t("Add Additional Performance Metrics "), i18n_r()$t("Include column-specific metrics (linear velocity, packing porosity, flow resistance, permeability, etc.) in the report.")),
         value = val)
+    })
+
+    # The gradient peak capacity (LCQC 1.5.0), calculated in Performance Metrics (Theoretical Plates) when a gradient
+    # time is entered there
+    output$add_pcap_ui <- renderUI({
+      current <- isolate(input$add_pcap)
+      val <- if (!is.null(current)) current else isTRUE(config$rpr$add_pcap)
+      checkboxInput(ns("add_pcap"),
+        label_with_tooltip(i18n_r()$t("Add Gradient Peak Capacity"), i18n_r()$t("Include the gradient peak capacity with the column-specific metrics of the report. It is calculated in Performance Metrics (Theoretical Plates) when a gradient time is entered there.")),
+        value = val)
+    })
+    pcap_missing_msg <- function() i18n_r()$t("The gradient peak capacity was not calculated, so it is left out of the report: enter the Gradient Time in Performance Metrics (Theoretical Plates) and click Calculate.")
+    output$pcap_note_ui <- renderUI({
+      tp <- sync$metrics$tplate_outputs
+      if (!isTRUE(input$add_pcap) || is.null(tp) || is.data.frame(tp$pcap)) return(NULL)
+      tags$p(class = "text-warning", style = "font-size: 12px; margin: 2px 0 6px 0;", pcap_missing_msg())
     })
 
     output$asprat_ui <- renderUI({
@@ -866,6 +928,12 @@ report_server <- function(id, sync, config, i18n) {
     outputOptions(output, "metric_RRT_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "metric_K_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "metric_RS_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_MOM_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_NC_USP_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "metric_NC_MOM_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "add_pcap_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "pcap_note_ui", suspendWhenHidden = FALSE)
+    outputOptions(output, "new_plate_note_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "metric_limit_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "add_tpa_ui", suspendWhenHidden = FALSE)
     outputOptions(output, "add_addmets_ui", suspendWhenHidden = FALSE)
@@ -1001,14 +1069,7 @@ report_server <- function(id, sync, config, i18n) {
     # Reactive for selected theoretical plate and asymmetry metrics (`mets`)
     selected_metrics <- reactive({
       # (one flag per metric, FALSE for a box not drawn yet, so the flags stay in step with the names)
-      c("USP", "TAN", "AH", "S5", "EMG", "As", "Tf", "SN", "NM", "RRT", "K", "RS")[
-        vapply(list(
-          input$metric_USP, input$metric_TAN, input$metric_AH, input$metric_S5,
-          input$metric_EMG, input$metric_As, input$metric_Tf,
-          input$metric_SN, input$metric_NM, input$metric_RRT,
-          input$metric_K, input$metric_RS
-        ), isTRUE, logical(1))
-      ]
+      report_all_mets[vapply(report_all_mets, function(m) isTRUE(input[[paste0("metric_", m)]]), logical(1))]
     })
 
     # Reactive for metrics specifications (`spec`)
@@ -1052,6 +1113,7 @@ report_server <- function(id, sync, config, i18n) {
       if ("AH" %in% mets) specs$AH <- process_metric_input(input$spec_AH, "AH")
       if ("S5" %in% mets) specs$S5 <- process_metric_input(input$spec_S5, "S5")
       if ("EMG" %in% mets) specs$EMG <- process_metric_input(input$spec_EMG, "EMG")
+      for (m in intersect(c("MOM", "NC_USP", "NC_MOM"), mets)) specs[[m]] <- process_metric_input(input[[paste0("spec_", m)]], m)
       if ("As" %in% mets) specs$As <- process_metric_input(input$spec_As, "As")
       if ("Tf" %in% mets) specs$Tf <- process_metric_input(input$spec_Tf, "Tf")
       if ("SN" %in% mets) specs$SN <- process_metric_input(input$spec_SN, "SN")
@@ -1100,18 +1162,14 @@ report_server <- function(id, sync, config, i18n) {
 
     # Reactive for additional column metrics (`exmets`)
     selected_additional_metrics <- reactive({
-      # Only return selected metrics if additional_metrics (ext) is available
-      if (is.null(sync$metrics$addmets_outputs) || isFALSE(input$add_addmets)) {
-        return(NULL) # If ext is not available or checkbox is unchecked, no exmets
+      # (the metrics of Additional Performance Metrics only when they were calculated; the gradient peak capacity comes
+      # with the theoretical plates; NULL: none)
+      out <- NULL
+      if (!is.null(sync$metrics$addmets_outputs) && isTRUE(input$add_addmets)) {
+        out <- c("Linear Velocity", "Packing Porosity", "Flow Resistance", "Permeability")
       }
-
-       selected_metrics <- c()
-       if (isTRUE(input$add_addmets)) selected_metrics <- c("Linear Velocity", "Packing Porosity", "Flow Resistance", "Permeability")
-       if (length(selected_metrics) == 0) {
-         NULL # If no metrics are selected, return NULL
-       } else {
-         selected_metrics # Otherwise return the vector of selected metrics
-       }
+      if (isTRUE(input$add_pcap)) out <- c(out, "Peak Capacity")
+      out
     })
 
     # Reactive for asymmetry and TPA (`sym`)
@@ -1241,6 +1299,20 @@ report_server <- function(id, sync, config, i18n) {
       if ("SN" %in% render_args$mets) render_args$det <- sync$peak_detection$outputs
       if (any(c("K", "RRT") %in% render_args$mets)) render_args$rrt <- sync$metrics$retf_outputs
       if ("RS" %in% render_args$mets) render_args$rs <- sync$metrics$res_outputs
+      # (the plate number from moments and the corrected plate numbers, and the peak capacity, when ticked but not
+      # calculated: left out, with a message saying how to calculate them)
+      miss <- isolate(new_plate_missing())
+      if (length(miss)) {
+        showNotification(new_plate_msg(miss), type = "warning", duration = 15)
+        render_args$mets <- setdiff(render_args$mets, miss)
+        if (!is.null(render_args$spec)) render_args$spec[miss] <- NULL
+        if (!length(render_args$spec)) render_args$spec <- NULL
+      }
+      if ("Peak Capacity" %in% render_args$exmets && !is.data.frame(tpl_data$pcap)) {
+        showNotification(pcap_missing_msg(), type = "warning", duration = 15)
+        render_args$exmets <- setdiff(render_args$exmets, "Peak Capacity")
+        if (!length(render_args$exmets)) render_args$exmets <- NULL
+      }
       # (more metrics than the table has room for, e.g. from a settings file:
       # none is dropped silently)
       if (length(render_args$mets) > report_max_mets) {
@@ -1345,7 +1417,8 @@ report_server <- function(id, sync, config, i18n) {
               `Packing Porosity` = i18n_r()$t("Packing Porosity"),
               `Flow Resistance` = i18n_r()$t("Flow Resistance"),
               `Permeability` = i18n_r()$t("Permeability"),
-              `Specific Permeability` = i18n_r()$t("Specific Permeability")
+              `Specific Permeability` = i18n_r()$t("Specific Permeability"),
+              `Peak Capacity` = i18n_r()$t("Peak Capacity")
             )
 
             if (!is.null(render_args$pnms)) {

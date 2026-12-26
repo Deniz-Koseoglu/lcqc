@@ -474,3 +474,31 @@ test_that("i18n and help: every text of the unit is a key with EN/RU/TR, zz_p3_b
     expect_false(any(grepl("being written", h, fixed = TRUE)))
   }
 })
+
+test_that("LCQC 1.5.0: a batch on an instrument with extra-column values runs with them; one without runs without", {
+  s <- bw_setup(2)
+  e <- s$e
+  db <- s$db
+  fx <- s$fx
+  ins1 <- lcqc_db_register_save(db, "instrument", list(name = "HPLC-EC", ec_volume_ul = 11, ec_variance_ul2 = 3.5, ec_flow_ml_min = 1))
+  ins2 <- lcqc_db_register_save(db, "instrument", list(name = "HPLC-plain"))
+  d <- p3_testmix_folder(c("TM-0001", "TM-0002"))
+  #(the run's arguments, as the background job gets them)
+  got <- list()
+  e$db_bg_job <- function(kind, workdir, fun, args = list(), ...) { got[[length(got) + 1L]] <<- args; invisible(NULL) }
+  for (ins in c(ins1, ins2)) {
+    shiny::testServer(e$db_batches_server, args = p3_page_args(), {
+      p3_open(e, session, db)
+      ud <- session$userData
+      ud$lcqc_db_actions$batch_wizard(version = fx$draft, dry_run = TRUE)
+      session$flushReact()
+      session$setInputs(`wiz-folder` = d, `wiz-version` = as.character(fx$draft), `wiz-next1` = 1)
+      session$setInputs(`wiz-next2` = 1)
+      session$setInputs(`wiz-instrument` = as.character(ins), `wiz-run_values` = paste(c("150", "150"), collapse = bw_nl), `wiz-run` = 1)
+    })
+  }
+  expect_length(got, 2L)
+  expect_identical(c(got[[1]]$method$conditions$ec_vol, got[[1]]$method$conditions$ec_var), c(11, 3.5))
+  expect_null(got[[2]]$method$conditions$ec_var)
+  expect_null(got[[2]]$method$conditions$ec_vol)
+})

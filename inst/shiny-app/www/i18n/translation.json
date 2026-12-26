@@ -7927,9 +7927,9 @@
       "tr": "Teğet Genişliği, 2022 öncesi USP (TAN)"
     },
     {
-      "en": "Select the method(s) for calculating theoretical plates: the half-height width of the harmonized USP/EP/JP (USP), the tangent width of the USP before 2022 (TAN), full peak width, 5-sigma, inflection point, area-height, or EMG-based.",
-      "ru": "Выберите метод(ы) расчёта числа теоретических тарелок: ширина на полувысоте гармонизированных USP/EP/JP (USP), ширина по касательным USP до 2022 г. (TAN), полная ширина пика, 5-сигма, точка перегиба, площадь-высота или на основе EMG.",
-      "tr": "Teorik plaka hesaplama yöntem(ler)ini seçin: uyumlaştırılmış USP/EP/JP'nin yarı yükseklik genişliği (USP), 2022 öncesi USP'nin teğet genişliği (TAN), tam pik genişliği, 5-sigma, dönüm noktası, alan-yükseklik veya EMG tabanlı."
+      "en": "Select the method(s) for calculating theoretical plates: the half-height width of the harmonized USP/EP/JP (USP), the tangent width of the USP before 2022 (TAN), full peak width, 5-sigma, inflection point, area-height, EMG-based, or statistical moments (MOM, which can be added to All).",
+      "ru": "Выберите метод(ы) расчёта числа теоретических тарелок: ширина на полувысоте гармонизированных USP/EP/JP (USP), ширина по касательным USP до 2022 г. (TAN), полная ширина пика, 5-сигма, точка перегиба, площадь-высота, на основе EMG или статистические моменты (MOM, можно добавить к «Все доступные»).",
+      "tr": "Teorik plaka hesaplama yöntem(ler)ini seçin: uyumlaştırılmış USP/EP/JP'nin yarı yükseklik genişliği (USP), 2022 öncesi USP'nin teğet genişliği (TAN), tam pik genişliği, 5-sigma, dönüm noktası, alan-yükseklik, EMG tabanlı veya istatistiksel momentler (MOM, Tümü'ne eklenebilir)."
     },
     {
       "en": "Tangent Width, USP before 2022",
@@ -18240,6 +18240,141 @@
       "en": "Peak capacity (gradient)",
       "ru": "Пиковая ёмкость (градиент)",
       "tr": "Pik kapasitesi (gradyan)"
+    },
+    {
+      "en": "MOM — plate number from the statistical moments of the peak: N = M1² / M2, with no assumption about the peak shape, so a tailing peak gets its true, lower plate number. Tick Statistical Moments (MOM) among the methods of Theoretical Plates in Performance Metrics.",
+      "ru": "MOM — число тарелок по статистическим моментам пика: N = M1² / M2, без допущений о форме пика, поэтому пик с хвостом получает своё истинное, меньшее число тарелок. Отметьте «Статистические моменты (MOM)» среди методов теоретических тарелок в разделе «Показатели производительности».",
+      "tr": "MOM — pikin istatistiksel momentlerinden plaka sayısı: N = M1² / M2; pik şekli hakkında hiçbir varsayım yapmaz, bu yüzden kuyruklanan bir pik gerçek, daha düşük plaka sayısını alır. Performans Metrikleri'nde Teorik Plakalar yöntemleri arasında İstatistiksel momentler (MOM) seçeneğini işaretleyin."
+    },
+    {
+      "en": "Nc (USP) — the USP plate number corrected for the instrument's own band broadening: the plate number of the column alone. Needs the instrument's extra-column variance (and the flow rate) in Performance Metrics (Theoretical Plates).",
+      "ru": "Nc (USP) — число тарелок USP с поправкой на собственное размывание полос прибором: число тарелок одной колонки. Нужна внеколоночная дисперсия прибора (и скорость потока) в разделе «Показатели производительности» (теоретические тарелки).",
+      "tr": "Nc (USP) — cihazın kendi bant genişlemesine göre düzeltilmiş USP plaka sayısı: yalnızca kolonun plaka sayısı. Performans Metrikleri'nde (Teorik Plakalar) cihazın kolon dışı varyansı (ve akış hızı) gerekir."
+    },
+    {
+      "en": "Nc (MOM) — the plate number from statistical moments corrected for the instrument's own band broadening: the most exact plate number of the column alone. Needs Statistical Moments (MOM) and the instrument's extra-column variance (and the flow rate) in Performance Metrics (Theoretical Plates).",
+      "ru": "Nc (MOM) — число тарелок по статистическим моментам с поправкой на собственное размывание полос прибором: самое точное число тарелок одной колонки. Нужны статистические моменты (MOM) и внеколоночная дисперсия прибора (и скорость потока) в разделе «Показатели производительности» (теоретические тарелки).",
+      "tr": "Nc (MOM) — cihazın kendi bant genişlemesine göre düzeltilmiş istatistiksel moment plaka sayısı: yalnızca kolonun en doğru plaka sayısı. Performans Metrikleri'nde (Teorik Plakalar) İstatistiksel momentler (MOM) ve cihazın kolon dışı varyansı (ve akış hızı) gerekir."
+    },
+    {
+      "en": "Not calculated for these results, so left out of the report: %s. Calculate it in Performance Metrics (Theoretical Plates): MOM needs the Statistical Moments (MOM) method, Nc the instrument's extra-column variance and the flow rate.",
+      "ru": "Не рассчитано для этих результатов, поэтому не войдёт в отчёт: %s. Рассчитайте в разделе «Показатели производительности» (теоретические тарелки): для MOM нужен метод «Статистические моменты (MOM)», для Nc — внеколоночная дисперсия прибора и скорость потока.",
+      "tr": "Bu sonuçlar için hesaplanmadı, bu yüzden rapora alınmayacak: %s. Performans Metrikleri'nde (Teorik Plakalar) hesaplayın: MOM için İstatistiksel momentler (MOM) yöntemi, Nc için cihazın kolon dışı varyansı ve akış hızı gerekir."
+    },
+    {
+      "en": "Add Gradient Peak Capacity",
+      "ru": "Добавить пиковую ёмкость градиента",
+      "tr": "Gradyan Pik Kapasitesi Ekle"
+    },
+    {
+      "en": "Include the gradient peak capacity with the column-specific metrics of the report. It is calculated in Performance Metrics (Theoretical Plates) when a gradient time is entered there.",
+      "ru": "Включить пиковую ёмкость градиента в метрики колонки отчёта. Она рассчитывается в разделе «Показатели производительности» (теоретические тарелки), если там указано время градиента.",
+      "tr": "Gradyan pik kapasitesini raporun kolona özel metriklerine ekler. Performans Metrikleri'nde (Teorik Plakalar) gradyan süresi girildiğinde hesaplanır."
+    },
+    {
+      "en": "The gradient peak capacity was not calculated, so it is left out of the report: enter the Gradient Time in Performance Metrics (Theoretical Plates) and click Calculate.",
+      "ru": "Пиковая ёмкость градиента не рассчитана, поэтому не войдёт в отчёт: укажите время градиента в разделе «Показатели производительности» (теоретические тарелки) и нажмите «Рассчитать».",
+      "tr": "Gradyan pik kapasitesi hesaplanmadı, bu yüzden rapora alınmayacak: Performans Metrikleri'nde (Teorik Plakalar) gradyan süresini girip Hesapla'ya tıklayın."
+    },
+    {
+      "en": "Peak Capacity",
+      "ru": "Пиковая ёмкость",
+      "tr": "Pik Kapasitesi"
+    },
+    {
+      "en": "From an instrument...",
+      "ru": "Из прибора...",
+      "tr": "Bir cihazdan..."
+    },
+    {
+      "en": "Take the extra-column values saved for an instrument in the database.",
+      "ru": "Взять внеколоночные значения, сохранённые для прибора в базе данных.",
+      "tr": "Veritabanında bir cihaz için kaydedilmiş kolon dışı değerleri al."
+    },
+    {
+      "en": "Save to an instrument...",
+      "ru": "Сохранить для прибора...",
+      "tr": "Bir cihaza kaydet..."
+    },
+    {
+      "en": "Save these extra-column values for an instrument in the database: batches run on it use them for the corrected plate numbers (Nc).",
+      "ru": "Сохранить эти внеколоночные значения для прибора в базе данных: пакеты, выполненные на нём, используют их для исправленных чисел тарелок (Nc).",
+      "tr": "Bu kolon dışı değerleri veritabanında bir cihaz için kaydet: o cihazda çalıştırılan toplu işler bunları düzeltilmiş plaka sayıları (Nc) için kullanır."
+    },
+    {
+      "en": "No instrument in the database has extra-column values yet. Measure them here with a union run and save them to an instrument, or enter them on the Registers page.",
+      "ru": "Ни у одного прибора в базе данных ещё нет внеколоночных значений. Измерьте их здесь по прогону с соединителем и сохраните для прибора или введите их на странице «Справочники».",
+      "tr": "Veritabanındaki hiçbir cihazın henüz kolon dışı değerleri yok. Bunları burada bağlantı parçasıyla yapılan bir çalışmadan ölçüp bir cihaza kaydedin ya da Tanımlar sayfasında girin."
+    },
+    {
+      "en": "Extra-column values of an instrument",
+      "ru": "Внеколоночные значения прибора",
+      "tr": "Bir cihazın kolon dışı değerleri"
+    },
+    {
+      "en": "Use these values",
+      "ru": "Использовать эти значения",
+      "tr": "Bu değerleri kullan"
+    },
+    {
+      "en": "Extra-column values of %s entered: volume %s µL, variance %s µL². Click Calculate.",
+      "ru": "Введены внеколоночные значения прибора %s: объём %s мкл, дисперсия %s мкл². Нажмите «Рассчитать».",
+      "tr": "%s cihazının kolon dışı değerleri girildi: hacim %s µL, varyans %s µL². Hesapla'ya tıklayın."
+    },
+    {
+      "en": "Enter the extra-column variance first, or measure it from a union run.",
+      "ru": "Сначала введите внеколоночную дисперсию или измерьте её по прогону с соединителем.",
+      "tr": "Önce kolon dışı varyansı girin ya da bağlantı parçasıyla yapılan bir çalışmadan ölçün."
+    },
+    {
+      "en": "No instrument is registered: add it on the Registers page of the database first.",
+      "ru": "Ни один прибор не зарегистрирован: сначала добавьте его на странице «Справочники» базы данных.",
+      "tr": "Kayıtlı cihaz yok: önce veritabanının Tanımlar sayfasında ekleyin."
+    },
+    {
+      "en": "Save the extra-column values to an instrument",
+      "ru": "Сохранить внеколоночные значения для прибора",
+      "tr": "Kolon dışı değerleri bir cihaza kaydet"
+    },
+    {
+      "en": "Extra-column volume %s µL, variance %s µL².",
+      "ru": "Внеколоночный объём %s мкл, дисперсия %s мкл².",
+      "tr": "Kolon dışı hacim %s µL, varyans %s µL²."
+    },
+    {
+      "en": "Measured at flow rate (mL/min)",
+      "ru": "Измерено при скорости потока (мл/мин)",
+      "tr": "Ölçüldüğü akış hızı (mL/dk)"
+    },
+    {
+      "en": "Measured on",
+      "ru": "Дата измерения",
+      "tr": "Ölçüm tarihi"
+    },
+    {
+      "en": "Batches run on this instrument use these values for the corrected plate numbers (Nc). The change is kept in the instrument's history.",
+      "ru": "Пакеты, выполненные на этом приборе, используют эти значения для исправленных чисел тарелок (Nc). Изменение сохраняется в истории прибора.",
+      "tr": "Bu cihazda çalıştırılan toplu işler bu değerleri düzeltilmiş plaka sayıları (Nc) için kullanır. Değişiklik cihazın geçmişinde saklanır."
+    },
+    {
+      "en": "Replaces the values saved for it: volume %s µL, variance %s µL² (%s).",
+      "ru": "Заменяет сохранённые для него значения: объём %s мкл, дисперсия %s мкл² (%s).",
+      "tr": "Bu cihaz için kaydedilmiş değerlerin yerini alır: hacim %s µL, varyans %s µL² (%s)."
+    },
+    {
+      "en": "The extra-column values were saved for the instrument.",
+      "ru": "Внеколоночные значения сохранены для прибора.",
+      "tr": "Kolon dışı değerler cihaz için kaydedildi."
+    },
+    {
+      "en": "Extra-column band broadening",
+      "ru": "Внеколоночное размывание полос",
+      "tr": "Kolon dışı bant genişlemesi"
+    },
+    {
+      "en": "Measured with a zero-dead-volume union in place of the column (Performance Metrics, Theoretical Plates: Measure from this chromatogram). Batches run on this instrument use these values for the plate numbers corrected for the instrument (Nc).",
+      "ru": "Измеряется с соединителем нулевого мёртвого объёма вместо колонки («Показатели производительности», теоретические тарелки: «Измерить по этой хроматограмме»). Пакеты, выполненные на этом приборе, используют эти значения для чисел тарелок с поправкой на прибор (Nc).",
+      "tr": "Kolon yerine ölü hacmi sıfır bir bağlantı parçasıyla ölçülür (Performans Metrikleri, Teorik Plakalar: Bu kromatogramdan ölç). Bu cihazda çalıştırılan toplu işler bu değerleri cihaza göre düzeltilmiş plaka sayıları (Nc) için kullanır."
     },
     {
       "en": "Select a peak or a limit; drag a limit sideways to move it",

@@ -2,18 +2,18 @@
 #of design/phase3_certificates_spec.md): creation, PRAGMAs, objects, seeds, triggers and their lcqc:<code>: prefixes,
 #status triggers, *_key uniqueness, date checks, folders. The Phase 3 refusals are in test-db-schema-p3 below.
 
-test_that("a new database has every table, index, trigger, view and seed row of migrations 1 and 2", {
+test_that("a new database has every table, index, trigger, view and seed row of migrations 1 to 3", {
   db <- local_test_db()
   expect_s3_class(db, "lcqc_db")
   expect_false(db$readonly)
   expect_identical(db$state, "ok")
-  expect_identical(db$schema, 2L)
-  expect_identical(LCQC_DB_SCHEMA, 2L)
+  expect_identical(db$schema, 3L)
+  expect_identical(LCQC_DB_SCHEMA, 3L)
   objs <- lcqc_db_read(db, function(con) {
     DBI::dbGetQuery(con, "SELECT type, name FROM sqlite_master WHERE sql IS NOT NULL ORDER BY type, name")
   })
   #every CREATE statement of the migrations is in the file, nothing else (dropped triggers are created again)
-  sql <- c(.lcqc_db_sql_0001, .lcqc_db_sql_0002)
+  sql <- c(.lcqc_db_sql_0001, .lcqc_db_sql_0002, .lcqc_db_sql_0003)
   created <- regmatches(sql, regexpr("CREATE (UNIQUE )?(TABLE|INDEX|TRIGGER|VIEW) [a-z_0-9]+", sql))
   created <- unique(sub("^CREATE (UNIQUE )?(TABLE|INDEX|TRIGGER|VIEW) ", "", created))
   expect_setequal(objs$name, created)
@@ -61,7 +61,7 @@ test_that("PRAGMAs: application_id, user_version, rollback journal, synchronous 
                                  (SELECT trusted_schema FROM pragma_trusted_schema) AS ts")
   })
   expect_identical(as.numeric(pr$app), 1279480131)
-  expect_identical(as.integer(pr$uv), 2L)
+  expect_identical(as.integer(pr$uv), LCQC_DB_SCHEMA)
   expect_identical(pr$jm, "delete")
   expect_identical(as.integer(pr$sync), 2L)
   expect_identical(as.integer(pr$fk), 1L)
@@ -86,8 +86,8 @@ test_that("creation writes meta, schema_version, the first event and the folders
   expect_identical(meta[["change_seq"]], "1")
   expect_identical(meta[["created_by"]], "TESTDOM\\tester")
   expect_identical(meta[["db_name"]], "LCQC Database")
-  expect_identical(x$sv$version, 1:2)
-  expect_identical(x$sv$name, c("0001_init", "0002_certificates"))
+  expect_identical(x$sv$version, 1:3)
+  expect_identical(x$sv$name, c("0001_init", "0002_certificates", "0003_instrument_dispersion"))
   expect_identical(nrow(x$ev), 1L)
   expect_identical(x$ev$entity, "database")
   expect_identical(x$ev$action, "create")
@@ -105,7 +105,7 @@ test_that("migrations already applied are not applied again", {
   db <- local_test_db()
   applied <- lcqc_db_write(db, function(con, ctx) .lcqc_db_migrate(con, actor = test_db_actor()))
   expect_identical(nrow(applied), 0L)
-  expect_identical(lcqc_db_read(db, function(con) nrow(DBI::dbGetQuery(con, "SELECT * FROM schema_version"))), 2L)
+  expect_identical(lcqc_db_read(db, function(con) nrow(DBI::dbGetQuery(con, "SELECT * FROM schema_version"))), 3L)
 })
 
 test_that("every trigger message starts with lcqc:<code>:", {

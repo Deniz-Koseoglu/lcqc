@@ -2,7 +2,7 @@
 % Please edit documentation in R/ext_lcqc.R
 \name{ext_lcqc}
 \alias{ext_lcqc}
-\title{Browse external package data.}
+\title{Browse external package data}
 \usage{
 ext_lcqc(full.path = TRUE, txt_only = TRUE)
 }

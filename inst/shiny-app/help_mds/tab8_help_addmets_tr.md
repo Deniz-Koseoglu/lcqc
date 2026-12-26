@@ -27,3 +27,5 @@ $$ \Phi = 4.7\times[(\Delta p\, d_p^2 d_c^2)/(L_c \eta F)] $$
 Dolgulu HPLC kolonları için tipik $\Phi$ değeri **1000**'dir. Önemli yukarı ve aşağı sapmalar (örn. **>2000 veya <500**) sırasıyla **bir tıkanmayı veya dolgudaki boşlukları** gösterir.
 
 Kolon performansını değerlendirmek için teorik plaka sayısı ve indirgenmiş plaka yüksekliği ve Ayırma Empedansı gibi ek boyutsuz metriklerin hesaplanması için **Teorik Plakalar** modülüne bakın.
+
+Burada girilen **Akış Hızı**, **Teorik Plakalar** modülü tarafından da kullanılır: cihaza göre düzeltilmiş plaka sayıları (Nc) için ve kolon yerine bağlantı parçasıyla yapılan bir çalışmada **Bu kromatogramdan ölç** için.

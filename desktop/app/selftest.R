@@ -196,12 +196,13 @@ p3 <- new.env()
 p3$root <- file.path(tempdir(), "selftest-p3")
 p3_need <- function(what) if (is.null(p3[[what]])) stop("needs the check before it (", what, ")")
 
-check("1.4.0 database: schema 2, product, approved test method (named peak, fixed specification), template, signatory", local({
+check("1.4.0 database: current schema, product, approved test method (named peak, fixed specification), template, signatory", local({
   dir <- file.path(p3$root, "LCQC Database \u00c7\u0131kt\u0131")
   db <- quiet(lcqc::lcqc_db_create(file.path(dir, "lcqc.sqlite"),
                                    actor = lcqc::lcqc_db_actor(login = "SELFTEST\\qc", name = "LCQC self-test")))
   sv <- db$schema
-  if (!identical(as.integer(sv), 2L)) stop("schema version ", sv, ", not 2")
+  # (the schema of this LCQC: 2 for 1.4.0, 3 from 1.5.0)
+  if (!identical(as.integer(sv), as.integer(lcqc:::LCQC_DB_SCHEMA))) stop("schema version ", sv, ", not ", lcqc:::LCQC_DB_SCHEMA)
   # The settings of the app's defaults; a first run without a method finds the largest peak of the example file,
   # which becomes the method's named peak (rt within +/- 3 %) with a fixed release specification on its rt.
   sf <- system.file("shiny-app", "config", "default_settings.json", package = "lcqc")
@@ -289,6 +290,29 @@ check("1.4.0 trends and exports: control chart, CSV and JSON export, ANDI .cdf w
   back <- quiet(lcqc::read_chrom(idx$path[1]))
   if (is.null(back)) stop("the ANDI file was not read back")
   sprintf("ANDI %d points, %d peaks", as.integer(idx$n_points[1]), as.integer(idx$n_peaks[1]))
+}))
+
+# LCQC 1.5.0: the instrument's extra-column values kept in the database (schema 3) and the plate numbers from moments,
+# corrected for the instrument, and the gradient peak capacity, in a report with the new columns
+check("1.5.0 instrument values and corrected plates: saved, read back, Nc, MOM and peak capacity in the report", local({
+  p3_need("db")
+  ins <- lcqc::lcqc_db_register_save(p3$db, "instrument", list(name = "Self-test HPLC", ec_volume_ul = 10,
+                                                                ec_variance_ul2 = 4, ec_flow_ml_min = 1,
+                                                                ec_measured_on = format(Sys.Date())))
+  v <- lcqc::lcqc_db_instrument_dispersion(p3$db, ins)
+  if (is.null(v) || !identical(c(v$ec_vol, v$ec_var), c(10, 4))) stop("the instrument's values were not read back")
+  det <- quiet(lcqc::chrom_detect(lcqc::simlc1, vars = c("Time", "Signal")))
+  ints <- quiet(lcqc::chrom_skim(det))
+  tpl <- quiet(lcqc::chrom_tplate(det, method = c("USP", "MOM"), len = 250, dp = 5, t0 = 1, t0_mode = "manual",
+                                  ec_vol = v$ec_vol, ec_var = v$ec_var, flow = 1, tg = 20))
+  if (!all(c("N_MOM", "Nc_USP", "Nc_MOM") %in% colnames(tpl$results)) || !is.data.frame(tpl$pcap)) {
+    stop("chrom_tplate() gave no MOM, Nc or peak capacity")
+  }
+  out <- file.path(p3$root, "report-1.5.0"); dir.create(out)
+  f <- quiet(lcqc::lcqc_render(tpl = tpl, cplot = ints$plot, mets = c("USP", "MOM", "NC_USP", "NC_MOM"),
+                               exmets = "Peak Capacity", expath = out))
+  if (!length(f) || !file.exists(f) || file.info(f)$size < 5000) stop("no report written")
+  sprintf("peak capacity %.0f, Nc (USP) of the first peak %.0f", tpl$pcap$pcap, tpl$results$Nc_USP[1])
 }))
 unlink(p3$root, recursive = TRUE, force = TRUE)   # (archive files are read-only; every connection is closed)
 if (dir.exists(p3$root)) cat("[WARN] the 1.4.0 database folder could not be deleted:", np(p3$root), "\n")

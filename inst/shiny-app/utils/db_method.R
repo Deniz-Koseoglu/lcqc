@@ -484,7 +484,8 @@ db_arm_server <- function(input, session, sync) {
 
 # The tab-9 report metric of a specification metric (only per-peak metrics print in the report's table)
 DB_ARM_REPORT_METRICS <- c(N_USP = "USP", N_TAN = "TAN", N_AH = "AH", N_S5 = "S5", N_EMG = "EMG", As = "As", Tf = "Tf",
-                           SN = "SN", Nm_USP = "NM", r = "RRT", k = "K", Rs_USP = "RS")
+                           SN = "SN", Nm_USP = "NM", r = "RRT", k = "K", Rs_USP = "RS",
+                           N_MOM = "MOM", Nc_USP = "NC_USP", Nc_MOM = "NC_MOM")
 
 # The specification texts of the armed version for the tab-9 metrics: list(metric -> text), e.g. USP = ">= 12 000
 # (naphthalene)". Several peaks with the same limit give one text; different limits are listed by peak.
@@ -524,7 +525,7 @@ db_arm_spec_fill_safe <- function() {
 # The tab-9 specification fields the arming fills (input id -> settings path, the metric and the notice's label);
 # DB_ARM_SPEC_LABELS: the metric as tab 9 names it.
 DB_ARM_SPEC_LABELS <- c(USP = "USP", TAN = "TAN", AH = "AH", S5 = "S5", EMG = "EMG", As = "As", Tf = "Tf", SN = "S/N",
-                        NM = "N/m", RRT = "RRT", K = "k", RS = "Rs")
+                        NM = "N/m", RRT = "RRT", K = "k", RS = "Rs", MOM = "MOM", NC_USP = "Nc (USP)", NC_MOM = "Nc (MOM)")
 DB_ARM_SPEC_FIELDS <- stats::setNames(
   lapply(names(DB_ARM_SPEC_LABELS), function(m) list(path = c("rpr", paste0("spec_", m)), metric = m,
                                                      label = "Specification", section = "Reporting")),

@@ -362,6 +362,14 @@ db_cols_schema2 <- function(session = shiny::getDefaultReactiveDomain()) {
   !is.null(db) && isTRUE(suppressWarnings(as.integer(db$schema %||% NA)) >= 2L)
 }
 
+# TRUE when the open database has the LCQC 1.5.0 upgrade (schema 3): the instrument's extra-column volume and
+# variance. Reactive (reads the open database).
+db_cols_schema3 <- function(session = shiny::getDefaultReactiveDomain()) {
+  get <- session$userData$lcqc_db
+  db <- if (is.function(get)) get() else NULL
+  !is.null(db) && isTRUE(suppressWarnings(as.integer(db$schema %||% NA)) >= 3L)
+}
+
 # A link that sets the (namespaced) input 'input_id' to 'value' (a number or a short code) as an event.
 db_cols_act <- function(input_id, value, label, title = NULL) {
   tags$a(href = "#", title = title, `data-act` = input_id, `data-value` = value,

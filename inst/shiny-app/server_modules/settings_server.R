@@ -363,6 +363,9 @@ get_current_settings <- function(main_input, i18n, rt_user = NULL) {
     metric_RRT = main_input[['rep-metric_RRT']],
     metric_K = main_input[['rep-metric_K']],
     metric_RS = main_input[['rep-metric_RS']],
+    metric_MOM = main_input[['rep-metric_MOM']],
+    metric_NC_USP = main_input[['rep-metric_NC_USP']],
+    metric_NC_MOM = main_input[['rep-metric_NC_MOM']],
     spec_USP = main_input[['rep-spec_USP']],
     spec_TAN = main_input[['rep-spec_TAN']],
     spec_AH = main_input[['rep-spec_AH']],
@@ -375,6 +378,10 @@ get_current_settings <- function(main_input, i18n, rt_user = NULL) {
     spec_RRT = main_input[['rep-spec_RRT']],
     spec_K = main_input[['rep-spec_K']],
     spec_RS = main_input[['rep-spec_RS']],
+    spec_MOM = main_input[['rep-spec_MOM']],
+    spec_NC_USP = main_input[['rep-spec_NC_USP']],
+    spec_NC_MOM = main_input[['rep-spec_NC_MOM']],
+    add_pcap = main_input[['rep-add_pcap']],
     peak_indices = main_input[['rep-peak_indices']],
 
     tpars_dnum = main_input[['rep-tpars_dnum']],
@@ -654,6 +661,8 @@ update_rpr_inputs <- function(session, config, i18n) {
     updateTextInput(session, "rep-pconcs", value = config$rpr$pcons)
     updateCheckboxInput(session, "rep-add_tpa", value = config$rpr$add_tpa)
     updateCheckboxInput(session, "rep-add_addmets", value = config$rpr$add_addmets)
+    # (LCQC 1.5.0: off when the file does not hold it)
+    updateCheckboxInput(session, "rep-add_pcap", value = isTRUE(config$rpr$add_pcap))
     updateCheckboxInput(session, "rep-add_asym", value = config$rpr$add_asym)
     # The metrics and their specifications: a value the file holds is kept; a
     # setting the file does not hold gets its default (settings saved before
@@ -661,7 +670,7 @@ update_rpr_inputs <- function(session, config, i18n) {
     # new session, with no specification)
     defs <- app_default_settings()
     specs <- list()
-    for (m in c("USP", "TAN", "AH", "S5", "EMG", "As", "Tf", "SN", "NM", "RRT", "K", "RS")) {
+    for (m in c("USP", "TAN", "AH", "S5", "EMG", "MOM", "NC_USP", "NC_MOM", "As", "Tf", "SN", "NM", "RRT", "K", "RS")) {
       specs[[m]] <- as.character(setting_or_default(config, c("rpr", paste0("spec_", m)), defs) %||% "")
       updateCheckboxInput(session, paste0("rep-metric_", m), value = isTRUE(setting_or_default(config, c("rpr", paste0("metric_", m)), defs)))
       updateTextInput(session, paste0("rep-spec_", m), value = specs[[m]])

@@ -175,6 +175,15 @@
   }
   format(d)
 }
+.lcqc_db_nonnegnum <- function(x, field) {
+  if (is.null(x) || !length(x) || is.na(x[1]) || (is.character(x) && !nzchar(trimws(x[1])))) return(NA_real_)
+  v <- suppressWarnings(as.numeric(x[1]))
+  if (is.na(v) || !is.finite(v) || v < 0) {
+    .lcqc_abort("lcqc_db_rule", paste0("'", x[1], "' is not a number of zero or more for ", field, "."), code = "number",
+                field = field, value = x[1])
+  }
+  v
+}
 .lcqc_db_posnum <- function(x, field) {
   if (is.null(x) || !length(x) || is.na(x[1]) || (is.character(x) && !nzchar(trimws(x[1])))) return(NA_real_)
   v <- suppressWarnings(as.numeric(x[1]))
@@ -383,7 +392,11 @@
 #'   \item{Instrument}{\code{name}, \code{model}, \code{serial_no}, \code{location}, \code{match_text} (one name per
 #'   line, matched against the instrument name in the raw files and the file name), \code{notes}, and (LCQC 1.4.0)
 #'   \code{qualified_until} (the date its qualification is valid until) and \code{qualification_ref} (the OQ/PQ
-#'   report number, printed on certificates).}
+#'   report number, printed on certificates), and (LCQC 1.5.0, database schema 3) the instrument's own band broadening,
+#'   measured with a zero-dead-volume union in place of the column (\code{\link{lcqc_system_dispersion}}):
+#'   \code{ec_volume_ul} (extra-column volume, uL), \code{ec_variance_ul2} (extra-column variance, uL^2),
+#'   \code{ec_flow_ml_min} (the flow rate it was measured at) and \code{ec_measured_on} (the date). See
+#'   \code{\link{lcqc_db_instrument_dispersion}}.}
 #'   \item{Test mix}{\code{name}, \code{lot_number}, \code{expires_on}, \code{composition}, \code{notes}.}
 #' }
 #' Statuses are changed with \code{\link{lcqc_db_set_status}}, never here. Dates are \code{Date} values or
@@ -739,7 +752,8 @@ lcqc_db_register_save <- function(db, table = c("instrument", "test_mix"), value
   table <- match.arg(table)
   if (table == "instrument") {
     values <- .lcqc_db_values(values, c("name", "model", "serial_no", "location", "match_text", "notes",
-                                        "qualified_until", "qualification_ref"))
+                                        "qualified_until", "qualification_ref", "ec_volume_ul", "ec_variance_ul2",
+                                        "ec_flow_ml_min", "ec_measured_on"))
   } else {
     values <- .lcqc_db_values(values, c("name", "lot_number", "expires_on", "composition", "notes"))
   }
@@ -761,6 +775,10 @@ lcqc_db_register_save <- function(db, table = c("instrument", "test_mix"), value
     row$qualified_until <- .lcqc_db_date(values$qualified_until, "qualified_until")
   }
   if ("notes" %in% names(values)) row$notes <- .lcqc_db_note(values$notes)
+  #(LCQC 1.5.0: the instrument's extra-column volume and variance; zero is allowed, a blank clears them)
+  for (f in intersect(names(values), c("ec_volume_ul", "ec_variance_ul2"))) row[[f]] <- .lcqc_db_nonnegnum(values[[f]], f)
+  if ("ec_flow_ml_min" %in% names(values)) row$ec_flow_ml_min <- .lcqc_db_posnum(values$ec_flow_ml_min, "ec_flow_ml_min")
+  if ("ec_measured_on" %in% names(values)) row$ec_measured_on <- .lcqc_db_date(values$ec_measured_on, "ec_measured_on")
   need <- if (table == "instrument") "name" else c("name", "lot_number")
   for (f in need) {
     if ((is.null(id) && (is.null(row[[f]]) || is.na(row[[f]]))) || (!is.null(row[[f]]) && is.na(row[[f]]))) {
@@ -768,6 +786,10 @@ lcqc_db_register_save <- function(db, table = c("instrument", "test_mix"), value
     }
   }
   res <- lcqc_db_write(db, function(con, ctx) {
+    if (any(startsWith(names(row), "ec_")) && !isTRUE(.lcqc_con_schema(con) >= 3L)) {
+      .lcqc_abort("lcqc_db_rule", "This database has no place for the instrument's extra-column values: upgrade it first.",
+                  code = "schema", needs = 3L)
+    }
     def <- .lcqc_db_entity(table)
     id2 <- if (is.null(id)) NULL else .lcqc_db_find_id(con, table, id)
     if (!is.null(id2) && table == "test_mix") {
@@ -1669,6 +1691,41 @@ lcqc_db_find_instrument <- function(db, texts) {
 lcqc_db_default_instrument <- function(db) {
   .lcqc_need_db()
   lcqc_db_read(db, .lcqc_default_instrument_con)
+}
+
+#' @title The extra-column volume and variance of an instrument
+#'
+#' @description The instrument's own band broadening as the database holds it (LCQC 1.5.0, database schema 3), for the
+#' plate numbers corrected for the instrument (\code{Nc}, see \code{\link{chrom_tplate}}). The values are measured with a
+#' zero-dead-volume union in place of the column (\code{\link{lcqc_system_dispersion}}) and saved with
+#' \code{\link{lcqc_db_register_save}} (or on the Registers page of the app, or from tab 8).
+#'
+#' @param db An open database (\code{\link{lcqc_db_open}}).
+#' @param instrument The instrument: its id, uid or name.
+#'
+#' @return A one-row \code{data.frame} with \code{instrument_id}, \code{name}, \code{ec_vol} (extra-column volume, uL;
+#' \code{NA} when not given), \code{ec_var} (extra-column variance, uL^2), \code{flow} (the flow rate it was measured
+#' at, mL/min; \code{NA} when not given) and \code{measured_on} (\code{"YYYY-MM-DD"} or \code{NA}); \code{NULL} when the
+#' instrument has no extra-column variance or the database is older than schema 3.
+#'
+#' @details In the app, a batch run on an instrument with these values uses them for the corrected plate numbers
+#' (the values of tab 8 otherwise). The variance is given in volume units (uL^2), so it holds at other flow rates; it is
+#' converted to time units with the flow rate of the run.
+#'
+#' @seealso \code{\link{lcqc_system_dispersion}}, \code{\link{chrom_tplate}}
+#' @export
+lcqc_db_instrument_dispersion <- function(db, instrument) {
+  .lcqc_need_db()
+  lcqc_db_read(db, function(con) {
+    if (!isTRUE(.lcqc_con_schema(con) >= 3L)) return(NULL)
+    id <- .lcqc_db_find_id(con, "instrument", instrument)
+    r <- DBI::dbGetQuery(con, "SELECT instrument_id, name, ec_volume_ul, ec_variance_ul2, ec_flow_ml_min, ec_measured_on
+                               FROM instrument WHERE instrument_id = ?", params = list(.lcqc_id(id)))
+    if (!nrow(r) || is.na(r$ec_variance_ul2[1])) return(NULL)
+    data.frame(instrument_id = as.numeric(r$instrument_id[1]), name = r$name[1], ec_vol = as.numeric(r$ec_volume_ul[1]),
+               ec_var = as.numeric(r$ec_variance_ul2[1]), flow = as.numeric(r$ec_flow_ml_min[1]),
+               measured_on = as.character(r$ec_measured_on[1]), stringsAsFactors = FALSE)
+  })
 }
 
 #The instrument offered by default inside a transaction (lcqc_db_default_instrument(), lcqc_db_record_check()): the

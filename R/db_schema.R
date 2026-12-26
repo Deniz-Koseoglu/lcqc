@@ -3,12 +3,13 @@
 #Migration 1 ('0001_init') is the DDL of section 1.2 of design/phase2_database_spec.md, statement for statement
 #(one statement per element, so trigger bodies are never split), including the seed rows of status_transition.
 #Migration 2 ('0002_certificates') is the DDL of section 1.2 of design/phase3_certificates_spec.md, the same way.
+#Migration 3 ('0003_instrument_dispersion', LCQC 1.5.0) adds the instrument's extra-column volume and variance.
 #Migrations are additive (new tables, nullable or defaulted columns, indexes, seed rows, re-created triggers);
 #a rebuild raises min_reader. Each migration: list(version, name, min_reader, sql = c(...), r = NULL | function(con)).
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 #The schema version this LCQC writes and reads (PRAGMA user_version = MAX(schema_version.version)).
-LCQC_DB_SCHEMA <- 2L
+LCQC_DB_SCHEMA <- 3L
 
 #PRAGMA application_id of an LCQC database ('LCQC' as a 32-bit big-endian integer).
 .lcqc_db_application_id <- 1279480131L
@@ -1219,10 +1220,23 @@ SELECT 'lot_spec_version', from_status, to_status, mode, needs_reason FROM statu
   invisible(tz)
 }
 
+#Migration 3 ('0003_instrument_dispersion', LCQC 1.5.0): the instrument's own band broadening, measured with a
+#zero-dead-volume union in place of the column (lcqc_system_dispersion()): its extra-column volume (uL) and variance
+#(uL^2), the flow rate it was measured at and the date. The corrected plate numbers (Nc, chrom_tplate()) of a batch
+#run on the instrument use them. Additive only (nullable columns), so min_reader stays 1: LCQC 1.4.0 opens an upgraded
+#database read-only.
+.lcqc_db_sql_0003 <- c(
+  r"---(ALTER TABLE instrument ADD COLUMN ec_volume_ul REAL CHECK (ec_volume_ul IS NULL OR ec_volume_ul >= 0);)---",
+  r"---(ALTER TABLE instrument ADD COLUMN ec_variance_ul2 REAL CHECK (ec_variance_ul2 IS NULL OR ec_variance_ul2 >= 0);)---",
+  r"---(ALTER TABLE instrument ADD COLUMN ec_flow_ml_min REAL CHECK (ec_flow_ml_min IS NULL OR ec_flow_ml_min > 0);)---",
+  r"---(ALTER TABLE instrument ADD COLUMN ec_measured_on TEXT CHECK (ec_measured_on IS NULL OR ec_measured_on GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]');)---"
+)
+
 #The list of migrations, in version order. Tests inject their own list into .lcqc_db_migrate().
 .lcqc_db_migrations <- list(
   list(version = 1L, name = "0001_init", min_reader = 1L, sql = .lcqc_db_sql_0001, r = NULL),
-  list(version = 2L, name = "0002_certificates", min_reader = 1L, sql = .lcqc_db_sql_0002, r = .lcqc_db_r_0002)
+  list(version = 2L, name = "0002_certificates", min_reader = 1L, sql = .lcqc_db_sql_0002, r = .lcqc_db_r_0002),
+  list(version = 3L, name = "0003_instrument_dispersion", min_reader = 1L, sql = .lcqc_db_sql_0003, r = NULL)
 )
 
 #Apply every migration newer than the database's user_version, inside the CALLER's transaction

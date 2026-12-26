@@ -1,6 +1,16 @@
-# lcqc (development version)
+# lcqc 1.5.0
 
-Work towards LCQC 1.5.0, not released.
+Column efficiency beyond the pharmacopoeia plate number: plate numbers corrected for the instrument's own band
+broadening, plate numbers from statistical moments and the gradient peak capacity, in tab 8, the tab 9 report, the
+database (specifications, trends, exports, certificates) and batches. A database made with 1.4.0 is upgraded to
+schema 3 (one additive step: the instrument's extra-column values).
+
+## Upgrading from 1.4.0
+
+* **Make a backup first**, as for every schema upgrade: *Back up now* (Database > Settings), then *Upgrade the
+  database*. LCQC also writes its own copy to `lcqc-backups\before-schema-3-<time>.sqlite`. The upgrade only adds four
+  optional fields to the instruments; nothing else changes. LCQC 1.4.0 opens an upgraded database read-only.
+* Method versions and analyses saved with 1.4.0 keep matching: the new settings count only when they are used.
 
 ## Column efficiency
 
@@ -10,20 +20,48 @@ Work towards LCQC 1.5.0, not released.
   and adds the corrected plate numbers **Nc** for every method chosen: the instrument's variance is subtracted from
   each peak's (variances add) and its delay from the retention time. *Measure from this chromatogram* fills both values
   from a run made with a zero-dead-volume union in place of the column. They belong to the instrument: saved with an
-  analysis, never stored in a method version, kept when a method is applied, and used by batches run on that PC. A
-  peak that the instrument makes up 90 % or more of gets NA. Specifications, trends, exports and certificates can use
+  analysis, never stored in a method version and kept when a method is applied. A peak that the instrument makes up
+  90 % or more of gets NA. Specifications, trends, exports and certificates can use
   the corrected values (*Plates N, instrument-corrected*).
 * **Plate numbers from statistical moments (MOM).** N = M1^2/M2 from the centroid and variance of the peak, with no
-  assumption about its shape: a tailing peak gets its true, lower plate number. Chosen by name (not part of *All*);
-  also available for specifications, trends and the certificate's plate metric.
+  assumption about its shape: a tailing peak gets its true, lower plate number. Chosen by name (not part of *All*,
+  and in tab 8 it can be chosen together with *All*); also available for specifications, trends and the certificate's
+  plate metric.
 * **Gradient peak capacity.** With a *Gradient Time* in tab 8, the peak capacity 1 + tg/w (w the mean 4-sigma width of
   the reported peaks, from their width at half height) is calculated and saved with the analysis (*Peak capacity
   (gradient)*). A blank gradient time (an isocratic test) changes nothing, and method versions saved before keep
   matching.
-* The tab 9 PDF report shows the same plate numbers as before; the new values are in tab 8, the database, the
-  certificate (through specifications) and the exports.
 * Package: `chrom_tplate()` gains `method = "MOM"`, `ec_vol`, `ec_var`, `flow` and `tg`; new
   `lcqc_system_dispersion()`; metric codes `N_MOM`, `Nm_MOM`, `h_MOM`, `Nc_<method>` and `pcap`.
+
+## Report (tab 9)
+
+* Three optional plate numbers can be ticked (off by default): **MOM**, **Nc (USP)** and **Nc (MOM)**, each with its
+  specification, filled from an applied method like the others. A ticked one that was not calculated in tab 8 is named
+  under the boxes and left out of the report with a message.
+* **Add Gradient Peak Capacity** prints the peak capacity, as a whole number, with the column-specific metrics.
+* Package: `lcqc_render()` takes the metrics `"MOM"`, `"NC_USP"`, `"NC_TAN"`, `"NC_EP"`, `"NC_AH"`, `"NC_S5"`,
+  `"NC_EMG"` and `"NC_MOM"` (chosen by name, not part of `"all"`) and the column metric `"Peak Capacity"` (needs no
+  `ext`); both report engines print them.
+
+## Instruments in the database (schema 3)
+
+* An instrument can carry its **extra-column volume and variance**, the flow rate they were measured at and the date
+  (Registers, *Edit*). Tab 8 saves measured values to an instrument (**Save to an instrument...**, the instrument of the
+  loaded file preselected, the values it replaces shown) and takes them from one (**From an instrument...**). Every
+  change is kept in the instrument's history.
+* A **batch** run on an instrument with these values uses them for the corrected plate numbers; otherwise the values
+  of tab 8.
+* Package: `lcqc_db_register_save()` takes `ec_volume_ul`, `ec_variance_ul2`, `ec_flow_ml_min` and `ec_measured_on`
+  for instruments; new `lcqc_db_instrument_dispersion()`; `LCQC_DB_SCHEMA` is 3 (migration `0003_instrument_dispersion`,
+  additive, `min_reader` 1).
+
+## Help
+
+* Every help page was checked against the app in English, Russian and Turkish (labels, defaults, ranges, formulas and
+  the viscosity tables): the new values are described in the Theoretical Plates, Additional Performance Metrics,
+  Reporting, Registers and Batch pages, and the word for a batch in the Russian and Turkish Theoretical Plates help now
+  matches the app.
 
 # lcqc 1.4.0
 

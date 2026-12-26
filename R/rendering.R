@@ -102,15 +102,22 @@ render_defs <- function() {
 #' pair that ends with the peak and starts with the nearest earlier peak; shown as \emph{R}s). They are left out like the other
 #' metrics when \code{det}, \code{rrt} or \code{rs} is not given, or \code{"NM"} without a column length (\code{len} of
 #' \code{\link{chrom_tplate}}). A peak without a value (e.g. the first peak for \code{"RS"}, or the dead-time peak) shows a dash.
+#' The plate number from statistical moments \code{"MOM"} (column \code{N_MOM} of \code{tpl}) and the plate numbers corrected
+#' for the instrument's extra-column volume and variance \code{"NC_USP"}, \code{"NC_TAN"}, \code{"NC_EP"}, \code{"NC_AH"},
+#' \code{"NC_S5"}, \code{"NC_EMG"} and \code{"NC_MOM"} (columns \code{Nc_USP} etc. of \code{tpl}; shown as \emph{N}c) are
+#' also chosen by name (LCQC 1.5.0); they are left out when \code{\link{chrom_tplate}} did not calculate them (method
+#' \code{"MOM"}; \code{ec_var} and \code{flow} for the corrected plate numbers).
 #' At most 7 metrics fit in the table (\code{.rpt_max_mets}, from the page width at the default font size, with room for the
 #' peak names): more metrics with results give an error of class \code{"lcqc_report_too_many_metrics"}.
 #' When none of the chosen metrics is available, the function stops with an error of class \code{"lcqc_report_no_metrics"}.
 #' @param exmets \strong{Optional} \code{character} vector of \strong{additional} column-specific metrics to display
-#' at the bottom of the first page. \strong{Only relevant if} \code{ext} is provided.
+#' at the bottom of the first page. \strong{Only relevant if} \code{ext} is provided (except \code{"Peak Capacity"}).
 #' Possible values are \code{"Linear Velocity"}, \code{"Packing Porosity"}, \code{"Flow Resistance"}, \code{"Permeability"}
 #' and/or \code{"Specific Permeability"}, or \code{"all"}. They are printed with 2 decimals (linear velocity in mm/s, packing
 #' porosity, permeability in mm\eqn{^2} s\eqn{^{-1}} bar\eqn{^{-1}}), the flow resistance as a whole number and the specific
 #' permeability in units of \eqn{10^{-8}} mm\eqn{^2} with 2 decimals; the units are written in Cyrillic in Russian.
+#' \code{"Peak Capacity"} (LCQC 1.5.0) is the gradient peak capacity of \code{tpl} (\code{\link{chrom_tplate}} with a gradient
+#' time \code{tg}), printed as a whole number; it needs no \code{ext}, and is left out when it was not calculated.
 #' @param add_tpa A \code{logical} switch indicating whether to add the TPA plots of the reported peaks after the first page(s)
 #' of the report (defaults to \code{FALSE}). They are taken from \code{sym}; when \code{sym} holds no TPA plots for the
 #' reported peaks, a warning of class \code{"lcqc_report_no_tpa"} is given and the report is made without them.
@@ -331,13 +338,15 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
   }, character(1), USE.NAMES = FALSE)
   tmix_all <- ifelse(noname(pconcs), pnms, paste0(pnms, " (", conc_txt, unitc, ")"))
   metnms <- c("USP", "TAN", "EP", "AH", "S5", "EMG", "Tf", "As")
-  exmetnms <- c("Linear Velocity", "Packing Porosity", "Flow Resistance", "Permeability", "Specific Permeability")
+  exmetnms <- c("Linear Velocity", "Packing Porosity", "Flow Resistance", "Permeability", "Specific Permeability",
+                "Peak Capacity")
   #("all": every plate and asymmetry metric except EP, the same equation as USP since LCQC 1.2.0)
-  if(any(mets %in% "all")) mets <- c(setdiff(metnms, "EP"), mets[mets %in% c("SN", "NM", "RRT", "K", "RS")])
+  if(any(mets %in% "all")) mets <- c(setdiff(metnms, "EP"), mets[mets %in% c("SN", "NM", "RRT", "K", "RS", .rpt_new_plate_mets)])
   mets <- unique(mets)
-  #(the signal-to-noise ratio, plates per metre, relative retention, retention factor and resolution are chosen by name:
-  #they are not part of "all")
-  metnms <- c(metnms, "SN", "NM", "RRT", "K", "RS")
+  #(the signal-to-noise ratio, plates per metre, relative retention, retention factor and resolution, the plate number
+  #from statistical moments and the plate numbers corrected for the instrument are chosen by name: they are not part
+  #of "all")
+  metnms <- c(metnms, "SN", "NM", "RRT", "K", "RS", .rpt_new_plate_mets)
   if(any(exmets %in% "all")) exmets <- exmetnms
   if(!all(mets %in% metnms)) stop(paste0("Argument 'mets' must be one or more of: ", paste0("'", metnms, "'", collapse = ", "), "!"))
   if(!all(exmets %in% exmetnms)) stop(paste0("Argument 'exmets' must be one or more of: ", paste0("'", exmetnms, "'", collapse = ", "), "!"))
@@ -446,8 +455,9 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
     if(x == "RRT") return(retf_col("rG"))
     if(x == "K") return(retf_col("k"))
     if(x == "RS") return(vapply(which_pks, rs_of, numeric(1)))
-    cn <- if(x %in% c("USP", "TAN", "EP", "AH", "S5", "EMG")) paste0("N_", x) else x
-    src <- if(x %in% c("USP", "TAN", "EP", "AH", "S5", "EMG")) input[["tpl"]] else input[["sym"]]
+    plate <- x %in% c("USP", "TAN", "EP", "AH", "S5", "EMG", "MOM")
+    cn <- if(plate) paste0("N_", x) else if(startsWith(x, "NC_")) paste0("Nc_", substring(x, 4)) else x
+    src <- if(plate || startsWith(x, "NC_")) input[["tpl"]] else input[["sym"]]
     if(is.data.frame(src) && cn %in% colnames(src)) suppressWarnings(as.numeric(as.character(src[,cn]))) else rep(NA_real_, npk)
   }))
   names(mainres) <- c(addpars[["nametag"]], mets)
@@ -475,12 +485,17 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
                         max = .rpt_max_mets, n = length(mets), call = NULL)))
   }
 
-  #Optionally also compile extra column-specific parameters
+  #Optionally also compile extra column-specific parameters (those of 'ext', and the gradient peak capacity of 'tpl'
+  #when it was calculated)
+  exres <- list()
   if(is.data.frame(input[["ext"]])) {
     exmetchk <- which(input[["ext"]][,"metric"] %in% exmets)
     exres <- as.list(input[["ext"]][exmetchk,"value"])
     names(exres) <- input[["ext"]][exmetchk,"metric"]
-  } else exres <- "false"
+  }
+  pcap <- if(is.data.frame(tpl[["pcap"]]) && "pcap" %in% colnames(tpl[["pcap"]])) num_of(tpl[["pcap"]][1, "pcap"]) else NA_real_
+  if("Peak Capacity" %in% exmets && isTRUE(is.finite(pcap))) exres[["Peak Capacity"]] <- if(engine == "grid") pcap else round(pcap)
+  if(!length(exres)) exres <- "false"
 
   render_fname <- paste0("LC_Col_Report_", format(Sys.time(), "%Y-%m-%d %Hhr %Mmin %Ssec"), ".pdf")
 
@@ -501,7 +516,7 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
     }
     obs <- setNames(lapply(mets, function(m) { o <- .rpt_num(as.numeric(mainres[[m]]), cell_digits[[m]], lang); o[is.na(o)] <- dash; o }), mets)
     #Column-specific metrics: their (translated) labels, units (in Cyrillic in Russian) and values (2 decimals; the flow
-    #resistance as a whole number; the specific permeability in units of 1e-8 mm^2)
+    #resistance and the peak capacity as whole numbers; the specific permeability in units of 1e-8 mm^2)
     ext_show <- NULL
     if(is.list(exres) && length(exres)) {
       exl <- addpars[["extmets_labels"]]
@@ -516,7 +531,7 @@ lcqc_render <- function(tpl, cplot, tpars = list(), spec = list(), clogo = NA, s
       ext_val <- vapply(names(exres), function(nm) {
         v <- as.numeric(exres[[nm]])
         if(nm == "Specific Permeability") v <- v/1e-8
-        o <- .rpt_num(v, if(nm == "Flow Resistance") 0L else 2L, lang)
+        o <- .rpt_num(v, if(nm %in% c("Flow Resistance", "Peak Capacity")) 0L else 2L, lang)
         if(is.na(o)) dash else o
       }, character(1), USE.NAMES = FALSE)
       ext_show <- list(labels = ext_lab, units = ext_unit, values = ext_val)

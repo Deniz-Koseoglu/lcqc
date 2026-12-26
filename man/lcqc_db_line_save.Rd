@@ -79,7 +79,11 @@ see \code{\link{lcqc_pattern_regex}}), \code{pattern_policy} (\code{"warn"} or \
 \item{Instrument}{\code{name}, \code{model}, \code{serial_no}, \code{location}, \code{match_text} (one name per
 line, matched against the instrument name in the raw files and the file name), \code{notes}, and (LCQC 1.4.0)
 \code{qualified_until} (the date its qualification is valid until) and \code{qualification_ref} (the OQ/PQ
-report number, printed on certificates).}
+report number, printed on certificates), and (LCQC 1.5.0, database schema 3) the instrument's own band broadening,
+measured with a zero-dead-volume union in place of the column (\code{\link{lcqc_system_dispersion}}):
+\code{ec_volume_ul} (extra-column volume, uL), \code{ec_variance_ul2} (extra-column variance, uL^2),
+\code{ec_flow_ml_min} (the flow rate it was measured at) and \code{ec_measured_on} (the date). See
+\code{\link{lcqc_db_instrument_dispersion}}.}
 \item{Test mix}{\code{name}, \code{lot_number}, \code{expires_on}, \code{composition}, \code{notes}.}
 }
 Statuses are changed with \code{\link{lcqc_db_set_status}}, never here. Dates are \code{Date} values or

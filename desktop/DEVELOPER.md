@@ -88,7 +88,7 @@ dependency, which the build reports.
     resolution), a PDF report with the built-in engine, the app loading and every module initialising in
     a mock session, and that none of this wrote anything into the installed package folder. From 1.4.0, five
     more checks run after the PDF report (so the last check covers them too), about 4 s in all:
-    *1.4.0 database* creates a schema-2 database in a temporary folder with a non-ASCII name
+    *1.4.0 database* creates a database of the current schema (3 from 1.5.0) in a temporary folder with a non-ASCII name
     (`LCQC Database Çıktı`), finds the largest peak of `extdata/simlc1.csv` with `lcqc_process()` and makes an
     approved method version (the app's `default_settings.json`) with that peak named and one fixed release
     specification on its rt (±10 %), a product with that default method, a lot, column `ST-0001`, an approved
@@ -98,7 +98,9 @@ dependency, which the build reports.
     `unassigned_peak` flag of the file's unnamed peaks acknowledged), approves it with the real PDF drawing,
     and verifies the PDF by the file and by its verification code (both "genuine"); *1.4.0 trends and exports*
     draws a control chart (one point, limits from the method), exports CSV and JSON and writes an ANDI `.cdf`
-    that `read_chrom()` reads back; *1.4.0 test-mix presets parsed* reads every preset run. The temporary
+    that `read_chrom()` reads back; *1.5.0 instrument values and corrected plates* saves an instrument's
+    extra-column values, reads them back, calculates MOM, Nc and the gradient peak capacity and draws a report with
+    them; *1.4.0 test-mix presets parsed* reads every preset run. The temporary
     folder is deleted afterwards (`[WARN]` if it cannot be). The database checks build on each other: after a
     failure the later ones fail with "needs the check before it". Without a bundle, install the sources into
     a library of their own and name it in `LCQC_SELFTEST_LIB`; from the folder above the sources:
@@ -205,7 +207,8 @@ upgrade.
 
 **Upgrading a shared database.** The first 1.4.0 PC with write access offers *Upgrade the database* (schema 1 to 2,
 after a snapshot to `lcqc-backups\before-schema-2-<time>.sqlite`, in one transaction). Afterwards PCs with 1.3.0
-open the database read-only, so update every PC that shares it at the same time. Ask the users for a backup
+open the database read-only, so update every PC that shares it at the same time. LCQC 1.5.0 does the same from
+schema 2 to 3 (the instrument's extra-column values only); PCs with 1.4.0 then open it read-only. Ask the users for a backup
 (*Back up now*) first. Certificates (PDFs) are stored in `lcqc-archive` like every other document.
 
 ## How it works at run time

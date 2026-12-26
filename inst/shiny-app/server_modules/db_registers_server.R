@@ -4,7 +4,9 @@
 #   Instruments: name, model, serial number, location, match text (one name per line: each is looked for, letter case
 #                ignored, in the instrument / system name of a chromatogram file, then in its file name) with a test
 #                against the file loaded in tab 1; Retire / Reactivate (reason); History; Import. With LCQC 1.4.0
-#                (schema 2) also the optional qualification (Q10): qualified until (marked when past), reference.
+#                (schema 2) also the optional qualification (Q10): qualified until (marked when past), reference. With
+#                LCQC 1.5.0 (schema 3) also the instrument's extra-column volume and variance (the corrected plate
+#                numbers Nc), the flow rate they were measured at and the date.
 #   Test mixes:  name, lot number, expiry date (expired ones are marked; LCQC still offers them with a warning),
 #                composition; Retire / Reactivate; History; Import.
 # Navigation: kind 'test_mix_lot' with the test mix id shows that test mix.
@@ -79,6 +81,12 @@ db_registers_server <- function(id, i18n, sync, config, main_input, main_session
         df[[tr("Qualified until")]] <- paste0(db_fmt_date(qu), ifelse(past, paste0(" ", intToUtf8(0x26a0), " ", tr("expired")), ""))
         df[[tr("Qualification reference")]] <- db_txt(x$qualification_ref %||% rep(NA_character_, nrow(x)))
       }
+      # (LCQC 1.5.0: the extra-column values, optional)
+      if (!is.null(x$ec_variance_ul2)) {
+        f <- function(v) ifelse(is.na(v), "", format(signif(as.numeric(v), 4), trim = TRUE))
+        df[[tr("Extra-Column Volume (µL)")]] <- f(x$ec_volume_ul)
+        df[[tr("Extra-Column Variance (µL²)")]] <- f(x$ec_variance_ul2)
+      }
       db_dt(df, escape = setdiff(seq_along(df), 6))
     })
     i_sel <- reactive({
@@ -99,6 +107,7 @@ db_registers_server <- function(id, i18n, sync, config, main_input, main_session
       ud$lcqc_db_instr_edit <- r
       test_res(NULL)
       v <- function(f) if (is.null(r)) "" else db_txt(r[[f]])
+      num <- function(f) if (is.null(r) || is.null(r[[f]]) || is.na(r[[f]])) NA else as.numeric(r[[f]])
       db_modal(session, modalDialog(
         title = if (is.null(r)) trp("New instrument") else paste(trp("Edit instrument"), r$name), easyClose = FALSE,
         textInput(ns("if_name"), paste(trp("Name"), "*"), value = v("name"), width = "100%"),
@@ -116,6 +125,18 @@ db_registers_server <- function(id, i18n, sync, config, main_input, main_session
                                           else as.Date(r$qualified_until))),
           column(8, textInput(ns("if_qual_ref"), trp("Qualification reference"), value = v("qualification_ref"),
                               width = "100%", placeholder = trp("For example the OQ/PQ report number")))),
+        # (LCQC 1.5.0, schema 3: optional; batches run on the instrument use them for the corrected plate numbers)
+        if (db_cols_schema3(session)) tagList(
+          tags$label(trp("Extra-column band broadening"), style = "margin-top: 6px;"),
+          tags$p(class = "lcqc-db-muted", style = "font-size: 12px; margin-bottom: 4px;",
+                 trp("Measured with a zero-dead-volume union in place of the column (Performance Metrics, Theoretical Plates: Measure from this chromatogram). Batches run on this instrument use these values for the plate numbers corrected for the instrument (Nc).")),
+          fluidRow(
+            column(3, numericInput(ns("if_ec_vol"), trp("Extra-Column Volume (µL)"), value = num("ec_volume_ul"), min = 0, step = 0.1)),
+            column(3, numericInput(ns("if_ec_var"), trp("Extra-Column Variance (µL²)"), value = num("ec_variance_ul2"), min = 0, step = 0.1)),
+            column(3, numericInput(ns("if_ec_flow"), trp("Measured at flow rate (mL/min)"), value = num("ec_flow_ml_min"), min = 0, step = 0.01)),
+            column(3, db_date_input(ns("if_ec_on"), trp("Measured on"),
+                                    value = if (is.null(r) || is.null(r$ec_measured_on) || is.na(r$ec_measured_on)) NA
+                                            else as.Date(r$ec_measured_on))))),
         textAreaInput(ns("if_notes"), trp("Notes"), value = v("notes"), width = "100%", rows = 2),
         footer = tagList(modalButton(trp("Cancel")), actionButton(ns("if_save"), trp("Save"), class = "btn-primary"))
       ), if (is.null(r)) "instrument_new" else "instrument_edit")
@@ -154,6 +175,13 @@ db_registers_server <- function(id, i18n, sync, config, main_input, main_session
       if (db_cols_schema2(session)) {
         vals$qualified_until <- db_date_val(input$if_qual_until)
         vals$qualification_ref <- db_val(input$if_qual_ref)
+      }
+      if (db_cols_schema3(session)) {
+        n <- function(x) { x <- suppressWarnings(as.numeric(x)); if (!length(x) || is.na(x[1])) NA else x[1] }
+        vals$ec_volume_ul <- n(input$if_ec_vol)
+        vals$ec_variance_ul2 <- n(input$if_ec_var)
+        vals$ec_flow_ml_min <- n(input$if_ec_flow)
+        vals$ec_measured_on <- db_date_val(input$if_ec_on)
       }
       db_call(lcqc::lcqc_db_register_save, "instrument", vals, id = r$instrument_id, row_version = r$row_version,
               write = TRUE, session = session, success = function(id) {

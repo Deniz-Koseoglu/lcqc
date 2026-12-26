@@ -40,3 +40,5 @@ are indicative of a **blockage or voids in the packing**, respectively.
 
 For calculation of theoretical plates and additional dimensionless metrics such as reduced plate height and Separation Impedance
 to assess column performance, see the **Theoretical Plates** module.
+
+The **Flow Rate** entered here is also used by the **Theoretical Plates** module: for the plate numbers corrected for the instrument (Nc), and by **Measure from this chromatogram** for a run with a union in place of the column.

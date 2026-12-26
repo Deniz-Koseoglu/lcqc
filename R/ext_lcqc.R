@@ -1,4 +1,4 @@
-#' @title Browse external package data.
+#' @title Browse external package data
 #'
 #' @description Lists paths or filenames of external raw data files (such as .csv and .txt) included with the \pkg{lcqc} package.
 #'

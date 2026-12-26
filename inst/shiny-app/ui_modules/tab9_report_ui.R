@@ -270,7 +270,21 @@ report_ui <- function(id, config, i18n) {
             metric_row(
               uiOutput(ns("metric_EMG_ui")),
               spec_input("spec_EMG", config$rpr$metric_EMG, config$rpr$spec_EMG, ">10000")
-            )
+            ),
+            # (LCQC 1.5.0: the plate number from statistical moments and the plate numbers corrected for the instrument)
+            metric_row(
+              uiOutput(ns("metric_MOM_ui")),
+              spec_input("spec_MOM", isTRUE(config$rpr$metric_MOM), config$rpr$spec_MOM %||% "", ">10000")
+            ),
+            metric_row(
+              uiOutput(ns("metric_NC_USP_ui")),
+              spec_input("spec_NC_USP", isTRUE(config$rpr$metric_NC_USP), config$rpr$spec_NC_USP %||% "", ">10000")
+            ),
+            metric_row(
+              uiOutput(ns("metric_NC_MOM_ui")),
+              spec_input("spec_NC_MOM", isTRUE(config$rpr$metric_NC_MOM), config$rpr$spec_NC_MOM %||% "", ">10000")
+            ),
+            uiOutput(ns("new_plate_note_ui"))
           ),
           hr(),
           tags$h3(i18n$t("Asymmetry Metrics")),
@@ -324,7 +338,12 @@ report_ui <- function(id, config, i18n) {
             div(
               id = ns("add_addmets_div"),
               uiOutput(ns("add_addmets_ui"))
-            )
+            ),
+            div(
+              id = ns("add_pcap_div"),
+              uiOutput(ns("add_pcap_ui"))
+            ),
+            uiOutput(ns("pcap_note_ui"))
           )
         )
       ),

@@ -193,8 +193,12 @@
   out
 }
 
+#The plate number from statistical moments and the plate numbers corrected for the instrument (LCQC 1.5.0), chosen by
+#name in lcqc_render()
+.rpt_new_plate_mets <- c("MOM", paste0("NC_", c("USP", "TAN", "EP", "AH", "S5", "EMG", "MOM")))
+
 #Metrics of the results table printed as whole numbers (the plate numbers and plates per metre)
-.rpt_int_mets <- c("USP", "TAN", "EP", "AH", "S5", "EMG", "NM")
+.rpt_int_mets <- c("USP", "TAN", "EP", "AH", "S5", "EMG", "NM", .rpt_new_plate_mets)
 
 #Splits the limits typed for one metric 'm' (one text, 'x') into one limit per peak for 'n' peaks, reading the numbers
 #in the number format of the report language 'lang' (.rpt_read_num). With semicolons, only they separate the limits.
@@ -851,7 +855,9 @@
 .rpt_met_head <- function(m, lab, lang = "en") {
   pct <- function(n) switch(lang, tr = paste0("(%", n, ")"), ru = paste0("(", n, "\u00a0%)"), paste0("(", n, "%)"))
   if(m == "TAN") bquote(italic(N)~"("*.(lab[["tan"]])*")")
-  else if(m %in% c("USP", "EP", "AH", "S5", "EMG")) bquote(italic(N)~"("*.(m)*")")
+  else if(m %in% c("USP", "EP", "AH", "S5", "EMG", "MOM")) bquote(italic(N)~"("*.(m)*")")
+  else if(m == "NC_TAN") bquote(italic(N)[c]~"("*.(lab[["tan"]])*")")
+  else if(startsWith(m, "NC_")) bquote(italic(N)[c]~"("*.(substring(m, 4))*")")
   else if(m == "Tf") bquote(italic(T)[f]~.(pct(5)))
   else if(m == "As") bquote(italic(A)[s]~.(pct(10)))
   else if(m == "SN") "S/N"

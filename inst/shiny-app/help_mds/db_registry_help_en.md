@@ -122,6 +122,14 @@ An instrument can carry its qualification: **Qualified until** (a date in the pa
 **Qualification reference** (for example the OQ/PQ report number). Both are optional; they are checked only when
 *Settings > Certificates* requires a qualified instrument.
 
+#### Instrument band broadening (LCQC 1.5.0)
+An instrument can also carry its own band broadening, measured with a zero-dead-volume union in place of the column:
+the **Extra-Column Volume (µL)**, the **Extra-Column Variance (µL²)**, the flow rate it was measured at and the date
+(Registers, *Edit*; or **Save to an instrument...** in tab 8, Theoretical Plates, right after measuring it). A batch run
+on the instrument uses these values for the plate numbers corrected for the instrument (Nc); tab 8 takes them with
+**From an instrument...**. All four are optional, and every change is kept in the instrument's history. A database
+made by LCQC 1.4.0 gets these fields when it is upgraded.
+
 #### Import from CSV or Excel
 **Import...** reads product lines, products, lots, columns, instruments or test mixes from a .csv, .txt, .xlsx or .xls
 file. The first row holds the column names; English, Russian and Turkish names are matched automatically (*Serial*,

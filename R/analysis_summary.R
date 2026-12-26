@@ -66,6 +66,10 @@ LCQC_METHOD_PER_RUN_FIELDS <- c(
 #Settings of LCQC 1.5.0 left out while they are blank (NA, "" or absent), so that every settings_sha256 stored before
 #stays valid: the gradient time of the peak capacity.
 .lcqc_settings_hash_optional_num <- list(c("perf", "tplate", "tg", "value"))
+#Report choices of LCQC 1.5.0 left out while they are off or blank (FALSE, "", NA or absent), for the same reason: the
+#plate number from statistical moments, the corrected plate numbers and the gradient peak capacity of the tab-9 report.
+.lcqc_settings_hash_optional_rpr <- c("metric_MOM", "spec_MOM", "metric_NC_USP", "spec_NC_USP", "metric_NC_MOM",
+                                      "spec_NC_MOM", "add_pcap")
 
 #Remove one path from a nested list (nothing when any level is missing).
 .lcqc_path_drop <- function(x, path) {
@@ -94,7 +98,10 @@ LCQC_METHOD_PER_RUN_FIELDS <- c(
 #' (\code{jsonlite::toJSON(auto_unbox = TRUE, digits = NA, null = "null")}), whose UTF-8 bytes are hashed. The
 #' chromatogram and column settings of LCQC 1.4.0 (\code{dimp$chromatogram}, \code{dimp$time_col},
 #' \code{dimp$signal_col}) are left out while they are \code{""} (the rule of earlier versions) or absent, so the
-#' settings of earlier versions hash as before. An update of
+#' settings of earlier versions hash as before. So are the settings of LCQC 1.5.0 while they are blank or off: the
+#' gradient time of the peak capacity (\code{perf$tplate$tg}) and the tab-9 report choices of the plate number from
+#' statistical moments, the corrected plate numbers and the peak capacity (\code{rpr$metric_MOM}, \code{spec_MOM},
+#' \code{metric_NC_USP}, \code{spec_NC_USP}, \code{metric_NC_MOM}, \code{spec_NC_MOM}, \code{add_pcap}). An update of
 #' LCQC, other report texts or other column dimensions therefore give the same hash; a changed integration or detection
 #' setting gives another. \code{NULL} or an empty list hashes as \code{\{\}}.
 #'
@@ -119,6 +126,12 @@ lcqc_settings_hash <- function(settings) {
   }
   if (is.list(settings$rpr) && !is.null(names(settings$rpr))) {
     settings$rpr <- settings$rpr[!startsWith(names(settings$rpr), "tpars_")]
+    off <- vapply(names(settings$rpr), function(f) {
+      if (!(f %in% .lcqc_settings_hash_optional_rpr)) return(FALSE)
+      v <- unlist(settings$rpr[[f]])
+      !length(v) || is.na(v[1]) || identical(v[1], FALSE) || identical(as.character(v[1]), "")
+    }, logical(1))
+    settings$rpr <- settings$rpr[!off]
   }
   lcqc_sha256(text = .lcqc_canonical_json(settings))
 }

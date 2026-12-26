@@ -2,8 +2,9 @@
 
 This module calculates the theoretical plate number $N$, **Height Equivalent to a Theoretical Plate ($HETP$)**,
 reduced plate height $h$, and separation impedance $E$ using various methods such as the **half-height width** of the harmonized
-**USP/EP/JP** (**USP**), the **tangent width** of the USP before 2022 (**TAN**), **5-sigma** (**S5**), Area-Height (**AH**), and
-**Exponentially-Modified Gaussian** (**EMG**).
+**USP/EP/JP** (**USP**), the **tangent width** of the USP before 2022 (**TAN**), **5-sigma** (**S5**), Area-Height (**AH**),
+**Exponentially-Modified Gaussian** (**EMG**) and **statistical moments** (**MOM**), with an optional correction for the instrument
+and the gradient peak capacity (see below).
 
 The number of theoretical plates $N$ is a widely-used column performance index where a higher number of theoretical plates
 represents better column efficiency. Several methods of calculation are implemented in LCQC.
@@ -110,7 +111,7 @@ $$ N_{MOM} = M_1^2/M_2 $$
 
 A tailing peak therefore gets its true, lower plate number, where the half-height methods overestimate it. Moments are
 sensitive to noise and to where a peak is cut off: use them on well-resolved peaks with a good signal-to-noise ratio.
-MOM is chosen by name; it is not part of **All**.
+MOM is chosen by name; it is not part of **All**, and can be chosen together with it.
 
 #### Correction for the instrument's band broadening (Nc)
 
@@ -132,9 +133,15 @@ peak, enter its flow rate under **Additional Performance Metrics**, then click *
 after changing the tubing, the detector cell or the flow rate.
 
 The two values belong to the instrument, not to the method: they are saved with an analysis, but never stored in a
-method version, and applying a method keeps the values of this PC. A batch uses the values in this tab. With a
-specification on a corrected plate number (e.g. *Plates N, instrument-corrected (USP)*), the certificate shows the
-corrected value.
+method version, and applying a method keeps the values of this PC. A batch uses the values the database holds for
+the batch's instrument, else those in this tab. With a specification on a corrected plate number (e.g. *Plates N,
+instrument-corrected (USP)*), the certificate shows the corrected value.
+
+With a database, the values can be kept per instrument: **Save to an instrument...** saves the two values of this tab,
+with the flow rate and the date of the measurement, to an instrument of the database (the instrument of the loaded file
+is preselected, and the values it replaces are shown), and **From an instrument...** fills them from those saved for an
+instrument. The **Registers** page of the database shows and edits them too, and the instrument's history keeps every
+change. The variance is kept in volume units (µL²), so it also holds at other flow rates.
 
 #### Peak capacity (gradient tests)
 
