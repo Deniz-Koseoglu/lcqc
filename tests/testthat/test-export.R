@@ -219,6 +219,51 @@ test_that("JSON export: the shipped schema's required keys and types, null for m
   expect_snapshot_file(snap, "export-v1.json")
 })
 
+test_that("corrected plate numbers and the peak capacity are exported with the values they were calculated with (1.5.2)", {
+  db <- local_test_db()
+  r <- db_registry_fixture(db)
+  fm <- fake_method(db)
+  p <- lcqc_db_product_save(db, list(part_number = "TM-150", name = "C18 test-mix column", line = r$lines[1],
+                                     length_mm = 150, id_mm = 4.6, particle_um = 5, default_method = fm$method))
+  lcqc_db_columns_add(db, c("C18-0101", "C18-0102"), product = p, lot = r$lots[["A"]])
+  def <- lcqc_db_method_definition(db, fm$version)
+  s <- list(lcqc_version = "1.5.2",
+            perf = list(tplate = list(method = list(selected = c("USP", "MOM")), tg = list(value = 10),
+                                      ec_vol = list(value = 5), ec_var = list(value = 2)),
+                        addmets = list(flow = list(value = 1))))
+  rec <- function(serial, settings, conditions, shift = 0) {
+    run <- lcqc_process(fake_testmix(serial, shift = shift), settings, method = def, conditions = conditions)
+    f <- withr::local_tempfile(fileext = ".lcqc", .local_envir = parent.frame(2))
+    lcqc_run_write(run, f)
+    lcqc_db_record(db, f, column = serial, method_version = fm$version, run_values = list(bp = 150))
+  }
+  # a batch's instrument value (the run's conditions) takes the place of the settings', as in lcqc_process()
+  a1 <- rec("C18-0101", s, list(bp = 150, ec_var = 20))
+  # an analysis without corrected plate numbers or peak capacity: its file is not needed, nothing is added
+  a2 <- rec("C18-0102", list(lcqc_version = "1.5.2"), list(bp = 150), shift = 0.05)
+  js <- withr::local_tempfile(fileext = ".json")
+  lcqc_db_export(db, js, "json")
+  j <- jsonlite::read_json(js)
+  cr <- lapply(j$analyses, function(a) a$column_results)
+  names(cr) <- vapply(j$analyses, function(a) a$column$serial, "")
+  expect_true(all(c("Nc_USP", "pcap") %in% c(names(j$analyses[[1]]$peaks[[1]]$results), names(cr[["C18-0101"]]))))
+  expect_equal(unlist(cr[["C18-0101"]][c("ec_vol", "ec_var", "tg")]), c(ec_vol = 5, ec_var = 20, tg = 10))
+  expect_false(any(c("ec_vol", "ec_var", "tg") %in% names(cr[["C18-0102"]])))
+  expect_identical(unlist(j$units[c("ec_vol", "ec_var", "tg")]), c(ec_vol = "uL", ec_var = "uL2", tg = "min"))
+  cs <- withr::local_tempfile(fileext = ".csv")
+  lcqc_db_export(db, cs, "csv")
+  d <- utils::read.csv(cs, colClasses = "character", check.names = FALSE, encoding = "UTF-8")
+  expect_identical(names(d), lcqc:::.lcqc_export_csv_cols)
+  x <- d[d$metric %in% c("ec_vol", "ec_var", "tg"), c("serial", "row_type", "metric", "value", "unit")]
+  rownames(x) <- NULL
+  expect_identical(x, data.frame(serial = "C18-0101", row_type = "column", metric = c("ec_vol", "ec_var", "tg"),
+                                 value = c("5", "20", "10"), unit = c("uL", "uL2", "min"), stringsAsFactors = FALSE))
+  # an analysis saved by the app has its settings only (no run conditions)
+  b <- list(settings = s)
+  expect_identical(lcqc:::.lcqc_plate_inputs_of(b, list()), c(ec_vol = 5, ec_var = 2, tg = 10))
+  expect_identical(lcqc:::.lcqc_plate_inputs_of(list(settings = list()), list()), c(ec_vol = NA_real_, ec_var = NA_real_, tg = NA_real_))
+})
+
 test_that("a database of LCQC 1.3.0 (schema 1, read-only until upgraded) exports without evaluations", {
   skip_if_no_db()
   src <- db_fixture("db-1.3.0.sqlite")

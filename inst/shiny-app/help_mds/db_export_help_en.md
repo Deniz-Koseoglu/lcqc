@@ -14,6 +14,8 @@
 * **JSON (one object per analysis)**: the same values, one object per analysis with its column, method, peaks, results, specification results, files and certificate.
 * **ANDI chromatograms (.cdf files in a zip file)**: one ANDI netCDF file (ASTM E1947) per analysis with the chromatogram and LCQC's final peak table, named by the method's named peaks. *As acquired* writes the channel the analysis used, before baseline correction; *Processed* writes the baseline-corrected (and smoothed) signal. An analysis whose file cannot be read is listed and the others are written.
 
+Analyses with plate numbers corrected for the instrument (Nc) or a gradient peak capacity also give, among their column values, what these were calculated with: `ec_vol` and `ec_var`, the instrument's **Extra-Column Volume (µL)** and **Extra-Column Variance (µL²)** (a batch's instrument values when it used them), and `tg`, the **Gradient Time (min)**. The flow rate is the column value `flow`.
+
 The CSV and JSON layouts carry a version number (`lcqc-results`, version 1). New columns are only ever added at the end, so an import set up once keeps working. The layouts are described in the files `lcqc-results-1.schema.json` and `lcqc-results-1.csv.md` that come with LCQC (in R: `lcqc_export_schema()`).
 
 #### Defaults and scripts

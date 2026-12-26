@@ -135,7 +135,7 @@
               }
             }
           },
-          "column_results": {"type": "object", "additionalProperties": {"type": ["number", "null"]}},
+          "column_results": {"type": "object", "description": "Results of the whole run by metric code (t0, bp, flow, n_peaks, pcap, ...). From LCQC 1.5.2, an analysis with corrected plate numbers (Nc_<method>) or a peak capacity (pcap) also gives the values they were calculated with: ec_vol (uL) and ec_var (uL2), the instrument's extra-column volume and variance, and tg (min), the gradient time.", "additionalProperties": {"type": ["number", "null"]}},
           "specs": {
             "type": "array",
             "items": {

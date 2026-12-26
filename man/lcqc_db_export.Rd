@@ -70,7 +70,12 @@ re-processing, not repeated by a current retest. Analyses are written in the ord
 and \code{analyses}: per analysis its identity, column, method version, batch and replicate group, verdict,
 flags of the current evaluation, conditions, column dimensions, peaks (with the named peak of the current
 evaluation and the per-peak results), pairs, column results, specification results of the current evaluation,
-files and certificate. Numbers are JSON numbers with 15 significant digits; a missing value is \code{null}.
+files and certificate. Numbers are JSON numbers with 15 significant digits; a missing value is \code{null}. An
+analysis with plate numbers corrected for the instrument (\code{Nc_<method>}) or a gradient peak capacity
+(\code{pcap}) also gives, among its column results, what they were calculated with (LCQC 1.5.2):
+\code{ec_vol} (uL) and \code{ec_var} (uL2), the instrument's extra-column volume and variance (the run's values of
+a batch, else those of the settings), and \code{tg} (min), the gradient time. They are read from the analysis'
+archived file, which is opened only for such analyses.
 
 \strong{CSV} (RFC 4180; UTF-8 without BOM unless \code{bom = TRUE}; CRLF line ends; \code{.} decimal point; an
 empty field is a missing value): one row per value, with the fixed columns of schema version 1 in this order:

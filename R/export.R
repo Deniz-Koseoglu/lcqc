@@ -74,7 +74,12 @@ lcqc_export_schema <- function(format = c("json", "csv"), version = 1L) {
 #' and \code{analyses}: per analysis its identity, column, method version, batch and replicate group, verdict,
 #' flags of the current evaluation, conditions, column dimensions, peaks (with the named peak of the current
 #' evaluation and the per-peak results), pairs, column results, specification results of the current evaluation,
-#' files and certificate. Numbers are JSON numbers with 15 significant digits; a missing value is \code{null}.
+#' files and certificate. Numbers are JSON numbers with 15 significant digits; a missing value is \code{null}. An
+#' analysis with plate numbers corrected for the instrument (\code{Nc_<method>}) or a gradient peak capacity
+#' (\code{pcap}) also gives, among its column results, what they were calculated with (LCQC 1.5.2):
+#' \code{ec_vol} (uL) and \code{ec_var} (uL2), the instrument's extra-column volume and variance (the run's values of
+#' a batch, else those of the settings), and \code{tg} (min), the gradient time. They are read from the analysis'
+#' archived file, which is opened only for such analyses.
 #'
 #' \strong{CSV} (RFC 4180; UTF-8 without BOM unless \code{bom = TRUE}; CRLF line ends; \code{.} decimal point; an
 #' empty field is a missing value): one row per value, with the fixed columns of schema version 1 in this order:
@@ -281,6 +286,58 @@ lcqc_db_export <- function(db, file, format = c("csv", "json"), ids = NULL, prod
 .lcqc_jv <- function(x) if (is.null(x) || !length(x) || (length(x) == 1L && is.na(x))) NA else x[[1]]
 .lcqc_jl <- function(x) if (is.null(x) || !length(x) || is.na(x[1])) NA else as.logical(x[1])
 
+#The column-level codes of the values the results were calculated with (LCQC 1.5.2) and their units: the instrument's
+#extra-column volume and variance of the corrected plate numbers (Nc_<method>) and the gradient time of the peak
+#capacity (pcap). The flow rate of the correction is the run's 'flow'.
+.lcqc_export_plate_units <- c(ec_vol = "uL", ec_var = "uL2", tg = "min")
+
+#The values of .lcqc_export_plate_units that an analysis' results were calculated with: the database stores the
+#results, not these inputs, so they are read from the archived file of each analysis that has corrected plate numbers
+#or a peak capacity (the others are not opened). The extra-column values are taken as lcqc_process() takes them (the
+#run's conditions saved in the file, e.g. a batch's instrument values, else the settings; an analysis saved by the app
+#has its settings only), the gradient time is the setting the peak capacity is calculated from
+#(lcqc_analysis_summary()).
+#Returns a list by analysis id of named numbers (only the values found). A file that cannot be read gives nothing:
+#the export goes on with the results.
+.lcqc_export_plate_inputs <- function(db, a, results) {
+  if (is.null(results) || !nrow(results) || is.null(a) || !nrow(a)) return(list())
+  has_nc <- unique(results$analysis_id[startsWith(results$metric, "Nc_")])
+  has_pc <- unique(results$analysis_id[results$metric == "pcap"])
+  out <- list()
+  for (id in union(has_nc, has_pc)) {
+    sha <- a$file_sha256[a$analysis_id == id][1]
+    if (is.na(sha)) next
+    b <- tryCatch({
+      local <- lcqc_archive_get(db, sha)
+      f <- tryCatch(lcqc_analysis_file_read(local), finally = unlink(local))
+      list(bundle = if (is.list(f$content$results_bundle)) f$content$results_bundle else lcqc_results_bundle_legacy(f$content),
+           content = f$content)
+    }, error = function(e) NULL)
+    if (!is.list(b$bundle)) next
+    v <- .lcqc_plate_inputs_of(b$bundle, b$content)
+    if (!id %in% has_nc) v <- v[setdiff(names(v), c("ec_vol", "ec_var"))]
+    if (!id %in% has_pc) v <- v[setdiff(names(v), "tg")]
+    v <- v[is.finite(v)]
+    if (length(v)) out[[as.character(id)]] <- v
+  }
+  out
+}
+
+#The extra-column volume and variance of an analysis (its results bundle and file content) and its gradient time, NA
+#when not given: as the plate step of lcqc_process() takes them (.lcqc_args_tplate: the run's conditions, else
+#the settings perf$tplate$ec_vol / ec_var), the gradient time from the settings.
+.lcqc_plate_inputs_of <- function(bundle, content = NULL) {
+  cond <- if (is.list(content$per_run$conditions)) content$per_run$conditions else list()
+  sv <- function(key) .lcqc_num1(.lcqc_setting_val(.lcqc_path_get(bundle$settings, c("perf", "tplate", key))))
+  ecv <- function(key) {
+    v <- .lcqc_num1(cond[[key]])
+    if (!is.finite(v)) v <- sv(key)
+    if (isTRUE(v >= 0)) v else NA_real_
+  }
+  tg <- sv("tg")
+  c(ec_vol = ecv("ec_vol"), ec_var = ecv("ec_var"), tg = if (isTRUE(tg > 0)) tg else NA_real_)
+}
+
 #The export object of a selection: list(schema, schema_version, exported_at, exported_by, lcqc_version, database_uid,
 #units, analyses). Used by lcqc_db_export() and by the app's export dialog.
 .lcqc_db_export_object <- function(db, ids = NULL, product = NULL, lot = NULL, batch = NULL, serial = NULL,
@@ -294,6 +351,8 @@ lcqc_db_export <- function(db, file, format = c("csv", "json"), ids = NULL, prod
                                 from = from, to = to, current_only = current_only)
     .lcqc_export_rows(con, v2, aids)
   })
+  #(outside the read: the archived files of the analyses with corrected plate numbers or a peak capacity)
+  plate <- .lcqc_export_plate_inputs(db, d$a, d$results)
   by <- function(df) if (is.null(df) || !nrow(df)) list() else split(df, factor(df$analysis_id, levels = unique(df$analysis_id)))
   sp <- list(peaks = by(d$peaks), named = by(d$named), results = by(d$results), specs = by(d$specs),
              files = by(d$files))
@@ -302,10 +361,13 @@ lcqc_db_export <- function(db, file, format = c("csv", "json"), ids = NULL, prod
     a <- d$a[i, , drop = FALSE]
     id <- a$analysis_id
     .lcqc_export_analysis(a, peaks = get("peaks", id), named = get("named", id), results = get("results", id),
-                          specs = get("specs", id), files = get("files", id), certs = d$certs)
+                          specs = get("specs", id), files = get("files", id), certs = d$certs,
+                          plate = plate[[as.character(id)]])
   })
   metrics <- unique(d$results$metric)
   units <- c(as.list(.lcqc_export_peak_fields), as.list(.lcqc_export_units(metrics)))
+  pin <- unique(unlist(lapply(plate, names)))
+  if (length(pin)) units[pin] <- as.list(.lcqc_export_plate_units[pin])
   actor <- db$actor %||% lcqc_db_actor()
   list(schema = "lcqc-results", schema_version = 1L, exported_at = lcqc_now_utc(),
        exported_by = .lcqc_chr(actor$login), lcqc_version = .lcqc_version(), database_uid = .lcqc_chr(db$uid),
@@ -313,7 +375,7 @@ lcqc_db_export <- function(db, file, format = c("csv", "json"), ids = NULL, prod
 }
 
 #The JSON-shaped list of one analysis.
-.lcqc_export_analysis <- function(a, peaks, named, results, specs, files, certs) {
+.lcqc_export_analysis <- function(a, peaks, named, results, specs, files, certs, plate = NULL) {
   jv <- .lcqc_jv
   num <- function(x) if (is.null(x) || !length(x) || is.na(x[1])) NA else as.numeric(x[1])
   int <- function(x) if (is.null(x) || !length(x) || is.na(x[1])) NA else as.integer(x[1])
@@ -347,6 +409,8 @@ lcqc_db_export <- function(db, file, format = c("csv", "json"), ids = NULL, prod
     cr <- results[results$peak_no == 0 & results$peak2_no == 0, , drop = FALSE]
     if (nrow(cr)) colres <- res_obj(cr)
   }
+  #(the values the corrected plate numbers and the peak capacity were calculated with, LCQC 1.5.2)
+  if (length(plate)) colres <- c(colres, lapply(plate, num))
   lin_no <- function(lin) {
     if (is.null(named) || is.na(lin)) return(NA)
     k <- which(named$lineage_uid == lin)[1]

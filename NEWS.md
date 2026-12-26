@@ -1,3 +1,13 @@
+# lcqc 1.5.2
+
+* **Export for LIMS (CSV and JSON)**: an analysis with plate numbers corrected for the instrument (Nc) or a gradient
+  peak capacity now also gives what they were calculated with, among its column values: `ec_vol` and `ec_var` (the
+  instrument's extra-column volume in uL and variance in uL2: a batch's instrument values when it used them, else those
+  of the analysis' settings) and `tg` (the gradient time in min). This also holds for analyses saved with 1.5.0 and
+  1.5.1. The values are read from the analysis' archived file, which is opened only for such analyses. The layout stays
+  `lcqc-results` version 1 (no new CSV columns; new metric codes, as the layout allows); `lcqc-results-1.csv.md`, the
+  JSON schema and the help page describe them.
+
 # lcqc 1.5.1
 
 Fixes found by driving the app in a browser. No change to the database (schema 3, as 1.5.0).

@@ -14,6 +14,8 @@
 * **JSON (her analiz için bir nesne)**: aynı değerler; her analiz için kolonu, yöntemi, pikleri, sonuçları, spesifikasyon sonuçları, dosyaları ve sertifikasıyla bir nesne.
 * **ANDI kromatogramları (bir zip dosyasında .cdf dosyaları)**: her analiz için kromatogramı ve LCQC'nin son pik tablosunu içeren bir ANDI netCDF dosyası (ASTM E1947); pikler yöntemin adlandırılmış piklerine göre adlandırılır. *Kaydedildiği gibi*, analizin kullandığı kanalı taban çizgisi düzeltmesinden önce yazar; *İşlenmiş*, taban çizgisi düzeltilmiş (ve yumuşatılmış) sinyali yazar. Dosyası okunamayan bir analiz listelenir, diğerleri yazılır.
 
+Cihaza göre düzeltilmiş plaka sayıları (Nc) veya gradyan pik kapasitesi olan analizler, kolon değerleri arasında bunların neyle hesaplandığını da verir: `ec_vol` ve `ec_var`, cihazın **Kolon dışı hacim (µL)** ve **Kolon dışı varyans (µL²)** değerleri (toplu iş bunları kullandıysa cihazın değerleri) ve `tg`, **Gradyan süresi (dk)**. Akış hızı `flow` kolon değeridir.
+
 CSV ve JSON yapıları bir sürüm numarası taşır (`lcqc-results`, sürüm 1). Yeni sütunlar yalnızca sona eklenir; böylece bir kez kurulan içe aktarma çalışmaya devam eder. Yapılar LCQC ile gelen `lcqc-results-1.schema.json` ve `lcqc-results-1.csv.md` dosyalarında açıklanır (R'da: `lcqc_export_schema()`).
 
 #### Varsayılanlar ve betikler

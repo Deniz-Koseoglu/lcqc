@@ -56,7 +56,10 @@ Written by `lcqc_db_export(format = "csv")`. The JSON layout of the same export 
   `height`, `area`, `area_pct` (%), then each result of the peak (e.g. `k`, `N_USP`, `Tf`, `As`, `W50`, `SN`).
 * `pair`: results of a pair of peaks (`Rs_USP`, `Rs_TAN`, `alpha`, `pv`, ...).
 * `column`: results of the whole run (`t0`, `bp`, `linvel`, `porosity`, `permeability`, `n_peaks`, the column
-  dimensions `len_mm`, `id_mm`, `dp_um`, `flow`, `temp`, `inj`, ...).
+  dimensions `len_mm`, `id_mm`, `dp_um`, `flow`, `temp`, `inj`, ...). From LCQC 1.5.2, an analysis with corrected
+  plate numbers (`Nc_<method>`) or a gradient peak capacity (`pcap`) also gives the values they were calculated with:
+  `ec_vol` (uL) and `ec_var` (uL2), the instrument's extra-column volume and variance, and `tg` (min), the gradient
+  time.
 * `spec`: one row per specification result of the current evaluation (also `k_ratio` and other derived metrics).
 
 Metric codes are those of `lcqc_metric_map()` and `lcqc_spec_metrics()`; any other numeric result is stored as
