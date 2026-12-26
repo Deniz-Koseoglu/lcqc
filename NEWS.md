@@ -1,3 +1,19 @@
+# lcqc (development version)
+
+Work towards LCQC 1.5.1, not released. Fixes found by driving the app in a browser.
+
+* **The database in the app when lcqc is installed as an R package** (`remotes::install_github()`, then
+  `lcqc::run_app()`) on a PC where pkgload is installed (it comes with devtools): the database always showed as
+  *offline*, because the app's background process loaded the installed package as if it were a source folder and
+  found no functions in it. The desktop app was not affected (it has no pkgload).
+* **An instrument saved with an empty match text** (Registers, *New instrument* or *Edit*, and the CSV import) was
+  stored with the match text "NA". Instrument detection compares the match text with the names in a file, so that
+  instrument was then detected for every file or instrument name containing "na" (for example *Tanaka* or
+  *Analysis*). An empty match text is now stored empty; a stored "NA" is ignored by detection and shown empty on the
+  Registers page, so saving the instrument again removes it.
+* The Quarto engine of `lcqc_render()` headed the corrected plate numbers with their codes ("N (NC_USP)"); they are
+  now headed *N*c (USP), as in the default engine.
+
 # lcqc 1.5.0
 
 Column efficiency beyond the pharmacopoeia plate number: plate numbers corrected for the instrument's own band

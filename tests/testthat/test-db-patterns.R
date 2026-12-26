@@ -128,3 +128,22 @@ test_that("lcqc_db_find_instrument: metadata, file name, none, several", {
   expect_identical(nrow(fi(instrument_name = "Agilent 1260", file_name = "run.lcd")), 0L)
   expect_setequal(fi(instrument_name = "LC-2030 #1")$name, c("HPLC-1", "HPLC-2"))
 })
+
+test_that("An empty match text is stored empty, not as the text 'NA'; a legacy 'NA' line matches nothing", {
+  db <- local_test_db()
+  # (the app passes NA for an empty Match text box, new and edited instruments alike, and the CSV import too)
+  i1 <- lcqc_db_register_save(db, "instrument", list(name = "HPLC-1", match_text = NA_character_))
+  i2 <- lcqc_db_register_save(db, "instrument", list(name = "HPLC-2", match_text = c("Nexera-2", NA)))
+  x <- lcqc_db_list(db, "instrument")
+  expect_true(is.na(x$match_text[x$name == "HPLC-1"]))
+  expect_identical(x$match_text[x$name == "HPLC-2"], "Nexera-2")
+  lcqc_db_register_save(db, "instrument", list(name = "HPLC-1", match_text = NA_character_), id = i1)
+  x <- lcqc_db_list(db, "instrument")
+  expect_true(is.na(x$match_text[x$name == "HPLC-1"]))
+  # a database written by LCQC 1.4.0 / 1.5.0: "NA" stored for an empty match text; "Tanaka" and "Analysis" contain "na"
+  lcqc_db_write(db, function(con, ctx) DBI::dbExecute(con, "UPDATE instrument SET match_text = 'NA' WHERE instrument_id = ?",
+                                                      params = list(as.numeric(i1))))
+  expect_identical(nrow(lcqc_db_find_instrument(db, c(instrument_name = NA, file_name = "DC18-0004-tanaka-run1.cdf"))), 0L)
+  expect_identical(nrow(lcqc_db_find_instrument(db, c(instrument_name = "Analysis PC", file_name = "x.lcd"))), 0L)
+  expect_identical(lcqc_db_find_instrument(db, c(instrument_name = "Nexera-2 Analysis", file_name = "x.lcd"))$name, "HPLC-2")
+})

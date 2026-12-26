@@ -124,9 +124,13 @@ make_flex <- function(df, w = NULL, foot = FALSE) {
     line_spacing(space = 0.8, part = "body") |>
     valign(valign = "center", part = "all") |>
     align(align = "center", part = "all")
-  wp <- which(names(df) %in% plate_mets); ws <- which(names(df) %in% c("Tf", "As"))
+  wc <- which(startsWith(names(df), "NC_"))
+  wp <- setdiff(which(names(df) %in% plate_mets), wc); ws <- which(names(df) %in% c("Tf", "As"))
   if (length(wp)) ft <- prepend_chunks(ft, i = 1, j = wp, part = "header", as_i("N "), as_chunk("(")) |>
     append_chunks(i = 1, j = wp, part = "header", as_chunk(")"))
+  #(plate numbers corrected for the instrument: Nc (<method>), as in the default engine)
+  for (j in wc) ft <- flextable::compose(ft, i = 1, j = j, part = "header",
+                                         value = as_paragraph(as_i("N"), as_sub("c"), as_chunk(paste0(" (", sub("^NC_", "", names(df)[j]), ")"))))
   if (length(ws)) ft <- italic(ft, i = 1, j = ws, part = "header")
   if (foot) ft <- hline(ft, i = nrow(df) - 1, border = fp_border_default(width = 0.75), part = "body") |> bold(i = nrow(df), j = 1, part = "body")
   if (!is.null(w)) ft <- width(ft, width = w)

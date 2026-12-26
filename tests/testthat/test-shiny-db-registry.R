@@ -943,6 +943,28 @@ test_that("i18n: every text of the registry pages has EN/RU/TR; no English key h
   }
 })
 
+test_that(".db_io_dev_path(): only a source tree is loaded with load_all() in the background, never an installed lcqc", {
+  skip_if_not_installed("pkgload")
+  e <- db_app_test_env()
+  withr::local_options(list(lcqc.db_io_dev = TRUE))
+  # (this test run: lcqc loaded from its source tree)
+  src <- getNamespaceInfo("lcqc", "path")
+  expect_identical(e$.db_io_dev_path(src), src)
+  # an installed package: folder R with lcqc.rdb, DESCRIPTION, Meta/package.rds (LCQC 1.4.0 and 1.5.0 took it for a source tree:
+  # the background process then had an empty lcqc namespace and the database showed as offline)
+  inst <- withr::local_tempdir()
+  dir.create(file.path(inst, "R")); dir.create(file.path(inst, "Meta"))
+  writeLines("Package: lcqc", file.path(inst, "DESCRIPTION"))
+  file.create(file.path(inst, "R", c("lcqc", "lcqc.rdb", "lcqc.rdx")), file.path(inst, "Meta", "package.rds"))
+  expect_null(e$.db_io_dev_path(inst))
+  # the same with the source file but the installed marker
+  file.create(file.path(inst, "R", "db_connect.R"))
+  expect_null(e$.db_io_dev_path(inst))
+  expect_null(e$.db_io_dev_path(NULL))
+  withr::local_options(list(lcqc.db_io_dev = FALSE))
+  expect_null(e$.db_io_dev_path(src))
+})
+
 test_that("db_bg_task(): a long task runs in its own background process; the result and the error class come back", {
   skip_on_cran()
   skip_if_no_db()

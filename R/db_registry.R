@@ -763,7 +763,11 @@ lcqc_db_register_save <- function(db, table = c("instrument", "test_mix"), value
     row[[f]] <- .lcqc_clean_text(values[[f]])
   }
   if ("match_text" %in% names(values)) {
-    m <- .lcqc_db_note(paste(as.character(unlist(values$match_text)), collapse = "\n"))
+    # (an empty match text is NA: LCQC 1.4.0 and 1.5.0 pasted it into the text "NA", which detection then found in every
+    # name containing "na")
+    mt <- as.character(unlist(values$match_text))
+    mt <- mt[!is.na(mt)]
+    m <- .lcqc_db_note(if (length(mt)) paste(mt, collapse = "\n") else NA_character_)
     if (!is.na(m)) {
       l <- unique(.lcqc_clean_text(strsplit(m, "\n", fixed = TRUE)[[1]]))
       m <- if (length(l <- l[!is.na(l)])) paste(l, collapse = "\n") else NA_character_
@@ -1659,6 +1663,8 @@ lcqc_db_find_instrument <- function(db, texts) {
     x <- stringi::stri_trans_tolower(enc2utf8(as.character(x[1])), locale = "en")
     hit <- vapply(seq_len(nrow(ins)), function(i) {
       m <- strsplit(ins$match_text[i], "\n", fixed = TRUE)[[1]]
+      # (the line "NA" is what LCQC 1.4.0 and 1.5.0 stored for an empty match text: not a name)
+      m <- m[m != "NA"]
       m <- stringi::stri_trans_tolower(trimws(m[nzchar(trimws(m))]), locale = "en")
       any(stringi::stri_detect_fixed(x, m))
     }, logical(1))

@@ -59,11 +59,16 @@ db_io_timeout_cnd <- function(timeout, label = NULL) {
 .db_io_later <- function(fun, delay) later::later(fun, delay)
 
 # The source tree of lcqc when it is loaded with pkgload::load_all() (NULL for an installed package).
-.db_io_dev_path <- function() {
+# An installed package also has a folder R and a DESCRIPTION, but no .R files in R (R/lcqc.rdb instead) and a
+# Meta/package.rds: load_all() on it gives the background process an EMPTY lcqc namespace, so that every job failed
+# ("'lcqc_db_status' is not an exported object") and the database showed as offline wherever pkgload was installed
+# (R users with devtools; the desktop bundle has no pkgload). 'p': the folder to look at (for tests).
+.db_io_dev_path <- function(p = tryCatch(getNamespaceInfo("lcqc", "path"), error = function(e) NULL)) {
   if (isFALSE(getOption("lcqc.db_io_dev", TRUE))) return(NULL)   # (tests of the process itself: no package needed)
-  p <- tryCatch(getNamespaceInfo("lcqc", "path"), error = function(e) NULL)
-  if (!is.null(p) && dir.exists(file.path(p, "R")) && file.exists(file.path(p, "DESCRIPTION")) &&
-      requireNamespace("pkgload", quietly = TRUE)) p else NULL
+  if (is.null(p) || !length(p) || is.na(p[1])) return(NULL)
+  src <- file.exists(file.path(p, "R", "db_connect.R")) && file.exists(file.path(p, "DESCRIPTION")) &&
+    !file.exists(file.path(p, "Meta", "package.rds"))
+  if (src && requireNamespace("pkgload", quietly = TRUE)) p else NULL
 }
 
 db_io_start <- function(session = shiny::getDefaultReactiveDomain()) {

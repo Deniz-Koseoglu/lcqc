@@ -11,6 +11,13 @@
 #                composition; Retire / Reactivate; History; Import.
 # Navigation: kind 'test_mix_lot' with the test mix id shows that test mix.
 
+# The match text as shown and edited: the text "NA" that LCQC 1.4.0 and 1.5.0 stored for an empty match text is shown
+# empty, so that saving the instrument again stores it empty (detection ignores it already).
+db_match_text_shown <- function(x) {
+  x <- db_txt(x)
+  ifelse(x == "NA", "", x)
+}
+
 # The match-text lines that are found in the texts of a file (letter case ignored): a data.frame(line, found_in).
 db_match_text_test <- function(match_text, texts) {
   l <- trimws(unlist(strsplit(as.character(match_text %||% ""), "[\r\n]+")))
@@ -71,7 +78,7 @@ db_registers_server <- function(id, i18n, sync, config, main_input, main_session
       x <- instruments()
       req(!is.null(x))
       df <- data.frame(x$name, db_txt(x$model), db_txt(x$serial_no), db_txt(x$location),
-                       gsub("\n", " | ", db_txt(x$match_text), fixed = TRUE),
+                       gsub("\n", " | ", db_match_text_shown(x$match_text), fixed = TRUE),
                        vapply(x$status, function(s) as.character(db_badge("record", s, tr)), ""), stringsAsFactors = FALSE)
       names(df) <- c(tr("Name"), tr("Model"), tr("Instrument serial number"), tr("Location"), tr("Match text"), tr("Status"))
       # (LCQC 1.4.0: the qualification, optional; a date in the past is marked)
@@ -114,7 +121,8 @@ db_registers_server <- function(id, i18n, sync, config, main_input, main_session
         fluidRow(column(4, textInput(ns("if_model"), trp("Model"), value = v("model"))),
                  column(4, textInput(ns("if_sn"), trp("Instrument serial number"), value = v("serial_no"))),
                  column(4, textInput(ns("if_loc"), trp("Location"), value = v("location")))),
-        textAreaInput(ns("if_match"), trp("Match text: one name per line, as the files name this instrument"), value = v("match_text"),
+        textAreaInput(ns("if_match"), trp("Match text: one name per line, as the files name this instrument"),
+                      value = if (is.null(r)) "" else db_match_text_shown(r$match_text),
                       width = "100%", rows = 3),
         actionButton(ns("if_test"), trp("Test with the loaded file"), icon = icon("vial"), class = "btn-default btn-sm"),
         uiOutput(ns("if_test_res")),

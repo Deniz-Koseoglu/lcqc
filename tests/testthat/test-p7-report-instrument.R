@@ -70,6 +70,24 @@ test_that("lcqc_render reports MOM, Nc (USP), Nc (MOM) and the peak capacity, an
   expect_identical(deparse(.rpt_met_head("NC_TAN", .rpt_labels("tr"))), deparse(quote(italic(N)[c] ~ "(" * "teğet" * ")")))
 })
 
+test_that("the Quarto engine heads the corrected plate numbers Nc (USP), Nc (MOM) and prints the peak capacity", {
+  skip_on_cran(); skip_unless_full_tests()
+  for (p in c("quarto", "flextable", "tibble", "knitr", "glue", "ggpubr", "fs", "magick", "pdftools")) skip_if_not_installed(p)
+  skip_if(is.null(tryCatch(quarto::quarto_path(), error = function(e) NULL)), "Quarto is not installed")
+  I <- p7_inputs(); skip_if(length(I$resolved) < 3, "too few resolved peaks")
+  d <- withr::local_tempdir()
+  f <- p7_q(lcqc_render(tpl = I$tpl, cplot = I$plot, which_pks = utils::head(I$resolved, 3), engine = "quarto",
+                        mets = c("USP", "MOM", "NC_USP", "NC_MOM"), exmets = "Peak Capacity", spec = list(NC_USP = ">5000"),
+                        expath = d))
+  tx <- p7_flat(f)
+  # (1.5.0 printed the column names: "N (NC_USP)")
+  expect_false(grepl("NC_", tx, fixed = TRUE))
+  expect_match(tx, "N (MOM)", fixed = TRUE)
+  expect_match(tx, "N c (USP)", fixed = TRUE)
+  expect_match(tx, "N c (MOM)", fixed = TRUE)
+  expect_match(tx, paste("Peak Capacity", round(I$tpl$pcap$pcap)), fixed = TRUE)
+})
+
 test_that("the settings hash leaves the new report choices out while they are off or blank", {
   cfg <- jsonlite::read_json(system.file("shiny-app", "config", "default_settings.json", package = "lcqc"))
   skip_if(is.null(cfg$rpr), "app settings not found")
