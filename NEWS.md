@@ -1,6 +1,6 @@
-# lcqc (development version)
+# lcqc 1.5.1
 
-Work towards LCQC 1.5.1, not released. Fixes found by driving the app in a browser.
+Fixes found by driving the app in a browser. No change to the database (schema 3, as 1.5.0).
 
 * **The database in the app when lcqc is installed as an R package** (`remotes::install_github()`, then
   `lcqc::run_app()`) on a PC where pkgload is installed (it comes with devtools): the database always showed as

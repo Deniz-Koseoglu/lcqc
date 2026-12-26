@@ -296,11 +296,14 @@ check("1.4.0 trends and exports: control chart, CSV and JSON export, ANDI .cdf w
 # corrected for the instrument, and the gradient peak capacity, in a report with the new columns
 check("1.5.0 instrument values and corrected plates: saved, read back, Nc, MOM and peak capacity in the report", local({
   p3_need("db")
-  ins <- lcqc::lcqc_db_register_save(p3$db, "instrument", list(name = "Self-test HPLC", ec_volume_ul = 10,
-                                                                ec_variance_ul2 = 4, ec_flow_ml_min = 1,
+  # (an empty match text, as the Registers form sends it: stored empty, not as the text "NA" (1.5.1))
+  ins <- lcqc::lcqc_db_register_save(p3$db, "instrument", list(name = "Self-test HPLC", match_text = NA_character_,
+                                                                ec_volume_ul = 10, ec_variance_ul2 = 4, ec_flow_ml_min = 1,
                                                                 ec_measured_on = format(Sys.Date())))
   v <- lcqc::lcqc_db_instrument_dispersion(p3$db, ins)
   if (is.null(v) || !identical(c(v$ec_vol, v$ec_var), c(10, 4))) stop("the instrument's values were not read back")
+  il <- lcqc::lcqc_db_list(p3$db, "instrument")
+  if (!is.na(il$match_text[il$name == "Self-test HPLC"][1])) stop("an empty match text was stored as text")
   det <- quiet(lcqc::chrom_detect(lcqc::simlc1, vars = c("Time", "Signal")))
   ints <- quiet(lcqc::chrom_skim(det))
   tpl <- quiet(lcqc::chrom_tplate(det, method = c("USP", "MOM"), len = 250, dp = 5, t0 = 1, t0_mode = "manual",
